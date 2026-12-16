@@ -518,7 +518,13 @@ pub(super) fn apply(
                     "partial_cap_distinct_fillet_profiles" => Some("Le raccord de deux congés de rayons différents sur ce contour ne peut pas être certifié. Utilisez le même rayon."),
                     "partial_cap_chamfer_inside_fillet" => Some("Le chanfrein doit atteindre au moins la hauteur du congé voisin pour garantir leur raccord."),
                     "partial_cap_after_whole_contour" => Some("Ce contour a déjà été traité en entier. Modifiez le traitement initial ou annulez-le avant de sélectionner un côté."),
-                    "partial_cap_requires_orthogonal_ends" | "partial_cap_requires_linear_outline" | "partial_cap_requires_stock" => Some("Choisissez des arêtes extérieures rectilignes avec des extrémités à angle droit."),
+                    "partial_cap_requires_stock" => Some("Sélectionnez un bord extérieur ou celui d’un perçage traversant."),
+                    "partial_cap_requires_linear_outline" => Some("L’arête sélectionnée et les côtés qui la terminent doivent être rectilignes."),
+                    "partial_cap_requires_orthogonal_ends" => Some("Cette jonction de sommet exige des angles droits aux extrémités."),
+                    "partial_cap_parallel_transition" => Some("Sélectionnez aussi le prolongement rectiligne de cette arête."),
+                    "partial_cap_endpoint_collision" => Some("Le traitement atteint une extrémité voisine. Réduisez sa taille."),
+                    "partial_cap_direction_unproven" => Some("Le noyau ne peut pas garantir la précision du raccord oblique."),
+                    "partial_cap_bounded_mixed_profiles" => Some("Sur ce contour oblique, utilisez un seul type et une seule taille de traitement."),
                     _ => None,
                 };
                 if let Some(message) = explanation {

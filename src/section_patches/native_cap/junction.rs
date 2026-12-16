@@ -23,7 +23,7 @@ fn supports(
         return Err("stock_corner_identity");
     }
     let mut pieces = treated_pieces(body, &sel.wall_feature, sel.upper)?;
-    contour::select(&mut pieces, ids)?;
+    contour::select_orthogonal_junction(&mut pieces, ids)?;
     let mut corners = BTreeMap::<P, Vec<_>>::new();
     for piece in &pieces {
         for p in [&piece.a, &piece.b] {

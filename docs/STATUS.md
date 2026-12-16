@@ -2,6 +2,8 @@
 
 **[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
 
+**[Individual end edges](capabilities/selective-stock-edges.md#partial-rims-with-oblique-ends)** — Plugin 0.6.23 handles oblique ends and polygonal through rims by constraining both incident material normals. Irrational selected line lengths use a certified enclosure. The SolidCraft CLI sweep checks single picks against design lineage and an independent volume integral. Parallel terminations, curved contacts, collisions and mixed profiles involving an enclosed normal on the same cap remain guarded. No changes to formats, permissions, tolerances or owner decisions. No decision pending.
+
 **[Fourfold panel check](results/thb-panel-check.md)** — Six fixed fields, including a new U, retain at least 91.95% of the marked set against four subdivisions per panel axis. The low-order screen worsened one L decision after closure. Keep the existing q6 pilot. The U with an additional 0.4 mm top round still has a separate CAD refusal (`native_cap_cell_folds`). No default, architecture, tolerance or owner decision changed. No decision pending.
 
 **[THB quadrature and marking](results/thb-marking-quadrature.md)** — Order-six pilots passed the frozen decision checks on three crossed-cut states and two held-out L states. At equal DOFs the surface stress change relative to order 16 stayed below 0.56% on both tested grids. Local marks and support sets can differ. The [knot-split experiment](results/knot-split-quadrature.md) remains rejected. No integration default, format or owner decision changed. Pointwise peak accuracy and transfer to other geometries remain open. No decision pending.
@@ -315,8 +317,8 @@ and replay. Old whole-contour records are unchanged. The crossed-stock
 support now shares one verified prefix replay between identity verification
 and band construction. The seeded suite covers the 14 proper nonempty
 subsets of a rectangular perimeter. See [selection and limits](capabilities/selective-stock-edges.md).
-Arbitrary subsegments, three different radii on one cap and nonorthogonal
-free ends remain open.
+Arbitrary subsegments, three different radii on one cap and curved
+free ends remain open. See the [oblique end extension](capabilities/selective-stock-edges.md#partial-rims-with-oblique-ends).
 
 **Nonconforming stock perimeter support.** The opening treatment previously
 reached the stock in every annular sector. A complete outer cap edit after

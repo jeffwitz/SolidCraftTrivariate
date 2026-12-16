@@ -629,6 +629,14 @@ fn apply_cap_fallback(
     ))
 }
 
+pub(super) fn selective_wall(body: &NurbsBody, feature: &str) -> bool {
+    feature.starts_with("outer/")
+        || body.boundary_regions.iter().any(|r| {
+            r.feature == feature
+                && r.lineage.field("role").and_then(crate::json::Json::text) == Ok("through_wall")
+        })
+}
+
 fn apply_cap_treatment(
     crossing_policy: CrossingPolicy,
     state: &NurbsBody,
@@ -640,7 +648,7 @@ fn apply_cap_treatment(
     entities: &[String],
 ) -> Result<(NurbsBody, NativeEdit, Option<PocketConstruction>)> {
     let operation = requests.last().expect("request exists").clone();
-    if !entities.is_empty() && !selection.wall_feature.starts_with("outer/") {
+    if !entities.is_empty() && !selective_wall(state, &selection.wall_feature) {
         return Err("partial_cap_requires_stock");
     }
     if let [NativeOperation::TransverseProfile { request }, prior @ .., _] = requests {

@@ -1,0 +1,124 @@
+//! Prescribe material-normal motion only on picked sides. The other
+//! incident wall supplies a zero right hand side, even at a reentrant end.
+use super::contour::{cross, dot, q, sub, Kind, Piece, P};
+use super::{BTreeMap, BTreeSet, One, Result, Signed, Zero, Q};
+use crate::exact::polynomial::sqrt_enclosure;
+
+#[derive(Default)]
+pub(super) struct Motion {
+    pub nodes: BTreeMap<P, P>,
+    pub bounded: BTreeSet<P>,
+}
+
+type End<'a> = (bool, &'a Kind);
+
+fn equation((active, kind): End<'_>, bits: usize) -> Result<(&P, Q, Q)> {
+    let n = match kind {
+        Kind::Line(n) | Kind::ScaledLine(n) => n,
+        _ => return Err("partial_cap_requires_linear_outline"),
+    };
+    if !active {
+        return Ok((n, Q::zero(), Q::zero()));
+    }
+    if matches!(kind, Kind::Line(_)) {
+        return Ok((n, Q::one(), Q::zero()));
+    }
+    let (lo, hi) = sqrt_enclosure(&dot(n, n), bits)?;
+    Ok((n, (&lo + &hi) / q(2), (hi - lo) / q(2)))
+}
+
+// Solve n.D = a and m.D = b. Apply the absolute inverse to the
+// right-hand-side radii. Its L1 bound controls Euclidean displacement.
+fn endpoint(first: End<'_>, second: End<'_>, bits: usize) -> Result<(P, Q)> {
+    let (n, a, da) = equation(first, bits)?;
+    let (m, b, db) = equation(second, bits)?;
+    let det = cross(n, m);
+    let norm = |v: &P| v[0].abs() + v[1].abs();
+    if det.is_zero() {
+        // A split of the same straight wall needs no tangential motion.
+        if n != m || first.0 != second.0 {
+            return Err("partial_cap_parallel_transition");
+        }
+        let square = dot(n, n);
+        return Ok((
+            [&n[0] * &a / &square, &n[1] * &a / &square],
+            norm(n) * da / square,
+        ));
+    }
+    let v = [
+        (&a * &m[1] - &b * &n[1]) / &det,
+        (&b * &n[0] - &a * &m[0]) / &det,
+    ];
+    Ok((v, (da * norm(m) + db * norm(n)) / det.abs()))
+}
+
+fn motion(ends: &BTreeMap<P, Vec<End<'_>>>, eps: &Q) -> Result<Motion> {
+    // All fragments of a selected line must use the same normal distance.
+    // Retry the entire contour at a common dyadic precision.
+    for bits in [8, 12, 16, 20, 24, 32, 48, 64] {
+        let mut result = Motion::default();
+        let mut enough = true;
+        for (p, incident) in ends {
+            let &[first, second] = incident.as_slice() else {
+                return Err("partial_cap_not_closed");
+            };
+            if !first.0 && !second.0 {
+                continue;
+            }
+            let (d, error) = endpoint(first, second, bits)?;
+            if &error > eps {
+                enough = false;
+                break;
+            }
+            if !error.is_zero() {
+                result.bounded.insert(p.clone());
+            }
+            result.nodes.insert(p.clone(), d);
+        }
+        if enough {
+            return Ok(result);
+        }
+    }
+    Err("partial_cap_direction_unproven")
+}
+
+pub(super) fn select(
+    pieces: &mut Vec<Piece>,
+    ids: &[String],
+    width: &Q,
+    eps: &Q,
+) -> Result<Motion> {
+    let mut found = BTreeSet::new();
+    let mut ends: BTreeMap<P, Vec<End<'_>>> = BTreeMap::new();
+    for piece in pieces.iter() {
+        let id = piece.entity.as_ref().ok_or("partial_cap_missing_lineage")?;
+        let active = ids.contains(id);
+        if active {
+            found.insert(id);
+        }
+        for p in [&piece.a, &piece.b] {
+            ends.entry(p.clone())
+                .or_default()
+                .push((active, &piece.kind));
+        }
+    }
+    if !found.into_iter().eq(ids.iter()) {
+        return Err("partial_cap_unknown_edge");
+    }
+    let result = motion(&ends, eps)?;
+    let zero = [Q::zero(), Q::zero()];
+    // Edge length in its original direction is affine in the profile
+    // offset, which ranges from zero to width for both admitted laws.
+    for piece in pieces.iter() {
+        let u = result.nodes.get(&piece.a).unwrap_or(&zero);
+        let v = result.nodes.get(&piece.b).unwrap_or(&zero);
+        if u != v {
+            let d = sub(&piece.b, &piece.a);
+            if !(dot(&d, &d) + width * dot(&d, &sub(v, u))).is_positive() {
+                return Err("partial_cap_endpoint_collision");
+            }
+        }
+    }
+    pieces.retain(|p| p.entity.as_ref().is_some_and(|id| ids.contains(id)));
+    Ok(result)
+}

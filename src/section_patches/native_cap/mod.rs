@@ -11,9 +11,9 @@
 //! - the homogeneous displacement field `W D` (per unit offset) and the
 //!   localization `S = W sigma` are fixed on the parent's four sides from
 //!   the treated contour and extended inside by Coons interpolation of the
-//!   control nets. On a treated piece they are exact: a straight piece moves
-//!   by its rational unit normal (node miters at corners, interpolated
-//!   linearly), a circular arc concentrically, `W D = s (X - c W) / rho`
+//!   control nets. Straight sides interpolate the endpoint motions
+//!   linearly (see `selective` for free ends and bounded normal lengths).
+//!   A circular arc moves concentrically, `W D = s (X - c W) / rho`
 //!   (same degree and weights; centre and radius detected exactly from the
 //!   piece's own controls). Elsewhere they interpolate the node values
 //!   linearly (zero at nodes off the contour);
@@ -29,7 +29,7 @@
 //!   Jacobian already vanishes (D4).
 //!
 //! Qualified class (refused otherwise, explicitly): straight pieces with
-//! rational unit normals and circular arcs with rational centre and radius
+//! rational unit normals or certified partial offsets, circular arcs with rational centre and radius
 //! (a corner between an arc and another piece must be tangent); support
 //! parents whose free span next to the cap is a linear extrusion (each
 //! vertical column with its own planar weight) with C0 Bézier knots. Other
@@ -42,6 +42,7 @@ pub(super) use floor::chamfer_pocket_floor;
 mod continuation;
 pub(super) mod junction;
 pub(super) mod passage;
+mod selective;
 mod spans;
 mod unequal;
 
@@ -267,7 +268,28 @@ fn edit_cap_with(
     let eps = super::caps::approx() / &a;
     let (already, small) = continuation::physical_chamfer(body, selection, operation, ids)?;
     let mut pieces = treated_pieces(body, &selection.wall_feature, upper)?;
-    contour::select(&mut pieces, ids)?;
+    let motion = if ids.is_empty() {
+        selective::Motion {
+            nodes: node_field(&pieces)?,
+            ..Default::default()
+        }
+    } else {
+        selective::select(&mut pieces, ids, &a, &eps)?
+    };
+    if already
+        && (!motion.bounded.is_empty()
+            || body.boundary_regions.iter().any(|r| {
+                r.feature == selection.wall_feature
+                    && r.metadata
+                        .field("offset_approximation")
+                        .and_then(|o| o.field("method"))
+                        .and_then(Json::text)
+                        == Ok("enclosed_line_normal")
+            }))
+    {
+        return Err("partial_cap_bounded_mixed_profiles");
+    }
+    let nodes = motion.nodes;
     if pieces.iter().any(|piece| {
         piece
             .available_height
@@ -289,7 +311,6 @@ fn edit_cap_with(
             return Err("native_cap_treatment_exceeds_layer");
         }
     }
-    let nodes = node_field(&pieces)?;
     let fits = fit_curves(&pieces, &nodes, &eps, turns)?;
     let treated: BTreeMap<String, Vec<(usize, bool)>> =
         pieces.iter().fold(BTreeMap::new(), |mut m, piece| {
@@ -457,10 +478,18 @@ fn edit_cap_with(
             *parent = v;
         }
     }
-    let approximated: BTreeSet<(String, usize, bool)> = pieces
+    let approximated: BTreeMap<_, _> = pieces
         .iter()
-        .filter(|p| matches!(p.kind, contour::Kind::Curve { .. }))
-        .map(|p| (p.parent.clone(), p.axis, p.upper))
+        .filter_map(|p| {
+            let method = if matches!(p.kind, contour::Kind::Curve { .. }) {
+                "certified_normal_fit"
+            } else if motion.bounded.contains(&p.a) || motion.bounded.contains(&p.b) {
+                "enclosed_line_normal"
+            } else {
+                return None;
+            };
+            Some(((p.parent.clone(), p.axis, p.upper), method))
+        })
         .collect();
     out.boundary_regions = regions(
         body,
@@ -773,7 +802,7 @@ fn regions(
     body: &NurbsBody,
     feature: &str,
     splits: &BTreeMap<String, Split>,
-    approximated: &BTreeSet<(String, usize, bool)>,
+    approximated: &BTreeMap<(String, usize, bool), &str>,
     unequal: bool,
     ids: &[String],
     upper: bool,
@@ -831,22 +860,19 @@ fn regions(
             // A curve's treatment surface is a certified approximation:
             // method and bound (AGENTS 4), as in the history path.
             let r = &region.region;
-            if unequal || approximated.contains(&(r.parent_id.clone(), r.axis, r.upper)) {
+            let method = if unequal {
+                Some("common_depth_bernstein_residual")
+            } else {
+                approximated
+                    .get(&(r.parent_id.clone(), r.axis, r.upper))
+                    .copied()
+            };
+            if let Some(method) = method {
                 let bound = crate::tolerance::APPROX;
                 f.insert(
                     "offset_approximation".into(),
                     object([
-                        (
-                            "method",
-                            Json::String(
-                                if unequal {
-                                    "common_depth_bernstein_residual"
-                                } else {
-                                    "certified_normal_fit"
-                                }
-                                .into(),
-                            ),
-                        ),
+                        ("method", Json::String(method.into())),
                         (
                             "bound_mm",
                             Json::Array(vec![

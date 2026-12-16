@@ -15,7 +15,7 @@ use crate::section_patches::jacobian3;
 use crate::section_patches::through_cut::{localize_pocket_volume, worldize_pocket_volume};
 use crate::section_patches::{BlindPocketRequest, CircularBlindPocket, PocketEntry};
 use num_traits::{One, Signed, Zero};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 type Result<T> = std::result::Result<T, &'static str>;
 
@@ -273,7 +273,7 @@ pub(in crate::section_patches) fn chamfer_pocket_floor(
         body,
         &selection.wall_feature,
         &splits,
-        &BTreeSet::new(),
+        &BTreeMap::new(),
         false,
         &[],
         selection.upper,

@@ -221,6 +221,9 @@ impl Extrusion {
 pub(super) enum Kind {
     /// Straight piece: unit normal into the material.
     Line(P),
+    /// Straight piece with irrational length. Scale its inward normal by
+    /// its largest component so subdivisions use the same rational vector.
+    ScaledLine(P),
     /// Circular arc: centre, radius, and `s = +1` when the material lies
     /// away from the centre (displacement `s (p - c) / rho`, concentric).
     Arc { c: P, rho: Q, s: Q },
@@ -233,7 +236,7 @@ pub(super) enum Kind {
 /// One Bézier piece of a parent side lying on the treated contour.
 #[derive(Clone)]
 pub(super) struct Piece {
-    entity: Option<String>,
+    pub(super) entity: Option<String>,
     pub(super) parent: String,
     pub(super) axis: usize,
     pub(super) upper: bool,
@@ -256,6 +259,7 @@ impl Piece {
     pub(super) fn normal_at(&self, p: &P) -> Result<P> {
         Ok(match &self.kind {
             Kind::Line(n) => n.clone(),
+            Kind::ScaledLine(_) => return Err("native_cap_irrational_edge_normal"),
             Kind::Arc { c, rho, s } => {
                 let d = sub(p, c);
                 [&d[0] * s / rho, &d[1] * s / rho]
@@ -446,12 +450,19 @@ fn classify_piece_kind(
     };
     let d = sub(&b, &a);
     if points.iter().all(|p| cross(&d, &sub(p, &a)).is_zero()) {
-        let len = rational_sqrt(&dot(&d, &d)).ok_or("native_cap_irrational_edge_normal")?;
-        let n: P = [-&d[1] / &len, &d[0] / &len];
-        return Ok(if side(&|_| n.clone())? {
+        let len = rational_sqrt(&dot(&d, &d));
+        let scale = len.clone().unwrap_or_else(|| d[0].abs().max(d[1].abs()));
+        if scale.is_zero() {
+            return Err("native_cap_material_side");
+        }
+        let mut n = [-&d[1] / &scale, &d[0] / &scale];
+        if !side(&|_| n.clone())? {
+            n = n.map(|v| -v);
+        }
+        return Ok(if len.is_some() {
             Kind::Line(n)
         } else {
-            Kind::Line([-n[0].clone(), -n[1].clone()])
+            Kind::ScaledLine(n)
         });
     }
     if let Some((c, rho)) = exact_circle(controls) {
@@ -670,9 +681,8 @@ pub(super) fn side_row(
     Ok(row)
 }
 
-// A free end may slide along a perpendicular untouched wall. Otherwise
-// offsetting only the chosen side would move the neighbouring wall.
-pub(super) fn select(pieces: &mut Vec<Piece>, ids: &[String]) -> Result<()> {
+// The separate three-edge corner net still requires perpendicular ends.
+pub(super) fn select_orthogonal_junction(pieces: &mut Vec<Piece>, ids: &[String]) -> Result<()> {
     if ids.is_empty() {
         return Ok(());
     }

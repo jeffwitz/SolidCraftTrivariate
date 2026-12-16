@@ -257,6 +257,33 @@ pub(super) fn fit_uncached(
     Err("cap_treatment_offset_approximation_failed")
 }
 
+/// Compact only the free handles of a previously fitted polynomial
+/// normal. End values are shared with adjacent pieces. Recheck against
+/// the ideal normal over the entire interval, without adding tolerances.
+pub(super) fn compact_directions(
+    controls: &[H],
+    material_left: bool,
+    directions: &mut [P],
+    eps: &Q,
+) -> Result<()> {
+    let c = polynomial(controls).ok_or("cap_treatment_rational_curve_offset_unsupported")?;
+    if directions.len() != controls.len() || directions.len() < 3 {
+        return Err("native_cap_curve_offset_degree");
+    }
+    for i in 1..directions.len() - 1 {
+        let w = &controls[i][2];
+        for value in &mut directions[i] {
+            *value = crate::exact::vector::compact_coordinate(&(&*value * w), w, eps)? / w;
+        }
+    }
+    let dc = [c[0].derivative(), c[1].derivative()];
+    let eta = eps * Q::new(7.into(), 10.into());
+    if !certify(directions, &dc, material_left, &eta) {
+        return Err("cap_treatment_offset_approximation_failed");
+    }
+    Ok(())
+}
+
 fn least_squares(degree: usize, ends: [&P; 2], normal: &dyn Fn(f64) -> [f64; 2]) -> Result<Vec<P>> {
     let m = degree - 1; // unknown interior controls
     let samples = 8 * (degree + 1);

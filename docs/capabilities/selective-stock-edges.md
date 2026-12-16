@@ -292,11 +292,9 @@ fillet contact height. Reject a design endpoint collision, a nonincident
 pick, a missing or ambiguous connector, inadequate clearance, a failed
 integer representation or an inconclusive map certificate. Recheck the
 actual span Jacobians, including earlier contact rails, with the same
-boundary singularity rules. If the common integer representation overflows, keep the weights,
-all six traces and the untouched spans. Only constrained joint builds
-can retry with the free interior controls on the available integer grid.
-They undergo the same certification. Material admission to a mechanical solve is a separate check.
-No surface model participates in construction.
+boundary singularity rules. The integer recovery below is available to
+all cap builds. Mechanical admission is a separate check. No surface
+model participates in construction.
 
 
 When the axial setback of a bevel is less than the other rail's
@@ -322,6 +320,52 @@ after reopening. With rectangular dimensions L, W, H and insets x(z),
 y(z), the section area is (L − x)(W − y) less the constant area removed
 by the translated vertical profile. This checks the overlap term
 independently of the control nets.
+
+## Integer budget during cap replay
+
+The unit of storage is a whole tensor product net. Multiplying one
+control by a scalar would change its relative weight. Instead, first
+clear all denominators and divide by the common integer factor. Keep
+that exact result whenever it fits. On overflow, distinguish three
+kinds of coefficients.
+
+1. **Free interior.** Take the primitive gauge of the protected
+   coordinates and *all* weights. The protected set includes all six
+   traces of the active strip and every control of the other spans.
+   For an interior numerator X with weight W, try the nearest integer
+   within W APPROX / 2. Otherwise use the shared continued-fraction
+   routine to find the smallest denominator in that closed interval.
+   Round to the nearest numerator at that denominator. Repack the
+   entire net together. With unchanged relative weights the displacement
+   of the map is a convex combination of the control displacements.
+   Its norm is at most sqrt(3) APPROX / 2. The boundary stays exact.
+2. **Already fitted polynomial normals.** If the free interior cannot
+   rescue a net, work in the elevated section gauge. Compact only the
+   intermediate direction controls, preserving both endpoints. Apply
+   the original full-interval Bernstein inequalities again against the
+   ideal unit normal with bound APPROX divided by the requested offset.
+   This replaces the previous fit within the same bound. The two
+   approximation errors are never added.
+3. **Nodes shared by fitted curves.** For a complete all-polynomial
+   contour, one restart places the common directions on the grid
+   with denominator ceil(2 / eps), where eps is APPROX divided by
+   the physical offset. This is the smallest positive integer giving
+   spacing at most eps / 2. Rounding the denominator up to a power of
+   two can inflate the common integer factor needed to store the net.
+   The same node is used on every incident piece. Fit and certify the whole
+   contour again. Exact lines, conics, partial selections and turn
+   corrections are excluded from this node restart.
+
+All paths rerun the span certificates on the actual stored net.
+Unrepresentable protected controls, unproved offsets and unproved
+Jacobians still refuse atomically. No change to the input quantum,
+integer storage, nominal sizes or approximation tolerance.
+
+Run `cargo test --lib interior_retry_preserves_weights_traces_and_other_spans`
+for 52 generated overflow nets, transformed placements and a protected
+trace refusal for each. The `three_incident_edges` integration target
+reconstructs the perforated sketch with its earlier end treatments,
+then checks native replay after a longitudinal round or bevel.
 
 ## Orthogonal exterior junction
 

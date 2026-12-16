@@ -618,6 +618,37 @@ pub(super) fn fit_curves(
     Ok(out)
 }
 
+/// Work in the final elevated gauge of this parent. Nothing may change
+/// on an exact line, arc, shared endpoint or generated connector.
+pub(super) fn compact_fits(e: &Extrusion, pieces: &[Piece], fits: &Fits, eps: &Q) -> Result<Fits> {
+    let mut out = fits.clone();
+    let mut changed = false;
+    for p in pieces.iter().filter(|p| p.parent == e.parent.id) {
+        let Kind::Curve { left, .. } = p.kind else {
+            continue;
+        };
+        let free = 1 - p.axis;
+        let degree = e.parent.degrees[free];
+        let span = e.breaks[free]
+            .windows(2)
+            .position(|w| w == p.range)
+            .ok_or("native_cap_interval")?;
+        let indices = (span * degree..=(span + 1) * degree).collect::<Vec<_>>();
+        let row = side_controls(e, p.axis, p.upper, &indices);
+        let d = out
+            .get_mut(&(p.parent.clone(), p.axis, p.upper, p.range.clone()))
+            .ok_or("native_cap_curve_offset_degree")?;
+        let elevated = crate::exact::bezier::elevate(d, degree)?;
+        *d = elevated.clone();
+        offset_fit::compact_directions(&row, left, d, eps)?;
+        changed |= *d != elevated;
+    }
+    if !changed {
+        return Err("native_cap_exceeds_native_integers");
+    }
+    Ok(out)
+}
+
 /// Homogeneous side data `(W Dx, W Dy, W sigma)` at every control of one
 /// side of a parent. On a treated piece: the exact offset direction of its
 /// controls (straight: the node miters interpolated linearly, which keeps

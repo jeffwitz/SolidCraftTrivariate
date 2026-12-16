@@ -8,6 +8,12 @@ a session with no prior context can resume.
 
 ## 0. Where things are
 
+- For single end-edge picks, see [oblique free ends and through rims](../capabilities/selective-stock-edges.md#partial-rims-with-oblique-ends).
+  The isolated SolidCraft CLI sweep is `scripts/headless_plugin/individual_edges.py`.
+  Preserve the zero normal displacement on unpicked neighbours, exact
+  sketch lineage and projection checks. Three-edge corner nets use a
+  separate contract.
+
 - For a crossed sweep inspect [terminal column admission](../capabilities/transverse-profile-cut.md#end-treatment-above-a-crossing)
   before changing cap construction. Height need not occupy axis 1, and
   several height spans may share the same parent.

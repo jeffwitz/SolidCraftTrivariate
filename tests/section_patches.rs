@@ -4147,3 +4147,6 @@ fn time_sidecar_and_step() {
     let _ = feature.pick_resolver().unwrap();
     println!("pick resolver: {:?}", t.elapsed());
 }
+
+#[path = "regressions/oblique_cap.rs"]
+mod oblique_cap;

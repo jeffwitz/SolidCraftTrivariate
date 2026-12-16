@@ -908,7 +908,8 @@ fn check_edits_present(body: &NurbsBody, edits: &[NativeEdit]) -> Result<()> {
                             }
                         }
                     }
-                    selection.wall_feature.starts_with("outer/") && actual == expected
+                    super::native_history::selective_wall(body, &selection.wall_feature)
+                        && actual == expected
                 }
             }
             NativeOperation::TransverseProfile { request } => {

@@ -22,6 +22,13 @@ longitudinal step. The sign and sketch ID identify an end rail.
 Rows can change order when the kernel groups profiles by size. After
 each update the panel takes its row keys from the new revision.
 
+When changing the size of a [selected end treatment](selective-stock-edges.md#two-round-sizes),
+reapply its original sketch edges to the entire sequence on that end.
+For instance, raising one radius from 0.25 to 1 mm moves its profile
+after an adjacent 0.5 mm round. Later treatments on other openings
+replay in their original order. If the combined history fails, the
+previous revision and all recorded dimensions remain available.
+
 The sketch, attachment, mode and edge identities stay fixed. A change of
 height extends through loops and preserves the depth and starting cap of
 blind loops. Values must be positive, representable on the host input

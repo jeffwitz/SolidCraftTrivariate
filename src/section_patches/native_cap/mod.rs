@@ -346,11 +346,34 @@ fn edit_cap_with(
     joint: Joint<'_>,
 ) -> Result<NativeCapEdit> {
     let attempt =
-        |compact| cap_candidate(body, selection, operation, band, ids, turns, joint, compact);
-    match attempt(false) {
-        Err("native_cap_exceeds_native_integers") if ids.is_empty() && !turns => attempt(true),
-        other => other,
+        |budget| cap_candidate(body, selection, operation, band, ids, turns, joint, budget);
+    let first = attempt(FitBudget::Original);
+    if turns || !matches!(first, Err("native_cap_exceeds_native_integers")) {
+        return first;
     }
+    let retry = attempt(FitBudget::Compact);
+    if ids.is_empty() && matches!(retry, Err("native_cap_exceeds_native_integers")) {
+        attempt(FitBudget::Shared)
+    } else {
+        retry
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum FitBudget {
+    Original,
+    Compact,
+    Shared,
+}
+
+/// A common denominator with no extra prime factors when restricting
+/// an already fitted strip at dyadic breaks.
+fn dyadic_grid(minimum: &Q) -> Q {
+    let mut n = Q::one();
+    while &n < minimum {
+        n *= Q::from_integer(2.into());
+    }
+    n
 }
 
 fn cap_candidate(
@@ -361,8 +384,9 @@ fn cap_candidate(
     ids: &[String],
     turns: bool,
     joint: Joint<'_>,
-    compact: bool,
+    budget: FitBudget,
 ) -> Result<NativeCapEdit> {
+    let compact = budget != FitBudget::Original;
     let links = joint.links;
     let upper = selection.upper;
     let [a, b] = sizes(operation)?;
@@ -383,6 +407,12 @@ fn cap_candidate(
             _ => return Err("partial_cap_incompatible_meridians"),
         },
     };
+    // A fitted normal belongs to a complete contour, a shared meridian
+    // to the entire pair of different radii. Retry the whole support so
+    // two neighbours can never choose their traces independently.
+    if compact && small.is_none() && !ids.is_empty() {
+        return Err("native_cap_exceeds_native_integers");
+    }
     let mut pieces = treated_pieces(body, &selection.wall_feature, upper)?;
     let motion = if ids.is_empty() {
         selective::Motion {
@@ -409,7 +439,8 @@ fn cap_candidate(
         return Err("partial_cap_bounded_mixed_profiles");
     }
     let mut nodes = motion.nodes;
-    if compact {
+    let mut shared_grid = None;
+    if compact && small.is_none() {
         // The fit is certified per segment, but its endpoints belong to
         // all incident segments. Use one lattice for the entire contour.
         // Leave exact line and arc constraints alone.
@@ -422,7 +453,14 @@ fn cap_candidate(
         // Use the smallest common denominator giving a grid step <= eps/2.
         // Rounding up to a power of two can introduce extra factors into
         // the primitive net shared by the fitted curve and the exact strip.
-        let scale = (Q::from_integer(2.into()) / &eps).ceil();
+        let mut scale = (Q::from_integer(2.into()) / &eps).ceil();
+        // If that failed too, put the nodes AND the elevated handles
+        // on a common dyadic lattice. Separate denominators can overflow
+        // when combined with the weight of an earlier end treatment.
+        if budget == FitBudget::Shared {
+            scale = dyadic_grid(&scale);
+            shared_grid = Some(scale.clone());
+        }
         for d in nodes.values_mut().flatten() {
             *d = crate::exact::vector::compact_coordinate(&(&*d * &scale), &scale, &eps)? / &scale;
         }
@@ -524,6 +562,10 @@ fn cap_candidate(
             }
         }
     }
+    let meridian = small
+        .as_ref()
+        .map(|r| unequal::Meridian::new(upper, r, &b, compact))
+        .transpose()?;
     let mut edited: BTreeMap<String, NurbsVolume> = BTreeMap::new();
     let mut splits: BTreeMap<String, Split> = BTreeMap::new();
     let mut certified_cells = 0;
@@ -578,8 +620,8 @@ fn cap_candidate(
             return Err("native_cap_treatments_overlap");
         }
         let e = spans::split_at(e, &w_split)?;
-        let e = if let Some(r) = &small {
-            unequal::prepare(e, upper, r, &b)?
+        let e = if let Some(profile) = &meridian {
+            profile.prepare(e)?
         } else {
             e
         };
@@ -608,7 +650,7 @@ fn cap_candidate(
                 operation,
                 &w_split,
                 already,
-                small.as_ref(),
+                meridian.as_ref(),
             )?;
             let count = certify_parent(&e, &map.volume, &rails, upper, &map.range)?;
             Ok((map, count))
@@ -619,7 +661,8 @@ fn cap_candidate(
         // only, keeping both profile ends and all side traces exact.
         let (composed, count) = match candidate(&field) {
             Err(err @ "native_cap_exceeds_native_integers") if !graph && !fits.is_empty() => {
-                let compact = contour::compact_fits(&e, &pieces, &fits, &eps).map_err(|_| err)?;
+                let compact = contour::compact_fits(&e, &pieces, &fits, &eps, shared_grid.as_ref())
+                    .map_err(|_| err)?;
                 let mut reduced = coons_field(&e, &nodes, &pieces, &compact, banded)?;
                 if turns {
                     turn_field(&e, body, &mut reduced);

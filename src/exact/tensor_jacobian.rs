@@ -189,14 +189,50 @@ fn exact_homogeneous_jacobian_numerator(
     degrees: [usize; 3],
     controls: &[[i64; 4]],
 ) -> Result<TensorBernstein, &'static str> {
-    let matrix = jacobian_matrix(degrees, controls)?;
-    let scaled = matrix.map(|row| {
-        row.map(|entry| {
-            // Controls and derivatives are integral, so no denominator is cleared here.
-            let (terms, denominator) = entry.integer_product_terms();
-            debug_assert!(denominator.is_one());
-            terms
-        })
+    let (total_degrees, mut sum) = scaled_jacobian(degrees, controls)?;
+    let mut values = Vec::with_capacity(sum.len());
+    for_each_index(total_degrees, |i| {
+        let value = std::mem::take(&mut sum[flat(i, total_degrees)]);
+        values.push(BigRational::new(value, tensor_binomial(total_degrees, i)));
+    });
+    TensorBernstein::new(total_degrees, values)
+}
+
+/// det(H_u, H_v, H_w, H) in the scaled Bernstein basis. Each
+/// coefficient includes its positive tensor binomial. This is enough for
+/// sign and zero-set checks. Remove the scaling before subdivision.
+pub(crate) fn scaled_jacobian(
+    degrees: [usize; 3],
+    controls: &[[i64; 4]],
+) -> Result<([usize; 3], Vec<BigInt>), &'static str> {
+    if degrees.contains(&0) || coefficient_count(degrees)? != controls.len() {
+        return Err("invalid exact Jacobian control net");
+    }
+    // Compute the determinant in powers. Differentiation removes constant
+    // directions and elevated degrees cancel before the sparse products.
+    let weights = binomial_rows(degrees);
+    let scaled = std::array::from_fn(|component| {
+        let mut values = Vec::with_capacity(controls.len());
+        for_each_index(degrees, |[i, j, k]| {
+            let v = controls[values.len()][component];
+            values.push(&weights[0][i] * &weights[1][j] * &weights[2][k] * v);
+        });
+        change_basis(&mut values, degrees, false);
+        let mut row: [IntegerTerms; 4] = std::array::from_fn(|_| Vec::new());
+        for_each_index(degrees, |i| {
+            let value = std::mem::take(&mut values[flat(i, degrees)]);
+            if !value.is_zero() {
+                for axis in 0..3 {
+                    if i[axis] > 0 {
+                        let mut j = i;
+                        j[axis] -= 1;
+                        row[axis].push((j, &value * i[axis]));
+                    }
+                }
+                row[3].push((i, value));
+            }
+        });
+        row
     });
     // All terms share these degrees, regardless of which rows supply the derivatives.
     let minor_degrees = |first: usize, second: usize| -> Result<[usize; 3], &'static str> {
@@ -230,12 +266,51 @@ fn exact_homogeneous_jacobian_numerator(
         let right = integer_minor(&scaled, k, l, 2, right_degrees)?;
         accumulate_product(&mut sum, total_degrees, &left, &right, positive);
     }
-    let mut values = Vec::with_capacity(sum.len());
-    for_each_index(total_degrees, |i| {
-        let value = std::mem::take(&mut sum[flat(i, total_degrees)]);
-        values.push(BigRational::new(value, tensor_binomial(total_degrees, i)));
+    change_basis(&mut sum, total_degrees, true);
+    Ok((total_degrees, sum))
+}
+
+fn binomial_rows(d: [usize; 3]) -> [Vec<BigInt>; 3] {
+    d.map(|n| (0..=n).map(|k| binomial(n, k)).collect())
+}
+
+/// Axis by axis, expand t^i (1-t)^(n-i) in powers. The triangular
+/// transform has entries (-1)^(j-i) C(n-i,j-i) for j >= i. Its inverse
+/// uses the same Pascal additions with all signs positive. Keep the full
+/// nominal degree even when the polynomial has lower actual degree.
+fn change_basis(values: &mut [BigInt], d: [usize; 3], inverse: bool) {
+    let mut stride = 1;
+    for &degree in d.iter().rev() {
+        let block = (degree + 1) * stride;
+        for chunk in values.chunks_exact_mut(block) {
+            for end in (1..=degree).rev() {
+                for j in stride..(end + 1) * stride {
+                    let (left, right) = chunk.split_at_mut(j);
+                    let previous = &left[j - stride];
+                    if !previous.is_zero() {
+                        if inverse {
+                            right[0] += previous;
+                        } else {
+                            right[0] -= previous;
+                        }
+                    }
+                }
+            }
+        }
+        stride = block;
+    }
+}
+
+/// Clear binomial factors with a single positive common scale, preserving
+/// signs and the exact polynomial for subdivision and witness evaluation.
+pub(crate) fn unscale_bernstein(d: [usize; 3], values: &mut [BigInt]) {
+    let multipliers = binomial_rows(d).map(|row| {
+        let lcm = row.iter().fold(BigInt::one(), |s, w| s.lcm(w));
+        row.into_iter().map(|w| &lcm / w).collect::<Vec<_>>()
     });
-    TensorBernstein::new(total_degrees, values)
+    for_each_index(d, |[i, j, k]| {
+        values[flat([i, j, k], d)] *= &multipliers[0][i] * &multipliers[1][j] * &multipliers[2][k];
+    });
 }
 
 fn matrix_degree(degrees: [usize; 3], column: usize, axis: usize) -> usize {
@@ -296,6 +371,7 @@ fn integer_minor(
     Ok(terms)
 }
 
+#[cfg(test)]
 fn jacobian_matrix(
     degrees: [usize; 3],
     controls: &[[i64; 4]],
@@ -474,6 +550,21 @@ mod tests {
             let actual = exact_homogeneous_jacobian_numerator(degrees, &controls).unwrap();
             assert_eq!(expected.degrees, actual.degrees);
             assert_eq!(expected.values, actual.values);
+
+            // The subdivision and witness path must also recover one
+            // common positive scale, including all zero coefficients.
+            let (d, mut raw) = scaled_jacobian(degrees, &controls).unwrap();
+            unscale_bernstein(d, &mut raw);
+            let scale = raw
+                .iter()
+                .zip(&expected.values)
+                .find(|(_, v)| !v.is_zero())
+                .map(|(n, v)| BigRational::from_integer(n.clone()) / v)
+                .unwrap();
+            assert!(scale > BigRational::zero());
+            for (n, v) in raw.into_iter().zip(&expected.values) {
+                assert_eq!(BigRational::from_integer(n), v * &scale);
+            }
         }
     }
 

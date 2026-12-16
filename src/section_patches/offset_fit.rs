@@ -265,13 +265,14 @@ pub(super) fn compact_directions(
     material_left: bool,
     directions: &mut [P],
     eps: &Q,
+    grid: Option<&Q>,
 ) -> Result<()> {
     let c = polynomial(controls).ok_or("cap_treatment_rational_curve_offset_unsupported")?;
     if directions.len() != controls.len() || directions.len() < 3 {
         return Err("native_cap_curve_offset_degree");
     }
     for i in 1..directions.len() - 1 {
-        let w = &controls[i][2];
+        let w = grid.unwrap_or(&controls[i][2]);
         for value in &mut directions[i] {
             *value = crate::exact::vector::compact_coordinate(&(&*value * w), w, eps)? / w;
         }

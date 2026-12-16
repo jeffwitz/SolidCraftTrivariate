@@ -620,7 +620,13 @@ pub(super) fn fit_curves(
 
 /// Work in the final elevated gauge of this parent. Nothing may change
 /// on an exact line, arc, shared endpoint or generated connector.
-pub(super) fn compact_fits(e: &Extrusion, pieces: &[Piece], fits: &Fits, eps: &Q) -> Result<Fits> {
+pub(super) fn compact_fits(
+    e: &Extrusion,
+    pieces: &[Piece],
+    fits: &Fits,
+    eps: &Q,
+    grid: Option<&Q>,
+) -> Result<Fits> {
     let mut out = fits.clone();
     let mut changed = false;
     for p in pieces.iter().filter(|p| p.parent == e.parent.id) {
@@ -640,7 +646,7 @@ pub(super) fn compact_fits(e: &Extrusion, pieces: &[Piece], fits: &Fits, eps: &Q
             .ok_or("native_cap_curve_offset_degree")?;
         let elevated = crate::exact::bezier::elevate(d, degree)?;
         *d = elevated.clone();
-        offset_fit::compact_directions(&row, left, d, eps)?;
+        offset_fit::compact_directions(&row, left, d, eps, grid)?;
         changed |= *d != elevated;
     }
     if !changed {

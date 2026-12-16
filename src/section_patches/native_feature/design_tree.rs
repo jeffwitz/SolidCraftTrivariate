@@ -316,6 +316,22 @@ impl NativeFeature {
                     NativeOperation::TransverseProfile { request: r } => {
                         r.depth = rational(lengths[0])
                     }
+                    NativeOperation::CapTreatment {
+                        selection,
+                        entities,
+                        operation,
+                    } if !entities.is_empty() => {
+                        // A size edit can reverse the order of two round
+                        // profiles. Recompose the original selection just
+                        // as for a pick, then replay any later openings.
+                        next.continue_cap(
+                            super::contour_of(&selection.wall_feature)?,
+                            selection.upper,
+                            replace_edge(*operation, lengths)?,
+                            entities.clone(),
+                        )?;
+                        return Ok(next);
+                    }
                     NativeOperation::StockJunction { operation, .. }
                     | NativeOperation::CapTreatment { operation, .. }
                     | NativeOperation::PassageRound { operation, .. } => {

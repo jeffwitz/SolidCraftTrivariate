@@ -348,6 +348,7 @@ pub(super) fn apply(
     second: Option<f64>,
     edge_items: &[Value],
     whole_cap_contour: bool,
+    tangent: bool,
 ) -> Result<String, PluginError> {
     let SectionImport {
         feature_id,
@@ -490,7 +491,7 @@ pub(super) fn apply(
                     contour,
                     upper,
                     floor,
-                } = cap_target(&feature, &resolver, &picked, whole_cap_contour)?;
+                } = cap_target(&feature, &resolver, &picked, whole_cap_contour, tangent)?;
                 if floor && entry != "chamfer" {
                     return Err(bad(
                         "selection",
@@ -519,6 +520,10 @@ pub(super) fn apply(
                     "partial_cap_chamfer_inside_fillet" => Some("Le chanfrein doit atteindre au moins la hauteur du congé voisin pour garantir leur raccord."),
                     "partial_cap_after_whole_contour" => Some("Ce contour a déjà été traité en entier. Modifiez le traitement initial ou annulez-le avant de sélectionner un côté."),
                     "partial_cap_requires_stock" => Some("Sélectionnez un bord extérieur ou celui d’un perçage traversant."),
+                    "partial_cap_tangent_stop" => Some("Cette arête se prolonge sans angle. Activez « Chaîne tangente » ou sélectionnez aussi le prolongement."),
+                    "partial_cap_curve_requires_radial_end" => Some("Le traitement doit se terminer à angle droit contre une paroi plane. Vérifiez les deux extrémités."),
+                    "partial_cap_graph_offset_unproven" => Some("Le décalage sur cette courbe dépasse le budget de précision. Réduisez la taille du traitement."),
+                    "partial_cap_curve_corner" => Some("Le raccord de deux arêtes dont une courbe exige une tangence au sommet commun."),
                     "partial_cap_requires_linear_outline" => Some("L’arête sélectionnée et les côtés qui la terminent doivent être rectilignes."),
                     "partial_cap_requires_orthogonal_ends" => Some("Cette jonction de sommet exige des angles droits aux extrémités."),
                     "partial_cap_parallel_transition" => Some("Sélectionnez aussi le prolongement rectiligne de cette arête."),
@@ -1106,7 +1111,7 @@ fn stock_corner_pick(
     let cap = if rails.is_empty() {
         None
     } else {
-        let cap = cap_target(feature, resolver, &rails, false)?;
+        let cap = cap_target(feature, resolver, &rails, false, false)?;
         if cap.floor || cap.contour != contour || cap.entities != ids {
             return Err(bad("selection","Choisissez la verticale seule ou avec les deux arêtes du dessus ou du dessous qui rejoignent cet angle."));
         }
@@ -1130,6 +1135,7 @@ fn cap_target(
     resolver: &solidcraft_trivariate::section_patches::PickResolver,
     picked: &[(&EdgeRow, [usize; 2], Option<[f64; 3]>)],
     whole_cap_contour: bool,
+    tangent: bool,
 ) -> Result<CapTarget, PluginError> {
     let mut target = None;
     let mut covered = std::collections::BTreeSet::new();
@@ -1193,7 +1199,15 @@ fn cap_target(
     let required = resolver.contour_entities(&target.contour);
     let missing = required.iter().filter(|e| !covered.contains(*e)).count();
     if missing > 0 && !whole_cap_contour {
-        target.entities = covered.into_iter().collect();
+        let picks: Vec<_> = covered.into_iter().collect();
+        let chain = feature.cap_chain(&target.contour, target.upper, &picks, tangent)
+            .map_err(|e| bad("selection", format!("Impossible de vérifier les raccords du contour ({e}).")))?;
+        if !chain.iter().all(|id| required.contains(id)) {
+            return Err(bad("selection", "Les identités des arêtes du contour sont ambiguës."));
+        }
+        if chain.len() < required.len() {
+            target.entities = chain;
+        }
     }
     Ok(target)
 }

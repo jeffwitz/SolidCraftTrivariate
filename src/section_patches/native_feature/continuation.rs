@@ -2,6 +2,31 @@
 use super::*;
 
 impl NativeFeature {
+    /// Resolve from the original extrusion columns on the selected cap.
+    /// Crossing and local-cut histories have separate pick contracts.
+    pub fn cap_chain(
+        &self,
+        contour: &str,
+        upper: bool,
+        picks: &[String],
+        tangent: bool,
+    ) -> Result<Vec<String>> {
+        if self
+            .edits()
+            .iter()
+            .any(|e| matches!(e.operation, NativeOperation::TransverseProfile { .. }))
+            || self.cut_index(contour).is_some()
+            || self.blind_pocket_index(contour).is_some()
+        {
+            return Ok(picks.to_vec());
+        }
+        let selection = NativeCapSelection {
+            wall_feature: self.wall_feature_of(contour)?,
+            upper,
+        };
+        super::super::native_cap::expand_chain(self.body(), &selection, picks, tangent)
+    }
+
     /// Update the picked edges without dropping adjacent assignments.
     pub fn continue_cap(
         &mut self,

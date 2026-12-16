@@ -79,6 +79,20 @@ pub fn sketch_quarter_arc(
     start: [f64; 2],
     end: [f64; 2],
 ) -> Result<Vec<[f64; 3]>> {
+    let mut spans = sketch_arc_spans(centre, start, end)?;
+    if spans.len() != 1 {
+        return Err("sketch_arc_requires_counterclockwise_quarter_turn");
+    }
+    Ok(spans.remove(0))
+}
+
+/// Split a non-closed counterclockwise sweep into exact rational quarters.
+/// Test the endpoints on the quantized grid, without rounding an angle.
+pub fn sketch_arc_spans(
+    centre: [f64; 2],
+    start: [f64; 2],
+    end: [f64; 2],
+) -> Result<Vec<Vec<[f64; 3]>>> {
     let scale =
         crate::tolerance::QUANTUM.denominator as f64 / crate::tolerance::QUANTUM.numerator as f64;
     let point = |p: [f64; 2]| -> Result<[i64; 2]> {
@@ -87,20 +101,32 @@ pub fn sketch_quarter_arc(
             grid_coordinate(p[1] * scale)?,
         ])
     };
-    let c = point(centre)?;
-    let a = point(start)?;
-    let b = point(end)?;
-    let u = [0, 1].map(|i| a[i] - c[i]);
-    let v = [0, 1].map(|i| b[i] - c[i]);
-    if u == [0, 0] || v != [-u[1], u[0]] {
-        return Err("sketch_arc_requires_counterclockwise_quarter_turn");
+    // Intermediate tangency controls can exceed the input coordinate
+    // budget even when both supplied endpoints fit it.
+    let c = point(centre)?.map(i128::from);
+    let a = point(start)?.map(i128::from);
+    let b = point(end)?.map(i128::from);
+    let mut u = [0, 1].map(|i| a[i] - c[i]);
+    let control = |p: [i128; 2], w: f64| [p[0] as f64 / scale * w, p[1] as f64 / scale * w, w];
+    let mut spans = Vec::new();
+    if a != c && a != b {
+        for _ in 0..3 {
+            let v = [-u[1], u[0]];
+            let at = |d: [i128; 2]| [0, 1].map(|i| c[i] + d[i]);
+            let next = at(v);
+            let mid = [0, 1].map(|i| u[i] + v[i]);
+            spans.push(vec![
+                control(at(u), 1.),
+                control(at(mid), 1.),
+                control(next, 2.),
+            ]);
+            if next == b {
+                return Ok(spans);
+            }
+            u = v;
+        }
     }
-    let control = |p: [i64; 2], w: f64| [p[0] as f64 / scale * w, p[1] as f64 / scale * w, w];
-    Ok(vec![
-        control(a, 1.),
-        control([a[0] + v[0], a[1] + v[1]], 1.),
-        control(b, 2.),
-    ])
+    Err("sketch_arc_requires_counterclockwise_quarter_turn")
 }
 
 fn affine(h: &[i64; 3]) -> [Q; 2] {

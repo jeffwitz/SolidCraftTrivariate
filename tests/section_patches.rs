@@ -4150,3 +4150,6 @@ fn time_sidecar_and_step() {
 
 #[path = "regressions/oblique_cap.rs"]
 mod oblique_cap;
+
+#[path = "regressions/curve_cap.rs"]
+mod curve_cap;

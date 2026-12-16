@@ -32,8 +32,8 @@
 //! rational unit normals or certified partial offsets, circular arcs with rational centre and radius
 //! (a corner between an arc and another piece must be tangent); support
 //! parents whose free span next to the cap is a linear extrusion (each
-//! vertical column with its own planar weight) with C0 Bézier knots. Other
-//! curves (splines) are the next class (certified approximation).
+//! vertical column with its own planar weight) with C0 Bézier knots. Polynomial
+//! spline offsets require a certified approximation.
 
 mod compact_selector;
 mod contour;
@@ -43,6 +43,7 @@ mod continuation;
 pub(super) mod junction;
 pub(super) mod passage;
 mod selective;
+pub(super) use selective::expand_chain;
 mod spans;
 mod unequal;
 
@@ -278,13 +279,16 @@ fn edit_cap_with(
     };
     if already
         && (!motion.bounded.is_empty()
+            || !motion.graph.is_empty()
             || body.boundary_regions.iter().any(|r| {
                 r.feature == selection.wall_feature
                     && r.metadata
                         .field("offset_approximation")
                         .and_then(|o| o.field("method"))
                         .and_then(Json::text)
-                        == Ok("enclosed_line_normal")
+                        .is_ok_and(|s| {
+                            matches!(s, "enclosed_line_normal" | "certified_graph_offset")
+                        })
             }))
     {
         return Err("partial_cap_bounded_mixed_profiles");
@@ -311,7 +315,12 @@ fn edit_cap_with(
             return Err("native_cap_treatment_exceeds_layer");
         }
     }
-    let fits = fit_curves(&pieces, &nodes, &eps, turns)?;
+    let graph = !motion.graph.is_empty();
+    let fits = if graph {
+        motion.graph
+    } else {
+        fit_curves(&pieces, &nodes, &eps, turns)?
+    };
     let treated: BTreeMap<String, Vec<(usize, bool)>> =
         pieces.iter().fold(BTreeMap::new(), |mut m, piece| {
             let e: &mut Vec<(usize, bool)> = m.entry(piece.parent.clone()).or_default();
@@ -481,7 +490,9 @@ fn edit_cap_with(
     let approximated: BTreeMap<_, _> = pieces
         .iter()
         .filter_map(|p| {
-            let method = if matches!(p.kind, contour::Kind::Curve { .. }) {
+            let method = if graph {
+                "certified_graph_offset"
+            } else if matches!(p.kind, contour::Kind::Curve { .. }) {
                 "certified_normal_fit"
             } else if motion.bounded.contains(&p.a) || motion.bounded.contains(&p.b) {
                 "enclosed_line_normal"

@@ -4,15 +4,80 @@ use super::contour::{cross, dot, q, sub, Kind, Piece, P};
 use super::{BTreeMap, BTreeSet, One, Result, Signed, Zero, Q};
 use crate::exact::polynomial::sqrt_enclosure;
 
+mod graph;
+
 #[derive(Default)]
 pub(super) struct Motion {
     pub nodes: BTreeMap<P, P>,
     pub bounded: BTreeSet<P>,
+    pub graph: super::contour::Fits,
 }
 
-type End<'a> = (bool, &'a Kind);
+type End<'a> = (bool, &'a Piece);
 
-fn equation((active, kind): End<'_>, bits: usize) -> Result<(&P, Q, Q)> {
+// Keep the directions exact for adjacency and sliding constraints. Rounded
+// spline normals are used only for the subsequent certified fit.
+fn direction(piece: &Piece, p: &P) -> Result<P> {
+    match &piece.kind {
+        Kind::ScaledLine(n) => Ok(n.clone()),
+        Kind::Curve { controls, left } => {
+            let [(a, ta), (_, tb)] = super::super::offset_fit::end_tangents(controls);
+            let [x, y] = if *p == a { ta } else { tb };
+            if x.is_zero() && y.is_zero() {
+                return Err("partial_cap_stationary_end");
+            }
+            Ok(if *left { [-y, x] } else { [y, -x] })
+        }
+        _ => piece.normal_at(p),
+    }
+}
+
+fn smooth(n: &P, m: &P) -> bool {
+    cross(n, m).is_zero() && dot(n, m).is_positive()
+}
+
+fn straight(piece: &Piece) -> bool {
+    matches!(piece.kind, Kind::Line(_) | Kind::ScaledLine(_))
+}
+
+fn displacement(p: &P, first: End<'_>, second: End<'_>, bits: usize) -> Result<(P, Q)> {
+    if straight(first.1) && straight(second.1) {
+        return endpoint(first, second, bits);
+    }
+    let ((_, a), (also, b)) = if first.0 {
+        (first, second)
+    } else {
+        (second, first)
+    };
+    let n = direction(a, p)?;
+    let m = direction(b, p)?;
+    if also {
+        if !smooth(&n, &m) {
+            return Err("partial_cap_curve_corner");
+        }
+        // Match a concentric or straight row exactly before fitting a spline.
+        let exact = if matches!(a.kind, Kind::Curve { .. }) {
+            b
+        } else {
+            a
+        };
+        return Ok((exact.normal_at(p)?, Q::zero()));
+    }
+    if smooth(&n, &m) {
+        return Err("partial_cap_tangent_stop");
+    }
+    if !straight(b) || !dot(&n, &m).is_zero() {
+        return Err("partial_cap_curve_requires_radial_end");
+    }
+    // Motion must stay exactly on the untouched straight wall, including
+    // when the supplied fitted normal has been rounded independently in x,y.
+    let normal = a.normal_at(p)?;
+    let scale = dot(&n, &normal) / dot(&n, &n);
+    Ok((n.map(|v| v * &scale), Q::zero()))
+}
+
+fn equation((active, piece): End<'_>, bits: usize) -> Result<(&P, Q, Q)> {
+    let kind = &piece.kind;
     let n = match kind {
         Kind::Line(n) | Kind::ScaledLine(n) => n,
         _ => return Err("partial_cap_requires_linear_outline"),
@@ -65,7 +130,7 @@ fn motion(ends: &BTreeMap<P, Vec<End<'_>>>, eps: &Q) -> Result<Motion> {
             if !first.0 && !second.0 {
                 continue;
             }
-            let (d, error) = endpoint(first, second, bits)?;
+            let (d, error) = displacement(p, first, second, bits)?;
             if &error > eps {
                 enough = false;
                 break;
@@ -97,15 +162,16 @@ pub(super) fn select(
             found.insert(id);
         }
         for p in [&piece.a, &piece.b] {
-            ends.entry(p.clone())
-                .or_default()
-                .push((active, &piece.kind));
+            ends.entry(p.clone()).or_default().push((active, piece));
         }
     }
     if !found.into_iter().eq(ids.iter()) {
         return Err("partial_cap_unknown_edge");
     }
-    let result = motion(&ends, eps)?;
+    let result = match motion(&ends, eps) {
+        Err("partial_cap_curve_requires_radial_end") => graph::fit(pieces, &ends, ids, width, eps)?,
+        other => other?,
+    };
     let zero = [Q::zero(), Q::zero()];
     // Edge length in its original direction is affine in the profile
     // offset, which ranges from zero to width for both admitted laws.
@@ -121,4 +187,62 @@ pub(super) fn select(
     }
     pieces.retain(|p| p.entity.as_ref().is_some_and(|id| ids.contains(id)));
     Ok(result)
+}
+
+pub(in crate::section_patches) fn expand_chain(
+    body: &super::NurbsBody,
+    selection: &super::NativeCapSelection,
+    picks: &[String],
+    tangent: bool,
+) -> Result<Vec<String>> {
+    let pieces = super::treated_pieces(body, &selection.wall_feature, selection.upper)?;
+    chain(&pieces, picks, tangent)
+}
+
+/// Follow a picked edge across smooth span joints. An explicit tangent
+/// chain can cross authored curve boundaries. Even a strict pick follows
+/// adjacent spans emitted by sketch_input::contour for a single curve.
+fn chain(pieces: &[Piece], picks: &[String], tangent: bool) -> Result<Vec<String>> {
+    let mut ends: BTreeMap<&P, Vec<&Piece>> = BTreeMap::new();
+    for piece in pieces {
+        for p in [&piece.a, &piece.b] {
+            ends.entry(p).or_default().push(piece);
+        }
+    }
+    let mut links = BTreeMap::<&str, Vec<&str>>::new();
+    for (p, sides) in ends {
+        let &[a, b] = sides.as_slice() else {
+            return Err("partial_cap_not_closed");
+        };
+        let (Some(i), Some(j)) = (a.entity.as_deref(), b.entity.as_deref()) else {
+            continue;
+        };
+        if i == j || (!tangent && !same_curve(i, j)) {
+            continue;
+        }
+        if smooth(&direction(a, p)?, &direction(b, p)?) {
+            links.entry(i).or_default().push(j);
+            links.entry(j).or_default().push(i);
+        }
+    }
+    let mut queue = picks.to_vec();
+    let mut seen = BTreeSet::new();
+    while let Some(id) = queue.pop() {
+        if seen.contains(&id) {
+            continue;
+        }
+        if let Some(neighbors) = links.get(id.as_str()) {
+            queue.extend(neighbors.iter().map(|x| x.to_string()));
+        }
+        seen.insert(id);
+    }
+    Ok(seen.into_iter().collect())
+}
+
+fn same_curve(a: &str, b: &str) -> bool {
+    fn source(id: &str) -> Option<&str> {
+        let (base, index) = id.rsplit_once('#')?;
+        (!base.is_empty() && index.parse::<usize>().ok()? > 0).then_some(base)
+    }
+    matches!((source(a),source(b)),(Some(i),Some(j)) if i==j)
 }

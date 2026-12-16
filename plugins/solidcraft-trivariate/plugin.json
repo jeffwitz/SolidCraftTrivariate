@@ -1,7 +1,7 @@
 {
   "id": "solidcraft-trivariate",
   "name": "SolidCraft Trivariate",
-  "version": "0.6.23",
+  "version": "0.6.24",
   "description": "Construction volumique native et simulation élastique des corps NURBS.",
   "capabilities": [
     "commands@0.2",
@@ -319,7 +319,7 @@
             "tangent_chain": {
               "type": "boolean",
               "default": true,
-              "title": "Chaîne tangente (anciens corps uniquement)"
+              "title": "Chaîne tangente"
             }
           },
           "x-solidcraft-icon": "icons/chamfer.svg",
@@ -372,7 +372,7 @@
             "tangent_chain": {
               "type": "boolean",
               "default": true,
-              "title": "Chaîne tangente (anciens corps uniquement)"
+              "title": "Chaîne tangente"
             }
           },
           "x-solidcraft-icon": "icons/fillet.svg",

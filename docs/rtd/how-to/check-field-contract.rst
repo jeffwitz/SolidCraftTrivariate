@@ -64,18 +64,40 @@ Run in the same shell.
    import json
    import sys
    from pathlib import Path
+   import numpy as np
    from native_analysis.traction_jump import measure
+   from native_analysis.sample_nodal_fields import evaluate
 
    d = Path(sys.argv[1])
    body = json.loads((d / "feature.json").read_text())["body"]
    job = json.loads((d / "job.json").read_text())
    r = json.loads((d / "fitted/result.json").read_text())
    assert r["field_basis"] == "polynomial_Q2_selective_C1"
+   parents = {p["id"]: p for p in body["parents"]}
+   g = (np.polynomial.legendre.leggauss(6)[0] + 1) / 2
+   count = 0
+   for c in r["sampled_cells"]:
+       p = parents[c["native_parent_id"]]
+       _, _, _, jac = evaluate(p, c, g, job["material"], stresses=True, trace=True)
+       det = np.linalg.det(jac)
+       assert np.isfinite(det).all() and (det > 0).all()
+       count += det.size
+   print("interior diagnostic points", count)
+   print("assembly panels and points", r["volume_integration_subcells"],
+         r["volume_quadrature_points"])
    pairs = measure(body, r, job["material"], order=12)["faces"]
    print("q, free DOFs, residual", r["q"], r["free_dofs"], r["relative_residual"])
    print("all, C1, C0", len(pairs), r["c1_faces"], r["c0_only_faces"])
    print("between parents, C1", sum(p["between_parents"] for p in pairs),
          r["c1_interparent_faces"])
+   smooth = {tuple(sorted((tuple(k[:3]), tuple(k[3:]))))
+             for k in r["c1_cell_pairs"]}
+   inter = [p for p in pairs if p["between_parents"]]
+   for tag in [True, False]:
+       group = [p for p in inter
+                if (tuple(sorted((p["first"], p["second"]))) in smooth) == tag]
+       print("C1 enforced, count, max VM gap (MPa)", tag, len(group),
+             max(p["vm_jump_mpa"] for p in group))
    peak = max(pairs, key=lambda p: p["vm_jump_mpa"])
    print("two face keys, jump in MPa", peak["first"], peak["second"],
          peak["vm_jump_mpa"])
@@ -84,7 +106,10 @@ Run in the same shell.
 
 At `ae67954d <https://github.com/jeffwitz/SolidCraftTrivariate/commit/ae67954d0d037ea4bca716c88f32a88b5a94d398>`_
 this gives 1,258 face pairs, of which 761 are C¹. Among the 530
-pairs between distinct parents, 164 are C¹. The largest sampled
+pairs between distinct parents, 164 are C¹. The largest sampled von
+Mises gap on those 164 smooth joins is about 0.0000011 MPa.
+The finite-precision probe reports a small nonzero value even there.
+The largest sampled
 displacement gap is below 10⁻¹⁷ mm. The largest sampled difference
 in von Mises stress is about **71,587 MPa** on the fitted polynomial
 trial. This is a failure diagnostic. The face keys are local to the
@@ -156,10 +181,13 @@ root with Python 3, NumPy, SciPy and Matplotlib.
      docs/reviews/field-contract/stress-views.npz.xz \
      --images build/field-contract/figures
 
+The separate ``field-pilots.png`` image shows two unaccepted fitted
+initial vectors for diagnosis. See :ref:`chart-thb-trial` before using it.
+
 The script also evaluates the archived transverse THB field at the four
 tip windows. No stress smoothing, FEM solve or adaptive marking runs.
 The section samples are stored to 0.0001 MPa, the face samples to
-0.00001 MPa. Use the original fields for derivative or convergence
+0.00001 MPa. Full raster maxima keep their original precision. Use the original fields for derivative or convergence
 checks. For a table of matched values in the first section, run
 
 .. code-block:: bash

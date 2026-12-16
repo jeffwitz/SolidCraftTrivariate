@@ -26,7 +26,7 @@ quantity differs from a norm of the stress tensor difference.
 
 The archive contains first differences along both raster axes, rounded
 before differencing to 10⁻⁴ MPa on the sections and 10⁻⁵ MPa on the seam.
-Coordinates and masks are lossless. The reader `field_maps.rasters` inverts
+Coordinates, masks and each full raster maximum are lossless. The reader `field_maps.rasters` inverts
 the differences and restores excluded samples. These grids cannot recover
 the displacement coefficients or determine stresses away from the sample
 points. The transverse THB close-ups are evaluated directly from the
@@ -67,3 +67,51 @@ python3 scripts/experiments/crossed_localization/field_maps.py \
 The checked-in images use the unrounded samples. A rerender from the
 portable archive may differ by one colour bin near a palette boundary.
 No display interpolation or averaging enters the original profile checks.
+
+## Chart-local diagnostics
+
+**These two initial vectors miss the projected residual target.** They are
+stored as `raw_base` and `raw_thb` in the sections. Append `A` or `B` for
+one-sided values in the seam. They are deliberately absent from the table
+of accepted profile checks. These are fitted *polynomial* fields. The
+rational charts in the main comparison use different bases.
+
+The diagnostic used the same archived geometry, supports, material and
+traction. In a working copy of the job we set `order` to 6 and
+`plan.max_cells` to 40960. Both runs used `--certified auto`. The coarse
+space has one polynomial Q2 per initial chart. The refined trial used
+`--subdivisions 4 --thb 11 -16.73525 30.5 80469`. This places the focus
+at the centre of the two observation windows. It uses no FEM field.
+The target is advisory. See the [two-level contract](../../capabilities/local-thb-q2.md).
+
+| Q2 trial | Integration cells | Scalar evaluation nodes | Free displacement components | Relative projected residual of the initial vector |
+|---|---:|---:|---:|---:|
+| C⁰ | 622 | 7,617 | 20,703 | 2.05913 × 10⁻¹¹ |
+| Chart-local THB | 39,808 | 358,215 | 80,472 | 1.76162 × 10⁻¹⁰ |
+
+The ordinary C⁰ solve reached the 20,000-iteration limit. The initial
+chart-local THB command was interrupted without a result (exit 143).
+A separate offline diagnostic at `ae67954d` retained the native Rust
+assembly K, load f and constrained lift C. It formed CᵀKC component
+by component with SciPy and used the existing `sparse_spd` direct solver
+(MKL) on the upper triangle to obtain a starting vector v. The published
+residual is ‖Cᵀ(f − KCv)‖₂ / ‖Cᵀf‖₂, recomputed by the Rust solver on
+the full system. Both values exceed 10⁻¹². The C⁰ correction also hit
+20,000 iterations. The THB correction was stopped after more than 5,000
+iterations without a certified result. Its recursive residual cannot
+replace the full check. No stopping threshold was relaxed.
+
+The diagnostic panels show Cv **before** iterative correction. For each
+chart the fine cells are ordered lexicographically in the three parameters.
+We joined nodes via the oriented face pairs, numbered the first occurrences
+and checked exact agreement of the reconstructed scalar adjacency with
+the nonzero block pattern of K. We then differentiated the fine Q2 field
+at the same physical raster positions and face stations as above. The
+endpoint rule takes the interior derivative of the selected span.
+
+The portable grids allow inspection of these failed states without
+distributing the multi-gigabyte operators. The normal CLI does not export
+failed iterates. To repack the diagnostic grids with a fresh sampling,
+supply `--trials C0.npz THB.npz` with the respective `section0`, `section1`,
+`A`, `B` arrays and the `free` count. The ordinary `--sample` command by
+itself only reconstructs the six-field comparison and the physical THB views.

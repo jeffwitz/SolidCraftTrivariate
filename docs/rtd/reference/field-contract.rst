@@ -26,8 +26,9 @@ resolution around the two tips.
    this apparently smooth field at fixed physical distances from the wall.
 
 Jump directly to :ref:`opposite sides of one seam <crossed-field-seam>`,
-:ref:`six fields on two sections <crossed-field-maps>` or
-:ref:`the tips after THB <field-after-thb>`.
+:ref:`six fields on two sections <crossed-field-maps>`,
+:ref:`the tips after THB <field-after-thb>` or
+:ref:`the chart-local THB trial <chart-thb-trial>`.
 
 .. contents:: Follow the decision
    :local:
@@ -322,6 +323,16 @@ faces are free. Young's modulus is 70,000 MPa and Poisson's ratio is
 Keep the sharp end of the lateral cut at y = 15 mm distinct from an
 artificial seam inside the material.
 
+Separate inversion from integration
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+There are 526 regular cells, 92 with simple singular edges and four
+handled by ordered sectors. A separate six-point Gauss grid per axis
+gives 134,352 invertible interior Jacobians. It deliberately misses every
+boundary zero. At order 16 the fitted solve uses 802 integration panels
+and 3,284,992 quadrature points. The extra panels describe how to
+integrate. They create no new displacement coefficients.
+
 Count what is actually coupled
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -357,13 +368,19 @@ It measures force balance against the available test functions.
 It cannot test the work of a missing mode. The counts describe this
 one replay, not an acceptance rate for other geometries.
 
+At 12 by 12 interior Gauss stations per face, the largest difference
+in von Mises stress on the 164 C¹ pairs between parents is about
+0.0000011 MPa. The next comparison shows what can happen on one of
+the remaining 366 pairs. A small gap on a smooth pair tests continuity.
+It cannot establish that either side predicts the correct stress.
+
 .. _crossed-field-seam:
 
 One face, two answers
 ~~~~~~~~~~~~~~~~~~~~~
 
 .. figure:: images/field-seam.png
-   :class: atlas
+   :class: atlas field-comparison
    :alt: Three columns compare opposite sides of an internal seam. High stresses on A largely disappear on B. FEM and immersed THB give low single-valued samples here.
 
    Each panel uses the same oriented face parameters, s horizontally
@@ -523,7 +540,7 @@ Why a smooth picture was still wrong
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. figure:: images/field-sections.png
-   :class: atlas
+   :class: atlas field-comparison
    :alt: Two XZ sections, with FEM, two rational fitted IGA trials, fitted polynomial Q2, uniform immersed splines and adaptive immersed THB. The fine grid resolves a narrow peak at each end.
 
    Read down each section. All panels use 0–16 MPa on the same 0.05 mm
@@ -541,7 +558,7 @@ far up the flank. Refinement is needed to bring it back to the tip.
 The compressed join in the previous figure lies outside these windows.
 
 .. figure:: images/field-differences.png
-   :class: atlas
+   :class: atlas field-comparison
    :alt: Signed von Mises differences from FEM on the two cuts. The largest underestimates in blue are concentrated near the ends of the opening.
 
    Pointwise difference of two von Mises scalars in MPa. Blue indicates
@@ -613,7 +630,7 @@ The same tips after THB
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. figure:: images/field-thb.png
-   :class: atlas
+   :class: atlas field-comparison
    :alt: Four views of the two ends of the opening. The uniform physical field spreads the stress. Transverse and adaptive THB resolve the thin layers seen in the FEM.
 
    Each column follows a fixed 5 mm window. The numbers next to the
@@ -687,6 +704,55 @@ no equal-cost ranking. The THB run reached its depth limit. The
 leaves the first 1 mm peak location and the global maximum unresolved.
 A sharp re-entrant material edge can have a real stress singularity even
 when every geometric map is regular.
+
+.. _chart-thb-trial:
+
+What happens if we refine the fitted charts instead?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+THB describes how basis functions on several levels are combined.
+It does not specify *where* they live. A physical hierarchy refines
+one field that crosses chart boundaries. A hierarchy built separately
+on each chart can improve resolution inside it while leaving the
+same artificial join in place.
+
+.. figure:: images/field-pilots.png
+   :class: atlas field-comparison
+   :alt: Diagnostic only. Two fitted polynomial pilot states between FEM and immersed THB put the largest raster value on the opposite tip. Both pilots miss the residual target.
+
+   **Diagnostic only.** Rows two and three show trial vectors before
+   iterative correction. Both miss the fitted residual target. Rings
+   mark each window's largest sample. The FEM and immersed rows repeat
+   the same fields as above. All plots use identical material positions.
+
+The two middle rows hold the fitted polynomial degree and volume order
+(six) fixed. The first uses one Q2 element per initial cell. The
+`chart-local hierarchy <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/local-thb-q2.md>`_
+starts with two spans per direction and admits fine functions at
+four spans per direction. It uses simple knots inside each chart,
+with C⁰ across the 622 original cells. Its focus is the midpoint
+of the observation windows. This trial uses neither the physical
+residual marker nor the automatic interchart C¹ constraints.
+The fitted rational trials above have no equivalent THB replay here.
+
+.. warning::
+
+   Both fitted pilots are **unaccepted**. The relative projected
+   residuals of the direct initial vectors were 2.06 × 10⁻¹¹
+   (20,703 free components) and 1.76 × 10⁻¹⁰ (80,472 free components).
+   The required limit is 10⁻¹². Neither vector is a returned solution.
+   The `replay record <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/field-contract/README.md#chart-local-diagnostics>`_
+   separates these checks from the subsequent iteration history.
+
+Look first at the two rings in the third row. Both remain on the left,
+even though the field has only three more free components than the
+immersed THB space. Next look away from the cuts, at the internal face
+in section 5. On its 192 by 192 grid the largest sampled stress of the
+refined pilot is about 61,153 MPa on A and 4.82 MPa on B. These are
+separate extrema. This diagnostic explains why adding functions within
+each chart does not by itself enforce the missing gradient equations.
+The differing spaces, quadrature and failed residual checks preclude
+a comparison of converged accuracy at equal cost.
 
 7. What would qualify a general fitted alternative?
 -----------------------------------------------------

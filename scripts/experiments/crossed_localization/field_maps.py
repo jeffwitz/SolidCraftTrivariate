@@ -235,6 +235,25 @@ def seam(source, fem, solved, out):
     np.savez(out / "seam.npz", **{k: v.reshape(n, n) for k, v in data.items()})
 
 
+def include_trials(folder, trials):
+    """Preserve the two failed pilot states separately from accepted results."""
+    for name in ("section0", "section1", "seam"):
+        path = folder / f"{name}.npz"
+        fields = dict(np.load(path))
+        for file, key, count in zip(
+            trials, ("raw_base", "raw_thb"), (20703, 80472), strict=True
+        ):
+            with np.load(file) as pilot:
+                if int(pilot["free"]) != count:
+                    raise ValueError("Unexpected chart pilot")
+                if name == "seam":
+                    for side in "AB":
+                        fields[key + side] = pilot[side]
+                else:
+                    fields[key] = pilot[name]
+        np.savez(path, **fields)
+
+
 def pack(folder, destination):
     """Compact display data only. Keep coordinates and material masks exact."""
     arrays = {}
@@ -248,7 +267,13 @@ def pack(folder, destination):
                     q = np.rint(
                         np.where(mask, value, 0) * (1e5 if name == "seam" else 1e4)
                     )
-                    assert np.nanargmax(value) == np.argmax(q)
+                    # Avoid a second rounding when printing the extremal value.
+                    peak = np.nanargmax(value)
+                    if np.count_nonzero(q == q.flat[peak]) != 1:
+                        raise ValueError(
+                            f"Display precision cannot separate maxima of {key}"
+                        )
+                    arrays[f"{name}/{key}_peak"] = value.flat[peak]
                     for axis in (1, 0):
                         q = np.diff(q, axis=axis, prepend=0)
                     value = q.astype("<i8" if name == "seam" else "<i4")
@@ -268,18 +293,19 @@ def rasters(folder):
     with np.load(io.BytesIO(lzma.decompress(folder.read_bytes()))) as archive:
         for path, value in archive.items():
             name, key = path.split("/")
-            if key == "mask":
+            if key == "mask" or key.endswith("_peak"):
                 continue
             if value.ndim == 2:
                 value = value.cumsum(0, dtype=np.int64).cumsum(1) / (
                     1e5 if name == "seam" else 1e4
                 )
                 value[~archive[f"{name}/mask"]] = np.nan
+                value.flat[np.nanargmax(value)] = archive[f"{path}_peak"].item()
             result[name][key] = value
     return result
 
 
-def plot_sections(fields, images, delta):
+def plot_sections(fields, images, delta=False, pilots=False):
     from matplotlib import pyplot as plt
     from figures import palette, ink, green, gray, paper
 
@@ -291,23 +317,38 @@ def plot_sections(fields, images, delta):
         ("q", "Immersed   ·   uniform C¹", 14316),
         ("adaptive", "Immersed   ·   C¹ THB", 80469),
     ]
-    if delta:
+    if pilots:
+        methods = [
+            methods[0],
+            ("raw_base", "Fitted C⁰   ·   pilot", 20703),
+            ("raw_thb", "Chart THB   ·   pilot", 80472),
+            methods[-1],
+        ]
+        title = "Chart-local refinement   /   diagnostic only"
+        subtitle = "Rows 2 and 3 fail the residual check   ·   von Mises (MPa)    /    common 0–16 MPa scale"
+        filename = "field-pilots.png"
+    elif delta:
         methods = methods[1:]
+        title = "Signed difference from FEM"
+        subtitle = "von Mises (MPa)    /    field minus FEM    /    red is higher, blue is lower"
+        filename = "field-differences.png"
+    else:
+        title = "One part, six displacement spaces"
+        subtitle = "von Mises (MPa)    /    0.05 mm pitch    /    rings mark the largest sample in each window"
+        filename = "field-sections.png"
     height = 2.55 * len(methods) + 2.53
     fig = plt.figure(figsize=(14, height))
     fig.text(
         0.045,
         1 - 0.48 / height,
-        "Signed difference from FEM" if delta else "One part, six displacement spaces",
+        title,
         size=24,
         weight="bold",
     )
     fig.text(
         0.045,
         1 - 0.84 / height,
-        "von Mises (MPa)    /    field minus FEM    /    red is higher, blue is lower"
-        if delta
-        else "von Mises (MPa)    /    0.05 mm pitch    /    rings mark the largest sample in each window",
+        subtitle,
         size=14,
         color=gray,
     )
@@ -382,9 +423,7 @@ def plot_sections(fields, images, delta):
         size=13,
         weight="bold",
     )
-    fig.savefig(
-        images / ("field-differences.png" if delta else "field-sections.png"), dpi=164
-    )
+    fig.savefig(images / filename, dpi=164)
     plt.close(fig)
 
 
@@ -566,16 +605,21 @@ if __name__ == "__main__":
     parser.add_argument(
         "--images", type=Path, default=RESULTS.parent / "rtd/reference/images"
     )
+    parser.add_argument("--trials", type=Path, nargs=2, metavar=("C0", "THB"))
     args = parser.parse_args()
     os.environ.setdefault("A", str(args.sample[0] if args.sample else args.folder))
     if args.sample:
         sample(*args.sample, args.folder)
         seam(*args.sample, args.folder)
+    if args.trials:
+        include_trials(args.folder, args.trials)
     if args.pack:
         pack(args.folder, args.pack)
     fields = rasters(args.folder)
     args.images.mkdir(parents=True, exist_ok=True)
     plot_sections(fields, args.images, False)
     plot_sections(fields, args.images, True)
+    if "raw_thb" in fields["section0"]:
+        plot_sections(fields, args.images, pilots=True)
     plot_seam(fields, args.images)
     zoom(fields, args.images)

@@ -1,5 +1,17 @@
 # Three-edge joints after separate perimeter and hole treatments
 
+**Update for plugin 0.6.27.** The bounded rational retry recovers the
+0.5 mm longitudinal round at the junction opposite the sketch arc.
+All three previous operations survive. The 0.5 mm longitudinal bevel
+at the next corner reaches the span certificate after the shared
+direction retry and still refuses. Adding another partial top treatment
+after a successful longitudinal edit can also reach this limit. See
+`longitudinal_edit_replays_prior_fitted_hole_overflow` in
+`tests/three_incident_edges.rs` and the saved sketch under
+`tests/regressions/three_edge_replay/`.
+
+## Initial observations with plugin 0.6.26
+
 The moving-section joint works on the untreated perforated extrusion.
 On the plate used for the operation tree check, the first failure when
 adding it later can occur in an earlier, independent cap operation.

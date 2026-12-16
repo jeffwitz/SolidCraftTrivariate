@@ -274,3 +274,60 @@ fn three_at_once_then_resize_one_rail() {
     assert!(f.with_design_lengths(i, &[30_000_000]).is_err());
     check(&f);
 }
+
+// From a SolidCraft sketch with a tangent exterior arc, circular hole
+// and cubic through contour. Only the original section is needed.
+#[test]
+fn longitudinal_edit_replays_prior_fitted_hole_overflow() {
+    let source = solidcraft_trivariate::json::parse(include_str!(
+        "regressions/three_edge_replay/plate.json"
+    ))
+    .unwrap();
+    let mut before = NativeFeature::new("plate".into(), source).unwrap();
+    let contour = "sketch1-outline";
+    before
+        .continue_cap(
+            contour,
+            true,
+            op(2, true),
+            ["a1", "l2", "l3"].map(String::from).to_vec(),
+        )
+        .unwrap();
+    before
+        .cap_edit("sketch1-hole1", true, op(2, false))
+        .unwrap();
+    before.cap_edit("sketch1-hole2", true, op(2, true)).unwrap();
+    let mut after = before.clone();
+    after
+        .push_step(TreatmentStep {
+            contour: contour.into(),
+            first: "l4".into(),
+            second: "l1".into(),
+            operation: op(2, true),
+        })
+        .unwrap();
+    assert_eq!(before.edits().len(), after.edits().len());
+    for (a, b) in before.edits().iter().zip(after.edits()) {
+        assert_eq!(a.operation, b.operation);
+    }
+    check(&after);
+    let unchanged = after.revision();
+    assert!(after
+        .continue_cap(contour, true, op(500, true), vec!["l4".into()])
+        .is_err());
+    assert_eq!(after.revision(), unchanged);
+    // At the other corner the excessive denominator occurs on a shared
+    // normal of the cubic contour. A smaller common gauge must allow the
+    // actual Jacobian gate to run. Never accept a failed gate.
+    let revision = before.revision();
+    match before.push_step(TreatmentStep {
+        contour: contour.into(),
+        first: "l1".into(),
+        second: "l2".into(),
+        operation: op(2, false),
+    }) {
+        Ok(_) => check(&before),
+        Err("native_cap_cell_inconclusive") => assert_eq!(before.revision(), revision),
+        Err(e) => panic!("unexpected failure on the fitted contour: {e}"),
+    }
+}

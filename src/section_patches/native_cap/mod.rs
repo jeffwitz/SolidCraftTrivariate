@@ -299,7 +299,7 @@ pub(super) fn edit_incident(
     )
 }
 
-#[derive(Default)]
+#[derive(Default, Clone, Copy)]
 struct Joint<'a> {
     links: &'a [(String, [String; 2])],
     depth: Option<&'a Q>,
@@ -344,6 +344,24 @@ fn edit_cap_with(
     ids: &[String],
     turns: bool,
     joint: Joint<'_>,
+) -> Result<NativeCapEdit> {
+    let attempt =
+        |compact| cap_candidate(body, selection, operation, band, ids, turns, joint, compact);
+    match attempt(false) {
+        Err("native_cap_exceeds_native_integers") if ids.is_empty() && !turns => attempt(true),
+        other => other,
+    }
+}
+
+fn cap_candidate(
+    body: &NurbsBody,
+    selection: &NativeCapSelection,
+    operation: EdgeOperation,
+    band: Option<(&Q, &BTreeMap<String, [bool; 2]>)>,
+    ids: &[String],
+    turns: bool,
+    joint: Joint<'_>,
+    compact: bool,
 ) -> Result<NativeCapEdit> {
     let links = joint.links;
     let upper = selection.upper;
@@ -390,7 +408,26 @@ fn edit_cap_with(
     {
         return Err("partial_cap_bounded_mixed_profiles");
     }
-    let nodes = motion.nodes;
+    let mut nodes = motion.nodes;
+    if compact {
+        // The fit is certified per segment, but its endpoints belong to
+        // all incident segments. Use one lattice for the entire contour.
+        // Leave exact line and arc constraints alone.
+        if !pieces
+            .iter()
+            .all(|p| matches!(p.kind, contour::Kind::Curve { .. }))
+        {
+            return Err("native_cap_exceeds_native_integers");
+        }
+        let mut scale = Q::one();
+        let two = Q::from_integer(2.into());
+        while &scale * &eps < two {
+            scale *= &two;
+        }
+        for d in nodes.values_mut().flatten() {
+            *d = crate::exact::vector::compact_coordinate(&(&*d * &scale), &scale, &eps)? / &scale;
+        }
+    }
     if pieces.iter().any(|piece| {
         piece
             .available_height
@@ -573,7 +610,6 @@ fn edit_cap_with(
                 &w_split,
                 already,
                 small.as_ref(),
-                !links.is_empty(),
             )?;
             let count = certify_parent(&e, &map.volume, &rails, upper, &map.range)?;
             Ok((map, count))
@@ -583,17 +619,13 @@ fn edit_cap_with(
         // when the localization field is constant. Release interior rows
         // only, keeping both profile ends and all side traces exact.
         let (composed, count) = match candidate(&field) {
-            Err("native_cap_exceeds_native_integers") if already && !links.is_empty() => {
-                // Products of two interior localization factors can introduce
-                // large coprime denominators. Keep all four boundary rows
-                // and their weights, then certify the simpler interior.
-                let [nu, nv, _] = e.parent.shape;
-                for i in 1..nu - 1 {
-                    for j in 1..nv - 1 {
-                        field[i * nv + j] = std::array::from_fn(|_| Q::zero());
-                    }
+            Err(err @ "native_cap_exceeds_native_integers") if !graph && !fits.is_empty() => {
+                let compact = contour::compact_fits(&e, &pieces, &fits, &eps).map_err(|_| err)?;
+                let mut reduced = coons_field(&e, &nodes, &pieces, &compact, banded)?;
+                if turns {
+                    turn_field(&e, body, &mut reduced);
                 }
-                candidate(&field)?
+                candidate(&reduced)?
             }
             Err("native_cap_cell_inconclusive") if rails.fillet && rails.sides.len() == 4 => {
                 let [nu, nv, _] = e.parent.shape;

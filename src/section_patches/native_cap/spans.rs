@@ -87,7 +87,6 @@ pub(super) fn compose(
     w_split: &Q,
     physical_chamfer: bool,
     small: Option<&Q>,
-    flexible_interior: bool,
 ) -> Result<Composed> {
     let [a, b] = super::sizes(operation)?;
     let z_cap = e.z[usize::from(upper)].clone();
@@ -258,9 +257,9 @@ pub(super) fn compose(
             w_knots,
         ],
         shape: [nu, nv, degree * spans + 1],
-        controls: crate::curved_skeleton::integral_controls(&controls)
+        controls: crate::exact::vector::encode_homogeneous_q(&controls)
             .or_else(|err| {
-                if !flexible_interior {
+                if err != "rational homogeneous net exceeds i64" {
                     return Err(err);
                 }
                 interior_gauge(
@@ -292,7 +291,6 @@ fn interior_gauge(
     breaks: &[Q],
     degree: usize,
 ) -> Result<Vec<[i64; 4]>> {
-    use num_traits::ToPrimitive;
     let index = |t: &Q| {
         breaks
             .iter()
@@ -311,18 +309,77 @@ fn interior_gauge(
             h[..3].fill(q(0));
         }
     }
-    let mut net = crate::exact::vector::encode_homogeneous_q(&skeleton)?;
-    for (k, c) in net.iter_mut().enumerate() {
+    let net = crate::exact::vector::encode_homogeneous_q(&skeleton)?;
+    let bound = super::super::caps::approx();
+    let mut compact = net.into_iter().map(|row| row.map(q)).collect::<Vec<_>>();
+    for (k, c) in compact.iter_mut().enumerate() {
         if free(k) {
-            let factor = q(c[3]) / &controls[k][3];
+            let weight = c[3].clone();
+            let factor = &weight / &controls[k][3];
             for (dst, src) in c[..3].iter_mut().zip(&controls[k]) {
-                *dst = (src * &factor)
-                    .round()
-                    .to_integer()
-                    .to_i64()
-                    .ok_or("native_cap_exceeds_native_integers")?;
+                *dst = crate::exact::vector::compact_coordinate(&(src * &factor), &weight, &bound)?;
             }
         }
     }
-    Ok(net)
+    crate::exact::vector::encode_homogeneous_q(&compact)
+}
+
+#[cfg(test)]
+mod storage_tests {
+    use super::*;
+    use crate::exact::vector::encode_homogeneous_q;
+    use num_traits::{Signed, Zero};
+
+    #[test]
+    fn interior_retry_preserves_weights_traces_and_other_spans() {
+        let mut seed = 0xc1ff_22c7_70cf_u64;
+        let mut sample = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            (seed >> 32) as i64
+        };
+        let breaks = [q(0), q(1) / q(2), q(1)];
+        let bound = super::super::super::caps::approx();
+        let delta = q(1) / (q(i64::MAX) + q(2));
+        for turn in 0..52 {
+            let tx = sample() % 101 - 50;
+            let ty = sample() % 91 - 45;
+            let scale = 1 + sample() % 11;
+            let top = turn % 2;
+            let mut net = vec![];
+            for i in 0..3 {
+                for j in 0..3 {
+                    for k in 0..5 {
+                        let (u, v) = [(i, j), (-j, i), (-i, -j), (j, -i)][turn % 4];
+                        let w = 1 + i + j;
+                        net.push([
+                            q((tx + u * scale) * w),
+                            q((ty + v * scale) * w),
+                            q(k * scale * w),
+                            q(w),
+                        ]);
+                    }
+                }
+            }
+            let free = 21 + top * 2;
+            net[free][0] += q(1) / q(3) + &delta;
+            let range = [breaks[top].clone(), breaks[top + 1].clone()];
+            assert!(encode_homogeneous_q(&net).is_err());
+            let out = interior_gauge(&net, [3, 3, 5], &range, &breaks, 2).unwrap();
+            for (k, c) in out.iter().enumerate() {
+                let h = &net[k];
+                assert_eq!(q(c[3]) * &net[0][3], q(out[0][3]) * &h[3]);
+                for axis in 0..3 {
+                    let diff = (q(c[axis]) / q(c[3]) - &h[axis] / &h[3]).abs();
+                    if k == free {
+                        assert!(diff * q(2) <= bound);
+                    } else {
+                        assert!(diff.is_zero());
+                    }
+                }
+            }
+            // Identical excess on a protected trace must never be rounded.
+            net[free - 5][0] += &delta;
+            assert!(interior_gauge(&net, [3, 3, 5], &range, &breaks, 2).is_err());
+        }
+    }
 }

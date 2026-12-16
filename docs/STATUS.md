@@ -1,6 +1,8 @@
 # Project status
 
-**[Replaying independent hole treatments](blockers/2026-12-16-junction-with-treated-holes.md)** — The mixed joint works on the original perforated sketch. On a copy with three prior end treatments, the new section partition can prevent replay of a separate hole operation. The original revision remains intact. No owner decision pending.
+**[Integer budget during cap replay](capabilities/selective-stock-edges.md#integer-budget-during-cap-replay)** — Plugin 0.6.27 retries overflowing nets with bounded rational coefficients. Exact shared traces and weights stay fixed during an interior retry. A fitted spline direction must pass its original whole-interval bound again. A 0.5 mm longitudinal fillet now replays the plate with all three prior end operations. A different corner still reaches an inconclusive span certificate and refuses atomically. No change to storage, tolerances or owner decisions.
+
+**[Replaying independent hole treatments](blockers/2026-12-16-junction-with-treated-holes.md)** — The mixed joint works on the original perforated sketch. Some changes of partition still prevent replay of an independent hole treatment. The original revision remains intact. No owner decision pending.
 
 **[Three edges at one vertex](capabilities/selective-stock-edges.md#three-original-edges-at-a-vertex)** — Plugin 0.6.26 on SolidCraft 0.63 joins a longitudinal treatment to one or two original end rails of a section extrusion. Pick them together for a common initial size or individually for mixed profiles. **Historique** gives each rail its own dimension. The connector translates the original section along the two offsets. It requires compatible straight sides, adequate clearance and certified spans. General conical tips, arbitrary curved neighbours and replay across unrelated treatment groups remain outside this extension. No format, tolerance or owner decision change.
 

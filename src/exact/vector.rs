@@ -77,6 +77,32 @@ pub(crate) fn encode_homogeneous_q(
         .collect()
 }
 
+/// Simplify one weighted component in the current gauge. Spend at most
+/// half the physical bound per component (up to three components).
+/// Prefer the nearest lattice point. If it lies outside the interval,
+/// choose the smallest admissible denominator and centre the numerator.
+/// The caller must check the common gauge of the whole new net.
+pub(crate) fn compact_coordinate(
+    x: &super::bezier::Q,
+    weight: &super::bezier::Q,
+    bound: &super::bezier::Q,
+) -> Result<super::bezier::Q, &'static str> {
+    use super::bezier::Q;
+    use num_traits::{Signed, Zero};
+    if weight <= &Q::zero() || bound < &Q::zero() {
+        return Err("invalid control interval");
+    }
+    let radius = bound * weight / Q::from_integer(2.into());
+    let nearest = x.round();
+    if (x - &nearest).abs() <= radius {
+        return Ok(nearest);
+    }
+    let simple = super::simplest_rational_between(&(x - &radius), &(x + &radius))
+        .ok_or("invalid control interval")?;
+    let d = Q::from_integer(simple.denom().clone());
+    Ok((x * &d).round() / d)
+}
+
 #[cfg(test)]
 mod storage_tests {
     use super::encode_homogeneous_q;

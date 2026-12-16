@@ -63,6 +63,7 @@
 <li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">SolidCraft viewport and sketch bridge</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#current-native-workflow">Current native workflow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#edit-an-operation-in-the-history-panel">Edit an operation in the history panel</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#preview-an-edit-in-solidcraft-0-63">Preview an edit in SolidCraft 0.63</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#native-opening-and-perimeter-edits">Native opening and perimeter edits</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#persistent-parent-vertical-edge-workflow">Persistent-parent vertical edge workflow</a><ul>
@@ -134,6 +135,28 @@ The native SolidCraft path builds the entire result in the trivariate
 kernel; unsupported native requests are refused rather than delegated to
 host Booleans or host fillets. The older bracket and tool workflows below
 are historical, separately qualified interfaces.</p>
+</section>
+<section id="edit-an-operation-in-the-history-panel">
+<h2>Edit an operation in the history panel<a class="headerlink" href="#edit-an-operation-in-the-history-panel" title="Link to this heading"></a></h2>
+<p>With plugin 0.6.25 on SolidCraft 0.63, open <strong>Sketch → Historique</strong>.
+The history panel docks on the left below the browser. The browser
+groups the entire native body under one feature. The panel lists the
+operations and their current dimensions in millimetres.</p>
+<ol class="arabic simple">
+<li><p>Double-click a row or select it and click <strong>Modifier</strong>.</p></li>
+<li><p>Change the prefilled length. A chamfer has two setbacks in the
+original selection order. A circular blind pocket has depth and radius.</p></li>
+<li><p>Choose <strong>Apply</strong>. The kernel replays the following operations on
+the native volume. For example, increasing an extrusion height
+lengthens through holes while keeping the depth of blind pockets.
+A failed replay or export leaves the previous body in place.</p></li>
+<li><p>After <strong>Undo</strong>, <strong>Redo</strong> or switching documents, click
+<strong>Relire l’historique</strong> to display the active revision.</p></li>
+</ol>
+<p>Keep the native companion files when moving a document. Only dimensions
+recorded in a native section history can be edited. The original sketch
+and selected edges stay fixed. For dimensions already linked with
+<strong>Publier les cotes</strong>, use <strong>Change Parameters</strong> and then <strong>Actualiser</strong>.</p>
 </section>
 <section id="preview-an-edit-in-solidcraft-0-63">
 <h2>Preview an edit in SolidCraft 0.63<a class="headerlink" href="#preview-an-edit-in-solidcraft-0-63" title="Link to this heading"></a></h2>

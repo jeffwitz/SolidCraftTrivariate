@@ -19,6 +19,29 @@ kernel; unsupported native requests are refused rather than delegated to
 host Booleans or host fillets. The older bracket and tool workflows below
 are historical, separately qualified interfaces.
 
+Edit an operation in the history panel
+--------------------------------------
+
+With plugin 0.6.25 on SolidCraft 0.63, open **Sketch → Historique**.
+The history panel docks on the left below the browser. The browser
+groups the entire native body under one feature. The panel lists the
+operations and their current dimensions in millimetres.
+
+1. Double-click a row or select it and click **Modifier**.
+2. Change the prefilled length. A chamfer has two setbacks in the
+   original selection order. A circular blind pocket has depth and radius.
+3. Choose **Apply**. The kernel replays the following operations on
+   the native volume. For example, increasing an extrusion height
+   lengthens through holes while keeping the depth of blind pockets.
+   A failed replay or export leaves the previous body in place.
+4. After **Undo**, **Redo** or switching documents, click
+   **Relire l’historique** to display the active revision.
+
+Keep the native companion files when moving a document. Only dimensions
+recorded in a native section history can be edited. The original sketch
+and selected edges stay fixed. For dimensions already linked with
+**Publier les cotes**, use **Change Parameters** and then **Actualiser**.
+
 Preview an edit in SolidCraft 0.63
 ----------------------------------
 

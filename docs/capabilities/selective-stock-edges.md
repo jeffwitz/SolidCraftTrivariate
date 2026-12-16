@@ -347,9 +347,12 @@ kinds of coefficients.
    This replaces the previous fit within the same bound. The two
    approximation errors are never added.
 3. **Nodes shared by fitted curves.** For a complete all-polynomial
-   contour, one restart can place the common directions on a dyadic
-   lattice with spacing at most half the directional bound. The same
-   node is used on every incident piece. Fit and certify the whole
+   contour, one restart places the common directions on the grid
+   with denominator ceil(2 / eps), where eps is APPROX divided by
+   the physical offset. This is the smallest positive integer giving
+   spacing at most eps / 2. Rounding the denominator up to a power of
+   two can inflate the common integer factor needed to store the net.
+   The same node is used on every incident piece. Fit and certify the whole
    contour again. Exact lines, conics, partial selections and turn
    corrections are excluded from this node restart.
 
@@ -362,7 +365,7 @@ Run `cargo test --lib interior_retry_preserves_weights_traces_and_other_spans`
 for 52 generated overflow nets, transformed placements and a protected
 trace refusal for each. The `three_incident_edges` integration target
 reconstructs the perforated sketch with its earlier end treatments,
-then adds a longitudinal operation and checks native replay.
+then checks native replay after a longitudinal round or bevel.
 
 ## Orthogonal exterior junction
 

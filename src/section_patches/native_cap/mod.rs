@@ -419,11 +419,10 @@ fn cap_candidate(
         {
             return Err("native_cap_exceeds_native_integers");
         }
-        let mut scale = Q::one();
-        let two = Q::from_integer(2.into());
-        while &scale * &eps < two {
-            scale *= &two;
-        }
+        // Use the smallest common denominator giving a grid step <= eps/2.
+        // Rounding up to a power of two can introduce extra factors into
+        // the primitive net shared by the fitted curve and the exact strip.
+        let scale = (Q::from_integer(2.into()) / &eps).ceil();
         for d in nodes.values_mut().flatten() {
             *d = crate::exact::vector::compact_coordinate(&(&*d * &scale), &scale, &eps)? / &scale;
         }

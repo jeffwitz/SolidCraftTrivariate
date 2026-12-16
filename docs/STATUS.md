@@ -1,6 +1,6 @@
 # Project status
 
-**[Integer budget during cap replay](capabilities/selective-stock-edges.md#integer-budget-during-cap-replay)** — Plugin 0.6.27 retries overflowing nets with bounded rational coefficients. Exact shared traces and weights stay fixed during an interior retry. A fitted spline direction must pass its original whole-interval bound again. A 0.5 mm longitudinal fillet now replays the plate with all three prior end operations. A different corner still reaches an inconclusive span certificate and refuses atomically. No change to storage, tolerances or owner decisions.
+**[Integer budget during cap replay](capabilities/selective-stock-edges.md#integer-budget-during-cap-replay)** — Plugin 0.6.27 retries overflowing nets with bounded rational coefficients. Exact shared traces and weights stay fixed during an interior retry. Fitted spline directions can share a grid derived from the requested offset and must pass their original whole-interval bound again. Longitudinal fillets of 0.5 and 0.25 mm and a bevel of 0.25 mm now replay the plate with all three prior end operations. A different corner still reaches an inconclusive span certificate and refuses atomically. No change to storage, tolerances or owner decisions.
 
 **[Replaying independent hole treatments](blockers/2026-12-16-junction-with-treated-holes.md)** — The mixed joint works on the original perforated sketch. Some changes of partition still prevent replay of an independent hole treatment. The original revision remains intact. No owner decision pending.
 

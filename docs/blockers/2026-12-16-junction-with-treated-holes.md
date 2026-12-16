@@ -2,6 +2,9 @@
 
 **Update for plugin 0.6.27.** The bounded rational retry recovers the
 0.5 mm longitudinal round at the junction opposite the sketch arc.
+At 0.25 mm both a round and a bevel recover with the smallest grid
+denominator meeting the spacing bound. The next power of two still
+overflowed when combined with the exact strip.
 All three previous operations survive. The 0.5 mm longitudinal bevel
 at the next corner reaches the span certificate after the shared
 direction retry and still refuses. Adding another partial top treatment

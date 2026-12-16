@@ -297,25 +297,29 @@ fn longitudinal_edit_replays_prior_fitted_hole_overflow() {
         .cap_edit("sketch1-hole1", true, op(2, false))
         .unwrap();
     before.cap_edit("sketch1-hole2", true, op(2, true)).unwrap();
-    let mut after = before.clone();
-    after
-        .push_step(TreatmentStep {
-            contour: contour.into(),
-            first: "l4".into(),
-            second: "l1".into(),
-            operation: op(2, true),
-        })
-        .unwrap();
-    assert_eq!(before.edits().len(), after.edits().len());
-    for (a, b) in before.edits().iter().zip(after.edits()) {
-        assert_eq!(a.operation, b.operation);
+    // Both quarter-size operations also need the common node retry.
+    // A dyadic denominator alone can overflow the protected trace.
+    for operation in [op(2, true), op(1, true), op(1, false)] {
+        let mut after = before.clone();
+        after
+            .push_step(TreatmentStep {
+                contour: contour.into(),
+                first: "l4".into(),
+                second: "l1".into(),
+                operation,
+            })
+            .unwrap();
+        assert_eq!(before.edits().len(), after.edits().len());
+        for (a, b) in before.edits().iter().zip(after.edits()) {
+            assert_eq!(a.operation, b.operation);
+        }
+        check(&after);
+        let unchanged = after.revision();
+        assert!(after
+            .continue_cap(contour, true, op(500, true), vec!["l4".into()])
+            .is_err());
+        assert_eq!(after.revision(), unchanged);
     }
-    check(&after);
-    let unchanged = after.revision();
-    assert!(after
-        .continue_cap(contour, true, op(500, true), vec!["l4".into()])
-        .is_err());
-    assert_eq!(after.revision(), unchanged);
     // At the other corner the excessive denominator occurs on a shared
     // normal of the cubic contour. A smaller common gauge must allow the
     // actual Jacobian gate to run. Never accept a failed gate.

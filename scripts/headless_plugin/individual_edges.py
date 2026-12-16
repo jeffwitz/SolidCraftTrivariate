@@ -121,15 +121,15 @@ def removal(points, i, inner, op):
     return length * first * SIZE**2 + slope * second * SIZE**3 / 2
 
 
-def exercise(doc, edge, op, entity, expected, length):
+def exercise(doc, edge, op, entity, expected, length, *, tangent=False, save=None):
     args = {
         "selection": [{"type": "edge", "body": runop.BODY, "index": edge["index"]}],
         "whole_cap_contour": False,
-        "tangent_chain": False,
+        "tangent_chain": tangent,
         "radius_mm" if op == "fillet" else "distance_mm": SIZE,
     }
     code, _, rows, err = runop.run(
-        doc, None, [runop.plugin(op, args), command("inspect.measure")], "pick"
+        doc, save, [runop.plugin(op, args), command("inspect.measure")], "pick"
     )
     if code:
         raise ValueError(str(err))
@@ -147,14 +147,22 @@ def exercise(doc, edge, op, entity, expected, length):
         for r in regions
         if r["lineage"]["role"] in ("cap_fillet", "cap_chamfer")
     }
-    if treated != {entity}:
+    if treated != ({entity} if isinstance(entity, str) else entity):
         raise ValueError(f"treated {treated}, expected only {entity}")
     approx = result["approximation"]
     tolerance = 1e-5
     if approx:
         num, den = approx["bound_mm"]
         tolerance += (length + 2 * SIZE) * SIZE * num / den
-    return check_body(rows[-1], expected, tolerance), approx
+    actual = check_body(rows[-1], expected, tolerance)
+    if save:
+        code, _, rows, err = runop.run(
+            save, None, [command("inspect.measure")], "reopen", install=False
+        )
+        if code:
+            raise ValueError(f"reopen failed: {err}")
+        check_body(rows[-1], expected, tolerance)
+    return actual, approx
 
 
 def sweep(name, outer, inner):
@@ -189,7 +197,7 @@ def sweep(name, outer, inner):
                 yield row
 
 
-def main():
+def inspect_plugin():
     plugin = ROOT / "stage" / "solidcraft-trivariate"
     code, _, rows, err = runop.run(
         str(ROOT / "empty.sc"),
@@ -201,6 +209,10 @@ def main():
     if code:
         raise SystemExit(err)
     runop.APPROVAL = rows[0]["approval"]
+
+
+def main():
+    inspect_plugin()
     count = failures = 0
     with (ROOT / "edge-picks.jsonl").open("w") as stream:
         for case in CASES:

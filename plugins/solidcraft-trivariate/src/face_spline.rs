@@ -406,7 +406,7 @@ pub(super) fn spans_with_entities(sketch: &Value) -> Result<Profile, String> {
                 let centre = getp(curve.get("c").ok_or("arc centre is missing")?)?;
                 let start = getp(curve.get("a").ok_or("arc start is missing")?)?;
                 let end = getp(curve.get("b").ok_or("arc end is missing")?)?;
-                out.push(solidcraft_trivariate::section_patches::sketch_quarter_arc(
+                out.extend(solidcraft_trivariate::section_patches::sketch_arc_spans(
                     centre, start, end,
                 )?);
             }

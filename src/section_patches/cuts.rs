@@ -756,6 +756,23 @@ pub(crate) fn ring_cuts(
     if let Some(CornerPlan::Frame(mirror)) = reverse_parity {
         return framed_ring(contours, mirror, junctions);
     }
+    // With no hole, casting outward from a hole duplicates an earlier
+    // layout. Use that attempt to keep a curved quadrilateral intact.
+    // In particular a concave side need not be a reentrant corner.
+    // The usual Coons map, orientation and cell checks still apply.
+    if from_hole
+        && dyadic
+        && reversed_arcs
+        && reverse_parity.is_none()
+        && contours.len() == 1
+        && contours[0].pieces.len() == 4
+        && contours[0]
+            .pieces
+            .iter()
+            .any(|side| side.controls.len() > 2)
+    {
+        return Ok((Vec::new(), Default::default()));
+    }
     let mut cuts = Vec::new();
     // Reentrant outline corners first: they make every face star-shaped
     // enough for its ring.

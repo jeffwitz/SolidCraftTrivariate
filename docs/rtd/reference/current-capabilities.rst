@@ -40,8 +40,8 @@ Implementation snapshot: main ``c1d5bea44b0d1c5c0985ad2b058abed7c2e16c78``; S4.4
      - Integrated
      - Available
      - Qualified, bounded scope
-     - Generated vertical-edge and cap-contour classes
-     - Vertical edges and complete cap contours; not all partial or interacting rims.
+     - Generated vertical edges and end rims, plus a nine-sketch SolidCraft CLI sweep
+     - Individual straight or curved sketch edges, tangent chains and whole contours. Unsupported corner transitions and collisions are refused.
    * - `Circular through cut / replay <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/through-cut-untreated-parent.md>`_
      - Integrated
      - Available

@@ -68,7 +68,8 @@ pub use native_history::{
 };
 pub use pocket_rim::edit_blind_pocket_opening_rim;
 pub use sketch_input::{
-    closed_profile_from_spans, placed_section, section_recipe_from_spans, sketch_quarter_arc,
+    closed_profile_from_spans, placed_section, section_recipe_from_spans, sketch_arc_spans,
+    sketch_quarter_arc,
 };
 pub use through_cut::{
     blind_pocket, blind_pocket_with_mode, through_cut, BlindPocketEdit, CircularBlindPocket,

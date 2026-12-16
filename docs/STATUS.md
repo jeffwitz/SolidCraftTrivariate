@@ -2,7 +2,9 @@
 
 **[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
 
-**[Individual end edges](capabilities/selective-stock-edges.md#partial-rims-with-oblique-ends)** — Plugin 0.6.23 handles oblique ends and polygonal through rims by constraining both incident material normals. Irrational selected line lengths use a certified enclosure. The SolidCraft CLI sweep checks single picks against design lineage and an independent volume integral. Parallel terminations, curved contacts, collisions and mixed profiles involving an enclosed normal on the same cap remain guarded. No changes to formats, permissions, tolerances or owner decisions. No decision pending.
+**[Curved sketch rims](capabilities/selective-stock-edges.md#curved-sketch-rims)** — Plugin 0.6.24 follows tangent chains on native section extrusions. One pick covers the smooth spans of an authored curve. Circular offsets are concentric. Polynomial splines with perpendicular stops use certified normal fits. Quadratic graphs between parallel walls have a separate offset bound. A four-sided curved section can try an uncut patch. The SolidCraft CLI sweep checks both treatments on both ends of nine sketches, including an inside arc and a periodic spline. Arbitrary curved stops, collisions and sharp joins between treated curves remain open. No owner decision pending.
+
+**[Individual end edges](capabilities/selective-stock-edges.md#partial-rims-with-oblique-ends)** — Plugin 0.6.23 handles oblique ends and polygonal through rims by constraining both incident material normals. Irrational selected line lengths use a certified enclosure. The SolidCraft CLI sweep checks single picks against design lineage and an independent volume integral. Parallel terminations outside a chain, unsupported curved contacts, collisions and mixed profiles involving an enclosed normal on the same cap remain guarded. No changes to formats, permissions, tolerances or owner decisions. No decision pending.
 
 **[Fourfold panel check](results/thb-panel-check.md)** — Six fixed fields, including a new U, retain at least 91.95% of the marked set against four subdivisions per panel axis. The low-order screen worsened one L decision after closure. Keep the existing q6 pilot. The U with an additional 0.4 mm top round still has a separate CAD refusal (`native_cap_cell_folds`). No default, architecture, tolerance or owner decision changed. No decision pending.
 
@@ -317,8 +319,8 @@ and replay. Old whole-contour records are unchanged. The crossed-stock
 support now shares one verified prefix replay between identity verification
 and band construction. The seeded suite covers the 14 proper nonempty
 subsets of a rectangular perimeter. See [selection and limits](capabilities/selective-stock-edges.md).
-Arbitrary subsegments, three different radii on one cap and curved
-free ends remain open. See the [oblique end extension](capabilities/selective-stock-edges.md#partial-rims-with-oblique-ends).
+Arbitrary subsegments, three different radii on one cap and stops
+on curved walls remain open. See the [oblique end extension](capabilities/selective-stock-edges.md#partial-rims-with-oblique-ends).
 
 **Nonconforming stock perimeter support.** The opening treatment previously
 reached the stock in every annular sector. A complete outer cap edit after

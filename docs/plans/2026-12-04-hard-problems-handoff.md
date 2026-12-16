@@ -8,6 +8,12 @@ a session with no prior context can resume.
 
 ## 0. Where things are
 
+- For [curved rims](../capabilities/selective-stock-edges.md#curved-sketch-rims)
+  use `scripts/headless_plugin/curved_edges.py` and the `curve_cap::`
+  regressions. Read `native_cap/selective.rs` for tangent expansion and
+  normal motion and `selective/graph.rs` for the parallel-wall bound.
+  Keep exact contact tests independent of approximate offset fits.
+
 - For single end-edge picks, see [oblique free ends and through rims](../capabilities/selective-stock-edges.md#partial-rims-with-oblique-ends).
   The isolated SolidCraft CLI sweep is `scripts/headless_plugin/individual_edges.py`.
   Preserve the zero normal displacement on unpicked neighbours, exact

@@ -5,6 +5,10 @@ Copyright (c) 2026 SolidCraft contributors.
 MIT OR Apache-2.0. The declarations specify the host component ABI for
 workspace discovery. No geometric or numerical implementation is copied.
 
+The forms.open signature follows the SolidCraft 0.63.0 host specification
+https://github.com/tangency-labs/solidcraft/blob/a8963a17ddf41e81559a14cb9f3a0e886ea1b79e/docs/plugins.md#edit-a-stored-operation-through-its-normal-form
+It requests a prefilled form of this plugin. No host implementation is copied.
+
 MIT License
 
 Copyright (c) 2026 SolidCraft contributors

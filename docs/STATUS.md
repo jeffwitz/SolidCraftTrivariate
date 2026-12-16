@@ -1,5 +1,7 @@
 # Project status
 
+**[Editable native history](capabilities/solidcraft-driving-dimensions.md#edit-a-length-in-the-operation-tree)** — Plugin 0.6.25 on SolidCraft 0.63 opens **Historique** below the design browser. Double-click an operation to edit its recorded lengths. Native section replay retains the selected edges and reconstructs later operations before one undoable presentation update. Desktop checks cover a curved plate, save, reopen, undo and redo. Use **Relire l’historique** after switching documents or undoing. Published expressions stay in Change Parameters. Existing integer and display-export limits still apply. No owner decision is pending for this adapter.
+
 **[From CAD to IGA](rtd/reference/cad-to-iga.rst)** — Start here for volume contracts, temporary partitions, singular maps, continuity, integration and stress checks. Keep implementation details in the capability records.
 
 **[Curved sketch rims](capabilities/selective-stock-edges.md#curved-sketch-rims)** — Plugin 0.6.24 follows tangent chains on native section extrusions. One pick covers the smooth spans of an authored curve. Circular offsets are concentric. Polynomial splines with perpendicular stops use certified normal fits. Quadratic graphs between parallel walls have a separate offset bound. A four-sided curved section can try an uncut patch. The SolidCraft CLI sweep checks both treatments on both ends of nine sketches, including an inside arc and a periodic spline. Arbitrary curved stops, collisions and sharp joins between treated curves remain open. No owner decision pending.

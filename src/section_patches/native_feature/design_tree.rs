@@ -24,6 +24,7 @@ enum Address {
     Height,
     Profile(usize),
     Corner(usize),
+    Rail(usize, usize),
     Edit(usize),
 }
 
@@ -84,6 +85,15 @@ fn replace_edge(op: EdgeOperation, lengths: &[i128]) -> Result<EdgeOperation> {
 }
 
 impl DesignRow {
+    /// Short label for independently driven edges at a common vertex.
+    pub fn edge_label(&self) -> Option<&str> {
+        match self.address {
+            Address::Corner(_) => Some("Z"),
+            Address::Rail(_, _) => Some(&self.target),
+            _ => None,
+        }
+    }
+
     fn edit(i: usize, op: &NativeOperation) -> Result<Self> {
         use NativeOperation::*;
         let (target, (kind, ticks)) = match op {
@@ -222,6 +232,29 @@ impl NativeFeature {
             });
         }
         for (i, edit) in self.edits().iter().enumerate() {
+            if let NativeOperation::CapTreatment {
+                selection,
+                entities,
+                operation,
+            } = &edit.operation
+            {
+                let contour = super::contour_of(&selection.wall_feature)?;
+                if !self.section.profile_links(contour, entities)?.is_empty() {
+                    // Persistence groups equal profiles. Keep each original
+                    // rail editable, including after a size crosses its peer.
+                    let (kind, ticks) = edge_fields(*operation)?;
+                    for (j, id) in entities.iter().enumerate() {
+                        let cap = if selection.upper { "+" } else { "−" };
+                        rows.push(DesignRow {
+                            kind,
+                            target: format!("{cap}{id}"),
+                            ticks: ticks.clone(),
+                            address: Address::Rail(i, j),
+                        });
+                    }
+                    continue;
+                }
+            }
             rows.push(DesignRow::edit(i, &edit.operation)?);
         }
         Ok(rows)
@@ -253,6 +286,22 @@ impl NativeFeature {
             }
             Address::Corner(i) => {
                 next.replace_step(i, replace_edge(self.section.steps()[i].operation, lengths)?)?
+            }
+            Address::Rail(i, j) => {
+                let NativeOperation::CapTreatment {
+                    selection,
+                    entities,
+                    operation,
+                } = &self.edits()[i].operation
+                else {
+                    return Err("unknown_design_row");
+                };
+                next.continue_cap(
+                    super::contour_of(&selection.wall_feature)?,
+                    selection.upper,
+                    replace_edge(*operation, lengths)?,
+                    vec![entities[j].clone()],
+                )?;
             }
             Address::Edit(i) => {
                 let mut op = self.edits()[i].operation.clone();

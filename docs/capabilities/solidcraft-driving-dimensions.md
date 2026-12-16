@@ -15,6 +15,13 @@ An outdated click re-reads the tree. An outdated submission fails.
 | Circular cut added to the volume | Through radius, or blind depth and radius |
 | Recorded edge or corner treatment | Fillet radius or both ordered chamfer setbacks |
 
+For [three edges at a vertex](selective-stock-edges.md#three-original-edges-at-a-vertex),
+the panel exposes each driving dimension even when a single command
+assigned the same value to both end edges. **Z** identifies the
+longitudinal step. The sign and sketch ID identify an end rail.
+Rows can change order when the kernel groups profiles by size. After
+each update the panel takes its row keys from the new revision.
+
 The sketch, attachment, mode and edge identities stay fixed. A change of
 height extends through loops and preserves the depth and starting cap of
 blind loops. Values must be positive, representable on the host input

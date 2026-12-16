@@ -87,7 +87,15 @@ pub fn edit_cap(
     selection: &NativeCapSelection,
     operation: EdgeOperation,
 ) -> Result<NativeCapEdit> {
-    edit_cap_with(body, selection, operation, None, &[], false)
+    edit_cap_with(
+        body,
+        selection,
+        operation,
+        None,
+        &[],
+        false,
+        Default::default(),
+    )
 }
 
 pub(super) fn turn_cap(
@@ -114,7 +122,15 @@ pub(super) fn turn_cap(
             }
         }
     }
-    edit_cap_with(&b, selection, operation, None, &[], true)
+    edit_cap_with(
+        &b,
+        selection,
+        operation,
+        None,
+        &[],
+        true,
+        Default::default(),
+    )
 }
 
 /// Strict CAD-to-analysis transaction. Return no candidate if its exact
@@ -193,6 +209,7 @@ pub fn edit_cap_compact(
         Some((band, &support)),
         &[],
         false,
+        Default::default(),
     )?;
     // Every parent that differs from the input (refined ones included).
     edit.changed = edit
@@ -253,8 +270,72 @@ pub(super) fn edit_selected(
     operation: EdgeOperation,
     ids: &[String],
 ) -> Result<NativeCapEdit> {
-    edit_cap_with(body, selection, operation, None, ids, false)
+    edit_cap_with(
+        body,
+        selection,
+        operation,
+        None,
+        ids,
+        false,
+        Default::default(),
+    )
 }
+
+pub(super) fn edit_incident(
+    body: &NurbsBody,
+    selection: &NativeCapSelection,
+    operation: EdgeOperation,
+    ids: &[String],
+    links: &[(String, [String; 2])],
+) -> Result<NativeCapEdit> {
+    edit_cap_with(
+        body,
+        selection,
+        operation,
+        None,
+        ids,
+        false,
+        Joint { links, depth: None },
+    )
+}
+
+#[derive(Default)]
+struct Joint<'a> {
+    links: &'a [(String, [String; 2])],
+    depth: Option<&'a Q>,
+}
+
+/// A bevel which starts inside a round would cut its rational meridian
+/// at a generally irrational parameter. Reuse the two-radius gauge with
+/// the bevel height as the inner depth. At that rational knot H(d)=d.
+/// The first pass certifies the round fit. The second uses actual height
+/// throughout and keeps the bevel planar.
+pub(super) fn short_bevel(
+    body: &NurbsBody,
+    selection: &NativeCapSelection,
+    round: (EdgeOperation, &[String]),
+    bevel: (EdgeOperation, &[String]),
+    links: &[(String, [String; 2])],
+) -> Result<NurbsBody> {
+    let depth = sizes(bevel.0)?[1].clone();
+    let build = |body: &NurbsBody, (op, ids): (EdgeOperation, &[String])| {
+        edit_cap_with(
+            body,
+            selection,
+            op,
+            None,
+            ids,
+            false,
+            Joint {
+                links,
+                depth: Some(&depth),
+            },
+        )
+    };
+    let first = build(body, round)?;
+    Ok(build(&first.body, bevel)?.body)
+}
+
 fn edit_cap_with(
     body: &NurbsBody,
     selection: &NativeCapSelection,
@@ -262,12 +343,28 @@ fn edit_cap_with(
     band: Option<(&Q, &BTreeMap<String, [bool; 2]>)>,
     ids: &[String],
     turns: bool,
+    joint: Joint<'_>,
 ) -> Result<NativeCapEdit> {
+    let links = joint.links;
     let upper = selection.upper;
     let [a, b] = sizes(operation)?;
     // Certified direction bound of curve pieces for an offset of `a`.
     let eps = super::caps::approx() / &a;
-    let (already, small) = continuation::physical_chamfer(body, selection, operation, ids)?;
+    let prior = continuation::physical_chamfer(body, selection, operation, ids);
+    let (already, small) = match joint.depth {
+        None => prior?,
+        Some(depth) => match (operation, prior) {
+            (EdgeOperation::Fillet { .. }, Ok((false, None))) if depth < &b => {
+                (false, Some(depth.clone()))
+            }
+            (EdgeOperation::Chamfer { .. }, Err("partial_cap_chamfer_inside_fillet"))
+                if depth == &b =>
+            {
+                (true, None)
+            }
+            _ => return Err("partial_cap_incompatible_meridians"),
+        },
+    };
     let mut pieces = treated_pieces(body, &selection.wall_feature, upper)?;
     let motion = if ids.is_empty() {
         selective::Motion {
@@ -275,7 +372,7 @@ fn edit_cap_with(
             ..Default::default()
         }
     } else {
-        selective::select(&mut pieces, ids, &a, &eps)?
+        selective::select(&mut pieces, ids, &a, &eps, links)?
     };
     if already
         && (!motion.bounded.is_empty()
@@ -364,7 +461,33 @@ fn edit_cap_with(
             support.push(e);
         }
     }
-    let earlier = earlier_fillets(body, upper);
+    let mut earlier = earlier_fillets(body, upper);
+    for (profile, pair) in links {
+        let tag = if upper { "end" } else { "start" };
+        let paired = body.boundary_regions.iter().any(|r| {
+            r.feature == selection.wall_feature
+                && r.lineage.field("role").and_then(Json::text) == Ok("cap_fillet")
+                && r.lineage
+                    .field("sketch_entity_id")
+                    .and_then(Json::text)
+                    .is_ok_and(|id| pair.iter().any(|e| e == id))
+                && r.metadata
+                    .field("contact_rails")
+                    .and_then(|r| r.field("cap"))
+                    .and_then(Json::text)
+                    == Ok(tag)
+        });
+        if paired {
+            for p in pieces.iter().filter(|p| p.entity.as_ref() == Some(profile)) {
+                earlier.nodes.extend([p.a.clone(), p.b.clone()]);
+                earlier.sides.entry(p.parent.clone()).or_default().push((
+                    p.axis,
+                    p.upper,
+                    p.range.clone(),
+                ));
+            }
+        }
+    }
     let mut edited: BTreeMap<String, NurbsVolume> = BTreeMap::new();
     let mut splits: BTreeMap<String, Split> = BTreeMap::new();
     let mut certified_cells = 0;
@@ -450,6 +573,7 @@ fn edit_cap_with(
                 &w_split,
                 already,
                 small.as_ref(),
+                !links.is_empty(),
             )?;
             let count = certify_parent(&e, &map.volume, &rails, upper, &map.range)?;
             Ok((map, count))
@@ -459,6 +583,18 @@ fn edit_cap_with(
         // when the localization field is constant. Release interior rows
         // only, keeping both profile ends and all side traces exact.
         let (composed, count) = match candidate(&field) {
+            Err("native_cap_exceeds_native_integers") if already && !links.is_empty() => {
+                // Products of two interior localization factors can introduce
+                // large coprime denominators. Keep all four boundary rows
+                // and their weights, then certify the simpler interior.
+                let [nu, nv, _] = e.parent.shape;
+                for i in 1..nu - 1 {
+                    for j in 1..nv - 1 {
+                        field[i * nv + j] = std::array::from_fn(|_| Q::zero());
+                    }
+                }
+                candidate(&field)?
+            }
             Err("native_cap_cell_inconclusive") if rails.fillet && rails.sides.len() == 4 => {
                 let [nu, nv, _] = e.parent.shape;
                 for i in 1..nu - 1 {

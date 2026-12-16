@@ -2,6 +2,28 @@
 use super::*;
 
 impl NativeFeature {
+    /// One host transaction, retaining the longitudinal treatment and the
+    /// incident cap assignment as independently editable operations.
+    pub fn incident_edges(
+        &mut self,
+        step: TreatmentStep,
+        upper: bool,
+        rails: Vec<String>,
+    ) -> Result<CapReport> {
+        if rails.is_empty()
+            || rails
+                .iter()
+                .any(|id| id != &step.first && id != &step.second)
+        {
+            return Err("section_pick_not_incident");
+        }
+        let mut next = self.clone();
+        next.push_step(step.clone())?;
+        let report = next.continue_cap(&step.contour, upper, step.operation, rails)?;
+        *self = next;
+        Ok(report)
+    }
+
     /// Resolve from the original extrusion columns on the selected cap.
     /// Crossing and local-cut histories have separate pick contracts.
     pub fn cap_chain(
@@ -24,7 +46,10 @@ impl NativeFeature {
             wall_feature: self.wall_feature_of(contour)?,
             upper,
         };
-        super::super::native_cap::expand_chain(self.body(), &selection, picks, tangent)
+        // A generated connector retains its own driving dimension. It is
+        // not an authored tangent continuation of a selected sketch rail.
+        let links = self.section.profile_links(contour, picks)?;
+        super::super::native_cap::expand_chain(self.body(), &selection, picks, tangent, &links)
     }
 
     /// Update the picked edges without dropping adjacent assignments.

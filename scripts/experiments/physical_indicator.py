@@ -1,10 +1,9 @@
-"""Equilibrium indicators on physical THB leaves, not upper error bounds."""
+"""Equilibrium indicators on physical Q2 cells and THB leaves, not upper error bounds."""
 
 from itertools import product
 import numpy as np
 import physical_grid as pg
-import physical_hierarchy as hi
-from physical_thb import evaluator
+import physical_thb as mech
 from physical_thb_integration import locate_leaf
 
 
@@ -69,41 +68,87 @@ def skin(body, cells, job, frame):
     return np.vstack(records)
 
 
+def leaf_rows(frame, lay, x):
+    """Cartesian cells in the same level-major order as the volume moments."""
+    if lay is None:
+        ijk, _ = pg.locate(frame, x)
+        return np.ravel_multi_index(ijk.T, frame["n"]), min(frame["h"])
+    level, row, _ = locate_leaf(frame, lay, x)
+    # Transverse lookup indexes columns. Moment rows include the axial index.
+    offsets = np.cumsum([0, *map(len, lay["rows"])])
+    sizes = [min(mech.local_frame(frame, d, lay.get("scales"))["h"])
+             for d in range(len(lay["rows"]))]
+    return offsets[level] + row, np.asarray(sizes)[level]
+
+
+def estimate_uniform(frame, moments, sol, probes, mat):
+    n = frame["n"]
+    cells = np.indices(n).reshape(3, -1).T
+    coef = np.asarray(sol["coefficients"])
+    volume = volume_residual(coef[pg.indices(cells, n)], frame["h"], moments, mat)
+    model = dict(sol, coefficients=coef)
+    return _finish(frame, None, volume, sol, probes, mat, lambda x, m: pg.field(model, x, m))
+
+
 def estimate(frame, masks, lay, moments, sol, probes, mat):
-    transforms, _ = hi.transform(frame, masks, lay)
+    transforms, _ = mech.transform(frame, masks, lay)
     coef = np.asarray(sol["coefficients"])
     vol = []
-    for scale, (op, ids), m in zip(lay["scales"], transforms, moments):
-        vol.append(volume_residual((op @ coef)[ids], frame["h"] / scale, m, mat))
+    for depth, ((op, ids), m) in enumerate(zip(transforms, moments, strict=True)):
+        h = mech.local_frame(frame, depth, lay.get("scales"))["h"]
+        vol.append(volume_residual((op @ coef)[ids], h, m, mat))
+    return _finish(frame, lay, np.concatenate(vol), sol, probes, mat, mech.evaluator(sol))
+
+
+def _finish(frame, lay, volume, sol, probes, mat, sample):
     x, n, w, load = probes[:, :3], probes[:, 3:6], probes[:, 6], probes[:, 7:]
-    sample = evaluator(sol)
     uv, sv = zip(*(sample(a, mat) for a in np.array_split(x, 1 + len(x) // 10000)))
     u, s = np.vstack(uv), np.vstack(sv)
-    level, row, _ = locate_leaf(frame, lay, x)
-    size = (frame["h"] / lay["scales"]).min(1)
+    row, size = leaf_rows(frame, lay, x)
     diff = np.einsum("nij,nj->ni", s, n) - load
     traction = np.bincount(
-        lay["offsets"][level] + row,
-        weights=w * size[level] * (diff * diff).sum(1),
-        minlength=len(lay["levels"]),
+        row, weights=w * size * (diff * diff).sum(1), minlength=len(volume)
     )
-    volume = np.concatenate(vol)
     total = volume + traction
-    if not np.isfinite(total).all():
+    norm = 2 * mat["young_mpa"] * sol["strain_energy_n_mm"]
+    if not np.isfinite(norm) or norm <= 0 or not np.isfinite(total).all() or np.any(total < 0):
         raise ValueError("invalid mechanical indicator")
-    return (
-        total,
-        (u, s),
-        dict(
-            volume_squared=float(volume.sum()),
-            natural_squared=float(traction.sum()),
-            indicator=float(
-                np.sqrt(
-                    total.sum() / (2 * mat["young_mpa"] * sol["strain_energy_n_mm"])
-                )
-            ),
-        ),
+    log = dict(
+        volume_squared=float(volume.sum()),
+        natural_squared=float(traction.sum()),
+        indicator=float(np.sqrt(total.sum() / norm)),
     )
+    if not np.isfinite(list(log.values())).all():
+        raise ValueError("nonfinite mechanical indicator")
+    # Keep only this solution's contributions. The adaptive log is extended
+    # independently and rejected proposals must never overwrite these values.
+    sol["equilibrium_indicator"] = log.copy()
+    sol["equilibrium_leaf"] = np.sqrt(total / norm).tolist()
+    return total, (u, s), log
+
+
+def sampler(sol):
+    """Sample a leaf contribution at a physical point, without interpolating."""
+    if "thb" in sol:
+        frame, _, lay = mech.layout(sol)
+        count = sum(map(len, lay["rows"]))
+    else:
+        frame = {k: np.asarray(v) for k, v in sol["frame"].items()}
+        lay = None
+        count = np.prod(frame["n"])
+    eta = np.asarray(sol["equilibrium_leaf"], dtype=float)
+    value = sol["equilibrium_indicator"]["indicator"]
+    if (eta.shape != (count,) or not np.isfinite(eta).all() or np.any(eta < 0)
+            or not np.isfinite(value) or value < 0
+            or not np.isclose(np.linalg.norm(eta), value, atol=0,
+                              rtol=np.finfo(float).eps * max(1, count))):
+        raise ValueError("invalid equilibrium contributions")
+
+    def evaluate(cell, xi):
+        xyz = pg.basis(cell, xi)[0] @ np.asarray(cell["field_xyz"])
+        return eta[leaf_rows(frame, lay, xyz)[0]]
+
+    return evaluate
 
 
 def bulk_mark(eta, theta=0.5):

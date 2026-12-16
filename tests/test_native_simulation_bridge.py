@@ -97,6 +97,14 @@ class NativeCompanionTests(unittest.TestCase):
             self.assertTrue(self.worker.consume())
         return self.status()
 
+    def test_equilibrium_and_unverified_stress_warnings(self):
+        missing = self.simulate(self.request)
+        self.assertIn("Équilibre local non évalué", missing["message"])
+        self.assertIn("Pics de contrainte non vérifiés", missing["message"])
+        present = self.worker.record("complete", "OK", dict(equilibrium_indicator=dict(indicator=0.125)))
+        self.assertIn("η = 0.125", present["message"])
+        self.assertIn("Pics de contrainte non vérifiés", present["message"])
+
     def test_selective_continuity_is_explicit_and_reported(self):
         result = self.simulate(dict(self.request, auto_continuity=True))
         self.assertEqual(result["state"], "complete")

@@ -16,9 +16,12 @@ def export_result(run_dir, feature_path, job_path, engine, *, output_path=None, 
 
     run_dir = Path(run_dir)
     result = _read(run_dir / "result.json")
+    equilibrium = None
     if result.get("field_basis") == "physical_q2_c1":
-        from physical_desktop import evaluator
+        from physical_desktop import backend, evaluator
         extended_sampler = evaluator(result, feature_path, job_path)
+        if "equilibrium_indicator" in result or "equilibrium_leaf" in result:
+            equilibrium = backend(indicator=True).sampler(result)
     if (result.get("face_extensions") or result.get("field_basis") == "experimental_affine_rational") and extended_sampler is None:
         raise ValueError("use the extended field evaluator for this trial")
     if extended_sampler is not None:
@@ -36,6 +39,12 @@ def export_result(run_dir, feature_path, job_path, engine, *, output_path=None, 
     quantities = {k: [] for k in ("displacement_mm", "displacement_norm_mm", "strain",
                                    "stress_mpa", "von_mises_mpa", "point_strain",
                                    "point_stress_mpa", "point_von_mises_mpa")}
+    if equilibrium is not None:
+        quantities["equilibrium_leaf"] = []
+        eta = vtk.vtkDoubleArray()
+        eta.SetName("equilibrium_global")
+        eta.InsertNextValue(result["equilibrium_indicator"]["indicator"])
+        grid.GetFieldData().AddArray(eta)
     factor = result.get("analysis_subdivisions", 2 ** result.get("analysis_h_level", 0))
     subdivisions = 2 if factor > 4 else (3 if factor >= 4 else 6)
     x = np.linspace(0, 1, subdivisions + 1)
@@ -65,6 +74,9 @@ def export_result(run_dir, feature_path, job_path, engine, *, output_path=None, 
                       for a, b, c in offsets) / len(offsets)
         eps, sig, mises = evaluate(parent, cell, centers.reshape(-1, 3), material,
                                    stresses=True, point_cloud=True)
+        if equilibrium is not None:
+            local = equilibrium(cell, centers.reshape(-1, 3))
+            quantities["equilibrium_leaf"].append(local[:, None])
         for key, data, size in (("displacement_mm", u, 3),
                                 ("displacement_norm_mm", np.linalg.norm(u, axis=-1), 1),
                                 ("point_strain", nodal_eps, 9), ("point_stress_mpa", nodal_sig, 9),

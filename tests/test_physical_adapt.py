@@ -11,7 +11,7 @@ import numpy as np
 from test_physical_thb import part
 from physical_adapt import solve, stop
 import physical_hierarchy as hi
-from physical_indicator import volume_residual, bulk_mark
+from physical_indicator import volume_residual, bulk_mark, sampler, estimate_uniform
 from physical_thb import evaluator
 from physical_grid import OFF
 
@@ -34,6 +34,29 @@ class MechanicalMarks(unittest.TestCase):
         self.assertAlmostEqual(residual(c), (2 * (lam + 2 * mu)) ** 2)
         c[:, 0] = x[:, 0] * x[:, 1]
         self.assertAlmostEqual(residual(c), (lam + mu) ** 2)
+
+    def test_normalization_and_traction_rows(self):
+        # u=(x^2,0,0), nu=0, E=1 on [0,2] x [0,1]^2. div(sigma)=2,
+        # exact traction 4 at x=2. A mismatch of 3 affects only the last cell.
+        frame = dict(n=np.array([2, 1, 1]), origin=np.zeros(3), axes=np.eye(3), h=np.ones(3))
+        mat = dict(young_mpa=1.0, poisson=0.0)
+        coef = np.zeros((36, 3))
+        coef[:, 0] = np.repeat((np.arange(4) - 0.5)**2 - 0.25, 9)
+        sol = dict(frame=frame, coefficients=coef, strain_energy_n_mm=16 / 3)
+        m = np.array([[1 / np.prod(p) for p in product(range(1, 6), repeat=3)]] * 2)
+        probes = np.array([[2, .5, .5, 1, 0, 0, 1, 1, 0, 0]])
+        raw, _, log = estimate_uniform(frame, m, sol, probes, mat)
+        np.testing.assert_allclose(raw, [4, 13])
+        self.assertAlmostEqual(log["indicator"], np.sqrt(17 * 3 / 32))
+        self.assertAlmostEqual(log["natural_squared"], 9)
+        self.assertAlmostEqual(log["volume_squared"], 8)
+        sampler(sol)
+        for values in ([1], [0, 0], [1, -1], [np.nan, 0]):
+            with self.assertRaises(ValueError):
+                sampler(dict(sol, equilibrium_leaf=values))
+        for energy in (0, -1, np.inf):
+            with self.assertRaises(ValueError):
+                estimate_uniform(frame, m, dict(sol, strain_energy_n_mm=energy), probes, mat)
 
     def test_marking_and_stop(self):
         np.testing.assert_array_equal(bulk_mark(np.array([1.0, 2.0, 2.0, 1.0])), [1, 2])
@@ -94,6 +117,10 @@ class MechanicalMarks(unittest.TestCase):
                     j["order"] = 4
                     saved = deepcopy((b, c, j))
                     r = solve(b, c, j, 3, 4, 1, 90000)
+                    log = r["thb_adaptivity"]["history"][-1]
+                    self.assertEqual(log["indicator"], r["equilibrium_indicator"]["indicator"])
+                    self.assertAlmostEqual(log["indicator"], np.linalg.norm(r["equilibrium_leaf"]))
+                    sampler(r)
                     self.assertEqual(saved, (b, c, j))
                     self.assertLess(r["relative_residual"], 1.0e-8)
                     self.assertAlmostEqual(
@@ -126,6 +153,9 @@ class MechanicalMarks(unittest.TestCase):
             trial = solve(b, c, j, 3, 4, 2, cap)
             self.assertEqual(trial["thb_adaptivity"]["stop"], "dof_budget")
             self.assertEqual(trial["free_dofs"], cap)
+            self.assertEqual(trial["equilibrium_indicator"]["indicator"],
+                             trial["thb_adaptivity"]["history"][-1]["indicator"])
+            sampler(trial)
             self.assertEqual(trial["thb"], r["thb"][:1])
             for d, limit in [(1, cap - 1), (0, cap), (7, cap), (1, 0)]:
                 with self.assertRaises(ValueError):

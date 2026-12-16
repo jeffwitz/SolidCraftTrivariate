@@ -7,6 +7,53 @@ and a homogeneous isotropic material. Use a displacement job with
 order at least four and no refinement steps. Keep the model and the
 job unchanged. You need Rust, NumPy and SciPy.
 
+Choose a calculation
+--------------------
+
+* **Preview.** Leave refinement flags unset. On an eligible native job the
+  Rust route uses a uniform physical grid. Check that ``field_basis`` is
+  ``physical_q2_c1``. If ``physical_grid_unavailable`` records a preflight
+  refusal, the fitted result uses a different approximation space.
+* **Refine.** Use ``--adaptive-thb --max-dofs N`` with a free displacement
+  component budget. Start here to investigate a concentration. The driver
+  can stop at the budget before the location or magnitude stabilizes.
+* **Check integration.** Add ``--thb-schedule check-order`` to the adaptive
+  run to separate a change of quadrature from a change of space. Compare
+  the same physical profiles. Record the solver, DOFs and elapsed time.
+
+Do not switch the field while comparing grids. For a known swept wall,
+``--thb-levels`` alone selects a prescribed transverse hierarchy. It requires
+the sweep direction to be compatible with the clamp. It does not choose
+locations from the computed residual.
+
+Read the stress diagnostic
+--------------------------
+
+The physical displacement lives on an immersed Cartesian spline grid. The
+native rational maps describe the integration domain. Geometry certification
+alone cannot certify a stress map. In ``result.json``, compare three quantities.
+
+* ``relative_residual`` checks the algebraic solve on the selected space.
+* ``equilibrium_indicator.indicator`` measures a dimensionless residual
+  inside the material and on free and loaded surfaces. Its two raw squared
+  terms are ``volume_squared`` and ``natural_squared``. A near-zero jump
+  between smooth patches can coexist with poor local equilibrium.
+* ``equilibrium_leaf`` lists normalized contributions on the actual
+  mechanical leaves. The square root of the sum of their squares gives
+  the global indicator. See :doc:`../reference/cad-to-iga` for the
+  derivation and the limitations of surface sampling.
+
+In the exported VTU, color by **equilibrium_leaf** to locate regions to
+inspect, then compare the same stress profile on a finer grid. Each display
+cell samples one mechanical leaf. Several cells may sample the same leaf
+and narrow leaves can be missed. Never sum the visualization values.
+
+**Interpretation.** An indicator of 0.1 does not mean 10% stress error.
+No indicator here establishes convergence at a sharp edge. The optional
+post-processor shows the global value beside the contour and warns about
+unverified peaks. A new archive without a diagnostic starts on displacement.
+Older archives may reopen directly on stress with equilibrium unavailable.
+
 Run a bounded study
 -------------------
 

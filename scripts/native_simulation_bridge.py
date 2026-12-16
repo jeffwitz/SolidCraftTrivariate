@@ -240,7 +240,7 @@ class Companion:
         summary = read_json(output / "result.json")
         if (summary.get("continuity") == "auto") != auto:
             raise ValueError("La continuité du résultat ne correspond pas à la demande.")
-        for key in ("continuity", "field_basis", "c1_faces",
+        for key in ("equilibrium_indicator", "continuity", "field_basis", "c1_faces",
                     "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs"):
             if key in summary:
                 meta[key] = summary[key]
@@ -278,6 +278,13 @@ class Companion:
             message += " Grille physique C¹ · " + " × ".join(map(str, data["grid"]))
         if state == "complete" and "physical_grid_unavailable" in data:
             message += " Q2 sur les cartes · " + data["physical_grid_unavailable"]
+        if state == "complete":
+            diagnostic = data.get("equilibrium_indicator")
+            if diagnostic:
+                message += f" · Équilibre η = {diagnostic['indicator']:.3g} (sans dimension)."
+            else:
+                message += " Équilibre local non évalué."
+            message += " Pics de contrainte non vérifiés."
         receipt = self.status(state, message, **data)
         write_json(self.receipt, receipt)
         if "folder" in data:

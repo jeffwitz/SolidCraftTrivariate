@@ -74,6 +74,8 @@ class PhysicalDefault(unittest.TestCase):
         solution = self.solve()
         self.assertEqual(solution["field_basis"], "physical_q2_c1")
         self.assertEqual(solution["c0_only_faces"], 0)
+        self.assertGreater(solution["equilibrium_indicator"]["indicator"], 0)
+        self.assertTrue(solution["equilibrium_leaf"])
         self.assertLessEqual(solution["free_dofs"], 16500)
         self.assertLess(solution["relative_residual"], 1e-8)
         self.assertEqual(len(self.calls), 1)
@@ -83,6 +85,27 @@ class PhysicalDefault(unittest.TestCase):
         self.job_path.write_bytes(b"{}")
         with self.assertRaisesRegex(ValueError, "changed"):
             read_checked(solution, self.model, self.job_path)
+
+    def test_vtu_samples_the_saved_leaf_field(self):
+        try:
+            import vtk
+            from vtk.util.numpy_support import vtk_to_numpy
+        except ImportError:
+            self.skipTest("requires VTK")
+        from native_result_view import export_result
+
+        solution = self.solve()
+        path = export_result(self.out, self.model, self.job_path, "rust")
+        reader = vtk.vtkXMLUnstructuredGridReader()
+        reader.SetFileName(str(path))
+        reader.Update()
+        grid = reader.GetOutput()
+        scalar = grid.GetFieldData().GetArray("equilibrium_global")
+        self.assertEqual(scalar.GetValue(0), solution["equilibrium_indicator"]["indicator"])
+        samples = vtk_to_numpy(grid.GetCellData().GetArray("equilibrium_leaf"))
+        self.assertEqual(len(samples), grid.GetNumberOfCells())
+        self.assertGreater(len(set(samples)), 1)
+        self.assertTrue(set(samples) <= set(solution["equilibrium_leaf"]))
 
     def test_no_retry_after_failed_certification(self):
         self.job["plan"]["max_cells"] = 1
@@ -112,4 +135,5 @@ class PhysicalDefault(unittest.TestCase):
         solution = self.solve("--desktop")
         self.assertEqual([x["exit_code"] for x in self.calls], [3, 0])
         self.assertIn("order", solution["physical_grid_unavailable"])
+        self.assertNotIn("equilibrium_indicator", solution)
         self.assertNotEqual(solution.get("field_basis"), "physical_q2_c1")

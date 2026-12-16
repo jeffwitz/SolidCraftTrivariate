@@ -1,6 +1,6 @@
 # Native study archive for FieldCraft
 
-**Capability.** Open a completed native polynomial Q2/C0 study from the three
+**Capability.** Open a completed physical or fitted Q2 study from the three
 desktop drivers in FieldCraft 0.10.1. The input is the immutable study receipt
 and its original VTU visualization grid. Imported External Results are embedded
 by FieldCraft's own CLI and reopened through a new reader session. This uses
@@ -12,18 +12,37 @@ The archive contains undeformed positions and displacements (mm at input),
 all nine physical components of the strain and Cauchy stress tensors (MPa for
 stress), and von Mises stress (MPa). Positions are stored in FieldCraft's SI
 coordinates. Its saved displacement unit is mm. New studies carry chart-local **PointData** for strain, stress and von Mises.
-The initial contour interpolates pointwise von Mises inside each display
-hex. Q2 gradients use the one-sided physical map derivative. Separate
+With an equilibrium diagnostic the initial stress contour interpolates
+pointwise von Mises inside each display hex. Physical splines use Cartesian
+gradients. Fitted Q2 gradients use the one-sided physical map derivative. Separate
 point IDs at interfaces preserve jumps. Each visualization vertex on a
 certified singular rail is clipped inward in a transverse direction by
 half a display interval. Its position, displacement and stress are all
 evaluated at that clipped location. The rendered boundary therefore omits
 a narrow strip beside each such rail. Cell samples remain available and
-legacy VTU files open with their cell-associated contour. The six independent components of each symmetric
+legacy VTU files retain their cell-associated contour. The six independent components of each symmetric
 tensor are also exposed as scalar contours because the 0.10.1 contour menu
 selects scalar and vector arrays. A cell component is copied from the original
 tuple. Point interpolation stays inside each chart.
 Coincident chart-boundary points retain their independent indices.
+
+For the [physical profile](physical-grid.md#equilibrium-on-the-saved-field),
+the source VTU stores `equilibrium_global` once as FieldData. The archive
+checks it against the receipt and repeats it in CellData for the external
+reader, which only imports point and cell fields. The companion desktop
+uses that scalar for the Results panel. The separate `equilibrium_leaf`
+contour samples the contribution of the Cartesian leaf containing each
+display cell's parametric center mapped into space. Do not sum it over
+display cells or use its maximum to infer the largest mechanical contribution.
+A leaf may be sampled repeatedly or missed. The archive round trip checks
+both arrays. Incomplete diagnostics or disagreement with the receipt fail
+before replacement.
+
+New exports without a diagnostic open on displacement magnitude. Stress
+remains available by manual selection. Reopening an older archive retains
+its stored view. The optional patched desktop indicates unavailable
+equilibrium and flags unverified peaks in both cases. Stock readers can
+display arrays but may lack these warnings.
 
 The standard ZIP comment carries the input VTU SHA-256, native revision,
 geometry and job digests, study identifier, engine and field, energy, total

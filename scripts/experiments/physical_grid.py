@@ -497,7 +497,7 @@ def prepare_grid(body, cells, job, count, q, threshold):
     return cells, frame
 
 
-def solve(body, cells, job, count, q, threshold, *, volume_rule=moments):
+def solve(body, cells, job, count, q, threshold, *, volume_rule=moments, diagnostics=None):
     from time import monotonic
 
     start = monotonic()
@@ -571,6 +571,10 @@ def solve(body, cells, job, count, q, threshold, *, volume_rule=moments):
         seconds=monotonic() - start,
     )
     print({k: v for k, v in result.items() if k != "coefficients"}, flush=True)
+    if diagnostics is not None:
+        probes = diagnostics.skin(body, cells, job, frame)
+        diagnostics.estimate_uniform(frame, m, result, probes, job["material"])
+        result["seconds"] = monotonic() - start
     result["sampled_cells"] = cells
     return result
 

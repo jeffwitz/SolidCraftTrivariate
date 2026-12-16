@@ -8,8 +8,10 @@ import zipfile
 from fieldcraft_iga_bridge import run, sha256
 
 
-def _write_display_copy(source, output):
+def _write_display_copy(source, output, indicator):
     import vtk
+    import numpy as np
+    from vtk.util.numpy_support import vtk_to_numpy
 
     reader = vtk.vtkXMLUnstructuredGridReader()
     reader.SetFileName(str(source))
@@ -17,6 +19,27 @@ def _write_display_copy(source, output):
     grid = reader.GetOutput()
     if reader.GetErrorCode() or not grid.GetNumberOfCells() or not grid.GetNumberOfPoints():
         raise ValueError("Invalid native VTU display grid")
+    # FieldCraft imports point and cell arrays only. Carry the scalar on
+    # every cell of the display copy after checking it against the receipt.
+    eta = grid.GetFieldData().GetArray("equilibrium_global")
+    local = grid.GetCellData().GetArray("equilibrium_leaf")
+    if grid.GetCellData().HasArray("equilibrium_global"):
+        raise ValueError("Reserved equilibrium array")
+    if indicator is not None or eta is not None or local is not None:
+        if (not isinstance(indicator, dict) or eta is None or eta.GetNumberOfValues() != 1
+                or local is None or local.GetNumberOfComponents() != 1
+                or local.GetNumberOfTuples() != grid.GetNumberOfCells()
+                or not math.isfinite(eta.GetValue(0)) or eta.GetValue(0) < 0
+                or eta.GetValue(0) != indicator.get("indicator")):
+            raise ValueError("Missing or inconsistent equilibrium indicator")
+        values = vtk_to_numpy(local)
+        if not np.isfinite(values).all() or np.any(values < 0):
+            raise ValueError("Invalid local equilibrium contributions")
+        scalar = vtk.vtkDoubleArray()
+        scalar.SetName("equilibrium_global")
+        scalar.SetNumberOfTuples(grid.GetNumberOfCells())
+        scalar.Fill(eta.GetValue(0))
+        grid.GetCellData().AddArray(scalar)
     # FieldCraft stores nine-component tensors, but its contour selector only
     # offers scalar and vector arrays. Expose all independent physical entries.
     for fields, prefix in ((grid.GetCellData(), ""), (grid.GetPointData(), "point_")):
@@ -65,7 +88,7 @@ def export_archive(vtu, receipt, fieldcraft_cli, destination, *,
     keys = ("engine", "field", "uuid", "revision", "study_id", "body_digest",
             "job_sha256", "energy_n_mm", "reactions_n", "free_dofs")
     provenance = {key: receipt[key] for key in keys}
-    for key in ("grid", "physical_grid_unavailable", "auto_continuity", "simulation_seconds", "relative_residual", "target_relative_residual", "analysis_subdivisions", "continuity", "field_basis", "c1_faces", "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs", "analysis_h_level", "parent_jump_rms_mpa", "jump_sample_order"):
+    for key in ("equilibrium_indicator", "grid", "physical_grid_unavailable", "auto_continuity", "simulation_seconds", "relative_residual", "target_relative_residual", "analysis_subdivisions", "continuity", "field_basis", "c1_faces", "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs", "analysis_h_level", "parent_jump_rms_mpa", "jump_sample_order"):
         if key in receipt:
             provenance[key] = receipt[key]
     provenance["source_vtu_sha256"] = sha256(source)
@@ -76,7 +99,12 @@ def export_archive(vtu, receipt, fieldcraft_cli, destination, *,
         display = stage / "display.vtu"
         archive = stage / "study.fieldcraft"
         script = stage / "commands.json"
-        points, cells, point_stress = _write_display_copy(source, display)
+        indicator = receipt.get("equilibrium_indicator")
+        points, cells, point_stress = _write_display_copy(source, display, indicator)
+        if indicator is None:
+            # Fitted fields and older studies have no residual diagnostic.
+            # Keep their raw stresses accessible by explicit field selection.
+            quantity = "displacement_norm_mm"
         if quantity == "von_mises_mpa" and point_stress:
             quantity = "point_von_mises_mpa"
         view = {"field": quantity, "association": "cell" if quantity == "von_mises_mpa" else "point",
@@ -104,6 +132,8 @@ def export_archive(vtu, receipt, fieldcraft_cli, destination, *,
             raise ValueError("FieldCraft did not restore the embedded grid and requested view")
         for group, expected in (("point_fields", {"displacement_mm": 3, "displacement_norm_mm": 1}),
                                 ("cell_fields", {"stress_mpa": 9, "strain": 9, "von_mises_mpa": 1})):
+            if group == "cell_fields" and indicator is not None:
+                expected.update(equilibrium_global=1, equilibrium_leaf=1)
             actual = {f["name"]: f["components"] for f in info[group]}
             if not expected.items() <= actual.items():
                 raise ValueError(f"FieldCraft did not restore all {group}")

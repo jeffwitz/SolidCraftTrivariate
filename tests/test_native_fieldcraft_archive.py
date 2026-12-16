@@ -59,6 +59,8 @@ def compare_archive(vtu, archive, receipt):
             if original is not None:
                 required.remove(name)
                 expected = vtk_to_numpy(original).reshape(count, width)
+            elif name == "equilibrium_global":
+                expected = np.full((count, 1), receipt["equilibrium_indicator"]["indicator"])
             else:
                 association = "point_" if name.startswith("point_") else ""
                 tensor, component, *_ = name.removeprefix(association).split("_")
@@ -108,6 +110,15 @@ def discontinuous_cells(path, rng, index):
             array = numpy_to_vtk(np.ascontiguousarray(values), deep=True)
             array.SetName("point_" + name)
             grid.GetPointData().AddArray(array)
+    if index % 3:
+        # Each display cell samples one of two distinct leaves.
+        for target, name, values in [
+            (grid.GetFieldData(), "equilibrium_global", [5.0]),
+            (grid.GetCellData(), "equilibrium_leaf", [3.0, 4.0]),
+        ]:
+            array = numpy_to_vtk(np.asarray(values), deep=True)
+            array.SetName(name)
+            target.AddArray(array)
     writer = vtk.vtkXMLUnstructuredGridWriter()
     writer.SetDataModeToBinary()
     writer.SetInputData(grid)
@@ -130,12 +141,18 @@ class NativeArchiveTests(unittest.TestCase):
                                job_sha256="job", energy_n_mm=1., reactions_n=[1.,0.,0.], free_dofs=12)
                 if index:
                     receipt["simulation_seconds"] = index / 4
+                if index % 3:
+                    receipt["equilibrium_indicator"] = dict(indicator=5.0)
                 export_archive(source, receipt, cli, out)
                 with ZipFile(out) as archive:
+                    self.assertEqual(json.loads(archive.comment).get("equilibrium_indicator"),
+                                     receipt.get("equilibrium_indicator"))
                     self.assertEqual(json.loads(archive.comment).get("simulation_seconds"),
                                      receipt.get("simulation_seconds"))
                 compare_archive(source, out, receipt)
             before = out.read_bytes()
+            with self.assertRaisesRegex(ValueError, "equilibrium"):
+                export_archive(source, dict(receipt, equilibrium_indicator=dict(indicator=0.1)), cli, out)
             with self.assertRaises(ValueError):
                 export_archive(source, receipt, cli, out, amplification=-1)
             self.assertEqual(before, out.read_bytes())

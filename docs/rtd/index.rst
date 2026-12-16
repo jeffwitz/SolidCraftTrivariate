@@ -15,6 +15,8 @@ Choose a route
 
 * **Understand the mathematics.** :doc:`reference/cad-to-iga` traces the
   geometric contract, singular maps, continuity and integration from the weak form.
+* **Identify the method.** :doc:`reference/field-contract` compares fitted IGA,
+  immersed splines and FEM on the same two cuts, before and after refinement.
 * **Start on the desktop.** :doc:`tutorials/pocket-study` follows a plate from
   the first sketch to a section through the computed stress field.
 * **Check a solution.** :doc:`tutorials/shaft` compares three IGA spaces

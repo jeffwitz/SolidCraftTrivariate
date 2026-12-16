@@ -7,6 +7,9 @@ and a homogeneous isotropic material. Use a displacement job with
 order at least four and no refinement steps. Keep the model and the
 job unchanged. You need Rust, NumPy and SciPy.
 
+See :doc:`check-field-contract` to identify the displacement basis and
+:ref:`compare the two tips <crossed-field-maps>` before and after THB.
+
 Choose a calculation
 --------------------
 

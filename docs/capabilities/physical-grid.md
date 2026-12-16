@@ -5,7 +5,9 @@ space restricted to the solid. Keep the native rational geometry, face
 selections and certification. This is an immersed displacement space with
 fitted quadrature. The CAD stays unchanged. Stress comes directly from the displacement
 derivative. See the [mathematical reference](../rtd/reference/cad-to-iga.rst)
-and [engineering checks](../reviews/physical-grid.md).
+and [engineering checks](../reviews/physical-grid.md). The
+[field decision and stress maps](../rtd/reference/field-contract.rst)
+distinguish this default from isoparametric and selective fitted studies.
 
 ## Selection and reproduction of the default
 

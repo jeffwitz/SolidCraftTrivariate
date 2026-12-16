@@ -16,6 +16,14 @@ of that choice. It assumes familiarity with solid finite elements and
 NURBS curves. The examples use small-strain, static, homogeneous linear
 elasticity in mm, N and MPa.
 
+.. important::
+
+   The eligible automatic native profile uses **immersed physical C¹
+   splines** on a fitted integration domain. For the decision, the
+   unsuccessful fitted trials and a comparison with FEM before and
+   after THB, read :doc:`field-contract`. For a saved solution,
+   :doc:`identify its actual field <../how-to/check-field-contract>`.
+
 .. contents:: Reading path
    :local:
    :depth: 2
@@ -793,6 +801,10 @@ an apparent improvement.
 
 10. Worked example · two intersecting cuts
 --------------------------------------------
+
+See the :ref:`side-by-side stress maps <crossed-field-maps>` and
+the :ref:`two traces on a compressed join <crossed-field-seam>`.
+The calculations below explain the checks behind those pictures.
 
 What went wrong
 ~~~~~~~~~~~~~~~~

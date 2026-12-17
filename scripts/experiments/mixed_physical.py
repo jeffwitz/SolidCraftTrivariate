@@ -53,12 +53,12 @@ def grids(model, count, local):
     return f, masks, hierarchy.leaves(masks)
 
 
-def integrate(model, grid, shortcut=True, *, cancel=False):
+def integrate(model, grid, shortcut=True, *, cancel=False, order=23):
     cover = compact(model) if cancel else model
     f, masks, lay = grid
     M, F, samples, full = [], [], 0, 0
     for m, rows in zip(masks, lay["rows"]):
-        v, b, s, g = level(model, np.array(m.shape), rows, shortcut, cover=cover)
+        v, b, s, g = level(model, np.array(m.shape), rows, shortcut, order, cover=cover)
         M.append(v)
         F.append(b)
         samples += s
@@ -162,13 +162,42 @@ def main():
         action="store_true",
         help="report disconnected supports before extension (requires SymPy, unchanged solve)",
     )
-    parser.add_argument("--count", type=int, default=9)
+    mode.add_argument(
+        "--auto-thb",
+        choices=("curvature", "pilot", "graded"),
+        help="refine exposed lateral walls, optionally use one traction pilot",
+    )
+    parser.add_argument("--depth", type=int)
+    parser.add_argument("--max-dofs", type=int)
+    parser.add_argument(
+        "--grid-kernel", type=Path, help="physical-grid-cells for Rust assembly"
+    )
+    parser.add_argument("--count", type=int)
     parser.add_argument("--output", type=Path, required=True)
     a = parser.parse_args()
     job = json.loads(a.job.read_text())
     check_job(job)
     model = extract(a.kernel, a.history, a.route)
-    g = grids(model, a.count, a.local)
+    if a.auto_thb:
+        from mixed_curvature import solve as automatic
+
+        if a.local or a.route not in ("strips", "partial"):
+            parser.error("automatic THB needs partial or strips and replaces --local")
+        result = automatic(
+            model,
+            job,
+            21 if a.count is None else a.count,
+            5 if a.depth is None else a.depth,
+            65000 if a.max_dofs is None else a.max_dofs,
+            pilot=a.auto_thb == "pilot",
+            graded=a.auto_thb == "graded",
+            kernel=a.grid_kernel,
+            cancel=a.cancel_dividers,
+        )
+    else:
+        if a.grid_kernel or a.depth is not None or a.max_dofs is not None:
+            parser.error("THB options require --auto-thb")
+        g = grids(model, 9 if a.count is None else a.count, a.local)
     if a.audit_supports:
         from mixed_connectivity import audit
 
@@ -188,7 +217,7 @@ def main():
             "Component solve summary only. Standard grid export cannot encode separate branches.",
             file=sys.stderr,
         )
-    else:
+    elif not a.auto_thb:
         result = solve(g, integrate(model, g, cancel=a.cancel_dividers), job)
     if a.audit_supports:
         result["support_connectivity"] = dict(report, independent_copies=False)

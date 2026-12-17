@@ -864,6 +864,42 @@ The orange line above illustrates a removable subdivision. A real
 gap between the two curves, however narrow, breaks this identity.
 The original incidences remain essential to the topology of a support.
 
+**A disconnected support can transmit a fictitious load.** Imagine two
+bars with a narrow slot and one Cartesian basis function reaching across
+both. Integrating each bar exactly still leaves one shared displacement
+coefficient. Compress one bar with zero Poisson ratio. Nothing should
+move on the other. The first map shows how that test can fail.
+
+.. figure:: ../_static/atlas/split-support.png
+   :class: atlas
+   :alt: Only the left bar is loaded. A common spline induces nonzero axial stress on the right. With separate coefficients the right bar stays at rest.
+
+   Axial stress from the `one-sided loading control <https://github.com/jeffwitz/SolidCraftTrivariate/blob/acfb54a5/docs/results/mixed-separated-field.md>`_.
+   The same grid admits different numbers of independent coefficients.
+
+For each truncated function N, intersect its open positive set with the
+interior of the solid. Give each connected component its own copy of N,
+zero on all other components. Summing the copies recovers N. At an
+interior zero of a nonnegative differentiable function the gradient
+vanishes, so this split preserves first derivatives in material. A
+ligament connects two regions only if it lies inside the support and
+has positive thickness. A path around the slot outside the support
+cannot connect them.
+
+Use the original incidences for this graph. Split the moments and the
+loads when one leaf contains two fragments. Choose extension donors on
+overlapping material and pair clamp traces on the same component. In the
+`two-cut support audit <https://github.com/jeffwitz/SolidCraftTrivariate/blob/659d7f4f/docs/results/mixed-support-connectivity.md>`_,
+every occupied leaf on the local grid was connected. Yet 159 functions
+reached multiple components. Checking leaf occupancy alone misses them.
+
+**Local geometric continuity answers a different question.** A complete
+station between tensor cells can be removed from a spline strip if
+reinsertion recovers every Bernstein coefficient. The strip can stop
+at a T junction, a degree change or a prism. These decisions affect
+geometry storage. They do not determine the connectivity of a physical
+displacement function spanning several strips.
+
 A different error can occur before integration. Suppose the source is
 a straight segment with ordinate :math:`y=m x+b`. For a cubic sweep with
 Bernstein coefficients :math:`X_i`, choose :math:`Y_i=m X_i+b`.

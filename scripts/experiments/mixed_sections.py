@@ -181,8 +181,8 @@ def deposit(out, selected, axis, x, y, z, w):
     i = int(np.clip(np.floor(x[len(x) // 2]), 0, selected.shape[axis] - 1))
     first = (axis + 1) % 3
     last = (axis + 2) % 3
-    indices = np.where(selected.transpose(axis, first, last)[i])
-    j, k = indices
+    ids = selected.transpose(axis, first, last)[i]
+    j, k = np.where(ids >= 0)
     use = (j < max(y[1])) & (j + 1 > min(y[0])) & (k < max(z[1])) & (k + 1 > min(z[0]))
     j, k = j[use], k[use]
     if not len(j):
@@ -190,8 +190,8 @@ def deposit(out, selected, axis, x, y, z, w):
     a = w[:, None] * (x[:, None] - i) ** np.arange(5)
     b, c = primitives(y, j), primitives(z, k)
     values = np.einsum("ti,tjb,tjc->jibc", a, b, c, optimize=True)
-    view = out.transpose(axis, first, last, 3 + axis, 3 + first, 3 + last)
-    view[i, j, k] += values
+    view = out.transpose(0, 1 + axis, 1 + first, 1 + last)
+    view[ids[j, k]] += values
 
 
 def top(force, x, y, w):
@@ -212,14 +212,16 @@ def level(model, n, rows, shortcut=True, order=23, *, cover=None):
         cover = model
     lo, hi = bounds(model)
     h = (hi - lo) / [int(x) for x in n]
-    selected = np.zeros(n, bool)
+    # Only the lookup needs the bounding grid. A deep THB band can occupy
+    # a tiny fraction of it. Keep the 125 powers in caller leaf order.
+    selected = np.full(n, -1, dtype=np.int32)
     ids = tuple(rows.T)
-    selected[ids] = True
-    full = (full_cells(model, n, cover) & selected) if shortcut else np.zeros(n, bool)
-    out = np.zeros((*n, 5, 5, 5))
+    selected[ids] = np.arange(len(rows))
+    out = np.zeros((len(rows), 5, 5, 5))
+    full = full_cells(model, n, cover)[ids] if shortcut else np.zeros(len(rows), bool)
     p = 1 / np.arange(1, 6)
     out[full] = np.einsum("i,j,k->ijk", p, p, p)
-    selected[full] = False
+    selected[tuple(rows[full].T)] = -1
     force = np.zeros((*n[:2], 27))
     rule = pg.gauss(1, order)
     samples = 0
@@ -256,4 +258,4 @@ def level(model, n, rows, shortcut=True, order=23, *, cover=None):
     h = np.array(h, float)
     f = force[ids[:2]] * (h[0] * h[1])
     f[rows[:, 2] != n[2] - 1] = 0
-    return out[ids].reshape(-1, 125) * h.prod(), f, samples, int(full.sum())
+    return out.reshape(-1, 125) * h.prod(), f, samples, int(full.sum())

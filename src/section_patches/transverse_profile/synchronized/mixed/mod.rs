@@ -8,6 +8,7 @@ use crate::{
 };
 mod joins;
 mod local;
+pub mod post;
 pub use local::{LocalBasis, Span};
 mod round;
 use round::Round;

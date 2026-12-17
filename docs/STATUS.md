@@ -1,5 +1,7 @@
 # Project status
 
+**[Offline cubic U-splines](capabilities/post-uspline.md)** — A temporary mesh and positive homogeneous extraction reproduce completed mixed sweeps. The new basis needs no geometry oracle. Station derivatives on the circular controls prevent smooth original joints. Direct sketch construction with shared derivatives is open. No change to production defaults or owner decisions.
+
 **[Local C² splines on mixed sweeps](capabilities/mixed-sweep.md)** — The experimental two-cut modeler constructs a nonnegative basis with four consecutive sweep intervals at most per function. It splits each support by connected material, including partial joins and prism sides. On the rounded replay, the largest support changes from 353 to 49 cells, the median from 8 to 16, and the control count from 287 to 352 relative to `85ee1fcf`. The reference CSV is unchanged. The two-sided check includes Hessians. These functions use physical coordinates on the exact reference charts, with bilinear dependence across the section. Arbitrary deformations, analysis on the contact rails and host integration remain open. No change to CAD formats, solver or defaults. No owner decision is needed for the experiment.
 
 **[Fitted and immersed field contracts](rtd/reference/field-contract.rst)** — The reference traces the change of default through the two intersecting cuts. It separates map certification, affine reproduction, physical C¹, quadrature and peak localization. [Replay the fitted check](rtd/how-to/check-field-contract.rst) before interpreting raw traces. The chart-local THB pilot and the immersed THB solution have similar dimensions. The two chart-local pilot vectors miss the projected residual limit and are labelled separately. General high-degree fitted C¹ and the global sharp-edge peak remain open. Documentation and diagnostic figures only. No solver or owner decision changed.
@@ -786,6 +788,7 @@ their narrower admitted classes and qualification limits recorded above.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
+| Offline mixed U-splines | Standalone homogeneous net, C⁰ and compatible C¹ or C² box faces. No mechanical qualification. | [Extraction](capabilities/post-uspline.md) |
 | Experimental mixed sweep | Direct sketch construction, optional perimeter round, local nonnegative C² functions across regular prism and box joins. No host or solver change. | [Mixed sweep](capabilities/mixed-sweep.md) |
 | Prepared extrusion-parallel edges | Generated convex and reentrant prism workflows cover fillets, equal and unequal chamfers, replacement and replay. Parent identities and protected traces persist. Knots may adapt on replacement. | [Embedded edges](capabilities/embedded-edge-treatments.md) |
 | Vertical edge ending on a pocket floor | A straight orthogonal reentrant edge can reach the planar floor of a rectangular blind pocket. Coupled support edits must preserve the material below the floor. Results on other pockets are exploratory. | [Floor termination](cad/embedded-edge-operations/termination-l6a.md) |

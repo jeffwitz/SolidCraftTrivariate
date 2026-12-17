@@ -2,6 +2,10 @@
 
 [Protocol 15114410](mixed-support-fem-protocol.md) · [Measurements](mixed-support-fem/metrics.json) · [Two-bar control](mixed-separated-field.md)
 
+**Follow-up.** The [matched depth-five comparison](mixed-matched-five.md)
+now holds the THB space fixed and solves on both atlases. The earlier
+experiments below retain their original grids and outcomes.
+
 **Separation passed the improvement test on the specified local grid.
 It failed the stress acceptance tests.** Giving disconnected pieces of a
 basis function their own coefficient removes an artificial kinematic tie.

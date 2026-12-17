@@ -129,6 +129,7 @@ pub fn emit(
     plan: &direct::Plan,
     s: Option<Spline>,
     raw: bool,
+    strips: bool,
 ) -> Result<(), Error> {
     let f = plan.sweep_frame();
     if f.y_axis[2] != Q::from_integer(1.into()) {
@@ -152,12 +153,20 @@ pub fn emit(
         if raw {
             return Err("raw diagnostic requires an extracted net".into());
         }
+        let restored = if strips {
+            Some(plan.local_strips(4096, None)?.restore(plan)?)
+        } else {
+            None
+        };
         for (i, c) in plan.cells.iter().enumerate() {
             if c.weights.len() == 48 {
                 round(out, plan, i)?;
                 continue;
             }
-            let p: Vec<_> = plan.net(c).iter().map(|x| local(f, x)).collect();
+            let net = restored
+                .as_ref()
+                .map_or_else(|| plan.net(c), |nets| nets[i].clone());
+            let p: Vec<_> = net.iter().map(|x| local(f, x)).collect();
             let weights = c.weights.iter().collect::<Vec<_>>();
             section(out, c.kind, &weights, &p)?;
         }
@@ -202,21 +211,26 @@ fn main() -> Result<(), Error> {
     let mut raw = false;
     let mut compatible = false;
     let mut partial = false;
+    let mut strips = false;
     for arg in args {
         match arg.as_str() {
             "--compatible" => compatible = true,
             "--raw" => raw = true,
             "--partial" => partial = true,
-            _ => return Err("expected --partial, --compatible or --raw".into()),
+            "--strips" => strips = true,
+            _ => return Err("expected --partial, --strips, --compatible or --raw".into()),
         }
     }
-    let s = match (partial, compatible) {
+    if strips && partial {
+        return Err("choose strips or partial".into());
+    }
+    let s = match (partial || strips, compatible) {
         (true, false) => None,
         (false, true) => Some(plan.compatible(4096)?),
         (false, false) => Some(plan.prepare(4096)?.extract()?),
         _ => return Err("choose one integration source".into()),
     };
     let mut out = io::BufWriter::new(io::stdout().lock());
-    emit(&mut out, &plan, s, raw)?;
+    emit(&mut out, &plan, s, raw, strips)?;
     Ok(out.flush()?)
 }

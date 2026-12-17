@@ -422,3 +422,6 @@ mod moments;
 
 #[path = "regressions/mixed_affine_rails.rs"]
 mod affine_rails;
+
+#[path = "references/mixed_local_strips.rs"]
+mod local_strips;

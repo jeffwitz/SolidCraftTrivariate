@@ -59,7 +59,7 @@ fn generated(mut seed: u32, cases: i64, reserved: bool, circular: bool) {
             let a = plan.prepare(4096).unwrap().extract().unwrap();
             let b = plan.compatible(4096).unwrap();
             for net in [Some(a), Some(b), None] {
-                helper::emit(&mut input, &plan, net, false).unwrap();
+                helper::emit(&mut input, &plan, net, false, false).unwrap();
             }
         }
     }

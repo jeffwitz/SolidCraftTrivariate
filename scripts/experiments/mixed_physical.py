@@ -146,6 +146,11 @@ def main():
         action="store_true",
         help="regroup equal-material sections before quadrature (exact shared rails only)",
     )
+    parser.add_argument(
+        "--audit-supports",
+        action="store_true",
+        help="report disconnected supports before extension (requires SymPy, unchanged solve)",
+    )
     parser.add_argument("--count", type=int, default=9)
     parser.add_argument("--output", type=Path, required=True)
     a = parser.parse_args()
@@ -153,7 +158,19 @@ def main():
     check_job(job)
     model = extract(a.kernel, a.history, a.route)
     g = grids(model, a.count, a.local)
+    if a.audit_supports:
+        from mixed_connectivity import audit
+
+        report = audit(model, g)
+        print("Support connectivity before extension:", report, file=sys.stderr)
+        if report["split_columns"]:
+            print(
+                "Warning: disconnected material shares trial coefficients in this solve.",
+                file=sys.stderr,
+            )
     result = solve(g, integrate(model, g, cancel=a.cancel_dividers), job)
+    if a.audit_supports:
+        result["support_connectivity"] = dict(report, independent_copies=False)
     result.update(
         elements=model["count"], route=a.route, source_partial_joins=model["partial"]
     )

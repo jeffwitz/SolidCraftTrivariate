@@ -930,8 +930,8 @@ stiffness and loads, then solves for new coefficients. The new atlas
 starts from the operations without the cached solid. The THB
 hierarchy and extension come from the earlier atlas. This isolates a change
 of integration domain, including small differences between boundary
-fits. Automatic selection of that hierarchy for a new mixed part
-remains open.
+fits. The next experiment builds a new hierarchy from wall
+curvature instead.
 
 .. figure:: ../_static/atlas/matched-five.png
    :class: atlas
@@ -975,6 +975,162 @@ strips end at incompatible transitions. A T junction alone does not
 define a T-spline basis. These stress maps test neither a global
 U-spline basis on the partial partition nor displacements represented
 by the geometric control points.
+
+Can the mixed atlas choose its own grid?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Yes, for a class of swept walls. The next experiment starts with the
+same sketches and loads. It discards the old grid. The mixed atlas
+supplies integration charts and identifies which walls are exposed.
+An immersed Q2 C¹ field supplies the unknowns. The FEM enters only
+after the new solutions are complete.
+
+**Find curvature on the boundary.** Work in the sweep frame, with
+height :math:`z`, sweep direction :math:`x` and depth :math:`y`.
+A single curve in the :math:`xz` plane can bound material over
+several depth intervals. Group coincident Bernstein traces on each
+slab. Split the depth intervals at all their endpoints. Cancel
+oppositely oriented pairs on the common part. This removes internal
+dividers even at a T junction. A short exposed remainder still
+contributes a wall.
+
+For a regular planar trace :math:`(x(t),z(t))`, compute
+
+.. math::
+
+   \kappa(t) = s \frac{x' z'' - z' x''}{(x'^2 + z'^2)^{3/2}},
+   \qquad \alpha = \min(h_x,h_z)\,\kappa(t).
+
+Here :math:`s` is +1 on the upper boundary of a material interval
+and −1 on the lower boundary. A positive value identifies a concave
+bend in this convention. The derivatives come from the trace itself.
+The sign and magnitude are sampled numerically. A small span at a
+partition line does not, by itself, trigger refinement.
+
+**Decide where to subdivide.** On a circular arc of radius :math:`R`,
+the dimensionless quantity :math:`\alpha` is the smaller transverse
+pitch divided by :math:`R`. It estimates the change in tangent angle
+across one pitch. Scaling both the part and the grid preserves it.
+The graded rule applies the following steps from the first level.
+
+#. Retain samples above an initial angular threshold of 0.12. Include
+   nearby cell centres within 2.4 pitches in scaled coordinates to
+   leave room for quadratic supports. Pair the base rows at the clamp.
+#. Halve the two transverse pitches within the marked region. Keep
+   the depth spacing. Repeat inside the previous region until no
+   marker remains or the requested depth is reached.
+#. Count candidate free components after applying the clamp, before
+   removing void and weak supports. If this exceeds budget, raise the
+   threshold. If it fits, try smaller thresholds down to 0.06. The
+   search changes the angle by factors of :math:`2^{1/8}`. It only
+   counts candidate grids. The selected grid needs one elastic solve.
+
+.. figure:: ../_static/atlas/auto-levels.png
+   :class: atlas
+   :alt: At the smaller budget the broad first two bands stop at level four. Angular grading from level one recovers a fifth level around each tip.
+
+   Same section, different mechanical grids. The orange region marks
+   level five. The magnified views show how much of the tip it covers.
+   The 65k and 80k budgets count components before support removal.
+
+**Would a first solve help?** The alternative labelled *Curvature*
+reserves two levels for every concave bend. *One pilot* starts with
+these two levels, solves for a coarse stress and gives more weight
+to places where a nominally free wall carries a spurious traction.
+For a wall of exposed depth :math:`L` and nonzero applied traction
+:math:`\bar t`, use
+
+.. math::
+
+   r = \frac{1}{\lVert\bar t\rVert}
+       \sqrt{\frac{1}{L}\int_{y_0}^{y_0+L}
+       \lVert\sigma_hn\rVert^2\,dy},
+   \qquad
+   \alpha_{\mathrm{pilot}}=\alpha\sqrt{1+\min(3,r)}.
+
+Five Gauss points estimate this depth average. The residual can
+increase the weight by at most a factor of two. It cannot remove a
+geometric marker. This local check does not bound the stress error
+or cover all sources of disequilibrium.
+
+.. figure:: ../_static/atlas/auto-stress.png
+   :class: atlas
+   :alt: FEM and five independently marked immersed grids on sections A and B. The raster maxima are at the right tip on both sections.
+
+   Each raster uses the same scale and the same inspection points.
+   To see the differences hidden by this scale, follow a line at
+   constant distance from the wall.
+
+.. figure:: ../_static/atlas/auto-profiles.png
+   :class: atlas
+   :alt: Around the FEM maximum the four-level curvature solution moves the peak on B. The graded solution follows the old grid more closely.
+
+   Close-up at 0.5 mm inside the wall. The two lower plots show the
+   pointwise differences in MPa. Zero on each horizontal axis is the
+   FEM peak. The full profile norms below use all 2,224 stations on
+   each plane.
+
+.. list-table:: Relative von Mises profile differences against FEM at 0.5 mm
+   :header-rows: 1
+   :widths: 32 17 17 17 17
+
+   * - Grid
+     - Free DOFs
+     - Calculation
+     - A
+     - B
+   * - FEM reference
+     - 995,340
+     - 105.78 s
+     - —
+     - —
+   * - Earlier atlas
+     - 65,970
+     - 49.01 s
+     - 0.5002%
+     - 0.5857%
+   * - Curvature 65k
+     - 53,166
+     - 24.15 s
+     - 0.6199%
+     - 0.6985%
+   * - One pilot 65k
+     - 53,685
+     - 41.29 s
+     - 0.6137%
+     - 0.6906%
+   * - Curvature 80k
+     - 64,143
+     - 33.62 s
+     - 0.5000%
+     - 0.5827%
+   * - Graded 65k
+     - 53,976
+     - 23.86 s
+     - 0.5895%
+     - 0.6923%
+   * - Graded 80k
+     - 64,650
+     - 32.19 s
+     - 0.5828%
+     - 0.6813%
+
+**What improved?** Graded 65k met the cost and accuracy thresholds
+for a cheaper solution. It used 18.2% fewer unknowns. The peak
+moved by 0.052 mm on B, compared with 0.255 mm for both four-level
+fields. The pilot alone took 16.62 s. Curvature 80k slightly improved
+both profile norms over the earlier atlas, but its worst peak amplitude
+error increased. No grid passed all the stricter accuracy tests.
+
+The `automatic refinement study <https://github.com/jeffwitz/SolidCraftTrivariate/blob/a88c2e78/docs/results/mixed-auto.md>`_
+includes the failed criteria and higher-order integration checks.
+These single timings include grid selection, integration, assembly
+and solution. The mixed atlas also uses a different integration rule.
+Geometry preparation and evaluation are separate. A concave-wall
+criterion can miss loads on flat faces, convex features and variations
+along depth. Two sections of one part cannot establish its accuracy
+on a different geometry.
+
 
 Why the central band missed the peak
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

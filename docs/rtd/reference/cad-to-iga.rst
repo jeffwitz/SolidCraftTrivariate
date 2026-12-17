@@ -893,6 +893,40 @@ overlapping material and pair clamp traces on the same component. In the
 every occupied leaf on the local grid was connected. Yet 159 functions
 reached multiple components. Checking leaf occupancy alone misses them.
 
+**Check where the grid is fine.** Separating a coefficient changes
+which pieces of material can move independently. It preserves the
+local polynomial degree and leaves the grid planes in place. A single
+smooth polynomial piece can still span an entire stress concentration.
+Inspect both the connectivity of each support and the cell size near
+the features of interest.
+
+.. figure:: ../_static/atlas/mixed-resolution.png
+   :class: atlas
+   :alt: At the right tip of the opening the central refinement misses the reference station. The second grid has small cells at both tips.
+
+   Actual background grids in one section. The ring marks the maximum
+   on a profile 0.5 mm inside the wall. The upper cell at the ring is
+   5.37 by 5.56 mm. In the lower grid the transverse pitch there is
+   0.12 mm. The reference station serves only to inspect the grids.
+
+.. figure:: ../_static/atlas/mixed-stress.png
+   :class: atlas
+   :alt: Both central-band fields place the raster maximum on the left. The FEM and depth-five THB fields place it on the right.
+
+   Two sections on one scale. Crosses mark the maximum of each raster.
+   Raster samples can lie closer to the wall than the offset profile.
+   These are different observables.
+
+In the `paired stress comparison <https://github.com/jeffwitz/SolidCraftTrivariate/blob/6ddf898d106f/docs/results/mixed-plane-replay.md>`_,
+the central band with 16,746 free components has relative von Mises
+profile errors of 68.18% and 68.09% against a whole-solid FEM with
+995,340 free components. Separating disconnected supports brings the
+count to 16,806 and the errors to 55.09% and 55.11%. It still misses the
+first profile peak by 40.58 mm. The published depth-five field with
+65,970 free components locates both profile peaks and reduces the errors
+below 0.6%. Its integration atlas and support extension also differ.
+This comparison isolates separation only within each shared/split pair.
+
 **Local geometric continuity answers a different question.** A complete
 station between tensor cells can be removed from a spline strip if
 reinsertion recovers every Bernstein coefficient. The strip can stop

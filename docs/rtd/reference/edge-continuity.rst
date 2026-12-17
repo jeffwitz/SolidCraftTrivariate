@@ -522,3 +522,15 @@ Tabulate the new internal joins separately. The
 specifies the material proof and layout selection. This construction
 changes the geometric basis on the working partition. The immersed
 displacement field still has its own knots and continuity.
+
+.. figure:: ../_static/global-bridge.svg
+   :width: 100%
+   :alt: The two height rails of a material layer have 62 zero-order joins before extraction. After extraction 29 reach second order, 29 reach first order and four tip joins stay at zero order.
+
+   A section through the two crossed sweeps, now at constant depth.
+   The two curves retain their shape. The lower rail gets two matching
+   derivatives, the upper rail gets one. The new midpoint knot runs
+   between them. The end triangles keep position continuity at the
+   short orange joins. The
+   `full face ledger <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/mixed-global.md>`_
+   counts every original direction and separates internal cuts.

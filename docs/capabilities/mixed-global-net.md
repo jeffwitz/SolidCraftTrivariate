@@ -34,6 +34,14 @@ nets remains necessary. The other end of a rational collar keeps its
 original gauge and tangent. On unweighted sheets one can put two equal
 steps at the busier end. At a tie reserve one step for each end.
 
+A difference of two wall heights can have a break in its derivatives
+at a station where one wall alone is smooth. Test the paced homogeneous
+rows against the incumbent sweep ratios through the original order.
+If one identity fails, restore the compatible ordinates of the entire
+connected height sheet. The sheet on the other side can still improve.
+The final check on extraction columns also guards against a change
+of support, even where the speed is admissible.
+
 For fixed tangential parameters each displacement is along height and
 bounded by one third of the local thickness, by positive Bernstein
 averaging with the same weights on each end. In the collar the common
@@ -51,8 +59,11 @@ Extending a height string across one side of a depth face changes the
 transverse coefficients used for depth extraction. The opposite side
 can end at the void. For a free end, use the unique order and interval
 ratio offered on that side by depth-connected neighbours. Exclude every
-control incident to an actual height join. Conflicting requests keep
-the free end unchanged. With A,B,F in the material and k the ratio
+control incident to an actual height join. When an opening interrupts
+the depth string, use the already smooth sweep joins between free ends
+on the same side to carry missing prescriptions. Local depth data have
+priority. Only a singleton set of continuations can supply a restriction.
+Conflicting requests keep the free end unchanged. With A,B,F in the material and k the ratio
 of the omitted to material knot length, use the auxiliary ordinates
 
     D = F + k(F-B)
@@ -118,4 +129,4 @@ cover altered weights, bad incidences and a budget below the input size.
 The example accepts the same native history as the compatible mode.
 
     cargo run --release --locked --example post_uspline -- "$model" --global
-    cargo test --release --locked --test mixed_sweep -- post::lines::global:: --nocapture
+    cargo test --release --locked --test mixed_sweep -- post::lines::global:: --include-ignored --nocapture

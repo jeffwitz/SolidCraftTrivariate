@@ -28,14 +28,18 @@ fn restrict(
     Joint { site, t, order }
 }
 
-pub(super) fn extend(s: &mut Spline, js: &mut BTreeMap<usize, Joint>) -> Result<()> {
+pub(super) fn extend(
+    s: &mut Spline,
+    previous: &[usize],
+    js: &mut BTreeMap<usize, Joint>,
+) -> Result<()> {
     let mut groups: Vec<_> = (0..s.elements.len()).collect();
     for f in s.faces.iter().filter(|f| f.axis == 2) {
         let [a, b] = f.pair.map(|i| root(&mut groups, i));
         groups[b] = a;
     }
     let mut used = BTreeSet::new();
-    let mut options = BTreeMap::<(usize, bool), BTreeSet<(usize, Q)>>::new();
+    let mut options = Options::new();
     let mut closed = BTreeSet::new();
     for f in s.faces.iter().filter(|f| f.axis == 1) {
         for (i, high) in [(f.pair[0], true), (f.pair[1], false)] {
@@ -51,6 +55,7 @@ pub(super) fn extend(s: &mut Spline, js: &mut BTreeMap<usize, Joint>) -> Result<
             }
         }
     }
+    propagate(s, previous, &mut groups, &used, &mut options);
     let mut proposals = BTreeMap::<usize, BTreeSet<(usize, usize, bool, usize, Q)>>::new();
     for (i, e) in s
         .elements
@@ -116,6 +121,47 @@ pub(super) fn adjacent(p: &mut [H], rows: &mut [Row], js: &BTreeMap<usize, Joint
                 if *i == q {
                     *t /= &k;
                 }
+            }
+        }
+    }
+}
+
+// Carry a missing depth prescription only over an already smooth
+// sweep join. A closed end blocks propagation. Local data take
+// priority and a conflicting pool supplies no new restriction.
+type Options = BTreeMap<(usize, bool), BTreeSet<(usize, Q)>>;
+fn propagate(
+    s: &Spline,
+    previous: &[usize],
+    groups: &mut [usize],
+    used: &BTreeSet<(usize, bool)>,
+    options: &mut Options,
+) {
+    for high in [false, true] {
+        let mut link: Vec<_> = (0..s.elements.len()).collect();
+        // Only original faces are zipped here. New fragments are on
+        // the pinned sheet, whose two height ends are both occupied.
+        for (f, old) in s.faces.iter().zip(previous) {
+            if f.axis != 0 || *old == 0 || f.pair.iter().any(|&i| used.contains(&(i, high))) {
+                continue;
+            }
+            let [a, b] = f.pair.map(|i| root(&mut link, root(groups, i)));
+            link[b] = a;
+        }
+        let mut pool = BTreeMap::<usize, BTreeSet<(usize, Q)>>::new();
+        for (&(i, h), set) in options.iter() {
+            if high == h {
+                pool.entry(root(&mut link, i))
+                    .or_default()
+                    .extend(set.iter().cloned());
+            }
+        }
+        for i in 0..s.elements.len() {
+            if root(groups, i) != i {
+                continue;
+            }
+            if let Some(set) = pool.get(&root(&mut link, i)).filter(|set| set.len() == 1) {
+                options.entry((i, high)).or_insert_with(|| set.clone());
             }
         }
     }

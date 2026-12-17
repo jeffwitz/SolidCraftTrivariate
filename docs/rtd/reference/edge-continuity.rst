@@ -484,13 +484,23 @@ straight intervals by this fraction. Check the derivative ratios on
 all coefficients. A rounded cap has its own weight derivative, so the
 step against the cap must keep the original gauge.
 
+There is a second test before using the new speed. If only one of the
+two walls changes tangent, the difference of the wall heights also
+changes tangent. Imposing that speed on the smoother wall could spoil
+a smooth join in the sweep direction. Test the old derivative identities
+on the proposed ordinates and keep the old speed on the whole affected
+sheet if they fail.
+
 The vertical line between L and L' now meets a problem. The height
 basis used by L reaches M. At the same height L' ends at a free wall.
 Its original clamped basis has different transverse columns. Express
 that free end using the restriction of the longer cubic string.
 Continuation values come from the one-sided derivatives and are
 eliminated by substitution. L' and U' still have separate free
-surfaces. No equation connects them across the gap.
+surfaces. No equation connects them across the gap. A second opening can
+interrupt the chain along depth. In that case carry a unique missing
+restriction along smooth sweep joins between free ends on the same side.
+Stop at a closed end or a conflicting prescription.
 
 Why the dashed line? A single cubic interval has four scalar coefficients.
 Two first-order end jets consume two each. Asking for a second-order jet

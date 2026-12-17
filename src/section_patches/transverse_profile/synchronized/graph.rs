@@ -142,6 +142,48 @@ fn weights(ts: &[Q; 4], degree: usize) -> Result<Vec<B>> {
     Ok(basis)
 }
 impl Branch {
+    // A positive-weight control polygon ordered along a line traces the
+    // entire segment once. Express its ordinate in the new sweep coordinate
+    // directly, irrespective of the degree and speed of the source NURBS.
+    // Keep fitted junctions whenever a shared endpoint has moved.
+    pub(super) fn affine_ordinates(&self, x: &[Q]) -> Option<Vec<Q>> {
+        if self.p.iter().any(|v| !v[2].is_positive()) {
+            return None;
+        }
+        let [a, b] = point(&self.p, &self.t[0]);
+        let [c, d] = point(&self.p, &self.t[1]);
+        if c <= a || a != self.range[0] || c != self.range[1] || x.iter().any(|v| v < &a || v > &c)
+        {
+            return None;
+        }
+        for (i, y) in [&b, &d].into_iter().enumerate() {
+            if self.pins[i]
+                .as_ref()
+                .map_or_else(|| mm(real(y)) != *y, |pin| pin != y)
+            {
+                return None;
+            }
+        }
+        let dx = &c - &a;
+        let dy = &d - &b;
+        if self
+            .p
+            .iter()
+            .any(|[u, v, w]| (v - &b * w) * &dx != (u - &a * w) * &dy)
+        {
+            return None;
+        }
+        let forward = self.t[0] < self.t[1];
+        for pair in self.p.windows(2) {
+            let [u, _, w] = &pair[0];
+            let [v, _, z] = &pair[1];
+            if (forward && u * z > v * w) || (!forward && u * z < v * w) {
+                return None;
+            }
+        }
+        Some(x.iter().map(|u| &b + (u - &a) * &dy / &dx).collect())
+    }
+
     fn inverse(&self, x: &Q) -> Q {
         for i in 0..2 {
             if *x == self.range[i] {
@@ -287,5 +329,40 @@ impl Branch {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod affine_tests {
+    use super::*;
+
+    fn q(n: i64) -> Q {
+        Q::from_integer(n.into())
+    }
+
+    #[test]
+    fn affine_projection_is_independent_of_speed_and_orientation() {
+        let p = vec![[0, 1, 1], [3, 5, 3], [6, 6, 2]]
+            .into_iter()
+            .map(|row| row.map(q))
+            .collect::<Vec<_>>();
+        let x = [q(0), q(1) / q(4), q(2), q(3)];
+        for controls in [p.clone(), p.into_iter().rev().collect()] {
+            let mut curve = branches(controls, String::new(), None).unwrap().remove(0);
+            let line = curve.affine_ordinates(&x).unwrap();
+            assert_eq!(line, [q(1), q(7) / q(6), q(7) / q(3), q(3)]);
+            assert_eq!(curve.affine_ordinates(&x[1..3]).unwrap(), line[1..3]);
+            assert!(curve.affine_ordinates(&[q(4)]).is_none());
+            curve.pins[1] = Some(q(4));
+            assert!(curve.affine_ordinates(&x).is_none());
+            curve.pins[1] = None;
+            curve.range[1] = q(4);
+            assert!(curve.affine_ordinates(&x).is_none());
+            curve.range[1] = q(3);
+            curve.p[1][1] += q(1) / q(1_000_000_000);
+            assert!(curve.affine_ordinates(&x).is_none());
+            curve.p[1] = [6, 5, 1].map(q);
+            assert!(curve.affine_ordinates(&x).is_none());
+        }
     }
 }

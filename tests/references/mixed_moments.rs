@@ -31,6 +31,11 @@ fn generated(mut seed: u32, cases: i64, reserved: bool, circular: bool) {
                 continue;
             }
             let plan = direct::plan(&base, &req, rounded.then(|| q(scale))).unwrap();
+            if !circular {
+                let r3 = q(if rounded { scale.pow(3) } else { 0 });
+                assert_eq!(plan.volume, &exact - q(460) * &r3 / q(3), "pair {i}");
+                assert_eq!(plan.volume_pi, q(38) * r3, "pair {i}");
+            }
             let pi = std::f64::consts::PI;
             let loss = (160. * (1. - pi / 4.) - 4. * (5. / 3. - pi / 2.)) * (scale as f64).powi(3);
             let oracle = if circular {
@@ -78,4 +83,10 @@ fn circles() {
 #[ignore = "T3 section moments after implementation freeze"]
 fn reserved() {
     generated(0x5ca1_ab1e, 10, true, false);
+}
+
+#[test]
+#[ignore = "T3 reserved affine rails after implementation freeze"]
+fn fresh_lines() {
+    generated(0x7d06_2c5e, 10, true, false);
 }

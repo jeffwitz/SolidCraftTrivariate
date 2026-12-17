@@ -893,6 +893,75 @@ overlapping material and pair clamp traces on the same component. In the
 every occupied leaf on the local grid was connected. Yet 159 functions
 reached multiple components. Checking leaf occupancy alone misses them.
 
+**Which geometry carries the calculation?** Read the two labels on
+each plot separately. The *atlas* is the collection of volume maps used
+to integrate over the material. The *field* carries the unknown
+displacements. Both spline calculations use immersed quadratic C¹
+fields in physical coordinates.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 23 38 39
+
+   * - Plot label
+     - Geometry used for integration
+     - Displacement field
+   * - Earlier atlas
+     - 622 certified charts from the earlier native construction
+     - Archived THB solution with five transverse halvings near the walls
+   * - Mixed atlas
+     - Direct construction from the sketches, with partial joins
+     - Uniform grid or one central refinement, with shared or split coefficients
+   * - Reference mesh
+     - Independent tetrahedral mesh of the same design
+     - Quadratic FEM with local cubic enrichment
+
+The mixed route recovers the integration sections from 27 local
+B-spline strips, two triangular prisms and 84 rational bands. The
+sections match the direct partial construction byte for byte. The
+strips end at incompatible transitions. A T junction alone does not
+define a T-spline basis. These stress maps test neither a global
+U-spline basis on the partial partition nor displacements represented
+by the geometric control points.
+
+**Check where the grid is fine.** Separating a coefficient changes
+which pieces of material can move independently. It preserves the
+local polynomial degree and leaves the grid planes in place. A single
+smooth polynomial piece can still span an entire stress concentration.
+Inspect both the connectivity of each support and the cell size near
+the features of interest.
+
+.. figure:: ../_static/atlas/mixed-resolution.png
+   :class: atlas
+   :alt: At the right tip of the opening the central refinement misses the reference station. The second grid has small cells at both tips.
+
+   Actual background grids in one section. The ring marks the maximum
+   on a profile 0.5 mm inside the wall. The upper cell at the ring is
+   5.37 by 5.56 mm. In the lower grid the transverse pitch there is
+   0.12 mm. The reference station serves only to inspect the grids.
+
+.. figure:: ../_static/atlas/mixed-stress.png
+   :class: atlas
+   :alt: Both central-band fields place the raster maximum on the left. The FEM and depth-five THB fields place it on the right.
+
+   Two sections on one scale. Crosses mark the maximum of each raster.
+   Raster samples can lie closer to the wall than the offset profile.
+   These are different observables.
+
+In the `paired stress comparison <https://github.com/jeffwitz/SolidCraftTrivariate/blob/6ddf898d106f/docs/results/mixed-plane-replay.md>`_,
+the central band with 16,746 free components has relative von Mises
+profile errors of 68.18% and 68.09% against a whole-solid FEM with
+995,340 free components. Separating disconnected supports brings the
+count to 16,806 and the errors to 55.09% and 55.11%. It still misses the
+first profile peak by 40.58 mm. The published depth-five field with
+65,970 free components locates both profile peaks and reduces the errors
+below 0.6%. Its integration atlas and support extension also differ.
+Only the shared/split pairs isolate the choice of support treatment.
+The depth-five field was never solved on the mixed atlas in this study.
+To measure the effect of the geometry, hold the physical grid, refinement
+masks, extension and loading fixed, then check integration accuracy on
+each atlas.
+
 **Local geometric continuity answers a different question.** A complete
 station between tensor cells can be removed from a spline strip if
 reinsertion recovers every Bernstein coefficient. The strip can stop

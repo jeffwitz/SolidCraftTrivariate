@@ -65,6 +65,17 @@ NURBS volumes.
   roots, angular integration and the final assembly use binary64. These
   are numerical integrals, not interval enclosures. Reject a bad volume,
   nonfinite moment or impossible fill fraction. Never renormalize.
+* For each transverse cubic with four equal exact ordinates, use the
+  single converted grid coordinate at every station. In particular a
+  constant integer stays on its knot plane in both volume and load
+  clipping. A floating sum of Bernstein basis values could otherwise put
+  positive mass in a certified void. Compare *all four* original ordinates.
+  Equal ends alone can bound a curved opening. This rule introduces no
+  small-volume cutoff or change to the graph, controls, map certificate
+  or regularity class. General varying rails still use numerical evaluation.
+  Keep refusing unresolved occupancy mismatches. The regression uses
+  60 seeded translated and scaled box pairs with the gap on either
+  transverse axis, plus a curved counterexample and thin positive strips.
 * Feed active rows only to the existing physical THB support extension,
   assembly, solve and equilibrium checks. Uniform uses a single level.
   The optional local study bisects the central half of the sweep in all

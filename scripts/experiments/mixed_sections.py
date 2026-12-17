@@ -128,13 +128,17 @@ def events(graph):
             yield brentq(lambda t: at(t) - k, left, r, xtol=np.finfo(float).eps)
 
 
-def sweep(q, rule):
+def sweep(q, rule, constant):
     # A branch has at most degree 2 + 3*4 + 2*3*5 = 44.
     breaks = sorted({0.0, 1.0}.union(*(events(g) for g in q)))
     for a, b in zip(breaks, breaks[1:]):
         t = a + (b - a) * rule[0]
         s = 1 - t
-        x, y, Y, z, Z = q @ np.array([s**3, 3 * t * s**2, 3 * s * t**2, t**3])
+        values = q @ np.array([s**3, 3 * t * s**2, 3 * s * t**2, t**3])
+        # A constant rail on a knot plane bounds an exactly empty neighbour.
+        # Evaluating its partition of unity in floating point can leak mass.
+        values[constant] = q[constant, :1]
+        x, y, Y, z, Z = values
         dx = 3 * np.diff(q[0]) @ np.array([s * s, 2 * s * t, t * t])
         yield 0, x, (y, Y), (z, Z), rule[1] * dx * (b - a)
 
@@ -224,7 +228,9 @@ def level(model, n, rows, shortcut=True, order=23, *, cover=None):
             [(row - lo[i]) / h[i] for row, i in zip(g, [0, 1, 1, 2, 2])], float
         )
         load = all(t == hi[2] for t in g[4])
-        for part in sweep(q, rule):
+        # Compare original rational controls before conversion to grid floats.
+        constant = np.all(g == g[:, :1], axis=1)
+        for part in sweep(q, rule, constant):
             deposit(out, selected, *part)
             if load:
                 top(force, part[1], part[2], part[-1])

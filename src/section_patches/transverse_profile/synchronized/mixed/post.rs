@@ -5,6 +5,7 @@ use num_traits::{One, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod extraction;
+pub mod jets;
 mod mesh;
 pub(super) mod sector;
 

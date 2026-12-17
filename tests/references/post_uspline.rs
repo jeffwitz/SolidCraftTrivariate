@@ -369,6 +369,9 @@ fn direct_holdout() {
     direct_pairs(0x7d714f82, 10, true);
 }
 
+#[path = "mixed_jets.rs"]
+mod jets;
+
 mod sectors {
     use super::*;
     use solidcraft_trivariate::{
@@ -424,6 +427,7 @@ mod sectors {
             }
         };
         let s = extrude_corner(&p, i, &f, &d, op, p.len() + 1).unwrap();
+        jets::check(&s, false);
         assert_eq!(s.elements.len(), p.len() + 1);
         assert!(s.faces.iter().all(|face| face.order == 0));
         check_columns(&s);

@@ -36,44 +36,54 @@ fn rails(old: &[H], new: &[H], frame: &PocketFrame) {
 // changes its other coordinates on the outer strips, whose nonlinear
 // fibres keep their old parameter. Check all three physical coordinates.
 fn compare(old: &Spline, new: &Spline, frame: &PocketFrame) {
-    let (x, y, z) = (q(3) / q(5), q(2) / q(7), q(1) / q(3));
     assert_eq!(old.c0_dimension, new.c0_dimension);
     assert_eq!(old.elements.len(), new.elements.len());
     assert_eq!(old.faces.len(), new.faces.len());
     for (a, b) in old.elements.iter().zip(&new.elements) {
         assert_eq!((a.parent, a.kind, &a.window), (b.parent, b.kind, &b.window));
-        let p = old.bernstein(a);
-        let r = new.bernstein(b);
-        if p == r {
-            continue;
-        }
-        assert_eq!(a.kind, Kind::Hex);
-        rails(&p, &r, frame);
-        let at = |s: &Q, t: &Q| direct(&p, a.kind, &x, s, t);
-        let v = direct(&r, b.kind, &x, &y, &z);
-        let h = segment(&at(&q(0), &z), &at(&q(1), &z), &v, &frame.y_axis);
-        let mut found = false;
-        for i in [h, y.clone()] {
-            let d = segment(&at(&i, &q(0)), &at(&i, &q(1)), &v, &frame.normal);
-            for j in [d, z.clone()] {
-                if i <= q(0) || i >= q(1) || j <= q(0) || j >= q(1) {
-                    continue;
-                }
-                let u = at(&i, &j);
-                if (0..3).all(|k| &v[k] * &u[3] == &u[k] * &v[3]) {
-                    found = true;
-                    break;
-                }
-            }
-            if found {
-                break;
-            }
-        }
-        assert!(found, "non-coincident interior in parent {}", a.parent);
+        compare_element(a, b, old, new, frame);
     }
     for (a, b) in old.faces.iter().zip(&new.faces) {
         assert_eq!((a.pair, a.axis), (b.pair, b.axis));
     }
+}
+
+fn compare_element(
+    a: &solidcraft_trivariate::section_patches::mixed_sweep::post::Element,
+    b: &solidcraft_trivariate::section_patches::mixed_sweep::post::Element,
+    old: &Spline,
+    new: &Spline,
+    frame: &PocketFrame,
+) {
+    let (x, y, z) = (q(3) / q(5), q(2) / q(7), q(1) / q(3));
+    let p = old.bernstein(a);
+    let r = new.bernstein(b);
+    if p == r {
+        return;
+    }
+    assert_eq!(a.kind, Kind::Hex);
+    rails(&p, &r, frame);
+    let at = |s: &Q, t: &Q| direct(&p, a.kind, &x, s, t);
+    let v = direct(&r, b.kind, &x, &y, &z);
+    let h = segment(&at(&q(0), &z), &at(&q(1), &z), &v, &frame.y_axis);
+    let mut found = false;
+    for i in [h, y.clone()] {
+        let d = segment(&at(&i, &q(0)), &at(&i, &q(1)), &v, &frame.normal);
+        for j in [d, z.clone()] {
+            if i <= q(0) || i >= q(1) || j <= q(0) || j >= q(1) {
+                continue;
+            }
+            let u = at(&i, &j);
+            if (0..3).all(|k| &v[k] * &u[3] == &u[k] * &v[3]) {
+                found = true;
+                break;
+            }
+        }
+        if found {
+            break;
+        }
+    }
+    assert!(found, "non-coincident interior in parent {}", a.parent);
 }
 
 fn counts(s: &Spline) -> [usize; 3] {
@@ -169,9 +179,14 @@ fn broken_inputs() {
     let i = p.cells.iter().position(|c| c.weights.len() == 48).unwrap();
     p.cells[i].weights[0] += q(1);
     let before = format!("{:?}", p.cells);
+    assert!(matches!(p.global(4096), Err("post_gauge")));
     assert!(matches!(p.compatible(4096), Err("post_gauge")));
     assert_eq!(before, format!("{:?}", p.cells));
     p.cells[i].weights[0] -= q(1);
     p.joins[0].axis = 3;
+    assert!(matches!(p.global(4096), Err("post_incidence")));
     assert!(matches!(p.compatible(4096), Err("post_incidence")));
 }
+
+#[path = "global_lines.rs"]
+mod global;

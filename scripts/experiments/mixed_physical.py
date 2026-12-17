@@ -146,7 +146,13 @@ def main():
         action="store_true",
         help="regroup equal-material sections before quadrature (exact shared rails only)",
     )
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--separate-supports",
+        action="store_true",
+        help="solve independent material components (SymPy, summary only)",
+    )
+    mode.add_argument(
         "--audit-supports",
         action="store_true",
         help="report disconnected supports before extension (requires SymPy, unchanged solve)",
@@ -168,7 +174,17 @@ def main():
                 "Warning: disconnected material shares trial coefficients in this solve.",
                 file=sys.stderr,
             )
-    result = solve(g, integrate(model, g, cancel=a.cancel_dividers), job)
+    if a.separate_supports:
+        from mixed_separated import prepare, solve_components
+
+        result, _ = solve_components(prepare(model, g, a.cancel_dividers), job)
+        result["independent_copies"] = True
+        print(
+            "Component solve summary only. Standard grid export cannot encode separate branches.",
+            file=sys.stderr,
+        )
+    else:
+        result = solve(g, integrate(model, g, cancel=a.cancel_dividers), job)
     if a.audit_supports:
         result["support_connectivity"] = dict(report, independent_copies=False)
     result.update(

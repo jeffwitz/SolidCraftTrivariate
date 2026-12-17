@@ -893,28 +893,80 @@ overlapping material and pair clamp traces on the same component. In the
 every occupied leaf on the local grid was connected. Yet 159 functions
 reached multiple components. Checking leaf occupancy alone misses them.
 
-**Which geometry carries the calculation?** Read the two labels on
-each plot separately. The *atlas* is the collection of volume maps used
-to integrate over the material. The *field* carries the unknown
-displacements. Both spline calculations use immersed quadratic C¹
-fields in physical coordinates.
+What does THB depth five say about the geometry?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. list-table::
+**Both atlases now have a depth-five result.** The *atlas* is the
+collection of volume maps used to integrate over the material. The
+*field* carries the unknown displacements. In this example the
+refinements halve the transverse grid spacing five times near the
+walls. They belong to the immersed field. Changing the atlas leaves
+those grid planes in place.
+
+.. list-table:: Matched comparison on the rounded two-cut part
    :header-rows: 1
-   :widths: 23 38 39
+   :widths: 31 33 18 18
 
-   * - Plot label
-     - Geometry used for integration
+   * - Integration domain
      - Displacement field
-   * - Earlier atlas
-     - 622 certified charts from the earlier native construction
-     - Archived THB solution with five transverse halvings near the walls
-   * - Mixed atlas
-     - Direct construction from the sketches, with partial joins
-     - Uniform grid or one central refinement, with shared or split coefficients
-   * - Reference mesh
-     - Independent tetrahedral mesh of the same design
+     - Free DOFs
+     - Calculation
+   * - Earlier atlas, 622 native charts
+     - Immersed Q2 C¹, THB depth 5
+     - 65,970
+     - 49.01 s
+   * - Mixed atlas, 449 pieces from the sketches
+     - Same immersed Q2 C¹ space, THB depth 5
+     - 65,970
+     - 52.45 s
+   * - Reference mesh, 179,655 tetrahedra
      - Quadratic FEM with local cubic enrichment
+     - 995,340
+     - 105.78 s
+
+The two spline runs share the physical frame, 26,793 leaves, basis
+extraction, support extension and clamp. Each integrates its own
+stiffness and loads, then solves for new coefficients. The new atlas
+starts from the operations without the cached solid. The THB
+hierarchy and extension come from the earlier atlas. This isolates a change
+of integration domain, including small differences between boundary
+fits. Automatic selection of that hierarchy for a new mixed part
+remains open.
+
+.. figure:: ../_static/atlas/matched-five.png
+   :class: atlas
+   :alt: Each row shows the FEM, earlier atlas and mixed atlas on the same section. Both THB calculations recover the right-hand raster peak.
+
+   The crosses mark the largest sampled stress in each section. The
+   0.05 mm inspection grid reaches very close to the wall. It gives
+   a different observable from a profile at a fixed distance.
+
+.. figure:: ../_static/atlas/matched-profiles.png
+   :class: atlas
+   :alt: All three profiles peak at the right tip in the first section and at the left tip in the second. The lower rows magnify the differences.
+
+   At 0.5 mm inside the wall, each profile uses the same 2,224
+   physical stations. All three calculations pick the same station
+   in each section. The winning tip changes sides between sections.
+   The mixed relative von Mises errors against FEM are 0.496% and
+   0.585%. At 1 mm on the first plane the FEM peak still changes
+   lobes during refinement. Its location remains unresolved.
+
+.. figure:: ../_static/atlas/matched-tip.png
+   :class: atlas
+   :alt: Signed von Mises differences near the right tip, with a finer scale for the change between the two integration domains.
+
+   The two central panels use the same scale. The right column
+   isolates the change between the two immersed fields. Its scale
+   is almost eight times finer.
+
+The `matched study <https://github.com/jeffwitz/SolidCraftTrivariate/blob/28d0a632/docs/results/mixed-matched-five.md>`_
+reports a maximum change of 0.0264% across the four profile norms
+when switching atlases. The change with quadrature order can be
+larger. The data support transfer on this case. They cannot establish
+which geometric fit is more accurate. The THB timings include
+integration, the basis audit, assembly and solution. Geometry
+construction and sampling are separate. The FEM time is historical.
 
 The mixed route recovers the integration sections from 27 local
 B-spline strips, two triangular prisms and 84 rational bands. The
@@ -923,6 +975,14 @@ strips end at incompatible transitions. A T junction alone does not
 define a T-spline basis. These stress maps test neither a global
 U-spline basis on the partial partition nor displacements represented
 by the geometric control points.
+
+Why the central band missed the peak
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In the earlier figures below, the only depth-five result comes from
+the archived 622-chart atlas. The mixed fields use a uniform grid or
+a single central refinement. They answer a different question about
+shared and separated coefficients on a fixed grid.
 
 **Check where the grid is fine.** Separating a coefficient changes
 which pieces of material can move independently. It preserves the
@@ -957,10 +1017,8 @@ first profile peak by 40.58 mm. The published depth-five field with
 65,970 free components locates both profile peaks and reduces the errors
 below 0.6%. Its integration atlas and support extension also differ.
 Only the shared/split pairs isolate the choice of support treatment.
-The depth-five field was never solved on the mixed atlas in this study.
-To measure the effect of the geometry, hold the physical grid, refinement
-masks, extension and loading fixed, then check integration accuracy on
-each atlas.
+The matched test above shows that the mixed atlas also resolves these
+profiles when given the same fine space.
 
 **Local geometric continuity answers a different question.** A complete
 station between tensor cells can be removed from a spline strip if

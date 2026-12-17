@@ -37,12 +37,18 @@ impl super::super::direct::Plan {
             finish(base, &ids, Layout::Compatible, &[])?,
             Layout::Compatible,
         );
-        let Some((pace, selected)) = pace::profile(&mesh, &self.frame.y_axis, &self.strips_by_cell)
+        let Some((mut pace, selected)) =
+            pace::profile(&mesh, &self.frame.y_axis, &self.strips_by_cell)
         else {
             return Ok(reference);
         };
-        fibres::paced(&mut mesh, 1, &self.frame.y_axis, Some(&pace))?;
-        pace::protect(&mut mesh, &reference.spline);
+        let mut trial = mesh.clone();
+        fibres::paced(&mut trial, 1, &self.frame.y_axis, Some(&pace))?;
+        match pace::repair(&trial, &reference.spline, &self.strips_by_cell, &mut pace) {
+            None => return Ok(reference),
+            Some(true) => fibres::paced(&mut mesh, 1, &self.frame.y_axis, Some(&pace))?,
+            Some(false) => mesh = trial,
+        }
         if mesh.glue()? != ids {
             return Err("line_trace_changed");
         }

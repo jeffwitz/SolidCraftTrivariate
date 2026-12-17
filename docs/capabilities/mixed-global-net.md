@@ -37,8 +37,16 @@ steps at the busier end. At a tie reserve one step for each end.
 A difference of two wall heights can have a break in its derivatives
 at a station where one wall alone is smooth. Test the paced homogeneous
 rows against the incumbent sweep ratios through the original order.
-If one identity fails, restore the compatible ordinates of the entire
-connected height sheet. The sheet on the other side can still improve.
+If one identity fails, mark just the run connected by smooth sweep
+joins in this height sheet. Reconstruct the run's positive knot widths
+from each left fraction t by multiplying the previous width by
+(1−t)/t. Linearly interpolate the two outside speeds over that knot
+coordinate. Use the same values through depth. This gives an exactly
+affine speed profile on the run with positive Bernstein ordinates no
+larger than one, with unchanged endpoints and zero second derivative.
+The height ratios can then fail locally. Leave those joins at C⁰ if so.
+The other wall and all disconnected runs remain eligible. An
+inconsistent knot metric keeps the incumbent.
 The final check on extraction columns also guards against a change
 of support, even where the speed is admissible.
 

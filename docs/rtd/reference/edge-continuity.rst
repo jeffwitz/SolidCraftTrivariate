@@ -488,8 +488,13 @@ There is a second test before using the new speed. If only one of the
 two walls changes tangent, the difference of the wall heights also
 changes tangent. Imposing that speed on the smoother wall could spoil
 a smooth join in the sweep direction. Test the old derivative identities
-on the proposed ordinates and keep the old speed on the whole affected
-sheet if they fail.
+on the proposed ordinates. When a test fails, follow the smooth sweep
+joins on this wall to the two ends of the run. Interpolate the speed
+linearly between those ends in the old knot coordinate. This preserves
+the end values and gives zero second derivative throughout the run.
+The price can be a local loss of the proposed height gain. Recheck the
+actual extraction and reject a candidate that downgrades any original
+join between different input pieces.
 
 The vertical line between L and L' now meets a problem. The height
 basis used by L reaches M. At the same height L' ends at a free wall.

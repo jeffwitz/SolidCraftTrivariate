@@ -416,3 +416,6 @@ fn check_control_move(a: &Atlas) {
 
 #[path = "references/post_uspline.rs"]
 mod post;
+
+#[path = "references/mixed_moments.rs"]
+mod moments;

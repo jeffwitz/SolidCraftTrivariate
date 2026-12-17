@@ -14,6 +14,11 @@ pub struct Plan {
 }
 
 impl Plan {
+    /// Right-handed coordinates of the cut, used by derived integration views.
+    pub fn sweep_frame(&self) -> &PocketFrame {
+        &self.frame
+    }
+
     pub fn net(&self, cell: &Cell) -> Vec<Point> {
         cell.net
             .iter()

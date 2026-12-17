@@ -58,7 +58,7 @@ cargo run --locked --release --example post_uspline -- "$out/feature.json" --dir
 cargo test --locked --release --test mixed_sweep direct_ -- --include-ignored --nocapture
 ```
 
-[Protocol](../results/direct-uspline-protocol.md). Test 50 generated
+[Protocol](../results/direct-uspline-protocol.md) and [observations](../results/direct-uspline.md). Test 50 generated
 diamond pairs and 10 reserved pairs, with and without a round, including
 scale, translation and quarter turns. Also check the original spline pair,
 rotated circular cuts, excessive radius and zero radius. The analytical

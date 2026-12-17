@@ -1,0 +1,14 @@
+source=225 partial=16 pieces=277 C0/1/2=[409, 4, 55] stations=[212, 4, 54] existing=[356, 4, 54] c0_dim=10976 controls=9268 support_median=2 support_max=16
+0 replay=0.918634 prepare=0.866673 extract=0.249813 post=1.116486 total=2.035119
+1 replay=0.893105 prepare=0.846517 extract=0.249855 post=1.096372 total=1.989477
+2 replay=0.873756 prepare=0.833190 extract=0.255321 post=1.088511 total=1.962267
+3 replay=0.903751 prepare=0.861826 extract=0.240572 post=1.102398 total=2.006149
+4 replay=0.871082 prepare=0.831315 extract=0.240969 post=1.072283 total=1.943365
+5 replay=0.866431 prepare=0.829641 extract=0.245704 post=1.075346 total=1.941776
+source=449 partial=24 pieces=523 C0/1/2=[810, 32, 216] stations=[262, 32, 216] existing=[734, 32, 216] c0_dim=18950 controls=12840 support_median=2 support_max=16
+0 replay=1.003315 prepare=1.597654 extract=0.889511 post=2.487165 total=3.490479
+1 replay=1.003545 prepare=1.588041 extract=0.945043 post=2.533084 total=3.536629
+2 replay=1.028938 prepare=1.627563 extract=0.936096 post=2.563659 total=3.592596
+3 replay=1.006577 prepare=1.606905 extract=0.878098 post=2.485003 total=3.491581
+4 replay=1.009015 prepare=1.595907 extract=0.894088 post=2.489996 total=3.499010
+5 replay=1.002239 prepare=1.614130 extract=0.882852 post=2.496982 total=3.499221

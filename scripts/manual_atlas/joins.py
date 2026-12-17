@@ -166,3 +166,37 @@ def chain(plate, ink, green, orange, mint, pale, light):
     p.text(580, 313, "B – C    ·    C⁰", 19, ink, weight=700)
     p.text(260, 340, "3 gradient equations", 16)
     p.text(580, 340, "Shared values only", 16)
+
+    # A strip of width 1+t. Each row moves only along its own ruling.
+    p = plate(
+        "edge-speed",
+        "Changing the speed without moving the boundary",
+        ["Affine ruling", "Compatible cubic ruling"],
+        374,
+    )
+    for cubic, center in enumerate(p.centers):
+        origin = center - 56
+
+        def point(s, t):
+            extra = max(s, 0) ** (3 if cubic else 1)
+            return origin + 120 * (s + t * extra), 284 - 174 * t
+
+        for side in (-1, 1):
+            p.line(
+                [point(s, t) for s, t in [(0, 0), (side, 0), (side, 1), (0, 1)]],
+                ink, 2, mint,
+            )
+            for step in (0.25, 0.5, 0.75):
+                p.line([point(side * step, 0), point(side * step, 1)], green, 1)
+                p.line([point(0, step), point(side, step)], green, 1)
+        p.line([point(0, 0), point(0, 1)], ink, 3)
+        for t in (0.25, 0.5, 0.75):
+            x, y = point(0, t)
+            for sign in (-1, 1):
+                speed = 1 if cubic or sign < 0 else 1 + t
+                end = x + sign * 36 * speed
+                p.line([(x, y), (end, y)], orange, 3)
+                p.line([(end - sign * 7, y + j) for j in (-4, 4)] + [(end, y)], orange, 1, orange)
+            p.dot(x, y, 4, ink)
+        p.text(center, 317, ["x = (1 + t)s", "x = s + t s³"][cubic], 18, ink, weight=700)
+        p.text(center, 347, ["Right speed varies from 1 to 2", "Unit speed on both sides"][cubic])

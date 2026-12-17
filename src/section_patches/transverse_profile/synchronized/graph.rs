@@ -179,7 +179,7 @@ impl Branch {
         rounded(a, PARAM_SCALE)
     }
 
-    pub fn fit(&self, x: &[Q; 4], joints: [bool; 2]) -> Result<[Q; 4]> {
+    fn parameter(&self, x: &[Q; 4]) -> Result<([Q; 4], [Q; 4])> {
         let at: [Q; 4] = std::array::from_fn(|i| {
             self.inverse(&evaluate(&x.clone().map(|v| [v]), &Q::new(i.into(), 3.into()))[0])
         });
@@ -195,6 +195,16 @@ impl Branch {
         }) {
             return Err("crossing_refine");
         }
+        Ok((at, t))
+    }
+
+    pub(super) fn check(&self, x: &[Q; 4], y: &[Q; 4]) -> Result<()> {
+        let (_, t) = self.parameter(x)?;
+        self.certify(&t, x, y)
+    }
+
+    pub fn fit(&self, x: &[Q; 4], joints: [bool; 2]) -> Result<[Q; 4]> {
+        let (at, t) = self.parameter(x)?;
         let mut y = cubic(at.clone().map(|v| real(&point(&self.p, &v)[1]))).map(mm);
         for (i, j) in [(0, 1), (3, 2)] {
             if let Some(k) = self.range.iter().position(|v| v == &x[i]) {

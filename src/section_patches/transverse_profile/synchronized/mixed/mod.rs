@@ -6,6 +6,7 @@ use crate::{
     exact::polynomial::{bernstein_to_power, derivative, mul, sub},
     section_patches::{native_edit_json, TransverseProfileRequest},
 };
+pub mod direct;
 mod joins;
 mod local;
 pub mod post;
@@ -237,6 +238,9 @@ fn partition(
 /// Read the construction instructions only. No cached body or replay result
 /// supplies coordinates, cells or interfaces. Reject unhandled later edits.
 pub fn from_operations(feature: &Json) -> Result<Atlas> {
+    operations::<false>(feature)?.physical()
+}
+fn operations<const SMOOTH: bool>(feature: &Json) -> Result<direct::Plan> {
     let section = feature.field("section")?;
     let base = section.field("base")?;
     let (e, radius) = match feature.field("edits")?.items()? {
@@ -255,14 +259,18 @@ pub fn from_operations(feature: &Json) -> Result<Atlas> {
     else {
         return Err("mixed_unsupported_history");
     };
-    build(base, &request, radius)
+    build::<SMOOTH>(base, &request, radius)
 }
 
 pub fn construct(base: &Json, request: &TransverseProfileRequest) -> Result<Atlas> {
-    build(base, request, None)
+    build::<false>(base, request, None)?.physical()
 }
 
-fn build(base: &Json, request: &TransverseProfileRequest, radius: Option<Q>) -> Result<Atlas> {
+fn build<const SMOOTH: bool>(
+    base: &Json,
+    request: &TransverseProfileRequest,
+    radius: Option<Q>,
+) -> Result<direct::Plan> {
     request.validate()?;
     let frame = &request.frame;
     let (_, b, s, floor) = prepare(
@@ -280,7 +288,7 @@ fn build(base: &Json, request: &TransverseProfileRequest, radius: Option<Q>) -> 
     let mut prev = 0..0;
     let mut stations = vec![];
     let mut strips_by_cell = vec![];
-    let rows = strips::<true, true>(&s, &b, &floor)?;
+    let rows = strips::<true, true, SMOOTH>(&s, &b, &floor)?;
     let round = radius
         .map(|r| {
             if frame.y_axis[2] != Q::one() {
@@ -316,14 +324,13 @@ fn build(base: &Json, request: &TransverseProfileRequest, radius: Option<Q>) -> 
             cell
         })
         .collect();
-    let (basis, controls) = local::build(&cells, &joins, &stations, strips_by_cell, frame)?;
-    Ok(Atlas {
-        frame: frame.clone(),
-        basis,
-        controls,
+    Ok(direct::Plan {
         cells,
         joins,
+        frame: frame.clone(),
         volume,
         volume_pi,
+        stations,
+        strips_by_cell,
     })
 }

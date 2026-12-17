@@ -4,6 +4,12 @@ use super::*;
 use crate::exact::polynomial::power_to_bernstein;
 use std::collections::{BTreeMap, BTreeSet};
 
+pub(super) struct Input<'a> {
+    pub cells: &'a [super::super::Cell],
+    pub joins: &'a [super::super::Join],
+    pub frame: &'a super::super::PocketFrame,
+}
+
 type Cuts = [BTreeSet<Q>; 2];
 
 fn unit() -> [Q; 2] {
@@ -19,9 +25,9 @@ struct Link {
     side: [Window; 2],
 }
 
-fn links(a: &Atlas) -> Result<Vec<Link>> {
+fn links(a: &Input<'_>) -> Result<Vec<Link>> {
     let mut bounds = BTreeMap::<(usize, usize), Window>::new();
-    for j in &a.joins {
+    for j in a.joins {
         for (s, &c) in j.cells.iter().enumerate() {
             if c >= a.cells.len() || j.axis > 2 || (j.axis == 0) != j.window.is_some() {
                 return Err("post_incidence");
@@ -96,7 +102,7 @@ fn closure(n: usize, links: &[Link], budget: usize) -> Result<Vec<Cuts>> {
 // A polynomial neighbour of a rational sheet needs the same denominator.
 // Recover the gauge from the net. Multiplication by a quadratic fits in
 // degree three on a linear fibre. Transverse height joins need only C0.
-fn gauges(a: &Atlas, links: &[Link]) -> Result<Vec<Option<Vec<Q>>>> {
+fn gauges(a: &Input<'_>, links: &[Link]) -> Result<Vec<Option<Vec<Q>>>> {
     let mut g = vec![None; a.cells.len()];
     for (i, c) in a.cells.iter().enumerate() {
         if c.weights.len() == 48 {
@@ -194,7 +200,7 @@ fn matching(l: &Link, s: usize, e: &Element) -> Option<Window> {
     Some(key)
 }
 
-pub(super) fn prepare(a: &Atlas, budget: usize) -> Result<Mesh> {
+pub(super) fn prepare(a: &Input<'_>, budget: usize) -> Result<Mesh> {
     let links = links(a)?;
     let cuts = closure(a.cells.len(), &links, budget)?;
     let gauges = gauges(a, &links)?;
@@ -211,9 +217,10 @@ pub(super) fn prepare(a: &Atlas, budget: usize) -> Result<Mesh> {
         ) {
             return Err("post_degree");
         }
-        let net = a
-            .net(c)
-            .into_iter()
+        let net = c
+            .net
+            .iter()
+            .map(|p| super::super::world_point(a.frame, p))
             .zip(&c.weights)
             .map(|([x, y, z], w)| [x * w, y * w, z * w, w.clone()])
             .collect::<Vec<_>>();

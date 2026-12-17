@@ -73,7 +73,7 @@ struct Strip<'a> {
     x: Vec<Q>,
     walls: [Vec<(&'a str, Vec<Q>)>; 2],
 }
-fn strips<'a, const TANGENT: bool, const BALANCED: bool>(
+fn strips<'a, const TANGENT: bool, const BALANCED: bool, const SMOOTH: bool>(
     s: &'a [Sweep; 2],
     bounds: &Bounds,
     floor: &Q,
@@ -105,6 +105,9 @@ fn strips<'a, const TANGENT: bool, const BALANCED: bool>(
         let d = (&w[1] - &w[0]) / Q::from_integer(3.into());
         let joints = [0, 1].map(|i| TANGENT && s.iter().any(|a| a.ends.contains(&w[i])));
         let mut r = fit_strip::<BALANCED>(&arcs, w, pole, joints, d)?;
+        if SMOOTH {
+            mixed::direct::interpolate(&arcs, &mut r)?;
+        }
         for (i, pair) in r.walls.iter_mut().enumerate() {
             if pair.is_empty() {
                 continue;
@@ -410,7 +413,7 @@ fn assemble<const TANGENT: bool, const BALANCED: bool>(
 ) -> Result<NurbsBody> {
     let mut parents = vec![];
     let mut owners = std::collections::BTreeMap::new();
-    let rows = strips::<TANGENT, BALANCED>(s, b, floor)?;
+    let rows = strips::<TANGENT, BALANCED, false>(s, b, floor)?;
     let mut wedges = std::collections::BTreeMap::new();
     for r in &rows {
         let n = parents.len();

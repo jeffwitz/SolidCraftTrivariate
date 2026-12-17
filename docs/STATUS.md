@@ -1,6 +1,8 @@
 # Project status
 
-**[Offline cubic U-splines](capabilities/post-uspline.md)** — A temporary mesh and positive homogeneous extraction reproduce completed mixed sweeps. The new basis needs no geometry oracle. Station derivatives on the circular controls prevent smooth original joints. Direct sketch construction with shared derivatives is open. No change to production defaults or owner decisions.
+**[Direct sketch U-splines](capabilities/direct-uspline.md)** — The experimental two-cut planner chooses compatible cubic derivatives before material partitioning. The sketch enclosure, volume gates and triangular floor closures remain active. Compare against the [offline baseline](results/post-uspline.md). General junctions, more compact layouts and mechanical qualification remain open. No default, file format or owner decision changed.
+
+**[Offline cubic U-splines](capabilities/post-uspline.md)** — A temporary mesh and positive homogeneous extraction reproduce completed mixed sweeps. The new basis needs no geometry oracle. Station derivatives on the circular controls prevent smooth original joints. See the direct sketch path above for shared derivatives. No change to production defaults or owner decisions.
 
 **[Local C² splines on mixed sweeps](capabilities/mixed-sweep.md)** — The experimental two-cut modeler constructs a nonnegative basis with four consecutive sweep intervals at most per function. It splits each support by connected material, including partial joins and prism sides. On the rounded replay, the largest support changes from 353 to 49 cells, the median from 8 to 16, and the control count from 287 to 352 relative to `85ee1fcf`. The reference CSV is unchanged. The two-sided check includes Hessians. These functions use physical coordinates on the exact reference charts, with bilinear dependence across the section. Arbitrary deformations, analysis on the contact rails and host integration remain open. No change to CAD formats, solver or defaults. No owner decision is needed for the experiment.
 
@@ -788,6 +790,7 @@ their narrower admitted classes and qualification limits recorded above.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
+| Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
 | Offline mixed U-splines | Standalone homogeneous net, C⁰ and compatible C¹ or C² box faces. No mechanical qualification. | [Extraction](capabilities/post-uspline.md) |
 | Experimental mixed sweep | Direct sketch construction, optional perimeter round, local nonnegative C² functions across regular prism and box joins. No host or solver change. | [Mixed sweep](capabilities/mixed-sweep.md) |
 | Prepared extrusion-parallel edges | Generated convex and reentrant prism workflows cover fillets, equal and unequal chamfers, replacement and replay. Parent identities and protected traces persist. Knots may adapt on replacement. | [Embedded edges](capabilities/embedded-edge-treatments.md) |

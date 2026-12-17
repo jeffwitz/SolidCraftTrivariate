@@ -122,9 +122,12 @@ def probes(model):
 def extract(exe, path, route, raw=False):
     args = (
         [exe, path]
-        + {"partial": ["--partial"], "direct": [], "compatible": ["--compatible"]}[
-            route
-        ]
+        + {
+            "partial": ["--partial"],
+            "strips": ["--strips"],
+            "direct": [],
+            "compatible": ["--compatible"],
+        }[route]
         + ["--raw"] * raw
     )
     return read(iter(subprocess.check_output(args, text=True).splitlines()))
@@ -136,7 +139,9 @@ def main():
     parser.add_argument("job", type=Path)
     parser.add_argument("--kernel", type=Path, required=True)
     parser.add_argument(
-        "--route", choices=("partial", "direct", "compatible"), default="partial"
+        "--route",
+        choices=("partial", "strips", "direct", "compatible"),
+        default="partial",
     )
     parser.add_argument(
         "--local", action="store_true", help="split the central half of the sweep once"

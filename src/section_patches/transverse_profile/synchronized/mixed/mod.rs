@@ -10,6 +10,7 @@ pub mod direct;
 mod joins;
 mod local;
 pub mod post;
+pub mod strips;
 pub use local::{LocalBasis, Span};
 mod round;
 use round::Round;

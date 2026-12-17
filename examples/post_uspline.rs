@@ -1,7 +1,7 @@
 //! Offline conversion. Pass --time to print warmup and five wall-clock runs.
 use solidcraft_trivariate::{
     json::parse,
-    section_patches::mixed_sweep::{from_operations, post::prepare},
+    section_patches::mixed_sweep::{direct, from_operations, post::prepare},
 };
 use std::{collections::BTreeSet, env, fs, time::Instant};
 
@@ -9,16 +9,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let doc = parse(&fs::read_to_string(
         env::args().nth(1).ok_or("supply a history")?,
     )?)?;
-    let times = match env::args().nth(2).as_deref() {
-        None => false,
-        Some("--time") => true,
-        _ => return Err("expected --time".into()),
-    };
+    let mut times = false;
+    let mut direct = false;
+    for arg in env::args().skip(2) {
+        match arg.as_str() {
+            "--time" => times = true,
+            "--direct" => direct = true,
+            _ => return Err("expected --direct or --time".into()),
+        }
+    }
     for run in 0..if times { 6 } else { 1 } {
         let start = Instant::now();
-        let a = from_operations(&doc)?;
-        let t = Instant::now();
-        let mesh = prepare(&a, 4096)?;
+        let (mesh, t, count, partial) = if direct {
+            let a = direct::from_operations(&doc)?;
+            let t = Instant::now();
+            (
+                a.prepare(4096)?,
+                t,
+                a.cells.len(),
+                a.joins.iter().filter(|j| j.partial).count(),
+            )
+        } else {
+            let a = from_operations(&doc)?;
+            let t = Instant::now();
+            (
+                prepare(&a, 4096)?,
+                t,
+                a.cells.len(),
+                a.joins.iter().filter(|j| j.partial).count(),
+            )
+        };
         let u = Instant::now();
         let s = mesh.extract()?;
         let done = Instant::now();
@@ -48,15 +68,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
             support.sort_unstable();
-            println!("source={} partial={} pieces={} C0/1/2={n:?} stations={station:?} existing={existing:?} c0_dim={} controls={} support_median={} support_max={}",a.cells.len(),a.joins.iter().filter(|j|j.partial).count(),s.elements.len(),s.c0_dimension,s.controls.len(),support[support.len()/2],support.last().unwrap());
+            println!("source={} partial={} pieces={} C0/1/2={n:?} stations={station:?} existing={existing:?} c0_dim={} controls={} support_median={} support_max={}",count,partial,s.elements.len(),s.c0_dimension,s.controls.len(),support[support.len()/2],support.last().unwrap());
         }
         if times {
             println!(
-                "{run} replay={:.6} prepare={:.6} extract={:.6} post={:.6}",
+                "{run} replay={:.6} prepare={:.6} extract={:.6} post={:.6} total={:.6}",
                 (t - start).as_secs_f64(),
                 (u - t).as_secs_f64(),
                 (done - u).as_secs_f64(),
-                (done - t).as_secs_f64()
+                (done - t).as_secs_f64(),
+                (done - start).as_secs_f64()
             );
         }
     }

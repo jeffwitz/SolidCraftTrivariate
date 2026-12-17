@@ -100,7 +100,7 @@ impl Element {
 }
 
 pub fn prepare(a: &Atlas, budget: usize) -> Result<Mesh> {
-    mesh::prepare(a, budget)
+    from_cells(&a.cells, &a.joins, &a.frame, budget)
 }
 
 fn root(ids: &mut [usize], mut i: usize) -> usize {
@@ -305,4 +305,20 @@ fn apply(p: &[H], r: &Row) -> H {
         }
     }
     std::array::from_fn(|k| r.iter().map(|(i, w)| &p[*i][k] * w).sum())
+}
+
+pub(super) fn from_cells(
+    cells: &[super::Cell],
+    joins: &[super::Join],
+    frame: &super::PocketFrame,
+    budget: usize,
+) -> Result<Mesh> {
+    mesh::prepare(
+        &mesh::Input {
+            cells,
+            joins,
+            frame,
+        },
+        budget,
+    )
 }

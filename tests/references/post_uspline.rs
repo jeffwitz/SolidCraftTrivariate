@@ -47,12 +47,12 @@ fn direct(net: &[H], kind: Kind, x: &Q, y: &Q, z: &Q) -> H {
     acc
 }
 
-fn point_check(a: &Atlas, s: &Spline) {
-    let mut covered = vec![q(0); a.cells.len()];
+use solidcraft_trivariate::section_patches::mixed_sweep::{direct::plan, Cell};
+fn point_check(cells: &[Cell], net: impl Fn(&Cell) -> Vec<[Q; 3]>, s: &Spline) {
+    let mut covered = vec![q(0); cells.len()];
     for e in &s.elements {
-        let c = &a.cells[e.parent];
-        let original: Vec<_> = a
-            .net(c)
+        let c = &cells[e.parent];
+        let original: Vec<_> = net(c)
             .into_iter()
             .zip(&c.weights)
             .map(|([x, y, z], w)| [x * w, y * w, z * w, w.clone()])
@@ -137,7 +137,7 @@ fn verify_post(a: &Atlas) -> ([usize; 3], [usize; 3]) {
     assert!(matches!(prepare(a, a.cells.len()), Err("post_cell_budget")));
     let s = prepare(a, 4096).unwrap().extract().unwrap();
     assert_eq!(initial, format!("{:?} {:?}", a.cells, a.joins));
-    point_check(a, &s);
+    point_check(&a.cells, |c| a.net(c), &s);
     check_columns(&s);
     potential(&s);
     let mut existing = [0; 3];
@@ -277,4 +277,94 @@ fn potential(s: &Spline) {
         }
     }
     eprintln!("face diagnostics [prism, sign, direction, varying, blocked, smooth] {tally:?}");
+}
+
+fn inspect(base: &Json, req: &TransverseProfileRequest, r: Option<Q>) -> ([usize; 3], f64) {
+    let a = plan(base, req, r).unwrap();
+    let before = format!("{:?} {:?}", a.cells, a.joins);
+    let s = a.prepare(4096).unwrap().extract().unwrap();
+    assert_eq!(before, format!("{:?} {:?}", a.cells, a.joins));
+    point_check(&a.cells, |c| a.net(c), &s);
+    check_columns(&s);
+    let mut existing = [0; 3];
+    for f in &s.faces {
+        let [l, r] = f.pair.map(|i| s.elements[i].parent);
+        if l != r {
+            existing[f.order] += 1;
+        }
+    }
+    let v = a.volume.to_f64().unwrap() + a.volume_pi.to_f64().unwrap() * std::f64::consts::PI;
+    (existing, v)
+}
+
+#[test]
+fn direct_replay() {
+    let doc = parse(include_str!("../regressions/perforated_clearance.json")).unwrap();
+    let base = doc.field("base").unwrap();
+    let req = request(doc.field("side").unwrap().clone(), -25, 40);
+    let (a, v) = inspect(base, &req, None);
+    let (b, w) = inspect(base, &req, Some(q(2)));
+    eprintln!("direct plain={a:?} rounded={b:?} volume={v} and {w}");
+    assert!((v - 167146.48387703078).abs() < 1.0);
+    assert!((w - 166928.94103987925).abs() < 1.0);
+    let old = round(base, &req, 2).unwrap();
+    assert!(b[2] > verify_post(&old).1[2]);
+    assert!(plan(base, &req, Some(q(5))).is_err());
+    assert!(plan(base, &req, Some(q(0))).is_err());
+}
+
+#[test]
+fn direct_cylinders() {
+    let mut prior = None;
+    for turn in [false, true] {
+        let (base, req, _) = fixture(1, 2, turn, 31, true);
+        let (faces, v) = inspect(&base, &req, None);
+        eprintln!("direct cylinders {faces:?} volume={v}");
+        if let Some(n) = prior {
+            assert_eq!(n, faces);
+        }
+        prior = Some(faces);
+        let expected = 80_f64.powi(3) - std::f64::consts::PI * 64. * 144. + 16. * 512. / 3.;
+        assert!((v - expected).abs() < 2.);
+        let old = construct(&base, &req).unwrap();
+        assert!(faces[2] > verify_post(&old).1[2]);
+    }
+}
+
+fn direct_pairs(mut seed: u32, n: i64, held: bool) {
+    let pi = std::f64::consts::PI;
+    let mut total = [0; 3];
+    let mut smooth = 0;
+    for i in 0..n {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let scale = 1 + i % 3;
+        let shift = if held { 29 - 7 * i } else { i * 3 - 41 };
+        let (base, req, exact) = fixture(seed, scale, i % 2 == 0, shift, false);
+        let (plain, v) = inspect(&base, &req, None);
+        let (rounded, w) = inspect(&base, &req, Some(q(scale)));
+        let cube = (scale as f64).powi(3);
+        assert!((v - exact.to_f64().unwrap()).abs() < 0.1 * cube);
+        assert!((v - w - (160. * (1. - pi / 4.) - 4. * (5. / 3. - pi / 2.)) * cube).abs() < 1e-8);
+        for f in [plain, rounded] {
+            if f[1] + f[2] > 0 {
+                smooth += 1;
+            }
+            for k in 0..3 {
+                total[k] += f[k];
+            }
+        }
+    }
+    eprintln!("direct n={} smooth={smooth} existing={total:?}", 2 * n);
+}
+
+#[test]
+#[ignore = "T3 direct sketch construction"]
+fn direct_generator() {
+    direct_pairs(0x9322_d107, 50, false);
+}
+
+#[test]
+#[ignore = "reserved direct sketch construction"]
+fn direct_holdout() {
+    direct_pairs(0x7d714f82, 10, true);
 }

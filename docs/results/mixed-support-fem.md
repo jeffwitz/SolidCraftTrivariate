@@ -9,6 +9,12 @@ That operation adds no knots near a tip. The maximum can still land on the
 wrong end of the opening. The physical displacement field here is immersed
 C¹ Q2. The spline strips describe the integration domain.
 
+**Plot key.** Published THB depth 5 reuses the earlier native atlas of
+622 charts. Uniform and local 9 or 15 use the new mixed atlas. Both
+families use immersed physical displacement fields. The [completed
+replay](mixed-plane-replay.md#which-geometry-was-used) distinguishes the
+geometry experiment from the stress comparison.
+
 ## Read the profiles first
 
 At 0.5 mm inside the wall, each entry lists the first section (Y = −19.4705

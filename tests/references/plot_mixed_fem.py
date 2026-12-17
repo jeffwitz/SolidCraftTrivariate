@@ -50,12 +50,15 @@ def maps(fem, out, stats, i):
         "von Mises stress in MPa     ·     0.05 mm sampling     ·     Crosses mark the maximum on this section",
         color=GREEN,
     )
-    fields = [("fem", "FEM reference"), ("published", "Published THB, depth 5")]
+    fields = [("fem", "FEM reference"), ("published", "Earlier atlas  /  THB depth 5")]
     for n in (9, 15):
         for prefix, kind in [("uniform", "Uniform"), ("thb", "Local THB")]:
             fields.extend(
                 [
-                    (f"{prefix}{n}-{choice}", f"{kind} n = {n}  /  {choice}")
+                    (
+                        f"{prefix}{n}-{choice}",
+                        f"Mixed atlas  /  {kind} {n}  /  {choice}",
+                    )
                     for choice in ["shared", "split"]
                 ]
             )
@@ -85,10 +88,20 @@ def maps(fem, out, stats, i):
         ax.plot(x[k], z[j], "+", color=INK, ms=12, mew=1.6)
         ax.set_title(title, loc="left", fontweight="bold", fontsize=11)
         ax.set_title(
-            f"{dofs:,} DOFs   ·   {m[j, k]:.2f} MPa",
+            f"{dofs:,} DOFs",
             loc="right",
             color=GREEN,
             fontsize=10,
+        )
+        ax.text(
+            0.975,
+            0.06,
+            f"{m[j, k]:.2f} MPa",
+            ha="right",
+            transform=ax.transAxes,
+            weight="bold",
+            fontsize=10,
+            bbox=dict(edgecolor="none", facecolor=PAPER, pad=2),
         )
         ax.set_yticks([25, 30, 35, 40])
         if ax in axes[-1]:
@@ -121,7 +134,7 @@ def traces(fem, out, stats):
     fig.text(
         0.05,
         0.875,
-        "0.5 mm inside the material   /   2,224 stations per section   /   Shared and split fields use the same local refinement",
+        "0.5 mm inside the material   /   2,224 stations per section   /   All spline fields use immersed Q2 displacements",
         color=GREEN,
         fontsize=12,
     )
@@ -136,9 +149,9 @@ def traces(fem, out, stats):
             ax.set_axisbelow(True)
             ax.grid(axis="y", color="#d6e0d9")
             for key, label, color, ls in [
-                (f"thb{n}-shared", "Shared", "#797396", "-"),
-                (f"thb{n}-split", "Split", ORANGE, "-"),
-                ("published", "Published depth 5", GREEN, "-"),
+                (f"thb{n}-shared", "Mixed atlas · shared", "#797396", "-"),
+                (f"thb{n}-split", "Mixed atlas · split", ORANGE, "-"),
+                ("published", "Earlier atlas · THB depth 5", GREEN, "-"),
                 ("fem", "FEM", INK, "--"),
             ]:
                 if key == "fem":

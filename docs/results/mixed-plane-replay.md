@@ -7,6 +7,27 @@ acceptance criteria.** On the first section it selects the wrong end of
 the opening. The extra coefficients correct one form of artificial
 coupling, while a coarse approximation can still miss a concentration.
 
+## Which geometry was used?
+
+**Depth 5 uses the earlier native atlas.** The driver reads the
+[archived solution](physical-thb.md) on 622 certified charts and evaluates
+it at the common stations. Its 65,970 coefficients counted here are free
+displacement components. The five refinements belong to the immersed
+mechanical field.
+
+**All eight new runs use the mixed atlas.** The [local strip route](mixed-local-strips.md)
+restores the same integration sections as the direct partial construction.
+The two meshes per base resolution are uniform and once refined in a
+central band. Shared and split refer to independent coefficients across
+voids. All use immersed physical C¹ Q2 displacements. The tetrahedral FEM
+is a separate reference.
+
+The [standalone compatible spline net](mixed-compatible-lines.md) was
+tested separately as geometry. None of these stress fields uses that net
+as a displacement basis. Neither a global U-spline on the partial atlas
+nor the mixed atlas with the earlier five-level refinement is tested here.
+The difference in errors cannot be attributed to geometry alone.
+
 ## Why the fine solve stopped
 
 On the refined grid the end of the cut lies on a knot plane. A constant
@@ -30,17 +51,17 @@ preparation through equilibrium. The two controls retain their original
 calculation times. Different solvers and different fields preclude a
 speed ranking.
 
-| Grid | Coefficients | Free displacement DOFs | Seconds | Energy gap (%) | von Mises L² (%) | Tensor L² (%) |
+| Integration domain and grid | Coefficients | Free displacement DOFs | Seconds | Energy gap (%) | von Mises L² (%) | Tensor L² (%) |
 |---|---|---:|---:|---:|---:|---:|
-| Uniform 9 | Shared | 1,617 | 0.47 | −40.92 | 66.78 / 68.50 | 126.11 / 131.53 |
-| Uniform 9 | Split | 1,683 | 1.46 | −26.99 | 70.45 / 72.33 | 113.49 / 115.28 |
-| Local 9 | Shared | 4,914 | 2.23 | −21.37 | 70.27 / 71.83 | 120.30 / 122.33 |
-| Local 9 | Split | 5,073 | 3.30 | −18.25 | 58.23 / 58.49 | 101.12 / 101.83 |
-| Uniform 15 | Shared | 5,610 | 2.48 | −33.36 | 79.10 / 81.61 | 152.25 / 160.28 |
-| Uniform 15 | Split | 5,772 | 3.44 | −16.13 | 61.01 / 61.80 | 105.61 / 107.17 |
-| Local 15 | Shared | 16,746 | 24.34 | −18.57 | 68.18 / 68.09 | 112.05 / 113.99 |
-| Local 15 | Split | 16,806 | 19.49 | −12.52 | 55.09 / 55.11 | 94.41 / 94.41 |
-| Published THB depth 5 | Shared | 65,970 | 288.39 | −0.61 | 0.50 / 0.59 | 1.42 / 1.11 |
+| Mixed atlas · uniform 9 | Shared | 1,617 | 0.47 | −40.92 | 66.78 / 68.50 | 126.11 / 131.53 |
+| Mixed atlas · uniform 9 | Split | 1,683 | 1.46 | −26.99 | 70.45 / 72.33 | 113.49 / 115.28 |
+| Mixed atlas · local 9 | Shared | 4,914 | 2.23 | −21.37 | 70.27 / 71.83 | 120.30 / 122.33 |
+| Mixed atlas · local 9 | Split | 5,073 | 3.30 | −18.25 | 58.23 / 58.49 | 101.12 / 101.83 |
+| Mixed atlas · uniform 15 | Shared | 5,610 | 2.48 | −33.36 | 79.10 / 81.61 | 152.25 / 160.28 |
+| Mixed atlas · uniform 15 | Split | 5,772 | 3.44 | −16.13 | 61.01 / 61.80 | 105.61 / 107.17 |
+| Mixed atlas · local 15 | Shared | 16,746 | 24.34 | −18.57 | 68.18 / 68.09 | 112.05 / 113.99 |
+| Mixed atlas · local 15 | Split | 16,806 | 19.49 | −12.52 | 55.09 / 55.11 | 94.41 / 94.41 |
+| Earlier atlas · THB depth 5 | Shared | 65,970 | 288.39 | −0.61 | 0.50 / 0.59 | 1.42 / 1.11 |
 | FEM P5 | Reference | 995,340 | 105.78 | — | — | — |
 
 The previously completed von Mises samples changed by less than

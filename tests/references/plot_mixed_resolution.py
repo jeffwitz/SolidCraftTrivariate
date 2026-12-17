@@ -56,8 +56,11 @@ def draw(fem, out):
     )
     for i, (label, grid) in enumerate(
         [
-            ("Central band, n = 15", grids(model, 15, True)),
-            ("Published THB, depth 5", published),
+            (
+                "Mixed atlas   /   Immersed THB, central band (n = 15)",
+                grids(model, 15, True),
+            ),
+            ("Earlier atlas   /   Immersed THB, depth 5", published),
         ]
     ):
         rect, _, _ = cells(grid, xyz)
@@ -116,7 +119,7 @@ def compare(fem, out):
     r = json.loads((out / "metrics.json").read_text())
     fig, axes = plt.subplots(2, 4, figsize=(16, 5.2))
     fig.subplots_adjust(
-        left=0.058, right=0.988, bottom=0.15, top=0.77, wspace=0.065, hspace=0.22
+        left=0.058, right=0.988, bottom=0.15, top=0.72, wspace=0.065, hspace=0.22
     )
     fig.text(
         0.04,
@@ -130,10 +133,10 @@ def compare(fem, out):
         x, z = data["x"], data["z"]
         for j, (key, label) in enumerate(
             [
-                ("fem", "FEM"),
-                ("published", "THB depth 5"),
-                ("thb15-shared", "Local 15, shared"),
-                ("thb15-split", "Local 15, split"),
+                ("fem", "Reference mesh"),
+                ("published", "Earlier atlas"),
+                ("thb15-shared", "Mixed atlas"),
+                ("thb15-split", "Mixed atlas"),
             ]
         ):
             if key == "fem":
@@ -165,7 +168,22 @@ def compare(fem, out):
                 bbox=dict(edgecolor="none", facecolor=PAPER, pad=2),
             )
             if i == 0:
-                ax.set_title(label, loc="left", weight="bold", fontsize=11)
+                field = {
+                    "fem": "FEM, P2 with local P3",
+                    "published": "Immersed THB, depth 5",
+                    "thb15-shared": "Immersed THB 15, shared",
+                    "thb15-split": "Immersed THB 15, split",
+                }[key]
+                ax.text(
+                    0,
+                    1.24,
+                    label,
+                    transform=ax.transAxes,
+                    fontsize=12,
+                    weight="bold",
+                    color=GREEN,
+                )
+                ax.set_title(field, loc="left", weight="bold", fontsize=10)
                 ax.set_title(f"{dofs:,} DOFs", loc="right", fontsize=10, color=GREEN)
                 ax.set_xticks([])
             else:

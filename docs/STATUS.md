@@ -1,5 +1,7 @@
 # Project status
 
+**[Triangular corner sectors](capabilities/triangular-edge.md)** — The experimental sketch constructor extrudes an exact quarter circle or asymmetric chamfer at one right angle of a convex polygon. The radial faces are C⁰. The local review page pairs the [section diagrams](capabilities/figures/triangular-sections.svg) with the [smooth-run comparison](results/direct-uspline.md). Its maps show joins normal to the sweep between distinct input pieces. The totals cover all three directions. The earlier physical C² support view describes a deformation basis, not the standalone geometric net. General angles, interacting treatments, mechanical qualification and plugin integration remain open. No new format or owner decision.
+
 **[Direct sketch U-splines](capabilities/direct-uspline.md)** — The experimental two-cut planner chooses compatible cubic derivatives before material partitioning. The sketch enclosure, volume gates and triangular floor closures remain active. Compare against the [offline baseline](results/post-uspline.md). General junctions, more compact layouts and mechanical qualification remain open. No default, file format or owner decision changed.
 
 **[Offline cubic U-splines](capabilities/post-uspline.md)** — A temporary mesh and positive homogeneous extraction reproduce completed mixed sweeps. The new basis needs no geometry oracle. Station derivatives on the circular controls prevent smooth original joints. See the direct sketch path above for shared derivatives. No change to production defaults or owner decisions.
@@ -790,6 +792,7 @@ their narrower admitted classes and qualification limits recorded above.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
+| Triangular corner sectors | Exact single longitudinal fillet or bevel from convex polygon and frame. Positive closed triangular maps, C⁰ fan. | [Sector](capabilities/triangular-edge.md) |
 | Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
 | Offline mixed U-splines | Standalone homogeneous net, C⁰ and compatible C¹ or C² box faces. No mechanical qualification. | [Extraction](capabilities/post-uspline.md) |
 | Experimental mixed sweep | Direct sketch construction, optional perimeter round, local nonnegative C² functions across regular prism and box joins. No host or solver change. | [Mixed sweep](capabilities/mixed-sweep.md) |

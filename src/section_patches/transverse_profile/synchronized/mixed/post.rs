@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod extraction;
 mod mesh;
+pub(super) mod sector;
 
 pub type H = [Q; 4];
 pub type Window = [[Q; 2]; 2];

@@ -59,7 +59,7 @@ def slabs(model, shape):
         ):
             raise ValueError("round exceeds top voxel or expands")
     parts = defaultdict(list)
-    for row in model["sections"]:
+    for index, row in enumerate(model["sections"]):
         x, *box = [
             tuple((v - lo[k]) / step[k] for v in rail)
             for k, rail in zip((0, 1, 1, 2, 2), row, strict=True)
@@ -70,9 +70,10 @@ def slabs(model, shape):
             or not lower(*box[2:])
         ):
             raise ValueError("unordered section")
-        parts[x].append(box)
+        parts[x].append((index, box))
     prev = 0
-    for x, boxes in sorted(parts.items()):
+    for x, entries in sorted(parts.items()):
+        indices, boxes = zip(*entries)
         if x[0] != prev:
             raise ValueError("incomplete sweep")
         prev = x[3]
@@ -80,7 +81,7 @@ def slabs(model, shape):
             rails = sorted({g for b in boxes for g in b[k : k + 2]})
             if not all(lower(a, b) for a, b in pairwise(rails)):
                 raise ValueError("inconclusive transverse graph order")
-        yield x, boxes
+        yield x, boxes, indices
     if prev != shape[0]:
         raise ValueError("incomplete sweep")
 
@@ -160,11 +161,12 @@ class Graph:
                     self.join(a, ids[k], 0)
 
 
-def material(model, lay):
+def material(model, lay, origins=None):
+    owner = []
     G = Graph()
     lookup = lay["lookup"]
     prev = left = {}
-    for x, boxes in slabs(model, lookup.shape):
+    for x, boxes, indices in slabs(model, lookup.shape):
         rows = [x] + [g for b in boxes for g in b]
         for interval, t in enumerate(cuts(rows)):
             i = floor(
@@ -178,6 +180,8 @@ def material(model, lay):
             )
             atoms = clip(boxes, t)
             ids = {k: G.node(lookup[i, k[1], k[2]]) for k in atoms}
+            if origins is not None:
+                owner.extend(indices[k[0]] for k in atoms)
             G.transverse(atoms, ids)
             if interval == 0:
                 G.station(left, clip(boxes, Q(0)), prev, ids)
@@ -193,6 +197,10 @@ def material(model, lay):
     }
     leaves = np.array([G.leaf[i] for i in nodes], int)
     edges = {(nodes[G.root(a)], nodes[G.root(b)], axis) for a, b, axis in G.edges}
+    if origins is not None:
+        origins.extend(set() for _ in leaves)
+        for i, k in enumerate(owner):
+            origins[nodes[G.root(i)]].add(k)
     return leaves, edges
 
 
@@ -215,11 +223,11 @@ def columns(op, ids):
         yield active, trace
 
 
-def components(model, grid):
+def components(model, grid, *, origins=None):
     frame, masks, lay = grid
     layers, sites = transform(frame, masks, lay)
     basis = [v for op, ids in layers for v in columns(op, ids)]
-    leaves, edges = material(model, lay)
+    leaves, edges = material(model, lay, origins)
     # Restrict the material graph to the positive set of each truncated
     # column. A path outside that support cannot connect its fragments.
     forests = [{} for _ in sites]

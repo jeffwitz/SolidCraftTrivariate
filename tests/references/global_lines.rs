@@ -371,3 +371,27 @@ fn curved_bridges() {
         }
     });
 }
+
+#[test]
+#[ignore = "supplementary global holdout"]
+fn reserved_supplement() {
+    batch(0xc543bf02, 10, true);
+    let mut seed = 0xc543bf02_u32;
+    let mut same = 0;
+    let mut totals = [[0; 3]; 2];
+    for i in 0..10 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let scale = 1 + i % 3;
+        let (base, req, _) = fixture(seed, scale, i % 2 == 0, 29 - 7 * i, true);
+        for radius in [None, Some(q(scale))] {
+            let (counts, unchanged) = census(&plan(&base, &req, radius).unwrap(), None);
+            for (row, values) in totals.iter_mut().zip(counts) {
+                for (entry, n) in row.iter_mut().zip(values) {
+                    *entry += n;
+                }
+            }
+            same += usize::from(unchanged);
+        }
+    }
+    eprintln!("supplementary circular pairs {totals:?} unchanged={same}");
+}

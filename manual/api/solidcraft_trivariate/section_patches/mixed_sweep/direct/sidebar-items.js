@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["extrude_corner","from_operations","plan"],"struct":["Plan"]};

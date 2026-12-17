@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["Path","Sample","Space"],"type":["Entry"]};

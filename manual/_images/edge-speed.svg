@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="374" viewBox="0 0 960 374" role="img"><title>Changing the speed without moving the boundary</title>
+<style>text{font-family:DejaVu Sans,sans-serif}path{stroke-linejoin:round;stroke-linecap:round}</style>
+<rect x="0" y="0" width="960" height="374" fill="#fffefa" stroke="none" stroke-width="1.5"/>
+<text x="24" y="33" fill="#173b37" font-size="22" text-anchor="start" font-weight="700">Changing the speed without moving the boundary</text>
+<path d="M24.00,51.00 936.00,51.00" fill="none" stroke="#afcec2" stroke-width="1"/>
+<text x="240.0" y="83" fill="#17745e" font-size="17" text-anchor="middle" font-weight="700">Affine ruling</text>
+<text x="720.0" y="83" fill="#17745e" font-size="17" text-anchor="middle" font-weight="700">Compatible cubic ruling</text>
+<path d="M480.00,69.00 480.00,352.00" fill="none" stroke="#dee5dd" stroke-width="1"/>
+<path d="M184.00,284.00 64.00,284.00 64.00,110.00 184.00,110.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="2"/>
+<path d="M154.00,284.00 154.00,110.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M184.00,240.50 64.00,240.50" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M124.00,284.00 124.00,110.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M184.00,197.00 64.00,197.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M94.00,284.00 94.00,110.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M184.00,153.50 64.00,153.50" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M184.00,284.00 304.00,284.00 424.00,110.00 184.00,110.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="2"/>
+<path d="M214.00,284.00 244.00,110.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M184.00,240.50 334.00,240.50" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M244.00,284.00 304.00,110.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M184.00,197.00 364.00,197.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M274.00,284.00 364.00,110.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M184.00,153.50 394.00,153.50" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M184.00,284.00 184.00,110.00" fill="none" stroke="#173b37" stroke-width="3"/>
+<path d="M184.00,240.50 148.00,240.50" fill="none" stroke="#cb632a" stroke-width="3"/>
+<path d="M155.00,236.50 155.00,244.50 148.00,240.50Z" fill="#cb632a" stroke="#cb632a" stroke-width="1"/>
+<path d="M184.00,240.50 229.00,240.50" fill="none" stroke="#cb632a" stroke-width="3"/>
+<path d="M222.00,236.50 222.00,244.50 229.00,240.50Z" fill="#cb632a" stroke="#cb632a" stroke-width="1"/>
+<circle cx="184.0" cy="240.5" r="4" fill="#173b37"/>
+<path d="M184.00,197.00 148.00,197.00" fill="none" stroke="#cb632a" stroke-width="3"/>
+<path d="M155.00,193.00 155.00,201.00 148.00,197.00Z" fill="#cb632a" stroke="#cb632a" stroke-width="1"/>
+<path d="M184.00,197.00 238.00,197.00" fill="none" stroke="#cb632a" stroke-width="3"/>
+<path d="M231.00,193.00 231.00,201.00 238.00,197.00Z" fill="#cb632a" stroke="#cb632a" stroke-width="1"/>
+<circle cx="184.0" cy="197.0" r="4" fill="#173b37"/>
+<path d="M184.00,153.50 148.00,153.50" fill="none" stroke="#cb632a" stroke-width="3"/>
+<path d="M155.00,149.50 155.00,157.50 148.00,153.50Z" fill="#cb632a" stroke="#cb632a" stroke-width="1"/>
+<path d="M184.00,153.50 247.00,153.50" fill="none" stroke="#cb632a" stroke-width="3"/>
+<path d="M240.00,149.50 240.00,157.50 247.00,153.50Z" fill="#cb632a" stroke="#cb632a" stroke-width="1"/>
+<circle cx="184.0" cy="153.5" r="4" fill="#173b37"/>
+<text x="240.0" y="317" fill="#173b37" font-size="18" text-anchor="middle" font-weight="700">x = (1 + t)s</text>
+<text x="240.0" y="347" fill="#486d63" font-size="16" text-anchor="middle" font-weight="400">Right speed varies from 1 to 2</text>
+<path d="M664.00,284.00 544.00,284.00 544.00,110.00 664.00,110.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="2"/>
+<path d="M634.00,284.00 634.00,110.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M664.00,240.50 544.00,240.50" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M604.00,284.00 604.00,110.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M664.00,197.00 544.00,197.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M574.00,284.00 574.00,110.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M664.00,153.50 544.00,153.50" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M664.00,284.00 784.00,284.00 904.00,110.00 664.00,110.00Z" fill="#d3ede1" stroke="#173b37" stroke-width="2"/>
+<path d="M694.00,284.00 695.88,110.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M664.00,240.50 814.00,240.50" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M724.00,284.00 739.00,110.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M664.00,197.00 844.00,197.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M754.00,284.00 804.62,110.00" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M664.00,153.50 874.00,153.50" fill="none" stroke="#17745e" stroke-width="1"/>
+<path d="M664.00,284.00 664.00,110.00" fill="none" stroke="#173b37" stroke-width="3"/>
+<path d="M664.00,240.50 628.00,240.50" fill="none" stroke="#cb632a" stroke-width="3"/>
+<path d="M635.00,236.50 635.00,244.50 628.00,240.50Z" fill="#cb632a" stroke="#cb632a" stroke-width="1"/>
+<path d="M664.00,240.50 700.00,240.50" fill="none" stroke="#cb632a" stroke-width="3"/>
+<path d="M693.00,236.50 693.00,244.50 700.00,240.50Z" fill="#cb632a" stroke="#cb632a" stroke-width="1"/>
+<circle cx="664.0" cy="240.5" r="4" fill="#173b37"/>
+<path d="M664.00,197.00 628.00,197.00" fill="none" stroke="#cb632a" stroke-width="3"/>
+<path d="M635.00,193.00 635.00,201.00 628.00,197.00Z" fill="#cb632a" stroke="#cb632a" stroke-width="1"/>
+<path d="M664.00,197.00 700.00,197.00" fill="none" stroke="#cb632a" stroke-width="3"/>
+<path d="M693.00,193.00 693.00,201.00 700.00,197.00Z" fill="#cb632a" stroke="#cb632a" stroke-width="1"/>
+<circle cx="664.0" cy="197.0" r="4" fill="#173b37"/>
+<path d="M664.00,153.50 628.00,153.50" fill="none" stroke="#cb632a" stroke-width="3"/>
+<path d="M635.00,149.50 635.00,157.50 628.00,153.50Z" fill="#cb632a" stroke="#cb632a" stroke-width="1"/>
+<path d="M664.00,153.50 700.00,153.50" fill="none" stroke="#cb632a" stroke-width="3"/>
+<path d="M693.00,149.50 693.00,157.50 700.00,153.50Z" fill="#cb632a" stroke="#cb632a" stroke-width="1"/>
+<circle cx="664.0" cy="153.5" r="4" fill="#173b37"/>
+<text x="720.0" y="317" fill="#173b37" font-size="18" text-anchor="middle" font-weight="700">x = s + t s³</text>
+<text x="720.0" y="347" fill="#486d63" font-size="16" text-anchor="middle" font-weight="400">Unit speed on both sides</text>
+</svg>

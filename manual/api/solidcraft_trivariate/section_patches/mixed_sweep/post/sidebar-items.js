@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["prepare"],"mod":["jets"],"struct":["Element","Face","Mesh","Spline"],"type":["H","Row","Window"]};

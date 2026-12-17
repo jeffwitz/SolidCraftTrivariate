@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Kind"],"fn":["construct","from_operations"],"mod":["direct","post","strips"],"struct":["Atlas","Cell","Join","LocalBasis","Span"]};

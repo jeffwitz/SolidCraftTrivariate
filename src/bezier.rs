@@ -1,4 +1,5 @@
 //! Rational tensor-product Bézier maps, with the third control index varying fastest.
+pub(crate) mod path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MapError {

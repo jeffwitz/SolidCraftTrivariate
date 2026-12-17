@@ -131,15 +131,27 @@ fn controls() {
 
 fn batch(mut seed: u32, n: i64, held: bool) {
     let mut total = [[0; 3]; 2];
+    let mut inputs = vec![];
     for i in 0..n {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let shift = if held { 29 - 7 * i } else { 3 * i - 41 };
-        let counts = circles(seed, 1 + i % 3, i % 2 == 0, shift, i % 2 == 1);
-        for j in 0..2 {
-            for k in 0..3 {
-                total[j][k] += counts[j][k];
+        inputs.push((seed, 1 + i % 3, i % 2 == 0, shift, i % 2 == 1));
+    }
+    for group in inputs.chunks(4) {
+        std::thread::scope(|scope| {
+            let jobs: Vec<_> = group
+                .iter()
+                .map(|&(s, k, t, d, r)| scope.spawn(move || circles(s, k, t, d, r)))
+                .collect();
+            for job in jobs {
+                let counts = job.join().unwrap();
+                for j in 0..2 {
+                    for k in 0..3 {
+                        total[j][k] += counts[j][k];
+                    }
+                }
             }
-        }
+        });
     }
     eprintln!("paired {n} held={held} {total:?}");
 }

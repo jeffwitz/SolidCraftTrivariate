@@ -148,7 +148,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             );
         }
         if times && (compatible || global) {
-            let route = if global { "global" } else { "compatible" };
+            let route = if rails {
+                "coupled"
+            } else if global {
+                "global"
+            } else {
+                "compatible"
+            };
             println!(
                 "{run} replay={:.6} {route}_net={:.6} total={:.6}",
                 (t - start).as_secs_f64(),

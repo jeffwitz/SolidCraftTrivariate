@@ -409,4 +409,41 @@ mod affine_tests {
             assert!(curve.affine_ordinates(&x).is_none());
         }
     }
+
+    #[test]
+    fn exact_continuation_across_changes_of_parameter_and_gauge() {
+        let arc = |p: [[i64; 3]; 3]| {
+            branches(p.map(|row| row.map(q)).to_vec(), "shared".into(), None)
+                .unwrap()
+                .remove(0)
+        };
+        let a = arc([[0, 0, 1], [1, 1, 1], [2, 1, 1]]);
+        // Opposite orientation and nonconstant weights. The endpoint slope is zero.
+        let b = arc([[4, 0, 1], [9, 3, 3], [4, 2, 2]]);
+        assert_eq!(a.continuation(&b, &q(2)), Some(q(0)));
+        let corner = arc([[2, 1, 1], [3, 2, 1], [4, 0, 1]]);
+        assert_eq!(a.continuation(&corner, &q(2)), None);
+        let gap = arc([[2, 2, 1], [3, 2, 1], [4, 0, 1]]);
+        assert_eq!(a.continuation(&gap, &q(2)), None);
+        let vertical = arc([[2, 1, 1], [2, 2, 1], [4, 0, 1]]);
+        assert_eq!(a.continuation(&vertical, &q(2)), None);
+    }
+
+    #[test]
+    fn enclosure_is_a_whole_interval_condition() {
+        let a = branches(
+            vec![[0, 0, 1].map(q), [3, 0, 1].map(q)],
+            "flat".into(),
+            None,
+        )
+        .unwrap()
+        .remove(0);
+        let x = [0, 1, 2, 3].map(q);
+        let t = Q::new(APPROX.numerator.into(), (2 * APPROX.denominator).into());
+        // Max of 3u(1-u)^2 is 4/9, so a handle at 2t is safe but 3t is not.
+        let y = |k| [q(0), q(k) * &t, q(0), q(0)];
+        assert_eq!(a.check(&x, &y(2)), Err("crossing_refine"));
+        a.check_coupled(&x, &y(2)).unwrap();
+        assert_eq!(a.check_coupled(&x, &y(3)), Err("crossing_refine"));
+    }
 }

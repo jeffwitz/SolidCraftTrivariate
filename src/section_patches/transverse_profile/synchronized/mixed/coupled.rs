@@ -20,6 +20,7 @@ pub fn plan(
 
 struct Span<'a> {
     branch: &'a Branch,
+    opposite: Option<&'a Branch>,
     x: Graph,
     y: Graph,
     line: bool,
@@ -49,7 +50,23 @@ fn ratio(a: &Span, b: &Span) -> Q {
 fn second(a: &Graph, b: &Graph, scale: &Q) -> bool {
     (&a[3] - &a[2] - &a[2] + &a[1]) * scale * scale == &b[2] - &b[1] - &b[1] + &b[0]
 }
+// The height difference sets the speed of a taper between two prisms.
+// A genuine corner on either rail also breaks that speed. Do not extend
+// a smooth run across such a station on just the other wall.
+fn thickness_break(a: &Span, b: &Span) -> bool {
+    match (a.opposite, b.opposite) {
+        (Some(l), Some(r)) if !std::ptr::eq(l, r) => l.continuation(r, &a.x[3]).is_none(),
+        _ => false,
+    }
+}
+
 fn smooth(a: &Span, b: &Span) -> bool {
+    if thickness_break(a, b) {
+        return false;
+    }
+    if !std::ptr::eq(a.branch, b.branch) && a.branch.continuation(b.branch, &a.x[3]).is_none() {
+        return false;
+    }
     let k = ratio(a, b);
     (&a.y[3] - &a.y[2]) * &k == &b.y[1] - &b.y[0]
         && second(&a.x, &b.x, &k)
@@ -103,7 +120,7 @@ fn couple(spans: &mut [Span]) -> Result<()> {
         if a.x[3] != b.x[0] || a.y[3] != b.y[0] {
             return Err("mixed_disconnected_rail");
         }
-        if smooth(a, b) {
+        if thickness_break(a, b) || smooth(a, b) {
             continue;
         }
         let Some(slope) = a.branch.continuation(b.branch, &a.x[3]) else {
@@ -157,6 +174,7 @@ pub(super) fn reconcile(rows: &mut [Strip]) -> Result<()> {
                     }
                     spans.push(Span {
                         branch,
+                        opposite: (wall == 1).then(|| r.walls[wall][1 - side].0),
                         x,
                         y: cubic(y),
                         line,

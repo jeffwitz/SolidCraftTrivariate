@@ -21,7 +21,13 @@ slope, or if both source endpoints coincide exactly and have the same
 finite slope in the common projection. Check this using rational
 derivatives before rounding. Projection extrema start and stop rails.
 A snapped position, common label or visually small angle never supplies
-the proof. The through and side sweeps are tested separately.
+the proof. The through and side sweeps are tested separately. The two height
+rails supply one taper thickness, used as a speed by the neighbouring
+sheets. A source kink on either side ends the proposed height run on
+both sides. This conservative test may keep a fitted slope discrepancy
+on a smooth opposite wall. It avoids forcing the thickness prescription
+to carry a kink through that new smooth run. It cannot guarantee that
+the final extraction preserves every order on arbitrary inputs.
 
 ## Choose a common derivative
 

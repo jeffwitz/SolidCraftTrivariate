@@ -419,3 +419,6 @@ mod post;
 
 #[path = "references/mixed_moments.rs"]
 mod moments;
+
+#[path = "regressions/mixed_affine_rails.rs"]
+mod affine_rails;

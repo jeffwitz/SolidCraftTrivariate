@@ -12,6 +12,8 @@ NURBS volumes.
 
 ## Optional experimental routes
 
+* [Curvature-first transverse THB](mixed-curvature-thb.md) builds a fresh hierarchy from exposed mixed walls with an optional traction pilot. The sparse moment path has its own budget. The uniform and central-band limits below describe the earlier modes.
+
 * [Local polynomial strips](mixed-local-strips.md) restore the original
   cells without conforming closure. Select `--route strips`.
 * [Divider cancellation](mixed-section-dividers.md) regroups the integration

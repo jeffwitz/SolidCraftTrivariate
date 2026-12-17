@@ -776,6 +776,67 @@ This is exact compression **of the chosen quadrature**.
    Even a positive volume sum can miss a thin sheet. Compare quadrature
    orders at fixed grid and check whether the active space changed.
 
+An alternative when the cuts admit physical sections
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Take the same straight material segment and move its two interior
+Bézier controls along it, preserving positive speed. An interior Gauss
+station now lands at a different point. It may even land on the other
+side of a Cartesian knot. The exact integral is unchanged. The two
+finite sums assigned to the adjacent leaves need not agree. Comparing
+total volume alone cannot expose this redistribution.
+
+For two swept profiles with a common projection, suppose the geometric
+contract yields disjoint material rectangles at each station. Write one
+of them as
+
+.. math::
+
+   x=X(s),\qquad L_y(s)\le y\le H_y(s),\qquad L_z(s)\le z\le H_z(s).
+
+The five graphs are cubic in the same parameter and the sweep is
+strictly increasing. A triangular end can have zero width at one
+station. Only the interval endpoints matter for the integral. The
+constructor checks the complete control rows before discarding the
+interior speeds. This permits boxes on either side of a T junction
+to be integrated independently.
+
+For a grid leaf starting at :math:`y_0` with pitch :math:`h_y`, clip
+the two bounds to unit leaf coordinates. Denote the results by
+:math:`l_y,u_y`. The contribution along this axis is
+
+.. math::
+
+   P_b(s)=h_y\,\frac{u_y(s)^{b+1}-l_y(s)^{b+1}}{b+1}.
+
+Use the same primitive in the third direction. Split the sweep wherever
+any of the five graphs crosses a knot plane. On a remaining interval
+inside the leaf's x range, the integrand for one moment is
+
+.. math::
+
+   t_x(s)^a X'(s)P_b(s)P_c(s).
+
+Its degree is at most 12 + 2 + 15 + 15 = 44. A 23-point rule integrates
+that polynomial in exact arithmetic. Root locations and accumulated
+values in the implementation use floating point. At a mitered perimeter
+a horizontal section instead shrinks with the circular setback. Angular
+quadrature there has no such polynomial guarantee.
+
+A full cell can bypass even this construction. In every relevant sweep
+slab, use the largest lower and smallest upper Bernstein ordinates to
+bound a rectangle contained in material. A Cartesian cell enclosed
+throughout all overlapping slabs receives analytic tensor moments once.
+Exclude that cell from the remaining volume sums. A cell lacking this
+proof stays in the section calculation. Its boundary load is independent
+of that decision.
+
+The `three-partition study <https://github.com/jeffwitz/SolidCraftTrivariate/blob/66c5181f733aed209e2edd561cf94c9f3b819eef/docs/results/mixed-physical.md>`_
+checks a partial partition and two closed partitions at fixed physical
+grid. Such agreement isolates the integration and support choices.
+A field can pass this test while its spatial resolution remains inadequate.
+
+
 Which integration method answers which question?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

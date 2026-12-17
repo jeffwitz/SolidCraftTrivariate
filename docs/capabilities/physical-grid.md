@@ -9,6 +9,10 @@ and [engineering checks](../reviews/physical-grid.md). The
 [field decision and stress maps](../rtd/reference/field-contract.rst)
 distinguish this default from isoparametric and selective fitted studies.
 
+For the optional direct two-cut constructor, see [integration across
+partial interfaces](mixed-physical.md). It exercises this physical
+displacement space without rectangular closure.
+
 ## Selection and reproduction of the default
 
 For a complete `native_feature_v1` input, the common driver selects

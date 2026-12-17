@@ -24,7 +24,12 @@ def measure(name, fem, out, p5, model, mat, xyz):
     row["solution_sha256"] = sha256(path.read_bytes()).hexdigest()
     with gzip.open(path, "rt") as fp:
         solution = json.load(fp)
-    for k in ("free_dofs", "order", "samples", "strain_energy_n_mm", "applied_force_n"):
+    quadrature_keys = (
+        ("order", "samples")
+        if "order" in solution
+        else ("quadrature", "section_stations")
+    )
+    for k in ("free_dofs", *quadrature_keys, "strain_energy_n_mm", "applied_force_n"):
         if solution[k] != row[k]:
             raise ValueError(f"{name} metadata mismatch for {k}")
     start = monotonic()

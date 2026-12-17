@@ -255,7 +255,9 @@ fn physical(a: &[H], b: &[H], open: [[bool; 2]; 2]) -> usize {
             continue;
         }
         mismatch = true;
-        for (dir, tangent) in [(0, 3), (1, 12)] {
+        // Toggle the low bit of the tangential cubic coordinate.
+        // This takes 0 to 1 and 3 to 2, the adjacent tangent handle.
+        for (dir, tangent) in [(0, 1), (1, 4)] {
             if open[dir][k / [4, 1][dir] % 4 / 3] {
                 let v = delta(&b[k ^ tangent], &b[k]);
                 if !(0..3).map(|d| &v[d] * &n[d]).sum::<Q>().is_zero() {

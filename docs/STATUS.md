@@ -1,5 +1,7 @@
 # Project status
 
+**[Constant sweep coordinates](capabilities/mixed-physical.md)** — Keep exact constant rails on grid planes before volume and traction clipping. The 21 spurious occupied leaves on the fine local grid disappear with either partition. All 60 seeded gap tests pass along with curved and thin-strip controls. No tolerance, contract decision, geometry or default change.
+
 **[Mixed sweep stresses against FEM](results/mixed-support-fem.md)** — Frozen comparison on the rounded two-cut history. Separation improves both primary profile norms on the local n=9 grid but misses stress acceptance by a wide margin. The depth-five published THB control passes. Local n=15 split refuses because numerical integration assigns positive mass to 21 exactly empty leaves. The raw refusal remains recorded. No default, format or owner decision changed.
 
 **[Local sweep strips](capabilities/mixed-local-strips.md)** — Optional --route strips from the original typed cuts. Exact degree selection and removal of redundant knots leave partial joins intact. [Tests and counts](results/mixed-local-strips.md) at 2bff8a71 cover both histories and 60 generated pairs. The local geometry feeds the separated THB solve through identical section streams. Prisms and rational bands keep their original nets. No standalone global U-spline, host change, new format or owner decision. Targeted tests, make check and make check-published-geometry passed. The manual includes the one-sided loading control. Equation rendering, 48 Sphinx pages and 1803 Rustdoc pages passed.

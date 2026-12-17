@@ -5,6 +5,16 @@ solver default or benchmark result. The immediate target is an editable pair
 of overlapping sweeps with a common projection. A general trimmed volume
 and arbitrary nonseparable surfaces are outside this first construction.
 
+## Implementation record
+
+The three experiments are now available independently. Read the
+[section comparison](../results/mixed-section-dividers.md), [support
+audit](../results/mixed-support-connectivity.md), [separated
+solution](../results/mixed-separated-field.md) and [local degree
+results](../results/mixed-local-strips.md). The last construction ends
+at degree changes and prism interfaces. A single global U-spline with
+those transitions has not been demonstrated.
+
 ## What should depend on what?
 
     Sketch rails, sweeps and edge treatments

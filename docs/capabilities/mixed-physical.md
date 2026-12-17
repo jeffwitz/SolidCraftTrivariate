@@ -5,10 +5,21 @@ by the [direct mixed sweep](direct-uspline.md), recover physical integration
 intervals. The default **of this example only** is the partial plan. It
 does not call rectangular closure, spline extraction, a face matcher or
 the host. A T junction requires no extra displacement relation here.
-Every interior material point uses the same Cartesian displacement field.
+By default every interior material point uses the same Cartesian field.
 Use the separate [physical field contract](physical-grid.md) for standard
 jobs. This experiment neither changes desktop defaults nor admits arbitrary
 NURBS volumes.
+
+## Optional experimental routes
+
+* [Local polynomial strips](mixed-local-strips.md) restore the original
+  cells without conforming closure. Select `--route strips`.
+* [Divider cancellation](mixed-section-dividers.md) regroups the integration
+  intervals with `--cancel-dividers`.
+* [Connectivity](mixed-support-connectivity.md) reports shared supports
+  with `--audit-supports`. Alternatively [separate the coefficients](mixed-separated-field.md)
+  with `--separate-supports`. This changes the trial space and produces
+  a summary only. Both options inspect the original sections.
 
 ## Conditions and evidence
 
@@ -76,7 +87,7 @@ output file. With a custom Cargo target directory adjust the binary path.
 
 The saved field includes the physical frame, coefficients, THB masks and
 free count. Evaluate it with physical_thb.evaluator. Change the study with
-`--count` or `--route partial|direct|compatible`. The latter two paths
+`--count` or `--route partial|strips|direct|compatible`. The latter two paths
 exist for [verification](../results/mixed-physical.md). Changing the
 sampling of the visible surface cannot refine this field. Do not equate
 it with a solve on the fitted trial basis or an already converged peak.

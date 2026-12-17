@@ -397,3 +397,6 @@ fn reserved_supplement() {
     }
     eprintln!("supplementary circular pairs {totals:?} unchanged={same}");
 }
+
+#[path = "sketch_rails.rs"]
+mod rails;

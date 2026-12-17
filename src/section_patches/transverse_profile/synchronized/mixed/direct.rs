@@ -54,14 +54,14 @@ impl Plan {
 }
 
 pub fn from_operations(input: &Json) -> Result<Plan> {
-    operations::<true>(input)
+    operations(input, Fit::Direct)
 }
 
 pub fn plan(base: &Json, request: &TransverseProfileRequest, radius: Option<Q>) -> Result<Plan> {
     if radius.as_ref().is_some_and(|r| !r.is_positive()) {
         return Err("mixed_round_radius");
     }
-    build::<true>(base, request, radius)
+    build(base, request, radius, Fit::Direct)
 }
 
 // Consecutive subarcs are exact subdivisions of a common strictly
@@ -117,7 +117,7 @@ fn fit_run(branch: &Branch, x: &[Q], y: &mut [Q], h: &[Q]) -> Result<()> {
 
 // Tridiagonal system for one third of the first derivative at each
 // knot. Strict diagonal dominance follows from positive knot intervals.
-fn clamped(y: &[Q], h: &[Q]) -> Vec<Q> {
+pub(super) fn clamped(y: &[Q], h: &[Q]) -> Vec<Q> {
     let n = h.len();
     let mut d = vec![Q::zero(); n + 1];
     let mut c = d.clone();

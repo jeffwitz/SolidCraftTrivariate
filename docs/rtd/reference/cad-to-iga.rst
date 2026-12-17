@@ -848,6 +848,22 @@ A field can pass this test while its spatial resolution remains inadequate.
    proof. A square that looks full in this section may still meet a
    void elsewhere in the leaf, or the sufficient test may be inconclusive.
 
+A moving internal wall can itself disappear from the integral. Take
+two adjacent rectangles with equal height bounds and a common divider
+:math:`m(s)` in width. Write :math:`P` for the clipped primitive on
+that axis. On every station,
+
+.. math::
+
+   [P(m)-P(a)] + [P(b)-P(m)] = P(b)-P(a).
+
+The implementation proves equality of the complete dividing graphs
+in a common parameter before looking for crossings with grid planes.
+At T junctions, compare only strips with identical material spans.
+The orange line above illustrates a removable subdivision. A real
+gap between the two curves, however narrow, breaks this identity.
+The original incidences remain essential to the topology of a support.
+
 A different error can occur before integration. Suppose the source is
 a straight segment with ordinate :math:`y=m x+b`. For a cubic sweep with
 Bernstein coefficients :math:`X_i`, choose :math:`Y_i=m X_i+b`.

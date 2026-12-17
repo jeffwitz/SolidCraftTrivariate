@@ -21,6 +21,8 @@ RUNS = {
     "curvature": ("curvature", 65000),
     "pilot": ("pilot", 65000),
     "wider": ("curvature", 80000),
+    "graded": ("graded", 65000),
+    "gradedWide": ("graded", 80000),
 }
 
 
@@ -68,7 +70,7 @@ def solve(out, bin_dir, name):
         "--count",
         "21",
         "--depth",
-        "5",
+        "6" if method == "graded" else "5",
         "--output",
         str(target),
     ]

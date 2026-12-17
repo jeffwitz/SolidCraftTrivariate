@@ -334,3 +334,51 @@ and :doc:`automatic-continuity` for the distinct strip and pocket rules.
 
 For the risk of overconstraining traces, see :doc:`continuity-experiments`
 and `Collin, Sangalli and Takacs <https://arxiv.org/abs/1509.07619>`_.
+
+Part 3. Moving a mixed volume through an internal crease
+---------------------------------------------------------
+
+Suppose a triangular prism touches a hexahedron. Moving a shared cubic
+control ensures that the two sides still meet. It can leave different
+slopes on the two sides. In the mixed layouts of
+`Thomas et al., figures 56 and 57 <https://coreform.com/products/coreform-iga/reports/usplines/usplines2022.pdf#page=56>`_,
+triangles can sit inside a region with reduced parametric continuity.
+
+An alternative for **geometric edits** is to keep the extracted volume as
+a reference. Attach a quadratic in the physical coordinates to every
+vertex. Its value, three first derivatives and six independent second
+derivatives form a *two-jet*. Blend these polynomials locally. A vertex
+can affect only the cells joined to it through material faces. Choosing
+the identity map at every vertex recovers the reference geometry.
+Choosing the same quadratic everywhere reproduces that quadratic.
+
+How can two cells use the same local data when their parameter lines
+cross the common face at different angles? Imagine moving a point along
+a straight line through the face.
+
+#. On each side project the point onto the same face through second
+   order. Keep the change of the tangent plane in this expansion.
+   Simply dropping the coordinate transverse to the face generally
+   gives different projected velocities.
+#. Use these coordinates to blend the contributions of the four face
+   edges. Each edge interpolates its two endpoints using physical
+   distances. Both neighbours obtain the same face extension through
+   second order.
+#. Make contributions of the other faces vanish to fourth order at
+   the crossing. Their values, first and second derivatives vanish.
+   The same argument applies from faces to edges and edges to vertices
+   wherever the charts are regular.
+
+The two-sided test must pull a **straight physical path** back to
+both cells. This usually requires a nonzero parameter acceleration
+to cancel the curvature of each chart. Checking all scalar control
+functions matters. Comparing just the undeformed solid can hide a jump.
+
+This construction uses the principle of
+`local polynomial blending <https://arxiv.org/abs/1605.00423>`_
+and distinguishes data on vertices, edges and faces as in
+`mixed surface spaces <https://arxiv.org/abs/2611.40788>`_.
+The physical C² property belongs to the new maps of the reference solid.
+The original cubic knots have not changed. The argument does not certify
+physical derivatives on singular contact rails, the absence of folds
+after an edit or the accuracy of an elasticity solution.

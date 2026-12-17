@@ -2,6 +2,10 @@
 
 [Original study and refusal](mixed-support-fem.md) · [Replay protocol e8e01966](mixed-plane-replay-protocol.md) · [Full data](mixed-plane-replay/metrics.json)
 
+**Follow-up.** The [matched depth-five comparison](mixed-matched-five.md)
+now holds the THB space fixed and solves on both atlases. The earlier
+experiments below retain their original grids and outcomes.
+
 **The fine split solve now completes. Its stress field still fails the
 acceptance criteria.** On the first section it selects the wrong end of
 the opening. The extra coefficients correct one form of artificial

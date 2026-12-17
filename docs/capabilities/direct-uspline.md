@@ -15,8 +15,9 @@ Start a separate run at every authored or projected arc event. Inside a
 run, the common projection x is one cubic subdivided by the profile
 enclosure. The ratio of the right and left handles at a subdivision is
 the ratio of their parameter lengths because the original derivative is
-strictly positive. Recover lengths h up to one common scale. Preserve
-each ordinate at the existing knots and the two outside handles.
+strictly positive. Recover lengths h up to one common scale. For a proven line use the
+exact graph below. For other branches preserve each ordinate at the
+existing knots and the two outside handles.
 
 For left and right lengths a,b and consecutive values L,F,R solve for
 one third of each knot derivative d by imposing equal second derivatives.
@@ -42,6 +43,37 @@ remaining faces and extract [standalone U-splines](post-uspline.md).
 The working mesh still needs rectangular closure and gauge matching.
 Smooth profile curves are necessary on the affected joins but do not
 override the admissibility rules at extraordinary edges.
+
+### Exact straight rails
+
+A straight source may be represented by a rational Bézier arc of any
+admitted degree. If its projected endpoints are (a,b) and (c,d), with
+a < c, verify positive weights, ordered projected controls (in either
+direction) and the homogeneous identity
+
+    (Y_i − b W_i)(c − a) = (X_i − a W_i)(d − b)
+
+for **every** control. No angular tolerance is used. Because the
+weights are positive, the rational curve lies on the line. In the
+interior its projected coordinate is a weighted mean of ordered
+values, with derivative proportional to their covariance with the
+control index. This has a strict sign when the endpoints differ.
+The complete segment is covered even for a nonuniform source speed.
+
+In each original sweep interval with cubic abscissa controls x_j,
+set y_j = b + (x_j − a)(d − b)/(c − a) in rational arithmetic.
+Affine reproduction in the Bernstein basis proves exactness over
+the interval. This also applies to a single cubic and to a subinterval
+created by another rail's event. Do not round the two interior controls.
+
+This shortcut requires that the projected ends and all shared ordinate
+pins agree exactly with the branch endpoints and that all abscissae are
+in range. Otherwise keep the bounded interpolation described above.
+It cannot turn a nearby curved arc into a line or override a floor
+intersection, ordering, clearance or material coverage check. It acts
+only on the direct construction after the common events are known.
+The [straight rail protocol](../results/mixed-affine-rails-protocol.md)
+keeps the previous [volume misses](../results/mixed-physical.md).
 
 ## Use and coverage
 

@@ -192,6 +192,8 @@ def main():
             result["ideal_relative_error"] = relative(
                 float(oracle), result["uniform"]["partial"]["volume_mm3"]
             )
+            if not key.startswith("circle-"):
+                check(result["ideal_relative_error"], 1e-10)
             print(json.dumps({key: result}, allow_nan=False), flush=True)
     else:
         parser.error("specify --kernel or --batch")

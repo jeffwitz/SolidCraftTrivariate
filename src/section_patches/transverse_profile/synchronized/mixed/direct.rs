@@ -69,9 +69,6 @@ pub fn plan(base: &Json, request: &TransverseProfileRequest, radius: Option<Q>) 
 // Do not interpolate across a sketch corner, turn or branch event.
 pub(in super::super) fn interpolate(arcs: &[Vec<&Branch>; 2], r: &mut Strip) -> Result<()> {
     let n = (r.x.len() - 1) / 3;
-    if n < 2 {
-        return Ok(());
-    }
     let mut h = vec![Q::one()];
     for j in 1..n {
         let i = 3 * j;
@@ -84,7 +81,11 @@ pub(in super::super) fn interpolate(arcs: &[Vec<&Branch>; 2], r: &mut Strip) -> 
     }
     for (group, branches) in r.walls.iter_mut().zip(arcs) {
         for ((_, y), branch) in group.iter_mut().zip(branches) {
-            fit_run(branch, &r.x, y, &h)?;
+            if let Some(line) = branch.affine_ordinates(&r.x) {
+                *y = line;
+            } else {
+                fit_run(branch, &r.x, y, &h)?;
+            }
         }
     }
     Ok(())

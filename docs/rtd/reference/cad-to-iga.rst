@@ -837,6 +837,27 @@ grid. Such agreement isolates the integration and support choices.
 A field can pass this test while its spatial resolution remains inadequate.
 
 
+.. figure:: ../_static/atlas/mixed-sections.png
+   :class: atlas
+   :alt: At X = 24 mm a conforming partition introduces extra vertical lines. At X = 0 both voids are visible. A separate THB grid covers both slices.
+
+   Two sections of one rounded solid. In the top row an additional
+   line continues a split from another station. The partial integration
+   rule never needs that line. In the bottom row the transverse cuts
+   meet. Darker green indicates a **three-dimensional** inclusion
+   proof. A square that looks full in this section may still meet a
+   void elsewhere in the leaf, or the sufficient test may be inconclusive.
+
+A different error can occur before integration. Suppose the source is
+a straight segment with ordinate :math:`y=m x+b`. For a cubic sweep with
+Bernstein coefficients :math:`X_i`, choose :math:`Y_i=m X_i+b`.
+Partition of unity then preserves the line exactly at every station.
+Rounding the two inner ordinate controls separately can bow the segment,
+even if the ends are exact. Check collinearity in homogeneous coordinates,
+positive weights, projection order and any pinned junctions before using
+the identity. The `straight-rail check <https://github.com/jeffwitz/SolidCraftTrivariate/blob/9654906967a2eb9de20171f47463f739728f5cdd/docs/results/mixed-affine-rails.md>`_
+compares to the ideal solid separately from the partition comparison.
+
 Which integration method answers which question?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

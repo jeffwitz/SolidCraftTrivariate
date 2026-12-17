@@ -80,3 +80,7 @@ free count. Evaluate it with physical_thb.evaluator. Change the study with
 exist for [verification](../results/mixed-physical.md). Changing the
 sampling of the visible surface cannot refine this field. Do not equate
 it with a solve on the fitted trial basis or an already converged peak.
+
+The [straight rail control](../results/mixed-affine-rails.md) separates
+the earlier handle rounding discrepancy from quadrature. Its two sections
+also show which cells obtain analytic moments.

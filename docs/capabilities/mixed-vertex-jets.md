@@ -161,4 +161,3 @@ field follows from those checks.
 * [Várady, Salvi and Rockwood, curved ribbons](https://salvi.chaosnet.org/texts/cr-patches.pdf)
   motivate side-dependent transfinite blending. The physical face projection,
   fourth-order volume weights and prism extension here are our construction.
-

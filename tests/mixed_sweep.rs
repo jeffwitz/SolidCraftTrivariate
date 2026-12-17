@@ -413,3 +413,6 @@ fn check_control_move(a: &Atlas) {
     }
     assert_eq!(changed, support[g]);
 }
+
+#[path = "references/post_uspline.rs"]
+mod post;

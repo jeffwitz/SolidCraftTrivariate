@@ -1,0 +1,64 @@
+//! Offline conversion. Pass --time to print warmup and five wall-clock runs.
+use solidcraft_trivariate::{
+    json::parse,
+    section_patches::mixed_sweep::{from_operations, post::prepare},
+};
+use std::{collections::BTreeSet, env, fs, time::Instant};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let doc = parse(&fs::read_to_string(
+        env::args().nth(1).ok_or("supply a history")?,
+    )?)?;
+    let times = match env::args().nth(2).as_deref() {
+        None => false,
+        Some("--time") => true,
+        _ => return Err("expected --time".into()),
+    };
+    for run in 0..if times { 6 } else { 1 } {
+        let start = Instant::now();
+        let a = from_operations(&doc)?;
+        let t = Instant::now();
+        let mesh = prepare(&a, 4096)?;
+        let u = Instant::now();
+        let s = mesh.extract()?;
+        let done = Instant::now();
+        if run == 0 {
+            let mut n = [0; 3];
+            let mut station = [0; 3];
+            let mut existing = [0; 3];
+            for f in &s.faces {
+                n[f.order] += 1;
+                let [l, r] = f.pair.map(|i| s.elements[i].parent);
+                if l != r {
+                    existing[f.order] += 1;
+                }
+                if f.axis == 0 {
+                    station[f.order] += 1;
+                }
+            }
+            let mut support = vec![0; s.controls.len()];
+            for e in &s.elements {
+                for i in s.rows[e.first..e.first + e.len()]
+                    .iter()
+                    .flatten()
+                    .map(|(i, _)| *i)
+                    .collect::<BTreeSet<_>>()
+                {
+                    support[i] += 1;
+                }
+            }
+            support.sort_unstable();
+            println!("source={} partial={} pieces={} C0/1/2={n:?} stations={station:?} existing={existing:?} c0_dim={} controls={} support_median={} support_max={}",a.cells.len(),a.joins.iter().filter(|j|j.partial).count(),s.elements.len(),s.c0_dimension,s.controls.len(),support[support.len()/2],support.last().unwrap());
+        }
+        if times {
+            println!(
+                "{run} replay={:.6} prepare={:.6} extract={:.6} post={:.6}",
+                (t - start).as_secs_f64(),
+                (u - t).as_secs_f64(),
+                (done - u).as_secs_f64(),
+                (done - t).as_secs_f64()
+            );
+        }
+    }
+    Ok(())
+}

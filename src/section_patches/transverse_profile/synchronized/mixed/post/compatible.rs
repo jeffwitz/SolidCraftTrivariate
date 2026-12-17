@@ -35,7 +35,8 @@ impl super::super::direct::Plan {
         let original = layout::Partition::original(&base);
         let reference =
             original.result(finish(base, &ids, Layout::Compatible)?, Layout::Compatible);
-        let Some((pace, selected)) = pace::profile(&mesh, &self.frame.y_axis) else {
+        let Some((pace, selected)) = pace::profile(&mesh, &self.frame.y_axis, &self.strips_by_cell)
+        else {
             return Ok(reference);
         };
         fibres::paced(&mut mesh, 1, &self.frame.y_axis, Some(&pace))?;

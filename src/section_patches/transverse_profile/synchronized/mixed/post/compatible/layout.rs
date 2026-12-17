@@ -126,7 +126,19 @@ impl GlobalNet {
     pub(super) fn prefer(&self, other: &Self, limit: usize) -> bool {
         let [z, _, two] = self.counts();
         let [oz, _, otwo] = other.counts();
-        z <= oz
+        let preserves = other
+            .original_orders
+            .iter()
+            .zip(&self.original_orders)
+            .enumerate()
+            .all(|(i, (old, new))| {
+                let [a, b] = self.spline.faces[i]
+                    .pair
+                    .map(|k| self.spline.elements[k].parent);
+                a == b || new >= old
+            });
+        preserves
+            && z <= oz
             && two >= otwo
             && self.spline.controls.len() <= limit
             && (z < oz || two > otwo)

@@ -132,6 +132,12 @@ fn census(p: &Plan, name: Option<usize>) -> ([[usize; 3]; 2], bool) {
         assert_eq!(old.rows, s.rows);
         assert_eq!(old.controls, s.controls);
     }
+    for (f, &order) in old.faces.iter().zip(&g.original_orders) {
+        let [a, b] = f.pair.map(|i| old.elements[i].parent);
+        if a != b {
+            assert!(order >= f.order);
+        }
+    }
     assert!(s.controls.len() <= old.controls.len());
     if let Some(key) = name {
         let mut axis = [[0; 3]; 3];
@@ -336,4 +342,32 @@ fn no_extra_knots() {
         &g,
         p.sweep_frame(),
     );
+}
+
+// Diamond pairs can terminate with adjacent prisms and no interior box.
+// Force the variable-speed branch on additional curved inputs as well.
+#[test]
+#[ignore = "T3 curved bridge admission"]
+fn curved_bridges() {
+    let mut seed = 0x739c58d1_u32;
+    let jobs = (0..50)
+        .map(|i| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            (i, seed)
+        })
+        .collect::<Vec<_>>();
+    std::thread::scope(|scope| {
+        for batch in jobs.chunks(10) {
+            scope.spawn(move || {
+                for &(i, seed) in batch {
+                    let scale = 1 + i % 3;
+                    let (base, req, _) = fixture(seed, scale, i % 2 == 0, i * 5 - 127, true);
+                    let r = (i % 3 != 0).then(|| q(scale));
+                    let p = plan(&base, &req, r).unwrap();
+                    let (_, same) = census(&p, None);
+                    assert!(!same, "unexercised bridge {i} seed {seed}");
+                }
+            });
+        }
+    });
 }

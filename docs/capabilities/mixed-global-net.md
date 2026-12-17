@@ -16,8 +16,10 @@ joins tangent to height. All box rulings of a contributing sheet must
 have positive constant weight along height, equal affine steps and
 positive width along the sweep frame's height axis. At each sweep
 Bernstein index require a unique width across the four depth ordinates
-and across incident contributors. Join indices by topology, including
-the last and first index at a station, never by distance in space.
+and across incident contributors. Use the original sweep interval and its cubic index,
+including the shared endpoint of consecutive intervals. The opposite
+wall of an opening can use the same speed function without sharing
+any of its controls. No spatial matching is involved.
 With no prescription or conflicting widths return the incumbent.
 
 ## Prescribe a speed function
@@ -87,8 +89,10 @@ Try height, depth and sweep in this order on each layout. Keep a strict
 improvement in at least one of fewer C⁰ or more C² joins with no loss
 in the other count relative to the incumbent. Require no more controls
 than the original compatible net and maximum support at most 4³ elements
-for a replacement. A tie keeps the earlier choice. This is a bounded
-search, without a global optimality guarantee or per-face dominance.
+for a replacement. Require each original join between distinct
+pieces to retain at least its prior order, even after splitting.
+A tie keeps the earlier choice. The bounded search does not certify
+global optimality.
 A result below the closure budget refuses. Broken gauges, traces,
 weights, topology, extraction recovery or dimension checks give explicit
 errors. All operations on the fitted input use exact rational arithmetic.
@@ -107,7 +111,9 @@ suite checks oriented incidence, half-interval identities by an independent
 binomial expansion, rails, interior point correspondence, positivity,
 unity, active counts, connected supports and all scalar derivative columns.
 Include two orientations of circular cuts, both original histories,
-50 transformed development pairs and ten reserved pairs. Negative cases
+50 transformed development pairs and ten reserved pairs. In addition,
+exercise an actual change on 50 seeded circular bridges with and without
+a round. These capability checks are outside the comparative claim. Negative cases
 cover altered weights, bad incidences and a budget below the input size.
 The example accepts the same native history as the compatible mode.
 

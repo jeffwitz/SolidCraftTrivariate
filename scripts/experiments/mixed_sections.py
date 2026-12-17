@@ -69,7 +69,7 @@ def frame(model, count):
     )
 
 
-def full_cells(model, n):
+def full_cells(model, n, cover=None):
     """Sufficient inclusion by interval union across all sweep stations.
 
     For every x slab take the union of certified inner rectangles.
@@ -79,9 +79,13 @@ def full_cells(model, n):
     lo, hi = bounds(model)
     step = (hi - lo) / [int(x) for x in n]
     slabs = {}
-    for x, y, Y, z, Z in model["sections"]:
-        slab = slabs.setdefault((x[0], x[-1]), [])
-        slab.append((max(y), min(Y), max(z), min(Z)))
+    # Both the original and regrouped rectangles are sufficient proofs.
+    # Combine masks, never add their integrals.
+    sources = (model,) if cover is None or cover is model else (model, cover)
+    for source in sources:
+        for x, y, Y, z, Z in source["sections"]:
+            slab = slabs.setdefault((x[0], x[-1]), [])
+            slab.append((max(y), min(Y), max(z), min(Z)))
     full = np.ones(n, bool)
     last = lo[0]
     for (a, b), areas in sorted(slabs.items()):
@@ -199,13 +203,15 @@ def top(force, x, y, w):
     )
 
 
-def level(model, n, rows, shortcut=True, order=23):
+def level(model, n, rows, shortcut=True, order=23, *, cover=None):
+    if cover is None:
+        cover = model
     lo, hi = bounds(model)
     h = (hi - lo) / [int(x) for x in n]
     selected = np.zeros(n, bool)
     ids = tuple(rows.T)
     selected[ids] = True
-    full = (full_cells(model, n) & selected) if shortcut else np.zeros(n, bool)
+    full = (full_cells(model, n, cover) & selected) if shortcut else np.zeros(n, bool)
     out = np.zeros((*n, 5, 5, 5))
     p = 1 / np.arange(1, 6)
     out[full] = np.einsum("i,j,k->ijk", p, p, p)
@@ -213,7 +219,7 @@ def level(model, n, rows, shortcut=True, order=23):
     force = np.zeros((*n[:2], 27))
     rule = pg.gauss(1, order)
     samples = 0
-    for g in model["sections"]:
+    for g in cover["sections"]:
         q = np.array(
             [(row - lo[i]) / h[i] for row, i in zip(g, [0, 1, 1, 2, 2])], float
         )
@@ -223,7 +229,7 @@ def level(model, n, rows, shortcut=True, order=23):
             if load:
                 top(force, part[1], part[2], part[-1])
             samples += order
-    for g in model["caps"]:
+    for g in cover["caps"]:
         q = np.array(
             [(t - lo[i]) / h[i] for t, i in zip(g, [2, 2, 0, 0, 0, 0, 1, 1, 1, 1])],
             float,

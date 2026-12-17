@@ -84,3 +84,12 @@ certificate is introduced.
 PYTHONPATH=scripts:scripts/experiments SCT_MIXED_T3=1 \
   python3 -m unittest discover -s tests -p test_mixed_curvature.py
 ```
+
+A third choice, `--auto-thb graded`, keeps the 2.4-cell halo and
+uses the dimensionless angular test **on every level**. It starts at
+0.12 and lowers the threshold in eighth-octaves down to 0.06 as long
+as the hierarchy fits. If the first proposal exceeds budget, it raises
+the threshold instead. This mode avoids spending two whole levels on
+nearly straight walls. It needs no pilot. It can refuse a very gentle
+wall when no marker meets the scale criterion. The 65,000 limit counts
+components before removal of weak and void sites.

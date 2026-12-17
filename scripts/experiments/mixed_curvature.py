@@ -101,7 +101,7 @@ def traction_weights(f, marks, pilot, job):
     return np.sqrt(1 + np.minimum(residual, 3)), residual
 
 
-def transverse(f, marks, weights, depth, angle):
+def transverse(f, marks, weights, depth, angle, graded=False):
     """Sample curvature in units of the parent pitch and keep a support halo."""
     h = f["h"][::2]
     region = np.ones(f["n"][::2], bool)
@@ -110,7 +110,7 @@ def transverse(f, marks, weights, depth, angle):
         size = h / (2**d)
         selected = (
             marks[:, 4] * weights * min(size) > angle
-            if d >= 2
+            if graded or d >= 2
             else np.ones(len(marks), bool)
         )
         if not selected.any():
@@ -119,7 +119,7 @@ def transverse(f, marks, weights, depth, angle):
         cells = np.argwhere(region)
         distance = tree.query(cells + 0.5)[0]
         cover = np.zeros_like(region)
-        cover[tuple(cells[distance <= (2.4 if d < 2 else 3.0)].T)] = True
+        cover[tuple(cells[distance <= (2.4 if graded or d < 2 else 3.0)].T)] = True
         cover[:, :2] = cover[:, :2].any(axis=1, keepdims=True)
         if not cover.any():
             break
@@ -147,19 +147,47 @@ def dimensions(masks, ny):
     return leaf * ny, 3 * sites * (ny + 2)
 
 
-def plan(f, marks, weights, depth, budget):
+def graded_plan(f, marks, weights, depth, budget):
+    """Use the angular scale at every level, including the first one."""
+
+    def attempt(step):
+        angle = 0.12 * 2 ** (step / 8)
+        m = transverse(f, marks, weights, depth, angle, True)
+        count, cost = dimensions(m, int(f["n"][1]))
+        if cost <= budget and count <= 80000:
+            return m, count, cost, angle
+
+    result = attempt(0)
+    if result is not None:
+        for i in range(1, 9):
+            finer = attempt(-i)
+            if finer is None:
+                break
+            result = finer
+        return result
+    for i in range(1, 65):
+        result = attempt(i)
+        if result is not None:
+            return result
+    raise ValueError("insufficient THB budget")
+
+
+def plan(f, marks, weights, depth, budget, graded=False):
     # Raise the angular threshold only when the uncut upper bound is too large.
     # This screening uses neither volume quadrature nor a mechanical solution.
-    for step in range(32):
-        angle = 0.12 * 2 ** (step / 4)
-        masks = transverse(f, marks, weights, depth, angle)
-        leaves, bound = dimensions(masks, int(f["n"][1]))
-        if bound <= budget and leaves <= 80000:
-            break
-        if len(masks) <= 3:
-            raise ValueError("insufficient budget for curvature pilot")
+    if graded:
+        masks, leaves, bound, angle = graded_plan(f, marks, weights, depth, budget)
     else:
-        raise ValueError("insufficient THB budget")
+        for step in range(32):
+            angle = 0.12 * 2 ** (step / 4)
+            masks = transverse(f, marks, weights, depth, angle)
+            leaves, bound = dimensions(masks, int(f["n"][1]))
+            if bound <= budget and leaves <= 80000:
+                break
+            if len(masks) <= 3:
+                raise ValueError("insufficient budget for curvature pilot")
+        else:
+            raise ValueError("insufficient THB budget")
     if len(masks) < 2:
         raise ValueError("no wall refinement")
     m = [
@@ -185,7 +213,17 @@ def setup(model, count, depth, budget):
 
 
 def solve(
-    model, job, count, depth, budget, *, pilot=False, kernel=None, order=23, cancel=True
+    model,
+    job,
+    count,
+    depth,
+    budget,
+    *,
+    pilot=False,
+    graded=False,
+    kernel=None,
+    order=23,
+    cancel=True,
 ):
     from mixed_physical import integrate, check_job
 
@@ -193,12 +231,18 @@ def solve(
     start = monotonic()
     f, marks = setup(model, count, depth, budget)
     weights = np.ones(len(marks))
-    meta = dict(markers=len(marks), max_curvature=float(marks[:, 4].max()))
+    meta = dict(
+        mode="graded" if graded else ("pilot" if pilot else "curvature"),
+        markers=len(marks),
+        max_curvature=float(marks[:, 4].max()),
+    )
+    if pilot and graded:
+        raise ValueError("select either pilot or graded")
     if pilot and depth <= 2:
         raise ValueError("pilot requires more than two levels")
     for is_pilot in [True, False] if pilot else [False]:
         t = monotonic()
-        grid, info = plan(f, marks, weights, 2 if is_pilot else depth, budget)
+        grid, info = plan(f, marks, weights, 2 if is_pilot else depth, budget, graded)
         t1 = monotonic()
         M, F, stats = integrate(model, grid, shortcut=False, cancel=cancel, order=order)
         t2 = monotonic()

@@ -368,3 +368,148 @@ fn direct_generator() {
 fn direct_holdout() {
     direct_pairs(0x7d714f82, 10, true);
 }
+
+mod sectors {
+    use super::*;
+    use solidcraft_trivariate::{
+        edge_ops::{EdgeOperation, RationalMeasure},
+        section_patches::mixed_sweep::direct::extrude_corner,
+    };
+
+    fn mm(v: i128) -> RationalMeasure {
+        RationalMeasure {
+            numerator: v,
+            denominator: 1,
+        }
+    }
+
+    fn frame(turn: usize, shift: i64) -> PocketFrame {
+        let mut f = PocketFrame {
+            origin: [shift, -shift, 2 * shift].map(q),
+            x_axis: [1, 0, 0].map(q),
+            y_axis: [0, 1, 0].map(q),
+            normal: [0, 0, 1].map(q),
+        };
+        for a in [&mut f.x_axis, &mut f.y_axis, &mut f.normal] {
+            a.rotate_left(turn);
+        }
+        f
+    }
+
+    fn check(seed: u32, scale: i64, turn: usize, round: bool) {
+        let w = scale * (12 + i64::from(seed % 17));
+        let h = scale * (15 + i64::from((seed >> 8) % 9));
+        let d = q(scale * (1 + i64::from((seed >> 12) % 31)));
+        let v = scale * (1 + i64::from((seed >> 5) % 4));
+        let u = if round { v } else { v + scale };
+        let mut p = match seed % 3 {
+            0 => vec![[w, h], [0, h], [w, 0]],
+            1 => vec![[w, h], [0, h], [0, 0], [w, 0]],
+            _ => vec![[w, h], [0, h], [0, h / 2], [w / 2, 0], [w, 0]],
+        }
+        .into_iter()
+        .map(|a| a.map(q))
+        .collect::<Vec<_>>();
+        let i = seed as usize % p.len();
+        p.rotate_right(i);
+        let f = frame(turn, i64::from(seed % 101) - 50);
+        let op = if round {
+            EdgeOperation::Fillet {
+                radius_mm: mm(v.into()),
+            }
+        } else {
+            EdgeOperation::Chamfer {
+                setback_first_mm: mm(v.into()),
+                setback_second_mm: mm(u.into()),
+            }
+        };
+        let s = extrude_corner(&p, i, &f, &d, op, p.len() + 1).unwrap();
+        assert_eq!(s.elements.len(), p.len() + 1);
+        assert!(s.faces.iter().all(|face| face.order == 0));
+        check_columns(&s);
+        let nets = s
+            .elements
+            .iter()
+            .map(|e| s.bernstein(e))
+            .collect::<Vec<_>>();
+        for k in 0..nets.len() {
+            let next = (k + 1) % nets.len();
+            for a in 0..4 {
+                let offset = 2 * a * (a + 1);
+                for z in 0..4 {
+                    let (l, r) = (offset + 4 * a + z, offset + z);
+                    assert_eq!(nets[k][l], nets[next][r]);
+                    assert_eq!(
+                        s.rows[s.elements[k].first + l],
+                        s.rows[s.elements[next].first + r]
+                    );
+                }
+            }
+        }
+        let local = |v: &H, dir: &[Q; 3]| -> Q {
+            (0..3)
+                .map(|k| (&v[k] / &v[3] - &f.origin[k]) * &dir[k])
+                .sum()
+        };
+        for k in 0..=4 {
+            let t = q(k) / q(4);
+            let m = direct(&nets[0], s.elements[0].kind, &q(1), &t, &t);
+            let x = (local(&m, &f.x_axis) - q(w - u)) / q(u);
+            let y = (local(&m, &f.y_axis) - q(h - v)) / q(v);
+            assert!(x >= q(0) && y >= q(0));
+            assert_eq!(local(&m, &f.normal), &d * &t);
+            if round {
+                assert_eq!(&x * &x + &y * &y, q(1));
+            } else {
+                assert_eq!(&x + &y, q(1));
+            }
+            if k == 0 {
+                assert_eq!(x, q(1));
+            }
+            if k == 4 {
+                assert_eq!(y, q(1));
+            }
+        }
+    }
+
+    #[test]
+    fn exact_corner_and_crease() {
+        for seed in [21, 22, 23] {
+            for turn in 0..3 {
+                for round in [true, false] {
+                    check(seed, 1 + turn as i64, turn, round);
+                }
+            }
+        }
+    }
+    #[test]
+    #[ignore = "T3 triangular sector generation"]
+    fn sector_generator() {
+        let mut seed = 0x323dfe12u32;
+        for i in 0..50 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            for r in [true, false] {
+                check(seed, 1 + (i % 5) as i64, i % 3, r);
+            }
+        }
+    }
+    #[test]
+    fn refuse_bad_sector() {
+        let p = [[4, 4], [0, 4], [0, 0], [4, 0]].map(|a| a.map(q));
+        let f = frame(0, 0);
+        let op = |r| EdgeOperation::Fillet { radius_mm: mm(r) };
+        for (r, depth, cap) in [(0, 2, 5), (4, 2, 5), (1, 0, 5), (1, 2, 4)] {
+            assert!(extrude_corner(&p, 0, &f, &q(depth), op(r), cap).is_err());
+        }
+        let mut bad = p.clone();
+        bad[0][0] = q(3);
+        assert!(extrude_corner(&bad, 0, &f, &q(2), op(1), 5).is_err());
+        let mut rev = p.clone();
+        rev.reverse();
+        assert!(extrude_corner(&rev, 0, &f, &q(2), op(1), 5).is_err());
+        let mut bad = f.clone();
+        bad.normal[2] = q(-1);
+        assert!(extrude_corner(&p, 0, &bad, &q(2), op(1), 5).is_err());
+        assert_eq!(p[0], [q(4), q(4)]);
+    }
+}

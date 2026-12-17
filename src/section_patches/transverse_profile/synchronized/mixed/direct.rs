@@ -1,5 +1,6 @@
 //! Declare smooth approximation runs on projected sketch branches before
 //! constructing any cut volumes. No deformed atlas or saved body is read.
+pub use super::post::sector::extrude_corner;
 use super::*;
 
 pub struct Plan {

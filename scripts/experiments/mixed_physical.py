@@ -1,4 +1,4 @@
-"""Experimental Q2/THB solve on two standalone cubic nets of one native sweep."""
+"""Experimental Q2/THB solve on native sweeps or their derived cubic nets."""
 
 from argparse import ArgumentParser
 from contextlib import redirect_stdout
@@ -10,6 +10,7 @@ from time import monotonic
 
 import numpy as np
 from mixed_sections import frame, level, read
+from mixed_cover import compact
 import physical_hierarchy as hierarchy
 import physical_thb as mech
 
@@ -52,11 +53,12 @@ def grids(model, count, local):
     return f, masks, hierarchy.leaves(masks)
 
 
-def integrate(model, grid, shortcut=True):
+def integrate(model, grid, shortcut=True, *, cancel=False):
+    cover = compact(model) if cancel else model
     f, masks, lay = grid
     M, F, samples, full = [], [], 0, 0
     for m, rows in zip(masks, lay["rows"]):
-        v, b, s, g = level(model, np.array(m.shape), rows, shortcut)
+        v, b, s, g = level(model, np.array(m.shape), rows, shortcut, cover=cover)
         M.append(v)
         F.append(b)
         samples += s
@@ -83,6 +85,9 @@ def integrate(model, grid, shortcut=True):
             leaves=len(frac),
             certified_full=full,
             section_stations=samples,
+            cancelled_dividers=cancel,
+            sweep_regions=len(cover["sections"]),
+            angular_regions=len(cover["caps"]),
         ),
     )
 
@@ -136,6 +141,11 @@ def main():
     parser.add_argument(
         "--local", action="store_true", help="split the central half of the sweep once"
     )
+    parser.add_argument(
+        "--cancel-dividers",
+        action="store_true",
+        help="regroup equal-material sections before quadrature (exact shared rails only)",
+    )
     parser.add_argument("--count", type=int, default=9)
     parser.add_argument("--output", type=Path, required=True)
     a = parser.parse_args()
@@ -143,7 +153,7 @@ def main():
     check_job(job)
     model = extract(a.kernel, a.history, a.route)
     g = grids(model, a.count, a.local)
-    result = solve(g, integrate(model, g), job)
+    result = solve(g, integrate(model, g, cancel=a.cancel_dividers), job)
     result.update(
         elements=model["count"], route=a.route, source_partial_joins=model["partial"]
     )

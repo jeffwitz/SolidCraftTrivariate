@@ -84,3 +84,7 @@ it with a solve on the fitted trial basis or an already converged peak.
 The [straight rail control](../results/mixed-affine-rails.md) separates
 the earlier handle rounding discrepancy from quadrature. Its two sections
 also show which cells obtain analytic moments.
+
+Use [--cancel-dividers](mixed-section-dividers.md) to reduce the temporary
+integration partition on this example. The comparison without this flag
+keeps the original rectangles and physical grid.

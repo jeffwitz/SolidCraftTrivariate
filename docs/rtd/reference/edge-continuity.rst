@@ -534,3 +534,94 @@ displacement field still has its own knots and continuity.
    short orange joins. The
    `full face ledger <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/mixed-global.md>`_
    counts every original direction and separates internal cuts.
+
+Can a kink come from the fit itself?
+-------------------------------------
+
+Consider two cutters with a common sweep coordinate :math:`x`. One
+sketch changes arc at :math:`x=x_*`. Both profiles must be evaluated
+there to decide which rectangles of material survive. On the other
+profile, that station can be in the middle of a smooth source curve.
+Fitting the two intervals independently fixes their shared point but
+leaves two independently chosen slopes. Even a small angle between
+them changes the boundary tangent plane. A subsequent change of speed
+cannot remove that angle on the fixed surface.
+
+.. figure:: ../_static/sketch-rails.svg
+   :width: 100%
+   :alt: At a station, two independent cubic fits have a kink. A joint fit follows the original tangent. A corner with distinct source tangents remains sharp.
+
+   The pale curve is the smooth sketch, the dark curves are the fits.
+   Blue segments show tangent handles. Orange marks a fixed point.
+   On the right the directions already differ in the source.
+
+Keep a link from each fitted interval to its original homogeneous
+curve :math:`(X,Y,W)`. Compare **source** points and slopes before
+looking at the fitted control polygons. The physical slope is
+
+.. math::
+
+   m = \frac{Y'W-YW'}{X'W-XW'}.
+
+This ratio is insensitive to traversal direction and rational gauge.
+Use it only where the denominator is nonzero. A vertical tangent
+terminates the graph description. At a join of distinct curves require
+exactly equal points and slopes. This conservative policy retains even
+a small angular discrepancy present in the quantized input.
+
+Let :math:`A_0,\ldots,A_3=B_0,\ldots,B_3` be the controls of two
+cubic graphs. Denote the projection of :math:`A_i` by :math:`a_i`
+and of :math:`B_i` by :math:`b_i`. Positive speeds determine the only
+possible ratio of right to left parameter intervals,
+
+.. math::
+
+   k = \frac{b_1-b_0}{a_3-a_2}.
+
+A joint cubic fit can have two continuous derivatives only if
+
+.. math::
+
+   B_1-B_0 &= k(A_3-A_2),\\
+   B_2-2B_1+B_0 &= k^2(A_3-2A_2+A_1).
+
+Test the projection first. When its second differences agree, solve the
+clamped cubic interpolation system across the break. When they disagree,
+or the resulting fit leaves the allowed envelope, try a common slope
+and recompute the two neighbouring smooth runs with that end condition.
+Keep their other end conditions. The first equation can then hold even
+where the second one fails.
+
+The tolerance is measured **from the sketch**. Once a monotone parameter
+correspondence :math:`T` has been fixed on an interval, the ordinate
+error of a candidate :math:`y` is bounded by checking both signs of
+
+.. math::
+
+   \pm [Y(T)-y W(T)] \leq \delta W(T)
+
+in Bernstein form, with positive weights. Use the same test for the
+abscissa. Here :math:`\delta` is half the geometric tolerance. If the
+coefficient test is inconclusive, restrict the three polynomials
+:math:`T,x,y` together and test every child. This subdivides a proof,
+leaving the solid partition alone. Retain the certified fit if the new
+one cannot be proved. The two fits can give slightly different volumes.
+
+Finally rebuild the material intervals and test the extraction columns
+in the volume. A matched pair of wall tangents cannot by itself certify
+all transverse joins at a partial face or a prism tip. The
+`paired construction study <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/sketch-rails.md>`_
+counts the recovered orders separately from those of the mechanical field.
+
+Why inspect the opposite wall?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In the section above, the taper thickness is :math:`H(x)-L(x)`.
+A gain on the low wall alone can have a cost on an entire strip.
+If :math:`L'` is continuous while :math:`H'` jumps, the proposed
+speed inherits the jump. To protect the new low-wall derivative,
+the extraction can give up matching the height derivatives along
+the strip. The coupled construction therefore stops a proposed
+run on **both** height rails at a source corner of either one.
+It can retain a small fit discrepancy on a smooth wall. Compare the
+resulting orders face by face, including losses in other directions.

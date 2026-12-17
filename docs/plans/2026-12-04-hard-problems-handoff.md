@@ -8,6 +8,13 @@ a session with no prior context can resume.
 
 ## 0. Where things are
 
+- The opt-in [coupled rail construction](../capabilities/sketch-rails.md)
+  works before the experimental mixed partition. Preserve native treatment
+  replay, Boolean identities and the separate ceiling on accepted
+  operations in this conversion. The taper width couples both height
+  walls at a corner. A smoother individual wall can cost a whole strip
+  of transverse joins.
+
 - For overflow on adjacent unequal end rounds, see
   [shared profiles](../capabilities/selective-stock-edges.md#integer-budget-during-cap-replay)
   and `native_cap/unequal.rs`. Always check the later operations on the

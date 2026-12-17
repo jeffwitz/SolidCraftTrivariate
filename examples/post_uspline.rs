@@ -18,37 +18,47 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut times = false;
     let mut direct = false;
     let mut jets = false;
+    let mut compatible = false;
     for arg in env::args().skip(2) {
         match arg.as_str() {
             "--time" => times = true,
             "--jets" => jets = true,
+            "--compatible" => compatible = true,
             "--direct" => direct = true,
-            _ => return Err("expected --direct, --jets or --time".into()),
+            _ => return Err("expected --direct, --compatible, --jets or --time".into()),
         }
+    }
+    if direct && compatible {
+        return Err("choose --direct or --compatible".into());
     }
     for run in 0..if times { 6 } else { 1 } {
         let start = Instant::now();
-        let (mesh, t, count, partial) = if direct {
+        let (s, t, u, count, partial) = if direct || compatible {
             let a = direct::from_operations(&doc)?;
             let t = Instant::now();
+            let (s, u) = if compatible {
+                (a.compatible(4096)?, t)
+            } else {
+                let mesh = a.prepare(4096)?;
+                let u = Instant::now();
+                (mesh.extract()?, u)
+            };
             (
-                a.prepare(4096)?,
+                s,
                 t,
+                u,
                 a.cells.len(),
                 a.joins.iter().filter(|j| j.partial).count(),
             )
         } else {
             let a = from_operations(&doc)?;
             let t = Instant::now();
-            (
-                prepare(&a, 4096)?,
-                t,
-                a.cells.len(),
-                a.joins.iter().filter(|j| j.partial).count(),
-            )
+            let count = a.cells.len();
+            let partial = a.joins.iter().filter(|j| j.partial).count();
+            let mesh = prepare(&a, 4096)?;
+            let u = Instant::now();
+            (mesh.extract()?, t, u, count, partial)
         };
-        let u = Instant::now();
-        let s = mesh.extract()?;
         let done = Instant::now();
         if run == 0 {
             let mut n = [0; 3];
@@ -104,7 +114,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 built.elapsed().as_secs_f64()
             );
         }
-        if times {
+        if times && compatible {
+            println!(
+                "{run} replay={:.6} compatible_net={:.6} total={:.6}",
+                (t - start).as_secs_f64(),
+                (done - t).as_secs_f64(),
+                (done - start).as_secs_f64()
+            );
+        } else if times {
             println!(
                 "{run} replay={:.6} prepare={:.6} extract={:.6} post={:.6} total={:.6}",
                 (t - start).as_secs_f64(),

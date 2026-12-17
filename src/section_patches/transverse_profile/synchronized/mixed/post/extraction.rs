@@ -3,10 +3,10 @@
 //! columns of the local constraint nullspace. A C0 end may be shared.
 use super::*;
 
-struct Joint {
-    site: [usize; 4],
-    order: usize,
-    t: Q,
+pub(super) struct Joint {
+    pub(super) site: [usize; 4],
+    pub(super) order: usize,
+    pub(super) t: Q,
 }
 
 fn joints(m: &Mesh, ids: &[usize]) -> Result<BTreeMap<usize, Joint>> {
@@ -34,7 +34,7 @@ fn mix(a: usize, b: usize, t: Q) -> Row {
     vec![(a, Q::one() - &t), (b, t)]
 }
 
-fn substitute(p: &mut [H], rows: &mut [Row], js: &BTreeMap<usize, Joint>) -> Result<()> {
+pub(super) fn substitute(p: &mut [H], rows: &mut [Row], js: &BTreeMap<usize, Joint>) -> Result<()> {
     let mut left = BTreeMap::new();
     let mut right = BTreeMap::new();
     for j in js.values().filter(|j| j.order == 2) {

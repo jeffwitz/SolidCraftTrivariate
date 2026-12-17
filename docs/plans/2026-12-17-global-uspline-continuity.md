@@ -2,7 +2,11 @@
 
 Capability planning note at [6e31a82a](https://github.com/jeffwitz/SolidCraftTrivariate/commit/6e31a82aab1b79c82f6b45c0baebd852bde18efb).
 The constructions below are proposals. The one-fibre identity is a derivation.
-No new continuity count or mechanical advantage has been measured.
+This note predates the [implementation](../capabilities/mixed-global-net.md)
+and [measurements](../results/mixed-global.md). The selected midpoint
+construction uses one simple knot for orders two and one. The two-knot
+derivation below is for two second-order ends. No mechanical advantage
+has been measured.
 
 ## Which global object?
 

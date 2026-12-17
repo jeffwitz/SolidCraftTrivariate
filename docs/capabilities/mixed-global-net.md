@@ -110,6 +110,9 @@ in the other count relative to the incumbent. Require no more controls
 than the original compatible net and maximum support at most 4³ elements
 for a replacement. Require each original join between distinct
 pieces to retain at least its prior order, even after splitting.
+This check excludes same-piece closure cuts. Compact can reduce an
+internal C² knot to C¹. The [measured ledger](../results/mixed-global.md)
+includes such changes on the controls.
 A tie keeps the earlier choice. The bounded search does not certify
 global optimality.
 A result below the closure budget refuses. Broken gauges, traces,

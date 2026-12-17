@@ -95,7 +95,14 @@ def split_sampler(system, coef, material):
     model = system["model"]
     ids = list(range(len(model["sections"])))
     x, _, s = sample(system, coef, material, ids, [[0.5, 0.4, 0.6]] * len(ids))
+    # Upper sweep blocks extend alongside the cap. Their source is known
+    # here, but the plane locator deliberately excludes the whole cap layer.
     np.testing.assert_allclose(
-        evaluate(x, *owners(model, x)), s, rtol=1.0e-10, atol=1.0e-10
+        evaluate(x, np.arange(len(ids)), ids), s, rtol=1e-10, atol=1e-10
+    )
+    z = ((x - model["origin"]) @ model["axes"])[:, 2]
+    below = z < min(float(c[0]) for c in model["caps"])
+    np.testing.assert_allclose(
+        evaluate(x[below], *owners(model, x[below])), s[below], rtol=1e-10, atol=1e-10
     )
     return evaluate

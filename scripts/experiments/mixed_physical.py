@@ -164,7 +164,7 @@ def main():
     )
     mode.add_argument(
         "--auto-thb",
-        choices=("curvature", "pilot"),
+        choices=("curvature", "pilot", "graded"),
         help="refine exposed lateral walls, optionally use one traction pilot",
     )
     parser.add_argument("--depth", type=int)
@@ -190,6 +190,7 @@ def main():
             5 if a.depth is None else a.depth,
             65000 if a.max_dofs is None else a.max_dofs,
             pilot=a.auto_thb == "pilot",
+            graded=a.auto_thb == "graded",
             kernel=a.grid_kernel,
             cancel=a.cancel_dividers,
         )

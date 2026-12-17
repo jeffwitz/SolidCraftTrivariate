@@ -57,6 +57,7 @@ class Curvature(unittest.TestCase):
             raw = slot(a, reach)
             other, j = moved(a, reach, scale, i)
             grids = []
+            graded_grids = []
             for m, k in [(raw, 1), (other, scale)]:
                 before = copy.deepcopy(m["sections"])
                 f, r = mc.setup(m, 4, 3, 20000)
@@ -74,6 +75,14 @@ class Curvature(unittest.TestCase):
                 for u, v in zip(before, m["sections"], strict=True):
                     np.testing.assert_array_equal(u, v)
                 grids.append(g)
+                frame3, wall3 = mc.setup(m, 3, 4, 20000)
+                graded, info = mc.plan(
+                    frame3, wall3, np.ones(len(wall3)), 4, 20000, True
+                )
+                graded_grids.append(graded)
+                self.assertLessEqual(info["site_bound"], 20000)
+            for x, y in zip(graded_grids[0][1], graded_grids[1][1], strict=True):
+                np.testing.assert_array_equal(x, y)
             for x, y in zip(grids[0][1], grids[1][1], strict=True):
                 np.testing.assert_array_equal(x, y)
             if i >= 4 and os.environ.get("SCT_MIXED_T3") != "1":
@@ -103,6 +112,15 @@ class Curvature(unittest.TestCase):
             u, _ = mc.mech.evaluator(sols[0])(xyz, job()["material"])
             np.testing.assert_allclose(u, 0, atol=1e-12)
 
+    def test_active_budget(self):
+        m = slot(Q(2, 5), Q(1, 2))
+        with redirect_stdout(io.StringIO()):
+            s = mc.solve(m, job(), 4, 5, 1700, graded=True)
+        self.assertLessEqual(s["free_dofs"], 1700)
+        self.assertAlmostEqual(s["volume_mm3"], m["volume"])
+        self.assertEqual(s["automatic"]["mode"], "graded")
+        self.assertLess(s["relative_residual"], 1e-8)
+
     def test_aggregate_moments(self):
         m = slot(Q(1, 3), Q(2, 3))
         f, r = mc.setup(m, 5, 4, 30000)
@@ -123,6 +141,8 @@ class Curvature(unittest.TestCase):
             self.assertAlmostEqual(first, m["volume"] / 2, places=11)
 
     def test_hidden_and_invalid(self):
+        with self.assertRaisesRegex(ValueError, "no wall refinement"):
+            mc.solve(slot(Q(1, 10), Q(1, 2)), job(), 4, 3, 20000, graded=True)
         for m in (box(), slot(Q(-1, 4), Q(1, 2))):
             with self.assertRaisesRegex(ValueError, "no exposed"):
                 mc.setup(m, 5, 4, 10000)

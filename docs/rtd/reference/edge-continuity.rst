@@ -11,8 +11,8 @@ it also leave with the same slope? That second question matters because
 strain uses **derivatives** of displacement. A perfectly closed seam
 can still show a jump in computed stress.
 
-This page describes the optional **selective physical C¹** rule in the
-certified Rust polynomial Q2 solver. Each drawing uses two planar cells
+Parts 1 and 2 describe the optional **selective physical C¹** rule in the
+certified Rust polynomial Q2 solver. The first example uses two planar cells
 and one scalar displacement component. In a volume the edge becomes a
 face and the same equations apply to each of three components. All
 constraints act on the field. The CAD control points stay fixed.
@@ -20,7 +20,9 @@ constraints act on the field. The CAD control points stay fixed.
 First, :ref:`see what continuity buys <edge-benefit>` on two patches and
 on the analytical shaft. Then :ref:`build the constraints automatically
 <automatic-edge-construction>` from geometry, including the cases where
-the solver deliberately keeps C⁰.
+the solver deliberately keeps C⁰. Part 3 explores smooth deformations
+on a fixed volume. :ref:`Part 4 <compatible-cubic-lines>` returns to the
+varying width example and changes the volume parameterization itself.
 
 .. _edge-benefit:
 
@@ -382,3 +384,72 @@ The physical C² property belongs to the new maps of the reference solid.
 The original cubic knots have not changed. The argument does not certify
 physical derivatives on singular contact rails, the absence of folds
 after an edit or the accuracy of an elasticity solution.
+
+.. _compatible-cubic-lines:
+
+Part 4. Change the parameterization of the volume itself
+--------------------------------------------------------
+
+Return to the varying width example in Part 1. This time the constructor
+may change **where a parameter line runs inside the solid**. Keep the
+left strip affine and take :math:`s,t\in[0,1]` on the right. The original
+right map is :math:`((1+t)s,t)`. Its speed at the join varies from one
+to two. A single ratio of knot lengths cannot match that speed to the
+left strip along the entire edge.
+
+.. figure:: ../_static/atlas/edge-speed.svg
+   :class: atlas
+   :alt: Two identical pairs of strips. The right grid changes inside the second pair. Arrows at the seam become equal in length.
+
+   The arrows show the transverse derivatives at the seam on a common
+   scale. The green lines mark equal steps of the two parameters.
+
+Replace the right map by :math:`X(s,t)=(s+t s^3,t)`. Its two endpoints
+at a given height still have abscissae zero and :math:`1+t`. The
+derivative :math:`1+3t s^2` is positive throughout. This proves that
+each physical segment is covered once. At the join, in a common signed
+coordinate, the speed is one and the second derivative is zero on both
+sides. In cubic Bernstein form the right abscissae are now
+
+.. math::
+
+   0,\qquad 1/3,\qquad 2/3,\qquad 1+t.
+
+Only the inner handles changed. This works here because the ruling is
+straight. Moving a handle of a curved boundary could change the solid.
+The volume constructor identifies straight fibres from all homogeneous
+coefficients. It chooses the same handle rule across a connected sheet
+and checks its oriented traces. At a rational band it also accounts for
+the derivative of the weights.
+
+How can two smooth directions cross?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Even if the geometry supports a smooth join, every active basis column
+must satisfy the derivative equations. Consider an element after one
+family of cubic strings has been extracted. On each layer of sixteen
+Bernstein sites, write down the sixteen tangential coefficient vectors
+for its active columns. Pair them with the same vectors on the other
+layers about a candidate join. Check that the endpoint support is exactly
+the union of the two disjoint one-sided supports. A missing quadrant can
+break this condition.
+
+For each matched string, knot insertion gives a nonnegative extraction
+matrix :math:`S` for the new direction. If :math:`E` was the previous
+extraction and :math:`D` a row of derivative differences already
+cancelled, then
+
+.. math::
+
+   D E = 0 \quad\Longrightarrow\quad D (E S) = 0.
+
+The matched tangential vectors allow the new identities to be checked
+one string at a time. The order of directions matters because each pass
+changes the columns available to the next one. A blocked direction
+retains its crease. The result is a standalone geometric net. It needs
+no additional deformation functions from Part 3. It says nothing about
+the error of a mechanical field.
+
+The `three-dimensional example <https://github.com/jeffwitz/SolidCraftTrivariate/blob/8254ddfa20e4cada6507b79bbfcd3557a1917c96/docs/results/mixed-compatible-lines.md>`_
+counts the joins improved and lost by changing the transverse speeds
+and the extraction policy.

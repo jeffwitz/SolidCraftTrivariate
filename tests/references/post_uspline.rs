@@ -517,3 +517,6 @@ mod sectors {
         assert_eq!(p[0], [q(4), q(4)]);
     }
 }
+
+#[path = "compatible_lines.rs"]
+mod lines;

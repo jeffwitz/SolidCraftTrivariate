@@ -4,6 +4,7 @@ use super::{bernstein_to_power, bezier, mul, Atlas, Kind, Result, Q};
 use num_traits::{One, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod compatible;
 mod extraction;
 pub mod jets;
 mod mesh;

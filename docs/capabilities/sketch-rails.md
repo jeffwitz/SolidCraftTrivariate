@@ -87,3 +87,9 @@ depth or radius, and a passing and failing interior enclosure.
 
     cargo test --release --locked --offline --lib synchronized::graph::
     cargo test --release --locked --offline --test mixed_sweep global::rails:: -- --include-ignored --nocapture
+
+The [paired study](../results/sketch-rails.md) also documents
+the separate native-history regression for the through hole with
+chamfer, pocket with round and rounded crossed cuts. Its operation
+reader test checks a rotated, translated and uniformly enlarged
+copy of the noncircular sketches, with and without the upper round.

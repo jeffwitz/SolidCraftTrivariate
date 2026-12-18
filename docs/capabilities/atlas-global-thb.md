@@ -42,15 +42,20 @@ From the worktree root with `PYTHONPATH=scripts:scripts/experiments` and
 single-threaded BLAS:
 
 ```
-SCT_MIXED_T3=1 python3 -m unittest discover -s tests -p test_atlas_thb.py
+env -u SCT_THB_STENCIL SCT_MIXED_T3=1 python3 -m unittest discover -s tests -p test_atlas_thb.py
 cargo build --release --locked --offline --example physical-grid-cells
 B=target/release/examples/physical-grid-cells
-SCT_THB_STENCIL=rust python3 -m atlas_thb.solve "$ATLAS" "$JOB" "$FRESH" --kernel "$B"
+export SCT_THB_STENCIL=rust
+python3 -m atlas_thb.solve "$ATLAS" "$JOB" "$FRESH" --kernel "$B" --q 8
+python3 tests/atlas_thb_covariance.py "$ATLAS" "$JOB" "$FRESH" "$B"
 ```
 
 T3: 50 seeded braced sweeps with varying topology, dimensions, tractions,
 random labels and transformed copies. Check independent integrated polynomial
 volume, load, reaction and covariance of displacement, stress and energy.
+Use projective depth maps with nonuniform positive weights on three
+other generated domains. Replay any default-grid atlas solution after a
+scale, rotation and translation, testing an interior point of every chart.
 Also check the prism collapse against a closed form, invalid inputs and
 rejection without mutation. The reference fan is an integration exercise,
 not a substitute for generated coverage or an accuracy claim.

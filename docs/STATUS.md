@@ -4,7 +4,9 @@
 2026-12-18, experimental adapter from audited conforming rational boxes
 and terminal prisms to the physical graded THB solver. No hardcoded opening,
 load or inherited masks. Start/end flats and connected material required;
-void coupling and numerical stress qualification remain separate. No
+50 generated solves + transformed copies, three rational depth substitutions,
+refusals and the transformed full fan pass. Tests are not a FEM accuracy
+claim. Void coupling and stress qualification remain separate. No
 production or owner decision change, no input required.
 
 **[Fitted wall field vs FEM](results/wall-field-fem.md)** — 2026-12-18,

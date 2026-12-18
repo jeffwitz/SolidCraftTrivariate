@@ -1,5 +1,11 @@
 # Project status
 
+**[Planar trace overlay](capabilities/trace-overlay.md)** — 2026-12-18.
+Candidate numerical quadrature for an audited vertical strip partition
+and a cubic trace mesh on the same plane. Require coverage and moments on
+each face. No geometry change or mechanical qualification. Next compare
+the fixed collar again; no pending owner decision.
+
 **[Symmetric Nitsche on the full crossed part](results/nitsche-crossed-fem.md)** — 2026-12-18.
 Claim, unchanged fitted side collar. Four primary VM norms below 5%, both
 primary ends correct, but B peak magnitude, energy, gaps, stress jumps and
@@ -677,6 +683,9 @@ persistent NURBS parents remain unchanged. See the [S4.4 closeout
 report](reviews/2026-12-09-s4-4-pocket-closeout/README.md), [connected host
 report](reviews/2026-12-09-connected-pocket-host/README.md), and [depth
 replacement report](reviews/2026-12-09-blind-pocket-depth-replacement/README.md).
+
+**Candidate matrix entry (not integrated):** [Trace overlay](capabilities/trace-overlay.md)
+— numerical cubic planar common quadrature, not certified CAD intersection.
 
 **Candidate matrix entry (not integrated):** [Wall-following fitted
 layers](capabilities/wall-collar.md) — single star-certified polynomial

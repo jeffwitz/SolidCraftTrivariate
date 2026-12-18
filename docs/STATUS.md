@@ -1,5 +1,14 @@
 # Project status
 
+**[Fitted wall field vs FEM](results/wall-field-fem.md)** — 2026-12-18,
+finite rounded history, `5bcba1d8`. **Stress and energy failed** despite
+small jumps on all 1,145 contacts: 0.25 mm local THB + lift misses the B
+tip and is 25.52% low in energy. Separate archived global mixed16 THB
+reproduces both 0.5 mm FEM peak stations and passes a new leaf trace
+check. Keep the 1 mm A position unresolved. Test broader refinement before
+adoption. No change of production defaults or owner decision; no input
+needed for this comparison.
+
 **[Wall-first fitted field](results/wall-first-field.md)** — Finite diagnostic
 `cadd41da` on the two 7/64 fan exports. Keep chart orders and physical
 corners unchanged. Enforce matching physical first jets across all 96/68

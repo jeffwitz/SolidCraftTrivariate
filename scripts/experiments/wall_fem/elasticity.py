@@ -149,10 +149,15 @@ def solve(model, q, name, extra=None):
     r = K @ U - f
     if extra is not None:
         r += C @ v[n:]
-    reaction = r.reshape(-1, 3)[b].sum(0)
+    reaction = (
+        r.reshape(-1, 3)[b].sum(0)
+        if name == "raw"
+        else (model.P.T @ r.reshape(-1, 3))[np.unique(model.P[b].indices)].sum(0)
+    )
     residual = np.linalg.norm(A @ v - g) / np.linalg.norm(g)
     # The base may have dependent equations; use a virtual rigid translation
     # in the pre-clamp field to recover total work-conjugate reactions.
+    assert np.linalg.norm(reaction + f.reshape(-1, 3).sum(0)) / abs(f.sum()) < 1e-8
     imbalance = np.linalg.norm((r + f).reshape(-1, 3).sum(0)) / abs(f.sum())
     energy = 0.5 * v @ g
     print(

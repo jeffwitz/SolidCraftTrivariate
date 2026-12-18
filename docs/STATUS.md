@@ -1,5 +1,18 @@
 # Project status
 
+**[Wall junction planner](capabilities/wall-junctions.md)** — 2026-12-18.
+Capability, opt-in. Start from complete material incidence, not a prescribed
+pair of cutters. Native aligned regular blocks use audited design provenance;
+prepared mixed meshes need explicit working-side labels. Trace cubic wall
+seams, group overlapping vertex stars and prioritize eligible U-spline joins.
+Five native tests (50 seeded grids plus transformed copies), plain/rounded
+mixed replay including transforms and default extraction replay pass. Mixed
+replay uses synthetic wall groups, not recovered CAD identities. No new solid,
+mechanical result, default change or owner decision. Next: propagate real wall
+ownership through splits and generate candidate local partitions per group;
+keep the crossed part as a regression, not a construction rule. No owner input
+needed for this capability. Integration suite not run on this branch.
+
 **[Common trace integration versus P5](results/overlay-crossed-fem.md)** — 2026-12-18.
 Claim on the known complete rounded part, fixed fitted side collar. All
 face area and first-moment checks pass on both meshes. Both fine γ=2 runs
@@ -959,6 +972,7 @@ their narrower admitted classes and qualification limits recorded above.
 |---|---|---|
 | Triangular corner sectors | Exact single longitudinal fillet or bevel from convex polygon and frame. Positive closed triangular maps, C⁰ fan. | [Sector](capabilities/triangular-edge.md) |
 | Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
+| Multi-wall junction planning | Opt-in on existing fitted complexes. Connected zones, edge chains and priority-driven extraction; no automatic volume filling yet. | [Wall junctions](capabilities/wall-junctions.md) |
 | Offline mixed U-splines | Standalone homogeneous net, C⁰ and compatible C¹ or C² box faces. No mechanical qualification. | [Extraction](capabilities/post-uspline.md) |
 | Experimental mixed sweep | Direct sketch construction, optional perimeter round, local nonnegative C² functions across regular prism and box joins. No host or solver change. | [Mixed sweep](capabilities/mixed-sweep.md) |
 | Prepared extrusion-parallel edges | Generated convex and reentrant prism workflows cover fillets, equal and unequal chamfers, replacement and replay. Parent identities and protected traces persist. Knots may adapt on replacement. | [Embedded edges](capabilities/embedded-edge-treatments.md) |

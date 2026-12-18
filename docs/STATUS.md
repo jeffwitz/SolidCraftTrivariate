@@ -1,5 +1,17 @@
 # Project status
 
+**[Mixed C¹ macro-chart](capabilities/mixed-c1-chart.md)** — 2026-12-18.
+Capability, isolated exact prototype. One regular rational chart joins a
+hex, a prism and three tetrahedra, including a split hex side. Common
+physical first jets, 57 scalar functions, 35 active per cell, nonnegative
+extraction and exact physical quadratic reproduction. Six symbolic tests
+(50 generated and transformed pairs, curvature, rank and pure bending).
+No general integration run. No arbitrary cavity fit, conditioning result,
+mechanics solve, production change or new pass on the bevelled crossing.
+Next: establish exterior trace/first-jet compatibility for a candidate
+cavity and check conditioning before mechanical use. No owner decision
+needed for that diagnostic.
+
 **[Reconnected crossing and hybrid fields](results/retiled-hybrid.md)** — 2026-12-18.
 Claim, same bevelled R2 crossing. Extraction and six solves on 105 parents:
 no selected derivative joins on 28 internalized fragments. Rational fitted
@@ -1041,6 +1053,7 @@ their narrower admitted classes and qualification limits recorded above.
 |---|---|---|
 | Triangular corner sectors | Exact single longitudinal fillet or bevel from convex polygon and frame. Positive closed triangular maps, C⁰ fan. | [Sector](capabilities/triangular-edge.md) |
 | Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
+| Mixed physical C¹ transition | Regular five-cell rational macro-chart; symbolic quartic Bézier extraction. Not an arbitrary mixed mesh. | [Shared jets](capabilities/mixed-c1-chart.md) |
 | Mixed longitudinal corner treatments | Convex sketch, right-angle circular fillets and asymmetric chamfers together, exact regular prisms. Radial faces C⁰. | [Prism sectors](capabilities/triangular-edge.md) |
 | Rail-attached layers | Existing fitted regular native boxes; conforming exact partitions and prescribed-order extraction. No change to default CAD or solver. | [Layers](capabilities/rail-layers.md) |
 | Multi-wall junction planning | Opt-in on existing fitted complexes. Connected zones, edge chains and priority-driven extraction; no automatic volume filling yet. | [Wall junctions](capabilities/wall-junctions.md) |

@@ -16,6 +16,13 @@ The source site includes a navigation page under `docs/site/manual/`. Packaging 
 
 Start with the [project README](../README.md) to build the Rust CLI and run a sketch through planning, construction and audit. The [interactive gallery](https://jeffwitz.github.io/SolidCraftTrivariate/) lets you inspect published models and download their inputs.
 
+## From the sketch to stresses
+
+Start with the [illustrated atlas and approximation protocol](rtd/reference/atlas-protocol.rst).
+It compares fitted cubics, section-based immersion and direct atlas immersion
+against the same reference. See the [adapter inputs and refusals](capabilities/atlas-global-thb.md),
+[failed fitted test](results/wall-field-fem.md) and [direct solve and replay](results/atlas-global-fem.md).
+
 ## Current project overview
 
 Start with the [dated capability matrix](rtd/reference/current-capabilities.rst)

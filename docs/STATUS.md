@@ -1,16 +1,22 @@
 # Project status
 
+**[Read the atlas and field protocol](rtd/reference/atlas-protocol.rst)** — 2026-12-18.
+PRs #225–229 are integrated at `06d1d7ba`. Direct atlas THB is immersed,
+not a fitted cubic field or a change to the default. The guide compares
+section-based and direct immersion, preserves the failed fitted control
+and links the [standalone numerical replay](results/atlas-global-fem.md#replay-from-the-repository).
+Thin-gap support connectivity, independent designs and the 1 mm A peak
+remain open. No owner decision requested.
+
 **[Automatic atlas THB vs FEM](results/atlas-global-fem.md)** — 2026-12-18,
 solver `a868204d`, comparator `d367f71f`. The actual 566-chart rounded fan
 passes the frozen P5 energy, four profile, two primary peak, atlas/leaf jump
 and integration sensitivity checks. Section A position at 1 mm is still
 unresolved. No generic FEM accuracy claim or replacement of production
 analysis. Test narrow voids and independent shapes next. No owner decision
-needed. Targeted tests passed; the integration queue on the capability
-worktree (`make check CARGO_DEV_TARGET_DIR="$PWD/target"` then
-`make check-published-geometry`) is not counted as passed. See the run
-logs in `~/solidcraft-artifacts/mixed-sweep/atlas-global/` (`checks.log`,
-`make.log`, `geo.log` when started).
+needed. Targeted tests passed. At `0ffd0cc9`,
+`make check CARGO_DEV_TARGET_DIR="$PWD/target"` and
+`make check-published-geometry` both passed (255/255 recipe replays).
 
 **[Global THB on materialized atlases](capabilities/atlas-global-thb.md)** —
 2026-12-18, experimental adapter from audited conforming rational boxes

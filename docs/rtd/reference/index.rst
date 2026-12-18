@@ -5,6 +5,9 @@ Start with :doc:`cad-to-iga` for the mathematical path from a volume
 contract to displacement, stress and verification. Read :doc:`field-contract`
 for the choice of approximation space, stress maps and limits of the default.
 
+Follow :doc:`atlas-protocol` for the rounded two-cut example, from sketch
+rails to a direct comparison of fitted and immersed stresses against FEM.
+
 Find a chapter by shape, or jump to the :doc:`current-capabilities`
 and the :doc:`catalog`. The :doc:`kernel-philosophy` guide connects
 design operations to persistent NURBS volumes.
@@ -155,6 +158,7 @@ design operations to persistent NURBS volumes.
    :maxdepth: 2
 
    cad-to-iga
+   atlas-protocol
    field-contract
    singular-maps
    current-capabilities

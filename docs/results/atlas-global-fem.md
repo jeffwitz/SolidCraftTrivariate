@@ -79,32 +79,72 @@ here excludes an artificial coupling across a thin void or qualifies a
 crack, contact, different load, or a full-wall peak. Test independent
 near-touching-wall histories before routing any production solve here.
 
-## Replay (local artifact prerequisites)
+## Replay from the repository
 
-Use the archives of the [fitted comparison](wall-field-fem.md), including
-`turning/wide/fan.data`, `wall-first/rounded` for the diagnostic contact
-ledger only, and `wall-fem/compare.npz` for the previous curves. The
-frozen comparator verifies the fan, previous lift and FEM hashes. Use a
-fresh output directory, NumPy/SciPy and the MKL runtime of the previous
-comparison. The initial SciPy factorization was interrupted before any
-result; both reported solves used the same MKL configuration.
+Read the [illustrated procedure and comparison with earlier immersion](../rtd/reference/atlas-protocol.rst)
+first. The [archive](atlas-global-fem/replay.zip) contains the audited fan,
+the contact ledger and lift used by the comparator, both saved global
+solutions, the previous fitted curves and the archived FEM samples and
+tensors. The [file list](atlas-global-fem/replay.sha256) identifies every
+input. This replays the measurements, not the independent FEM solve.
+
+### Check the saved fields (no Rust build or MKL required)
+
+Run from the repository root with Python 3.12, NumPy, SciPy and unzip.
+Use a temporary home for the reader, **not** for the rest of the shell.
+The diagnostic knows the fixed sections; the solver below does not.
 
 ```sh
 export PYTHONPATH=$PWD/scripts:$PWD/scripts/experiments:$PWD/tests/references
-export MKLROOT=$HOME/solidcraft-artifacts/peak-check/.venv MKL_THREADING_LAYER=GNU
+export OPENBLAS_NUM_THREADS=1
+T=$(mktemp -d)
+S=docs/results/atlas-global-fem
+unzip -q "$S/replay.zip" -d "$T"
+(cd "$T" && sha256sum -c -) < "$S/replay.sha256"
+R="$T/solidcraft-artifacts/mixed-sweep/atlas-global/direct"
+HOME="$T" python3 scripts/experiments/wall_fem/atlas_check.py "$R"
+python3 - "$S/metrics.json" "$R/metrics.json" <<'PY'
+import json, sys
+from pathlib import Path
+original, replay = (json.loads(Path(p).read_text()) for p in sys.argv[1:])
+for before, after in zip(original['orders'], replay['orders'], strict=True):
+    assert before['sha256'] == after['sha256']
+    assert after['base_pass'] and after['stress_pass'] and after['jump_pass']
+    print('verified order', after['order'], 'free components', after['free_dofs'])
+assert replay['same_masks'] and replay['stability_pass']
+PY
+```
+
+Compare the numerical gates, not just the file bytes: roundoff may vary
+across BLAS builds. To redraw the figure (Matplotlib, overwrites the tracked
+PNG), use `HOME="$T" python3 scripts/experiments/wall_fem/plot.py --atlas "$R/profiles.npz"`.
+
+### Solve again on the same material
+
+Keep `T` from above. Only `fan.data` and the job are case inputs to the
+solver. The optional [sketch-to-bridge replay](independent-sweep-rails.md#replay-and-readback)
+and [7/64 transition](turning-sweep.md#reproduction) rebuild that atlas
+from the tracked history with a full Git checkout. Use a fresh output
+directory and a cached Cargo environment. Set `MKLROOT` to the actual
+runtime location if different. The initial SciPy factorization was
+interrupted; both reported solves used the same MKL configuration.
+
+```sh
+export PYTHONPATH=$PWD/scripts:$PWD/scripts/experiments:$PWD/tests/references
+export MKLROOT=${MKLROOT:-$HOME/solidcraft-artifacts/peak-check/.venv} MKL_THREADING_LAYER=GNU
 export LD_LIBRARY_PATH=$MKLROOT/lib:${LD_LIBRARY_PATH:-}
 export MKL_NUM_THREADS=3 OMP_NUM_THREADS=3 OPENBLAS_NUM_THREADS=1
 export SCT_THB_THREADS=3 SCT_THB_DIRECT=mkl RAYON_NUM_THREADS=4 SCT_THB_STENCIL=rust
 cargo build --release --locked --offline --example physical-grid-cells
 B=target/release/examples/physical-grid-cells
 D=$(mktemp -d)
-A=$HOME/solidcraft-artifacts/mixed-sweep/turning/wide/fan.data
+A=$T/solidcraft-artifacts/mixed-sweep/turning/wide/fan.data
 J=docs/results/atlas-global-fem/job.json
 for q in 6 8; do
   /usr/bin/python3 -m atlas_thb.solve "$A" "$J" "$D/q$q.json" --kernel "$B" --q "$q"
 done
-/usr/bin/python3 scripts/experiments/wall_fem/atlas_check.py "$D"
-/usr/bin/python3 scripts/experiments/wall_fem/plot.py --atlas "$D/profiles.npz"
+HOME="$T" /usr/bin/python3 scripts/experiments/wall_fem/atlas_check.py "$D"
+HOME="$T" /usr/bin/python3 scripts/experiments/wall_fem/plot.py --atlas "$D/profiles.npz"
 /usr/bin/python3 tests/atlas_thb_covariance.py "$A" "$J" "$D/q8.json" "$B"
 ```
 

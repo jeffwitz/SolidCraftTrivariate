@@ -21,6 +21,18 @@ the certified NURBS volumes. Fitted fields remain separate options.
 [Why the method changed and what the stress maps show](https://jeffwitz.github.io/SolidCraftTrivariate/manual/reference/field-contract.html)
 · [Identify a saved solution](docs/rtd/how-to/check-field-contract.rst)
 
+### From a sketch to an approximation space
+
+[Illustrated protocol and comparative results](https://jeffwitz.github.io/SolidCraftTrivariate/manual/reference/atlas-protocol.html)
+· [Source](docs/rtd/reference/atlas-protocol.rst) · [Evidence and replay](docs/results/atlas-global-fem.md)
+
+The experimental direct adapter integrates the actual fitted cubic atlas.
+Displacements still use a separate **immersed** physical THB grid. On one
+rounded two-cut part the constrained fitted alternative passed the jump
+checks but missed the dominant notch on section B. Direct immersion found
+both dominant ends, with accuracy close to the prior automatic immersed
+solve. This is not a new desktop default or a general FEM accuracy guarantee.
+
 ## Architecture
 
 - **Persistent NURBS parents:** knot insertion, degree elevation and Bézier extraction do not create new logical volumes.

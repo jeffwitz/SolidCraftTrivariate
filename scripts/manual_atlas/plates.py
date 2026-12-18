@@ -769,7 +769,43 @@ def examples():
         )
 
 
+def atlas_and_field():
+    p = Plate(
+        'field-and-atlas',
+        'One material domain, two independent partitions',
+        ['Fitted charts  ·  integrate material', 'Physical leaves  ·  approximate displacement'],
+        h=372,
+    )
+    for i, x in enumerate(p.centers):
+        # Slot opens from the right. The background keeps extending over it.
+        edge = [(x-184, 110), (x+184, 110), (x+184, 176), (x+22, 176)]
+        for k in range(1, 41):
+            a = k*pi/40
+            edge.append((x+22-34*sin(a), 210-34*cos(a)))
+        edge += [(x+184, 244), (x+184, 310), (x-184, 310), edge[0]]
+        p.line(edge, INK, 2, MINT)
+        if i:
+            for col in range(10):
+                for row in range(6):
+                    left, top = x-200+40*col, 90+40*row
+                    size = 10 if col in (4,5) and row in (2,3) else 40
+                    for a in range(0,40,size):
+                        for b in range(0,40,size):
+                            p.box(left+a, top+b, size, size, 'none', GREEN, 0.9)
+            p.line(edge, INK, 2)
+        else:
+            p.line([(x-65,110),(x-65,310)], GREEN, 2)
+            for s in (-1,1):
+                p.line([(x+22,210+34*s),(x+22,210+100*s)], GREEN, 2)
+                p.line([(x-65,210+64*s),(x-2,210+24*s)],GREEN,2)
+            p.line([(x-65,210),(x-12,210)], GREEN, 2)
+        p.line([(x-121,110),(x-121,310)], GOLD, 3, dash=bool(i))
+        p.dot(x-121,191,5,GOLD)
+        p.text(x,353, ['Orange: a chart interface', 'The same interface crosses the grid'][i])
+
+
 def main():
+    atlas_and_field()
     from field_contract import draw as draw_contract
     draw_contract(Plate, INK, GREEN, GOLD, MINT, PALE, LIGHT)
     from physical_space import draw as draw_physical

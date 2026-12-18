@@ -1,5 +1,14 @@
 # Project status
 
+**[Global THB on materialized atlases](capabilities/atlas-global-thb.md)** —
+2026-12-18, experimental adapter from audited conforming rational boxes
+and terminal prisms to the physical graded THB solver. No hardcoded opening,
+load or inherited masks. Start/end flats and connected material required;
+50 generated solves + transformed copies, three rational depth substitutions,
+refusals and the transformed full fan pass. Tests are not a FEM accuracy
+claim. Void coupling and stress qualification remain separate. No
+production or owner decision change, no input required.
+
 **[Fitted wall field vs FEM](results/wall-field-fem.md)** — 2026-12-18,
 finite rounded history, `5bcba1d8`. **Stress and energy failed** despite
 small jumps on all 1,145 contacts: 0.25 mm local THB + lift misses the B

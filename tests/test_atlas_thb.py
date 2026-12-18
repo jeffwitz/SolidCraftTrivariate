@@ -112,6 +112,31 @@ class AtlasTests(unittest.TestCase):
             np.testing.assert_allclose(w, u @ R.T * float(s), atol=1e-9)
             np.testing.assert_allclose(y, R @ v @ R.T, rtol=1e-6, atol=1e-7)
 
+    def test_rational_depth(self):
+        # Projective depth substitution r*t/(1-t+r*t), constant physical
+        # domain. Each homogeneous control plane k gets a factor r**k.
+        rng = np.random.default_rng(116032)
+        for holes, r in enumerate([F(2, 3), F(5, 4), F(7, 5)], 1):
+            (points, rows, links), volume, area = generated(rng, holes)
+            transformed = {}
+            for rs in rows.values():
+                for k, row in enumerate(rs):
+                    i = next(iter(row))
+                    transformed[i] = tuple(x * r ** (k % 4) for x in points[i])
+            a = Atlas(transformed, rows, links)
+            self.assertEqual(
+                a.hierarchy(5, 1, 15000)[1],
+                Atlas(points, rows, links).hierarchy(5, 1, 15000)[1],
+            )
+            traction = rng.normal(size=3)
+            with redirect_stdout(StringIO()):
+                sol = solve(a, job(traction), count=5, depth=1, budget=15000, q=8)
+            self.assertAlmostEqual(sol["volume_mm3"] / volume, 1, places=10)
+            self.assertAlmostEqual(sol["area_mm2"] / area, 1, places=10)
+            np.testing.assert_allclose(
+                sol["reaction_force_n"], -area * traction, rtol=1e-7, atol=1e-8
+            )
+
     def test_refusals(self):
         rng = np.random.default_rng(903)
         args, *_ = generated(rng, 1)

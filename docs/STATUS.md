@@ -1,5 +1,15 @@
 # Project status
 
+**[Independent bridge speeds](results/independent-sweep-rails.md)** — Finite
+experiment from `396cdb5c`. The isolated sketch replay at `4c0c60c5` and
+full net readback at `fc97cf73` give 66 / 377 / 539 C0 / C1 / C2 with
+5,566 controls versus the combined 74 / 369 / 539. The plain prefix goes
+from 53 to 48 C0. No original downgrades; all six distinct pairs of source
+slopes recovered. The fitted volume changes by −0.077894 mm³. The initial
+unguarded loss is recorded. Four additional proportional joins still fail
+scalar extraction. The projected-tip topology, generality and mechanics
+remain open. No default, owner decision or host change; no owner input needed.
+
 **[Residual C⁰ audit](results/residual-sweep-joins.md)** — Diagnostic only on the two-cut history at 67a52667. The [ledger](results/residual-sweep-joins.csv) accounts for all 90 original C⁰ joins. A joint extraction on four faces preserves the homogeneous geometry. A separate certified refit recovers twelve more and changes the fitted volume by −0.0423 mm³. Together the trials give 74 / 369 / 539 C⁰ / C¹ / C² with 5,616 controls and no original order loss. The prefix before rounding goes from 65 to 53 C⁰. The isolated replay at a8633f8e passed. The next question is whether a tangential parameter change at four projected ends can address 28 oblique joins. Do not infer tangent intent from small angles. Generality and mechanical qualification remain open. No default, owner decision, kernel, solver or host change.
 
 **[Fit sketch rails together before partition](results/sketch-rails.md)** — The optional [coupled construction](capabilities/sketch-rails.md) coordinates the two height walls at genuine corners and checks each changed cubic against the quantized sketch over its full interval. The [illustrated reference](rtd/reference/edge-continuity.rst) explains the construction. On the rounded two-cut history, 170 / 304 / 508 becomes 90 / 353 / 539 C⁰ / C¹ / C² across the same 982 original joins. None loses order on this history or its plain counterpart. Controls fall from 6,231 to 5,683. The fitted volume changes by −0.181 mm³. Tangent-plane conflicts remain. This is a geometric result on the admitted sweeps. General U-spline admission, arbitrary treatment histories and mechanical qualification remain open.

@@ -1,5 +1,14 @@
 # Project status
 
+**[Fitted rational ladder](results/fitted-rational-ladder.md)** — 2026-12-18.
+Claim on the two known rounded atlases only. Midpoints and a separate
+shear-graded branch both fail primary stress localization and old-face
+jumps; grading passes energy. Four targeted tests pass. No fitted THB,
+singular-map qualification, production change or general accuracy claim.
+[Stop note and owner choice](blockers/2026-12-18-fitted-refinement.md):
+prioritize smooth trace preservation and wall-oriented partitioning on
+the bridge, or immersed narrow-gap connectivity. Keep the immersed control.
+
 **[Read the atlas and field protocol](rtd/reference/atlas-protocol.rst)** — 2026-12-18.
 PRs #225–229 are integrated at `06d1d7ba`. Direct atlas THB is immersed,
 not a fitted cubic field or a change to the default. The guide compares

@@ -1,0 +1,467 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>From sketch rails to a global THB field &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Why the displacement field moved off the CAD patches" href="field-contract.html" />
+    <link rel="prev" title="From CAD volumes to an IGA field" href="cad-to-iga.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">From sketch rails to a global THB field</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#two-partitions-of-the-same-material">Two partitions of the same material</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#construct-and-check-the-material">1. Construct and check the material</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#construct-the-approximation-space">2. Construct the approximation space</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#compare-like-with-like">3. Compare like with like</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#decide-whether-the-result-is-usable">4. Decide whether the result is usable</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#which-route-should-i-use">Which route should I use?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#evidence-and-replay">Evidence and replay</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="field-contract.html">Why the displacement field moved off the CAD patches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html">Composed volumes and shape preservation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html">When can two patches share a gradient?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spline-fields.html">Spline fields, extraction, and local refinement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="analysis.html">Analysis on audited trivariate models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html">Crossed-tool partial-interface mechanics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Technical reference</a></li>
+      <li class="breadcrumb-item active">From sketch rails to a global THB field</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/reference/atlas-protocol.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="from-sketch-rails-to-a-global-thb-field">
+<h1>From sketch rails to a global THB field<a class="headerlink" href="#from-sketch-rails-to-a-global-thb-field" title="Link to this heading"></a></h1>
+<p><strong>The new method is still immersed.</strong> A fitted atlas tells us <strong>where
+material is</strong>. A separate set of splines tells us <strong>which displacements
+we can approximate</strong>. The first determines where to integrate. The second
+sets the resolution of the stress field. Only a <em>fitted displacement</em> trial
+uses the chart coefficients themselves as the starting unknowns.</p>
+<p>On the rounded two-cut test the new calculation recovers both dominant
+notch ends. At a similar budget it is <strong>not more accurate</strong> on either
+primary profile than the previous automatic immersed calculation. Its
+benefit is that the solver can take the audited cubic atlas directly,
+without reconstructing the earlier sweep sections or importing a grid.
+This is an experimental route, not a change to the desktop defaults.</p>
+<nav class="contents local" id="follow-one-calculation">
+<p class="topic-title">Follow one calculation</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#two-partitions-of-the-same-material" id="id5">Two partitions of the same material</a></p></li>
+<li><p><a class="reference internal" href="#construct-and-check-the-material" id="id6">1. Construct and check the material</a></p></li>
+<li><p><a class="reference internal" href="#construct-the-approximation-space" id="id7">2. Construct the approximation space</a></p></li>
+<li><p><a class="reference internal" href="#compare-like-with-like" id="id8">3. Compare like with like</a></p></li>
+<li><p><a class="reference internal" href="#decide-whether-the-result-is-usable" id="id9">4. Decide whether the result is usable</a></p></li>
+<li><p><a class="reference internal" href="#which-route-should-i-use" id="id10">Which route should I use?</a></p></li>
+<li><p><a class="reference internal" href="#evidence-and-replay" id="id11">Evidence and replay</a></p></li>
+</ul>
+</nav>
+<section id="two-partitions-of-the-same-material">
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">Two partitions of the same material</a><a class="headerlink" href="#two-partitions-of-the-same-material" title="Link to this heading"></a></h2>
+<figure class="align-default" id="id1">
+<img alt="The same notched section partitioned by material charts and by a background grid refined near the root. A grid cell crosses an internal chart seam." class="atlas" src="../_images/field-and-atlas.svg" />
+<figcaption>
+<p><span class="caption-text">Schematic section, not the measured mesh. On the left a seam divides two
+charts. On the right one polynomial can cover both sides of that seam.
+The grid extends into the opening; the opening contributes no stiffness.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>Trace a point through the two descriptions. A quadrature point in a chart
+maps to a physical point <strong>x</strong>. Find the active grid leaf containing <strong>x</strong>.
+Use the chart determinant and quadrature weight to measure the material,
+but evaluate the displacement functions and their derivatives on the leaf.
+A chart split need not add a single mechanical unknown. A THB refinement
+need not split a single CAD volume.</p>
+</section>
+<section id="construct-and-check-the-material">
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">1. Construct and check the material</a><a class="headerlink" href="#construct-and-check-the-material" title="Link to this heading"></a></h2>
+<p>The general solver starts at step 2 with an <strong>already audited</strong> atlas.
+The following upstream steps explain how the particular test atlas was
+built. They are not required edits to every new part.</p>
+<ol class="arabic simple">
+<li><p><strong>Replay the design.</strong> Use quantized sketch curves, two transverse cuts
+and the upper round. Keep the design faces and operation history. Locate
+sweep events, pair the lower and upper walls of each material interval,
+and retain triangular ends where the interval closes. Do not bridge a
+gap just because two traces are close.</p></li>
+<li><p><strong>Fit the rails before filling the section.</strong> Share a tangent on a
+smooth continuation. At a real corner keep both one-sided source slopes.
+Check every changed segment against the quantized input over its whole
+interval. Exact restriction or extraction leaves the physical image
+unchanged; a certified refit can move it.</p></li>
+<li><p><strong>Choose the interior parameterization.</strong> Using local thickness as the
+transverse speed transmits a corner on one wall to its smooth neighbour.
+Interpolate a positive speed from the two end sections instead. Move
+the interior divider, check strict ordering along the fibres and match
+the homogeneous traces. Accept a change of basis only after checking
+local rank, partition of unity, weights, support and the original joins.</p></li>
+<li><p><strong>Treat the first fork separately.</strong> Two outgoing branches require
+incompatible nonzero tangent directions. Insert a short transition
+and let longitudinal speed fall quadratically to zero on the fork rail.
+The wider tested slice is 1.079 µm long. Its cumulative planar profile
+bound is 0.943 µm against a 1 µm allowance, not a bound on all curve
+intersections. The other three projected ends have not been rebuilt.</p></li>
+</ol>
+<table class="docutils align-default" id="id2">
+<caption><span class="caption-text">Rounded history, the same 982 original joins throughout</span><a class="headerlink" href="#id2" title="Link to this table"></a></caption>
+<colgroup>
+<col style="width: 48.0%" />
+<col style="width: 11.0%" />
+<col style="width: 11.0%" />
+<col style="width: 11.0%" />
+<col style="width: 19.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Construction</p></th>
+<th class="head"><p>C⁰</p></th>
+<th class="head"><p>C¹</p></th>
+<th class="head"><p>C²</p></th>
+<th class="head"><p>Controls</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Coupled sketch rails</p></td>
+<td><p>90</p></td>
+<td><p>353</p></td>
+<td><p>539</p></td>
+<td><p>5,683</p></td>
+</tr>
+<tr class="row-odd"><td><p>Joint extraction and certified refit</p></td>
+<td><p>74</p></td>
+<td><p>369</p></td>
+<td><p>539</p></td>
+<td><p>5,616</p></td>
+</tr>
+<tr class="row-even"><td><p>Independent interior speed</p></td>
+<td><p>66</p></td>
+<td><p>377</p></td>
+<td><p>539</p></td>
+<td><p>5,566</p></td>
+</tr>
+<tr class="row-odd"><td><p>First fork transition</p></td>
+<td><p>54</p></td>
+<td><p>389</p></td>
+<td><p>539</p></td>
+<td><p>5,650</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why also report 96 C⁰ contacts?</strong> The table keeps one key per original
+join and the lowest order among its fragments. Counting every working
+contact, including internal subdivisions, gives 96 C⁰, 453 C¹ and 596 C²
+on 566 elements. These are orders of scalar extraction columns in the
+chosen parameter metric. They are not counts of stress discontinuities.</p>
+<p>Keep three decisions separate. <strong>Geometry:</strong> check closure, orientation,
+injectivity and material coverage. <strong>Map:</strong> the new determinant vanishes
+like <code class="docutils literal notranslate"><span class="pre">s</span> <span class="pre">+</span> <span class="pre">v²</span></code> for inward distances from the station and rail. A strict
+positive lower bound on the closed chart is false. <strong>Analysis:</strong> physical
+splines have bounded gradients here without inverting that singular chart.
+Finite entries do not guarantee accurate quadrature or a resolved peak.
+See <a class="reference internal" href="edge-continuity.html"><span class="doc">When can two patches share a gradient?</span></a> and <a class="reference internal" href="singular-maps.html"><span class="doc">Singular maps and certified Rust elasticity</span></a>.</p>
+</section>
+<section id="construct-the-approximation-space">
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">2. Construct the approximation space</a><a class="headerlink" href="#construct-the-approximation-space" title="Link to this heading"></a></h2>
+<ol class="arabic simple">
+<li><p><strong>Identify faces and set the mechanical problem.</strong> Read rational cubic
+boxes and terminal triangular prisms in the material frame. Match ordered
+extraction rows using declared incidence, not geometric proximity. Clamp
+the complete planar start and apply a uniform traction on the exposed
+end flat. The fillet is not part of that load.</p></li>
+<li><p><strong>Mark from geometry, not FEM.</strong> On exposed lateral walls, sample signed
+projected curvature on the sweep rails. Use the graded angular-change
+criterion to choose nested refinement regions within the component
+budget. Split each marked cell in sweep and height, keeping the whole
+depth column. No saved masks, notch coordinates or stress probes enter
+this choice. It is not a mechanical error estimator.</p></li>
+<li><p><strong>Build truncated hierarchical B-splines (THB).</strong> Start with tensor
+quadratic C¹ functions on a physical box. At a refined level activate
+fine functions supported inside its region. Remove coarse functions fully
+replaced there. Express overlapping coarse functions in the fine basis
+and drop the contributions now carried by active fine functions. This
+truncation preserves a smooth transition without counting those terms
+twice. Each independent site carries three displacement components.</p></li>
+<li><p><strong>Integrate on the material only.</strong> Use composite Gauss panels on the
+rational charts and a collapsed tensor rule for the triangular prisms.
+Accumulate volume moments and face loads on the receiving leaves.
+A leaf that crosses a wall does not contribute its full box volume.</p></li>
+<li><p><strong>Select independent coefficients.</strong> Compare each spline’s integrated
+mass in material with its full background mass. Omit empty unloaded
+supports. Continue weak active coefficients below the 0.001 ratio from
+well-supported neighbours using an affine-reproducing stencil. Impose
+the clamp, assemble elasticity, solve and check the reactions. A mass
+threshold does not test connectedness through material.</p></li>
+</ol>
+<p>On this history a 21 × 13 × 13 base grid and five transverse levels give
+21,996 leaves. The 65,000 budget limits the count <strong>before</strong> support
+selection (63,135 after clamping). Order 8 retains <strong>54,114</strong> free scalar
+components. None of these counts is the number of geometric controls.</p>
+</section>
+<section id="compare-like-with-like">
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">3. Compare like with like</a><a class="headerlink" href="#compare-like-with-like" title="Link to this heading"></a></h2>
+<p>All rows use the same nominal history and loading: small-strain isotropic
+elasticity, Young’s modulus 70,000 MPa, Poisson ratio 0.33, downward
+1 MPa on the horizontal flat. The FEM reference is archived run <strong>P5</strong>
+(quadratic tetrahedra with local cubic enrichment, not degree five).
+Different fits do not define identical solids: the new integrated volume
+is 166,928.422 mm³ versus 166,928.958 mm³ for FEM.</p>
+<table class="docutils align-default" id="id3">
+<caption><span class="caption-text">Relative discrete von Mises L² errors against FEM, 0.5 mm inside the wall</span><a class="headerlink" href="#id3" title="Link to this table"></a></caption>
+<colgroup>
+<col style="width: 39.0%" />
+<col style="width: 15.0%" />
+<col style="width: 18.0%" />
+<col style="width: 14.0%" />
+<col style="width: 14.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Domain and displacement field</p></th>
+<th class="head"><p>Free DOFs</p></th>
+<th class="head"><p>Energy (N·mm)</p></th>
+<th class="head"><p>A</p></th>
+<th class="head"><p>B</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>FEM reference</p></td>
+<td><p>995,340</p></td>
+<td><p>1.894341</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>Fan, fitted cubic</p></td>
+<td><p>15,141</p></td>
+<td><p>1.798850</p></td>
+<td><p>25.31%</p></td>
+<td><p>25.94%</p></td>
+</tr>
+<tr class="row-even"><td><p>Fan, constrained fitted + local THB (0.25 mm)</p></td>
+<td><p>15,651</p></td>
+<td><p>1.410896</p></td>
+<td><p>48.60%</p></td>
+<td><p>49.47%</p></td>
+</tr>
+<tr class="row-odd"><td><p>Mixed sections, immersed THB with inherited masks</p></td>
+<td><p>65,970</p></td>
+<td><p>1.882851</p></td>
+<td><p>0.496%</p></td>
+<td><p>0.585%</p></td>
+</tr>
+<tr class="row-even"><td><p>Mixed sections, automatic immersed THB (Graded 65k)</p></td>
+<td><p>53,976</p></td>
+<td><p>1.881672</p></td>
+<td><p>0.590%</p></td>
+<td><p>0.692%</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Fan, automatic immersed THB (order 8)</strong></p></td>
+<td><p><strong>54,114</strong></p></td>
+<td><p><strong>1.881652</strong></p></td>
+<td><p><strong>0.600%</strong></p></td>
+<td><p><strong>0.703%</strong></p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Same atlas, different field.</strong> On the fan, enforcing physical gradients
+on the fitted cubics alone reduces the energy to 1.369028 N·mm. Adding
+local corrections restores little of it. Under the same force the low
+energy indicates excessive stiffness. Global THB recovers the response,
+but uses more unknowns. This is not an equal-cost comparison.</p>
+<p><strong>Same budget, different integration.</strong> The previous Graded 65k route
+integrates sweep sections. The direct fan route integrates the materialized
+charts. The latter uses 138 more free components and the two primary errors
+are about 0.01 percentage point higher. Both select the right end on A
+and the left on B, with sampled peak displacements of 0 and 0.052 mm
+relative to FEM. The counts do not establish equal masks, equal quadrature
+cost or a speedup. The inherited hierarchy is more accurate on these lines
+but requires a pre-existing grid.</p>
+<figure class="align-default" id="id4">
+<img alt="FEM and global THB give nearly coincident stress profiles at both ends. The constrained local field underestimates both peaks and misses the dominant end on B." class="atlas" src="../_images/profiles.png" />
+<figcaption>
+<p><span class="caption-text">The <strong>local</strong> curve is a constrained fitted field plus corrections,
+not the earlier automatic immersed result. The latter is in the table.
+Each maximum comes from the full 2,224-station line, not just the zoom.</span><a class="headerlink" href="#id4" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+</section>
+<section id="decide-whether-the-result-is-usable">
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">4. Decide whether the result is usable</a><a class="headerlink" href="#decide-whether-the-result-is-usable" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>Equilibrium and energy.</strong> Relative residual and force imbalance below
+10⁻¹²; energy 0.670% below FEM (1% gate). A small residual alone only
+checks the discrete equations.</p></li>
+<li><p><strong>Stress and location.</strong> At 0.5 mm the FEM → THB peaks are 6.593 → 6.566
+MPa on A and 6.472 → 6.457 MPa on B. Both meet the 5% amplitude and
+profile limits and the 0.75 mm location limit on the correct end.
+At 1 mm the profile errors are 0.603% and 0.761%. The FEM winner on A
+at 1 mm is unstable: <strong>no location verdict</strong>. These offsets are not
+maxima at a sharp edge or over the whole solid.</p></li>
+<li><p><strong>Chart agreement.</strong> At 4 × 4 points per working contact, map from
+both sides and evaluate the same global solution. Maximum tensor jump
+1.73 × 10⁻¹³ MPa. This checks registration, not independent polynomials.</p></li>
+<li><p><strong>Field continuity.</strong> Compare the two leaf polynomials directly on
+66,012 face fragments, including 8,632 level transitions and the empty
+extension. Maximum tensor and normal traction jumps are 9.11 × 10⁻¹¹
+and 6.30 × 10⁻¹¹ MPa (limit 10⁻⁵ MPa). No smoothing. Even the failed
+local field passed the jump gate. Neither screen bounds singular peaks.</p></li>
+<li><p><strong>Integration sensitivity.</strong> From order 6 to 8, energy changes by
+0.00192% and profiles by at most 0.221%. The masks match, but nine
+components change in the count after support selection. This is not a
+fixed-space quadrature proof or a refinement convergence study.</p></li>
+</ul>
+</section>
+<section id="which-route-should-i-use">
+<h2><a class="toc-backref" href="#id10" role="doc-backlink">Which route should I use?</a><a class="headerlink" href="#which-route-should-i-use" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>Fitted cubics</strong> follow material connectivity and expose chart-local
+controls. Use them to audit the geometry. Do not use the tested constrained
+field as a stress reference: smooth joins did not restore missing modes.</p></li>
+<li><p><strong>Section-based immersion</strong> is useful when the original sweep intervals
+and partial joins are available. It can cancel redundant dividers. Its
+separate support-component option is not part of this fan solve.</p></li>
+<li><p><strong>Direct atlas immersion</strong> keeps the actual integration charts, including
+the prism ends, and builds a grid without a previous solution. It needs a
+connected audited conforming sweep, compatible ordered traces, exposed
+concave rails and planar end conditions. It does not repair CAD defects.
+Incompatible inputs must be refused, not silently remeshed.</p></li>
+<li><p><strong>Independent FEM</strong> tests both the field and the integration choices.
+It needs a separate mesh and its own convergence checks. A large DOF
+ratio is not a timing or accuracy guarantee.</p></li>
+</ul>
+<p>For <strong>either shared-coefficient immersed field</strong>, test narrow gaps first.
+A basis function can reach both lips of a slot even if the void is never
+integrated. Check connected material inside its support and try a one-sided
+load before trusting transfer. Through-depth variations, sharp features
+without sampled curvature, cracks and contact need separate treatment.
+The generated tests exercise invariance and analytic quantities; the FEM
+accuracy result is limited to this one history and load.</p>
+</section>
+<section id="evidence-and-replay">
+<h2><a class="toc-backref" href="#id11" role="doc-backlink">Evidence and replay</a><a class="headerlink" href="#evidence-and-replay" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p>Geometry: <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/independent-sweep-rails.md">independent rails</a>
+and <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/turning-sweep.md">fork certificate</a>.</p></li>
+<li><p>Controls: <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/wall-field-fem.md">fitted failure</a>,
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/mixed-matched-five.md">matched grids</a>
+and <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/mixed-auto.md">automatic section grids</a>.</p></li>
+<li><p>Direct solve: <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/atlas-global-thb.md">adapter contract and generated tests</a>
+and <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/atlas-global-fem.md">frozen gates, measurements and replay commands</a>.
+The linked report includes the archived numerical inputs, file hashes
+and a check of the saved fields without recompiling the solver.</p></li>
+</ul>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="cad-to-iga.html" class="btn btn-neutral float-left" title="From CAD volumes to an IGA field" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="field-contract.html" class="btn btn-neutral float-right" title="Why the displacement field moved off the CAD patches" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

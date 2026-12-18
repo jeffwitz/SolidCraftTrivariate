@@ -52,6 +52,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Technical reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html">From sketch rails to a global THB field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="field-contract.html">Why the displacement field moved off the CAD patches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
@@ -108,6 +109,8 @@
 <p>Start with <a class="reference internal" href="cad-to-iga.html"><span class="doc">From CAD volumes to an IGA field</span></a> for the mathematical path from a volume
 contract to displacement, stress and verification. Read <a class="reference internal" href="field-contract.html"><span class="doc">Why the displacement field moved off the CAD patches</span></a>
 for the choice of approximation space, stress maps and limits of the default.</p>
+<p>Follow <a class="reference internal" href="atlas-protocol.html"><span class="doc">From sketch rails to a global THB field</span></a> for the rounded two-cut example, from sketch
+rails to a direct comparison of fitted and immersed stresses against FEM.</p>
 <p>Find a chapter by shape, or jump to the <a class="reference internal" href="current-capabilities.html"><span class="doc">Current capabilities</span></a>
 and the <a class="reference internal" href="catalog.html"><span class="doc">Command and recipe catalogue</span></a>. The <a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> guide connects
 design operations to persistent NURBS volumes.</p>
@@ -214,6 +217,16 @@ design operations to persistent NURBS volumes.</p>
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#worked-example-two-intersecting-cuts">10. Worked example · two intersecting cuts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#a-checklist-for-the-next-solid">11. A checklist for the next solid</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#annotated-reading-sequence">12. Annotated reading sequence</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="atlas-protocol.html">From sketch rails to a global THB field</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#two-partitions-of-the-same-material">Two partitions of the same material</a></li>
+<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#construct-and-check-the-material">1. Construct and check the material</a></li>
+<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#construct-the-approximation-space">2. Construct the approximation space</a></li>
+<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#compare-like-with-like">3. Compare like with like</a></li>
+<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#decide-whether-the-result-is-usable">4. Decide whether the result is usable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#which-route-should-i-use">Which route should I use?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#evidence-and-replay">Evidence and replay</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="field-contract.html">Why the displacement field moved off the CAD patches</a><ul>

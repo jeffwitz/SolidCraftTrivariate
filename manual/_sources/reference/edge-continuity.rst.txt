@@ -5,6 +5,9 @@ See :doc:`cad-to-iga` for the complementary construction with a single
 physical spline space crossing the joins. :doc:`field-contract` shows
 what happens when the transformation needs a higher-degree trace.
 
+Continue with :doc:`atlas-protocol` to see which geometric changes survive
+extraction and which mechanical checks still fail after matching gradients.
+
 Follow one horizontal grid line across a vertical edge. Both patches
 give the same displacement on the edge. Does a material line crossing
 it also leave with the same slope? That second question matters because

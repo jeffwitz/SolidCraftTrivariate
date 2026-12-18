@@ -245,6 +245,63 @@ impl Branch {
         self.certify(&t, x, y)
     }
 
+    fn slope(&self, t: &Q) -> Option<Q> {
+        let d = self
+            .p
+            .windows(2)
+            .map(|p| std::array::from_fn::<_, 3, _>(|k| &p[1][k] - &p[0][k]))
+            .collect::<Vec<_>>();
+        let [a, b, c] = evaluate(&d, t);
+        let [u, v, w] = evaluate(&self.p, t);
+        let (dx, dy) = (a * &w - u * &c, b * w - v * c);
+        (!dx.is_zero()).then(|| dy / dx)
+    }
+
+    fn proposed_slope(&self, t: &Q) -> Option<Q> {
+        // A dyadic proposal limits growth. The enclosure remains authoritative.
+        self.slope(t).map(|v| rounded(real(&v), 1 << 14))
+    }
+
+    // Only the two restrictions of one source, or genuine tangent joins of
+    // adjacent arcs. A common entity name or snapped point cannot decide this.
+    pub(super) fn continuation(&self, next: &Self, x: &Q) -> Option<Q> {
+        if std::ptr::eq(self, next) {
+            return self.proposed_slope(&self.inverse(x));
+        }
+        let (a, b) = (&self.t[1], &next.t[0]);
+        if &self.range[1] != x
+            || &next.range[0] != x
+            || point(&self.p, a) != point(&next.p, b)
+            || self.slope(a)? != next.slope(b)?
+        {
+            return None;
+        }
+        self.slope(a)
+    }
+
+    pub(super) fn check_coupled(&self, x: &[Q; 4], y: &[Q; 4]) -> Result<()> {
+        let (_, t) = self.parameter(x)?;
+        self.enclose(&t, x, y, 3)
+    }
+
+    // Restrict the proof, never the material partition. Use exactly the
+    // parameter correspondence of the whole span on both children.
+    fn enclose(&self, t: &[Q; 4], x: &[Q; 4], y: &[Q; 4], depth: usize) -> Result<()> {
+        match self.certify(t, x, y) {
+            Err("crossing_refine") if depth > 0 => {
+                let net =
+                    std::array::from_fn::<_, 4, _>(|i| [t[i].clone(), x[i].clone(), y[i].clone()]);
+                let (l, r) = crate::exact::bezier::split(&net, &Q::new(1.into(), 2.into()));
+                for part in [l, r] {
+                    let coord = |k: usize| std::array::from_fn(|i| part[i][k].clone());
+                    self.enclose(&coord(0), &coord(1), &coord(2), depth - 1)?;
+                }
+                Ok(())
+            }
+            result => result,
+        }
+    }
+
     pub fn fit(&self, x: &[Q; 4], joints: [bool; 2]) -> Result<[Q; 4]> {
         let (at, t) = self.parameter(x)?;
         let mut y = cubic(at.clone().map(|v| real(&point(&self.p, &v)[1]))).map(mm);
@@ -257,20 +314,7 @@ impl Branch {
             if !joints[i / 3] || self.range.contains(&x[i]) {
                 continue;
             }
-            let d = self
-                .p
-                .windows(2)
-                .map(|p| std::array::from_fn::<_, 3, _>(|k| &p[1][k] - &p[0][k]))
-                .collect::<Vec<_>>();
-            let [a, b, c] = evaluate(&d, &at[i]);
-            let [u, v, w] = evaluate(&self.p, &at[i]);
-            let (dx, dy) = (a * &w - u * &c, b * w - v * c);
-            if dx.is_zero() {
-                return Err("crossing_refine");
-            }
-            // Dyadic proposal limits growth of homogeneous denominators.
-            // The homogeneous enclosure below remains authoritative.
-            let slope = rounded(real(&(dy / dx)), 1 << 14);
+            let slope = self.proposed_slope(&at[i]).ok_or("crossing_refine")?;
             y[j] = &y[i] + (&x[j] - &x[i]) * slope;
         }
         self.certify(&t, x, &y)?;
@@ -364,5 +408,42 @@ mod affine_tests {
             curve.p[1] = [6, 5, 1].map(q);
             assert!(curve.affine_ordinates(&x).is_none());
         }
+    }
+
+    #[test]
+    fn exact_continuation_across_changes_of_parameter_and_gauge() {
+        let arc = |p: [[i64; 3]; 3]| {
+            branches(p.map(|row| row.map(q)).to_vec(), "shared".into(), None)
+                .unwrap()
+                .remove(0)
+        };
+        let a = arc([[0, 0, 1], [1, 1, 1], [2, 1, 1]]);
+        // Opposite orientation and nonconstant weights. The endpoint slope is zero.
+        let b = arc([[4, 0, 1], [9, 3, 3], [4, 2, 2]]);
+        assert_eq!(a.continuation(&b, &q(2)), Some(q(0)));
+        let corner = arc([[2, 1, 1], [3, 2, 1], [4, 0, 1]]);
+        assert_eq!(a.continuation(&corner, &q(2)), None);
+        let gap = arc([[2, 2, 1], [3, 2, 1], [4, 0, 1]]);
+        assert_eq!(a.continuation(&gap, &q(2)), None);
+        let vertical = arc([[2, 1, 1], [2, 2, 1], [4, 0, 1]]);
+        assert_eq!(a.continuation(&vertical, &q(2)), None);
+    }
+
+    #[test]
+    fn enclosure_is_a_whole_interval_condition() {
+        let a = branches(
+            vec![[0, 0, 1].map(q), [3, 0, 1].map(q)],
+            "flat".into(),
+            None,
+        )
+        .unwrap()
+        .remove(0);
+        let x = [0, 1, 2, 3].map(q);
+        let t = Q::new(APPROX.numerator.into(), (2 * APPROX.denominator).into());
+        // Max of 3u(1-u)^2 is 4/9, so a handle at 2t is safe but 3t is not.
+        let y = |k| [q(0), q(k) * &t, q(0), q(0)];
+        assert_eq!(a.check(&x, &y(2)), Err("crossing_refine"));
+        a.check_coupled(&x, &y(2)).unwrap();
+        assert_eq!(a.check_coupled(&x, &y(3)), Err("crossing_refine"));
     }
 }

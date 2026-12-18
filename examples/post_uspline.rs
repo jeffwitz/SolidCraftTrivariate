@@ -2,7 +2,7 @@
 use solidcraft_trivariate::{
     json::parse,
     section_patches::mixed_sweep::{
-        direct, from_operations,
+        coupled, direct, from_operations,
         post::{
             jets::{Path, Space},
             prepare,
@@ -20,24 +20,40 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut jets = false;
     let mut compatible = false;
     let mut global = false;
+    let mut rails = false;
     for arg in env::args().skip(2) {
         match arg.as_str() {
             "--time" => times = true,
             "--jets" => jets = true,
             "--compatible" => compatible = true,
             "--global" => global = true,
+            "--coupled" => rails = true,
             "--direct" => direct = true,
-            _ => return Err("expected --direct, --compatible, --global, --jets or --time".into()),
+            _ => {
+                return Err(
+                    "expected --direct, --compatible, --global, --coupled, --jets or --time".into(),
+                )
+            }
         }
     }
-    if (direct && compatible) || (global && (direct || compatible)) {
-        return Err("choose one of --direct, --compatible or --global".into());
+    if [direct, compatible, global, rails]
+        .into_iter()
+        .filter(|v| *v)
+        .count()
+        > 1
+    {
+        return Err("choose one of --direct, --compatible, --global or --coupled".into());
     }
+    global |= rails;
     for run in 0..if times { 6 } else { 1 } {
         let start = Instant::now();
         let mut summary = None;
         let (s, t, u, count, partial) = if direct || compatible || global {
-            let a = direct::from_operations(&doc)?;
+            let a = if rails {
+                coupled::from_operations(&doc)?
+            } else {
+                direct::from_operations(&doc)?
+            };
             let t = Instant::now();
             let (s, u) = if global {
                 let g = a.global(4096)?;
@@ -132,7 +148,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             );
         }
         if times && (compatible || global) {
-            let route = if global { "global" } else { "compatible" };
+            let route = if rails {
+                "coupled"
+            } else if global {
+                "global"
+            } else {
+                "compatible"
+            };
             println!(
                 "{run} replay={:.6} {route}_net={:.6} total={:.6}",
                 (t - start).as_secs_f64(),

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="304" viewBox="0 0 980 304" role="img" aria-labelledby="name detail">
+<title id="name">Which breaks in a rail belong to the design?</title>
+<desc id="detail">Two fitted cubic segments kink on a station through a smooth source. Reclamping aligns both handles and the two second differences. Distinct tangents at an authored corner stay distinct.</desc>
+<rect width="980" height="304" fill="#fffdf9"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#183d37" font-size="17">
+<text x="30" y="36" font-weight="bold" font-size="23">One station, three tangent tests</text>
+<text x="950" y="36" text-anchor="end">Schematic · deviations exaggerated</text>
+<path d="M30 54H950 M327 72V281 M653 72V281" stroke="#adcdc3"/>
+<g text-anchor="middle" font-weight="bold" fill="#087657">
+<text x="164" y="94">Independent fits</text>
+<text x="490" y="94">Joint fit</text>
+<text x="816" y="94">Design corner</text>
+</g>
+<g fill="none">
+<path d="M164 109V222 M490 109V222 M816 109V222" stroke="#6b9488" stroke-dasharray="5 5"/>
+<path d="M44 120C84 128 124 200 164 200S244 128 284 120 M370 120C410 128 450 200 490 200S570 128 610 120" stroke="#a9d8c8" stroke-width="9"/>
+<path d="M44 120C84 128 124 170 164 200C204 170 244 128 284 120 M370 120C410 128 450 200 490 200S570 128 610 120 M696 120L816 200L936 120" stroke="#183d37" stroke-width="3"/>
+<path d="M124 170L164 200L204 170 M450 200H530 M768 168L816 200L864 168" stroke="#1468a1" stroke-width="2.5"/>
+</g>
+<g fill="#1468a1">
+<circle cx="124" cy="170" r="5"/><circle cx="204" cy="170" r="5"/>
+<circle cx="450" cy="200" r="5"/><circle cx="530" cy="200" r="5"/>
+<circle cx="768" cy="168" r="5"/><circle cx="864" cy="168" r="5"/>
+</g>
+<g fill="#b14b1c">
+<circle cx="164" cy="200" r="6"/><circle cx="490" cy="200" r="6"/><circle cx="816" cy="200" r="6"/>
+</g>
+<g text-anchor="middle">
+<text x="164" y="250">One smooth source</text><text x="164" y="274">Two fitted slopes</text>
+<text x="490" y="250">Same point and speed</text><text x="490" y="274">Matching curvature here</text>
+<text x="816" y="250">Two source slopes</text><text x="816" y="274">Keep the edge</text>
+</g></g></svg>

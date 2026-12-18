@@ -71,7 +71,7 @@ fn sweep(
 }
 struct Strip<'a> {
     x: Vec<Q>,
-    walls: [Vec<(&'a str, Vec<Q>)>; 2],
+    walls: [Vec<(&'a Branch, Vec<Q>)>; 2],
 }
 fn strips<'a, const TANGENT: bool, const BALANCED: bool, const SMOOTH: bool>(
     s: &'a [Sweep; 2],
@@ -180,7 +180,7 @@ fn fit_strip<'a, const BALANCED: bool>(
             x: vec![],
             walls: arcs
                 .each_ref()
-                .map(|v| v.iter().map(|b| (b.id.as_str(), vec![])).collect()),
+                .map(|v| v.iter().map(|b| (*b, vec![])).collect()),
         };
         // Only a foreign turn imposes a short handle on an
         // otherwise regular graph. Pass the event to both adjacent strips.
@@ -335,7 +335,7 @@ fn fill(
     fn intervals<'a>(
         l: &'a Vec<Q>,
         h: &'a Vec<Q>,
-        p: &'a [(&str, Vec<Q>)],
+        p: &'a [(&Branch, Vec<Q>)],
     ) -> Vec<(&'a Vec<Q>, &'a Vec<Q>)> {
         if p.is_empty() {
             vec![(l, h)]
@@ -491,7 +491,7 @@ fn assemble<const TANGENT: bool, const BALANCED: bool>(
                     .get(usize::from(!upper))
                     .ok_or("crossing_missing_wall")?
                     .0;
-                (&s[i], "pocket_wall", Some(edge))
+                (&s[i], "pocket_wall", Some(edge.id.as_str()))
             };
             r.feature = format!(
                 "feature/{}/{}",

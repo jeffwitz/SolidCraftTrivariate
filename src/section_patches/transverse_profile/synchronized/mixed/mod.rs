@@ -6,7 +6,14 @@ use crate::{
     exact::polynomial::{bernstein_to_power, derivative, mul, sub},
     section_patches::{native_edit_json, TransverseProfileRequest},
 };
+pub mod coupled;
 pub mod direct;
+#[derive(Clone, Copy)]
+enum Fit {
+    Independent,
+    Direct,
+    Coupled,
+}
 mod joins;
 mod local;
 pub mod post;
@@ -195,7 +202,7 @@ fn partition(
             sources: row
                 .walls
                 .each_ref()
-                .map(|v| v.iter().map(|(id, _)| id.to_string()).collect()),
+                .map(|v| v.iter().map(|(branch, _)| branch.id.clone()).collect()),
         });
     };
     let mut heights = match h.as_slice() {
@@ -239,9 +246,9 @@ fn partition(
 /// Read the construction instructions only. No cached body or replay result
 /// supplies coordinates, cells or interfaces. Reject unhandled later edits.
 pub fn from_operations(feature: &Json) -> Result<Atlas> {
-    operations::<false>(feature)?.physical()
+    operations(feature, Fit::Independent)?.physical()
 }
-fn operations<const SMOOTH: bool>(feature: &Json) -> Result<direct::Plan> {
+fn operations(feature: &Json, fit: Fit) -> Result<direct::Plan> {
     let section = feature.field("section")?;
     let base = section.field("base")?;
     let (e, radius) = match feature.field("edits")?.items()? {
@@ -260,17 +267,18 @@ fn operations<const SMOOTH: bool>(feature: &Json) -> Result<direct::Plan> {
     else {
         return Err("mixed_unsupported_history");
     };
-    build::<SMOOTH>(base, &request, radius)
+    build(base, &request, radius, fit)
 }
 
 pub fn construct(base: &Json, request: &TransverseProfileRequest) -> Result<Atlas> {
-    build::<false>(base, request, None)?.physical()
+    build(base, request, None, Fit::Independent)?.physical()
 }
 
-fn build<const SMOOTH: bool>(
+fn build(
     base: &Json,
     request: &TransverseProfileRequest,
     radius: Option<Q>,
+    fit: Fit,
 ) -> Result<direct::Plan> {
     request.validate()?;
     let frame = &request.frame;
@@ -289,7 +297,10 @@ fn build<const SMOOTH: bool>(
     let mut prev = 0..0;
     let mut stations = vec![];
     let mut strips_by_cell = vec![];
-    let rows = strips::<true, true, SMOOTH>(&s, &b, &floor)?;
+    let mut rows = match fit {
+        Fit::Independent => strips::<true, true, false>(&s, &b, &floor)?,
+        Fit::Direct | Fit::Coupled => strips::<true, true, true>(&s, &b, &floor)?,
+    };
     let round = radius
         .map(|r| {
             if frame.y_axis[2] != Q::one() {
@@ -298,6 +309,9 @@ fn build<const SMOOTH: bool>(
             Round::plan(&rows, &b, &floor, r)
         })
         .transpose()?;
+    if matches!(fit, Fit::Coupled) {
+        coupled::reconcile(&mut rows)?;
+    }
     for row in rows {
         for j in (0..row.x.len() - 1).step_by(3) {
             let first = pieces.len();

@@ -1,5 +1,16 @@
 # Project status
 
+**[Loaded mixed C¹ chains](capabilities/mixed-c1-chain.md)** — 2026-12-18.
+Capability on `9427b79d`, isolated exact mixed strip and dense elasticity
+prototype. Whole-face first-jet checks include unequal-width and mirrored
+hex/hex and prism/prism seams. Signed global modes transfer to the earlier
+57 local functions. Six chain tests (50 seeded and transformed pairs,
+traction, bending and a change of curvature) and six local regressions
+passed. No integration suite, CAD or default change. Not a solve of the
+bevelled crossing. Long axial supports remain; next audit boundary data
+and first-jet compatibility on an actual crossing cavity before attempting
+a replacement or any new mechanical claim. No owner decision needed.
+
 **[Mixed C¹ macro-chart](capabilities/mixed-c1-chart.md)** — 2026-12-18.
 Capability, isolated exact prototype. One regular rational chart joins a
 hex, a prism and three tetrahedra, including a split hex side. Common
@@ -1053,6 +1064,7 @@ their narrower admitted classes and qualification limits recorded above.
 |---|---|---|
 | Triangular corner sectors | Exact single longitudinal fillet or bevel from convex polygon and frame. Positive closed triangular maps, C⁰ fan. | [Sector](capabilities/triangular-edge.md) |
 | Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
+| Mixed C¹ chain | Connected regular five-cell charts, signed modal assembly, analytical elastic patch checks. No general cavity fit. | [Strip and solver](capabilities/mixed-c1-chain.md) |
 | Mixed physical C¹ transition | Regular five-cell rational macro-chart; symbolic quartic Bézier extraction. Not an arbitrary mixed mesh. | [Shared jets](capabilities/mixed-c1-chart.md) |
 | Mixed longitudinal corner treatments | Convex sketch, right-angle circular fillets and asymmetric chamfers together, exact regular prisms. Radial faces C⁰. | [Prism sectors](capabilities/triangular-edge.md) |
 | Rail-attached layers | Existing fitted regular native boxes; conforming exact partitions and prescribed-order extraction. No change to default CAD or solver. | [Layers](capabilities/rail-layers.md) |

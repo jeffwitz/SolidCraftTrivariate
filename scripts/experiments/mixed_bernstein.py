@@ -73,3 +73,25 @@ def extraction(frame, nums, den, groups, degree):
     if any(sum(r.values()) != 1 for r in rows):
         raise ValueError("not a partition")
     return dict(zip(ids, zip(weights, rows)))
+
+
+def axial_c1(breaks, degree, coordinate):
+    """Sparse QQ pieces of clamped univariate B-splines with C1 interior knots."""
+    if degree < 0 or len(breaks) < 2 or any(a >= b for a, b in zip(breaks, breaks[1:])):
+        raise ValueError("invalid axial spans")
+    knots = (
+        [breaks[0]] * (degree + 1)
+        + [u for u in breaks[1:-1] for _ in range(degree - 1)]
+        + [breaks[-1]] * (degree + 1)
+    )
+    for i in range(len(breaks) - 1):
+        span = degree + i * max(0, degree - 1)
+        row = {span: coordinate.ring.one}
+        for p in range(1, degree + 1):
+            new = {}
+            for k, f in row.items():
+                t = (coordinate - knots[k]) / (knots[k + p] - knots[k])
+                new[k] = new.get(k, 0) + t * f
+                new[k - 1] = new.get(k - 1, 0) + (1 - t) * f
+            row = new
+        yield row

@@ -39,3 +39,12 @@ load and clamp. Require the same gates and affine reduction checks. This
 is not a native mixed prism extraction. Do not select by probe scores.
 If the two distinct fitted paths fail, preserve the failures and stop for a
 partition decision; an immersed pass does not imply a fitted pass.
+
+## Geometry cross-check (secondary, before computing the volume difference)
+
+Verify the prefix of the native history against 64a38bb01fa67c2da6517b81360361959d0a5316b2637506dc2607e2a2af6e81.
+Integrate all knot boxes of both native bodies directly at orders 10 and
+16. Compare their volume loss to the ideal parallel-strip integral using
+original spline length L, depth b and maximum offset a: Lab/2 + pi a²b/3.
+Diagnostic only: the approximate offset and corners need not obey that
+ideal law exactly. Not an additional pass criterion.

@@ -1,5 +1,46 @@
 # Project status
 
+**[Fitted wall field vs FEM](results/wall-field-fem.md)** — 2026-12-18,
+finite rounded history, `5bcba1d8`. **Stress and energy failed** despite
+small jumps on all 1,145 contacts: 0.25 mm local THB + lift misses the B
+tip and is 25.52% low in energy. Separate archived global mixed16 THB
+reproduces both 0.5 mm FEM peak stations and passes a new leaf trace
+check. Keep the 1 mm A position unresolved. Test broader refinement before
+adoption. No change of production defaults or owner decision; no input
+needed for this comparison.
+
+**[Wall-first fitted field](results/wall-first-field.md)** — Finite diagnostic
+`cadd41da` on the two 7/64 fan exports. Keep chart orders and physical
+corners unchanged. Enforce matching physical first jets across all 96/68
+C0 working contacts, including 74/55 touching cut walls, plus singular
+limit constraints. Rounded 4,496 free scalar values; plain 3,370. Signed
+lifts, not new positive geometric extractions. Wall continuity is a design
+priority; notch resolution, conditioning, quadrature and singular enrichment
+remain open. No default, owner decision, kernel or host change. No owner
+input required for this finite check.
+
+**[Leading end fan](results/turning-sweep.md)** — Finite experiment on the
+`bd9fdb8d` materialized nets. The added slice gives 54/389/539 C0/C1/C2
+instead of 66/377/539, without new C0 or original losses. Plain 48→42 C0.
+Costs: 566 cells, 5,650 controls, a new singular rail with determinant of
+order s+v² and a changed certified fit. Both the original 1/32 slice and
+exploratory wider 7/64 variant pass geometry and scalar checks. Retain the
+failed bounds in the report. Thin-cell conditioning, quadrature and the
+other three projected ends remain open. No production or owner decision
+change, no owner input needed for this diagnostic.
+
+**[Independent bridge speeds](results/independent-sweep-rails.md)** — Finite
+experiment from `396cdb5c`. The isolated sketch replay at `4c0c60c5` and
+full net readback at `fc97cf73` give 66 / 377 / 539 C0 / C1 / C2 with
+5,566 controls versus the combined 74 / 369 / 539. The plain prefix goes
+from 53 to 48 C0. No original downgrades; all six distinct pairs of source
+slopes recovered. The fitted volume changes by −0.077894 mm³. The initial
+unguarded loss is recorded. Four additional proportional joins still fail
+scalar extraction. The projected-tip topology, generality and mechanics
+remain open. No default, owner decision or host change; no owner input needed.
+
+**[Residual C⁰ audit](results/residual-sweep-joins.md)** — Diagnostic only on the two-cut history at 67a52667. The [ledger](results/residual-sweep-joins.csv) accounts for all 90 original C⁰ joins. A joint extraction on four faces preserves the homogeneous geometry. A separate certified refit recovers twelve more and changes the fitted volume by −0.0423 mm³. Together the trials give 74 / 369 / 539 C⁰ / C¹ / C² with 5,616 controls and no original order loss. The prefix before rounding goes from 65 to 53 C⁰. The isolated replay at a8633f8e passed. The next question is whether a tangential parameter change at four projected ends can address 28 oblique joins. Do not infer tangent intent from small angles. Generality and mechanical qualification remain open. No default, owner decision, kernel, solver or host change.
+
 **[Fit sketch rails together before partition](results/sketch-rails.md)** — The optional [coupled construction](capabilities/sketch-rails.md) coordinates the two height walls at genuine corners and checks each changed cubic against the quantized sketch over its full interval. The [illustrated reference](rtd/reference/edge-continuity.rst) explains the construction. On the rounded two-cut history, 170 / 304 / 508 becomes 90 / 353 / 539 C⁰ / C¹ / C² across the same 982 original joins. None loses order on this history or its plain counterpart. Controls fall from 6,231 to 5,683. The fitted volume changes by −0.181 mm³. Tangent-plane conflicts remain. This is a geometric result on the admitted sweeps. General U-spline admission, arbitrary treatment histories and mechanical qualification remain open.
 
 The paired tests cover both histories, 50 generated cases and ten reserved inputs with repeated shapes. The existing native operations, plug-in and solver remain unchanged by default. Rust revision 0111c41f passed make check. At e564b94a the manual and published checks passed (255 recipes), as did 85 targeted tests across 13 suites (five ignored). The [replay check](../tests/references/sketch_rails_history.py) at fc84e0d8 verified the three archived body digests against the same binaries. No owner decision requested.

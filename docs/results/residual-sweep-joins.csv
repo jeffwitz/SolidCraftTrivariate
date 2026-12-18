@@ -1,0 +1,91 @@
+Original face,Axis,First parent,Second parent,Fragments,Min x (mm),Max x (mm),First obstruction,Extraction only,Refit only,Combined
+86,sweep,0,6,1,-13.065756,-13.065756,proportional,C0,C0,C0
+87,sweep,0,6,1,-13.065756,-13.065756,proportional,C0,C0,C0
+88,sweep,1,7,1,-13.065756,-13.065756,oblique,C0,C0,C0
+89,sweep,1,7,1,-13.065756,-13.065756,oblique,C0,C0,C0
+90,sweep,1,8,1,-13.065756,-13.065756,oblique,C0,C0,C0
+91,sweep,1,8,1,-13.065756,-13.065756,oblique,C0,C0,C0
+92,sweep,2,9,1,-13.065756,-13.065756,proportional,C0,C0,C0
+93,sweep,2,9,1,-13.065756,-13.065756,proportional,C0,C0,C0
+94,sweep,3,10,1,-13.065756,-13.065756,proportional,C0,C0,C0
+95,sweep,4,11,1,-13.065756,-13.065756,oblique,C0,C0,C0
+96,sweep,4,12,1,-13.065756,-13.065756,oblique,C0,C0,C0
+97,sweep,5,13,1,-13.065756,-13.065756,proportional,C0,C0,C0
+110,sweep,7,15,1,-13.0,-13.0,opposite wall,C0,C1,C1
+111,sweep,7,15,1,-13.0,-13.0,opposite wall,C0,C1,C1
+112,sweep,8,16,1,-13.0,-13.0,source endpoint,C0,C0,C0
+113,sweep,8,16,1,-13.0,-13.0,source endpoint,C0,C0,C0
+117,sweep,11,19,1,-13.0,-13.0,opposite wall,C0,C1,C1
+118,sweep,12,20,1,-13.0,-13.0,source endpoint,C0,C0,C0
+198,sweep,39,47,1,-12.1237475,-12.1237475,interior of arc,C0,C1,C1
+199,sweep,39,47,1,-12.1237475,-12.1237475,interior of arc,C0,C1,C1
+205,sweep,43,51,1,-12.1237475,-12.1237475,interior of arc,C0,C1,C1
+222,sweep,48,56,1,-11.247495,-11.247495,interior of arc,C0,C1,C1
+223,sweep,48,56,1,-11.247495,-11.247495,interior of arc,C0,C1,C1
+228,sweep,52,60,1,-11.247495,-11.247495,interior of arc,C0,C1,C1
+240,sweep,54,62,1,-10.3712425,-10.3712425,proportional,C1,C0,C1
+241,sweep,54,62,1,-10.3712425,-10.3712425,proportional,C1,C0,C1
+242,sweep,55,63,1,-10.3712425,-10.3712425,proportional,C1,C0,C1
+243,sweep,55,63,1,-10.3712425,-10.3712425,proportional,C1,C0,C1
+262,sweep,62,71,1,-9.49499,-9.49499,oblique,C0,C0,C0
+263,sweep,62,75,1,-9.49499,-9.49499,oblique,C0,C0,C0
+264,sweep,63,72,1,-9.49499,-9.49499,oblique,C0,C0,C0
+265,sweep,63,76,1,-9.49499,-9.49499,oblique,C0,C0,C0
+266,sweep,64,73,1,-9.49499,-9.49499,oblique,C0,C0,C0
+267,sweep,64,77,1,-9.49499,-9.49499,oblique,C0,C0,C0
+268,sweep,65,74,1,-9.49499,-9.49499,oblique,C0,C0,C0
+269,sweep,65,78,1,-9.49499,-9.49499,oblique,C0,C0,C0
+274,height,70,75,1,-9.49499,-9.0,prism,C0,C0,C0
+275,height,71,70,1,-9.49499,-9.0,prism,C0,C0,C0
+286,sweep,70,83,2,-9.0,-9.0,prism,C0,C0,C0
+287,sweep,71,84,1,-9.0,-9.0,oblique,C0,C0,C0
+288,sweep,72,85,1,-9.0,-9.0,source endpoint,C0,C0,C0
+289,sweep,73,86,1,-9.0,-9.0,source endpoint,C0,C0,C0
+290,sweep,74,87,1,-9.0,-9.0,source endpoint,C0,C0,C0
+291,sweep,75,88,1,-9.0,-9.0,oblique,C0,C0,C0
+292,sweep,76,89,1,-9.0,-9.0,opposite wall,C0,C0,C0
+293,sweep,77,90,1,-9.0,-9.0,opposite wall,C0,C0,C0
+294,sweep,78,91,1,-9.0,-9.0,opposite wall,C0,C0,C0
+436,sweep,148,161,2,-4.0,-4.0,oblique,C0,C0,C0
+437,sweep,149,162,1,-4.0,-4.0,oblique,C0,C0,C0
+438,sweep,150,163,1,-4.0,-4.0,source endpoint,C0,C0,C0
+439,sweep,151,164,1,-4.0,-4.0,source endpoint,C0,C0,C0
+440,sweep,152,165,1,-4.0,-4.0,source endpoint,C0,C0,C0
+441,sweep,153,166,1,-4.0,-4.0,oblique,C0,C0,C0
+442,sweep,154,167,1,-4.0,-4.0,opposite wall,C0,C0,C0
+443,sweep,155,168,1,-4.0,-4.0,opposite wall,C0,C0,C0
+444,sweep,156,169,1,-4.0,-4.0,opposite wall,C0,C0,C0
+514,sweep,190,203,1,3.5,3.5,source endpoint,C0,C0,C0
+518,sweep,194,207,1,3.5,3.5,source endpoint,C0,C0,C0
+522,sweep,198,211,1,3.5,3.5,source endpoint,C0,C0,C0
+763,sweep,319,332,1,20.5,20.5,source endpoint,C0,C0,C0
+764,sweep,320,333,1,20.5,20.5,opposite wall,C0,C1,C1
+767,sweep,323,336,1,20.5,20.5,source endpoint,C0,C0,C0
+768,sweep,324,337,1,20.5,20.5,opposite wall,C0,C1,C1
+771,sweep,327,340,1,20.5,20.5,source endpoint,C0,C0,C0
+772,sweep,328,341,1,20.5,20.5,opposite wall,C0,C1,C1
+788,sweep,332,345,1,20.749158,20.749158,oblique,C0,C0,C0
+789,sweep,333,345,1,20.749158,20.749158,oblique,C0,C0,C0
+792,sweep,336,348,1,20.749158,20.749158,oblique,C0,C0,C0
+793,sweep,337,348,1,20.749158,20.749158,oblique,C0,C0,C0
+796,sweep,340,351,1,20.749158,20.749158,oblique,C0,C0,C0
+797,sweep,341,351,1,20.749158,20.749158,oblique,C0,C0,C0
+1011,sweep,423,433,2,31.5,31.5,prism,C0,C0,C0
+1012,sweep,424,434,1,31.5,31.5,oblique,C0,C0,C0
+1013,sweep,425,435,1,31.5,31.5,opposite wall,C0,C0,C0
+1014,sweep,425,435,1,31.5,31.5,opposite wall,C0,C0,C0
+1015,sweep,426,436,1,31.5,31.5,opposite wall,C0,C0,C0
+1016,sweep,427,437,1,31.5,31.5,oblique,C0,C0,C0
+1017,sweep,428,438,1,31.5,31.5,source endpoint,C0,C0,C0
+1018,sweep,428,438,1,31.5,31.5,source endpoint,C0,C0,C0
+1019,sweep,429,439,1,31.5,31.5,source endpoint,C0,C0,C0
+1024,height,433,437,1,31.5,31.841153,prism,C0,C0,C0
+1025,height,434,433,1,31.5,31.841153,prism,C0,C0,C0
+1036,sweep,434,443,1,31.841153,31.841153,oblique,C0,C0,C0
+1037,sweep,435,444,1,31.841153,31.841153,oblique,C0,C0,C0
+1038,sweep,435,444,1,31.841153,31.841153,oblique,C0,C0,C0
+1039,sweep,436,445,1,31.841153,31.841153,oblique,C0,C0,C0
+1040,sweep,437,443,1,31.841153,31.841153,oblique,C0,C0,C0
+1041,sweep,438,444,1,31.841153,31.841153,oblique,C0,C0,C0
+1042,sweep,438,444,1,31.841153,31.841153,oblique,C0,C0,C0
+1043,sweep,439,445,1,31.841153,31.841153,oblique,C0,C0,C0

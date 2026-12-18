@@ -1,0 +1,126 @@
+--- a/src/section_patches/transverse_profile/synchronized/graph.rs
++++ b/src/section_patches/transverse_profile/synchronized/graph.rs
+@@ -15,5 +15,5 @@
+     pub id: String,
+     pub range: [Q; 2],
+-    t: [Q; 2],
++    pub(super) t: [Q; 2],
+ }
+ fn real(x: &Q) -> f64 {
+@@ -246,5 +246,5 @@
+     }
+
+-    fn slope(&self, t: &Q) -> Option<Q> {
++    pub(super) fn slope(&self, t: &Q) -> Option<Q> {
+         let d = self
+             .p
+--- a/src/section_patches/transverse_profile/synchronized/mixed/coupled.rs
++++ b/src/section_patches/transverse_profile/synchronized/mixed/coupled.rs
+@@ -164,4 +164,36 @@
+ }
+
++// Only adjacent source ends, never a tangent inferred from proximity.
++fn corners(spans: &mut [Span]) -> Result<()> {
++    for i in 1..spans.len() {
++        let (a, b) = (&spans[i - 1], &spans[i]);
++        if std::ptr::eq(a.branch, b.branch) || a.branch.continuation(b.branch, &a.x[3]).is_some() {
++            continue;
++        }
++        let (Some(left), Some(right)) = (
++            a.branch.slope(&a.branch.t[1]),
++            b.branch.slope(&b.branch.t[0]),
++        ) else {
++            continue;
++        };
++        if left == right {
++            continue;
++        }
++        let mut l = i - 1;
++        let mut r = i + 1;
++        while l > 0 && smooth(&spans[l - 1], &spans[l]) {
++            l -= 1;
++        }
++        while r < spans.len() && smooth(&spans[r - 1], &spans[r]) {
++            r += 1;
++        }
++        let mut candidate = fit(&spans[l..i], None, Some(&left));
++        candidate.extend(fit(&spans[i..r], Some(&right), None));
++        let ok = commit_if_proven(&mut spans[l..r], candidate)?;
++        eprintln!("CORNER {} {ok}", spans[i].x[0]);
++    }
++    Ok(())
++}
++
+ pub(super) fn reconcile(rows: &mut [Strip]) -> Result<()> {
+     for wall in 0..2 {
+@@ -192,4 +224,13 @@
+                 std::env::set_var("PROJECT", "1");
+                 couple(&mut spans, true)?;
++                if std::env::var_os("INDEPENDENT").is_some() {
++                    for s in &mut spans {
++                        s.opposite = None;
++                    }
++                    couple(&mut spans, true)?;
++                }
++                if std::env::var_os("TANGENT").is_some() {
++                    corners(&mut spans)?;
++                }
+                 std::env::remove_var("PROJECT");
+             }
+--- a/src/section_patches/transverse_profile/synchronized/mixed/post/compatible.rs
++++ b/src/section_patches/transverse_profile/synchronized/mixed/post/compatible.rs
+@@ -4,4 +4,5 @@
+ mod layout;
+ pub use layout::{GlobalNet, Layout};
++mod bridge;
+ mod fibres;
+ mod pace;
+@@ -43,4 +44,26 @@
+             return Ok(reference);
+         };
++        if std::env::var_os("BRIDGE").is_some() {
++            let y = &self.frame.y_axis;
++            let (speed, peak) = bridge::schedule(&mesh, &selected, &self.frame.x_axis, y)?;
++            fibres::paced(&mut mesh, 1, y, Some(&speed))?;
++            let mut parts = layout::Partition::original(&mesh);
++            let split = std::env::var_os("COMPACT").is_none();
++            let layout = if split {
++                if selected.iter().filter(|v| **v).count() > budget - mesh.elements.len() {
++                    return Err("bridge_budget");
++                }
++                parts.bisect(&mut mesh, &selected)?;
++                Layout::Midpoint
++            } else {
++                Layout::Compact
++            };
++            bridge::shape(&mut mesh, &selected, &speed, &peak, y, split)?;
++            let glued = mesh.glue()?;
++            return Ok(parts.result(
++                finish(mesh, &glued, layout, &reference.original_orders)?,
++                layout,
++            ));
++        }
+         let mut trial = mesh.clone();
+         fibres::paced(&mut trial, 1, &self.frame.y_axis, Some(&pace))?;
+--- a/src/section_patches/transverse_profile/synchronized/mixed/post/compatible/ends.rs
++++ b/src/section_patches/transverse_profile/synchronized/mixed/post/compatible/ends.rs
+@@ -140,4 +140,12 @@
+     for high in [false, true] {
+         let mut link: Vec<_> = (0..s.elements.len()).collect();
++        // A depth string partly occupied by a prism cannot import a
++        // restriction on just its free half without breaking depth jets.
++        let blocked: BTreeSet<_> = used
++            .iter()
++            .filter(|(_, h)| *h == high)
++            .map(|&(i, _)| root(groups, i))
++            .collect();
++        let guard = std::env::var_os("BRIDGE").is_some();
+         // Only original faces are zipped here. New fragments are on
+         // the pinned sheet, whose two height ends are both occupied.
+@@ -158,5 +166,5 @@
+         }
+         for i in 0..s.elements.len() {
+-            if root(groups, i) != i {
++            if root(groups, i) != i || (guard && blocked.contains(&i)) {
+                 continue;
+             }

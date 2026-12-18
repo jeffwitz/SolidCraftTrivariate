@@ -19,6 +19,27 @@ def box():
 
 
 class Check(unittest.TestCase):
+    def test_reaction(self):
+        from condense import resultant
+
+        load = np.array([[0, 0, 3.0, 1.0], [0, 2, 7.0, 2.0]])
+        f = {"rot": np.eye(3)}
+        force = resultant(f, np.array([0, 0, -17.0]), load, [0, 0, -1])
+        np.testing.assert_array_equal(force, [0.0, 0.0, -3.0])
+
+    def test_direct(self):
+        from condense import direct
+        from scipy.sparse import eye
+
+        x, beta = direct(
+            eye(3, format="csr"),
+            np.ones(3),
+            0.25 * eye(3, format="bsr"),
+            np.eye(3)[None],
+        )
+        np.testing.assert_allclose(x, 16 / 15)
+        np.testing.assert_allclose(beta, -4 / 15)
+
     def test_faces(self):
         c = box()
         t = af.grid(*([np.linspace(0, 1, 7)] * 2))

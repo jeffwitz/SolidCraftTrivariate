@@ -52,7 +52,36 @@ def condensed(k, b, c, d, global_inverse, initial):
     return x, recover(c, d, x)
 
 
-def solve(q):
+def resultant(f, b, load, traction):
+    # The free basis sums to the signed height, not one. Check its
+    # integrated force moment separately from the physical resultant.
+    v = np.asarray(traction) @ f["rot"]
+    np.testing.assert_allclose(
+        b.reshape(-1, 3).sum(0), v * (load[:, 2] @ load[:, 3]), rtol=1e-10, atol=1e-9
+    )
+    return v * load[:, 3].sum()
+
+
+def direct(k, b, c, d):
+    # Full-system solve; local equilibrium also checks the condensed signs.
+    diag = sp.block_diag(list(d), format="csr")
+    upper = sp.bmat(
+        [[sp.triu(k, format="csr"), c], [None, sp.triu(diag, format="csr")]],
+        format="csr",
+    )
+    upper.sort_indices()
+    solver = Cholesky()
+    try:
+        solver.factorize(upper)
+        z = solver.solve(np.r_[b, np.zeros(c.shape[1])])
+    finally:
+        solver.close()
+    x, beta = z[: len(b)], z[len(b) :]
+    np.testing.assert_allclose(beta, recover(c, d, x), atol=1.0e-10, rtol=1.0e-7)
+    return x, beta
+
+
+def solve(q, replay=False, iterative=False):
     mat = load("job.json")["material"]
     f = sites()
     k = sp.load_npz(f"global{q}.npz")
@@ -70,7 +99,9 @@ def solve(q):
         if len(beta):
             r += cross @ beta
             local = cross.T @ u + (d @ beta.reshape(-1, 3, 1)).ravel()
-        force = b.reshape(-1, 3).sum(0)
+        force = resultant(
+            f, b, np.load("load.npy"), load("job.json")["loads"][0]["vector_mpa"]
+        )
         # Same prescribed-translation lift as the MLS control. Bubble lift is zero.
         reaction = -force - r.reshape(-1, 3).sum(0) / f["x"][:, 2].max()
         rec = dict(
@@ -84,15 +115,25 @@ def solve(q):
             samples=len(points),
         )
         print(name, q, rec, flush=True)
-        np.savez(f"{name}{q}", u=u.reshape(-1, 3), beta=beta.reshape(-1, 3))
+        if not replay:
+            np.savez(f"{name}{q}", u=u.reshape(-1, 3), beta=beta.reshape(-1, 3))
         Path(f"{name}{q}.json").write_text(json.dumps(rec, allow_nan=False))
 
+    if replay:
+        for name in ("control", "hybrid"):
+            with np.load(f"{name}{q}.npz") as a:
+                save(name, a["u"].ravel(), a["beta"].ravel())
+        return
     solver = Cholesky()
     try:
         solver.factorize(sp.triu(k, format="csr"))
         u = solver.solve(b)
         save("control", u, np.empty(0))
-        x, beta = condensed(k, b, cross, d, solver.solve, u)
+        if iterative:
+            x, beta = condensed(k, b, cross, d, solver.solve, u)
+        else:
+            solver.close()
+            x, beta = direct(k, b, cross, d)
         save("hybrid", x, beta)
         gain = (
             (x - u) @ (k @ (x - u))
@@ -105,4 +146,4 @@ def solve(q):
 
 
 if __name__ == "__main__":
-    solve(int(sys.argv[1]))
+    solve(int(sys.argv[1]), "--replay" in sys.argv, "--iterative" in sys.argv)

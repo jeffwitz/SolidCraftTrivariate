@@ -1,6 +1,7 @@
 """Peak neighbourhoods at the fixed 0.5 mm inward offsets."""
 
 from pathlib import Path
+import argparse
 import matplotlib
 
 matplotlib.use("Agg")
@@ -9,11 +10,24 @@ import numpy as np
 from model import OUT
 from elasticity import vm
 
-folder = Path(__file__).resolve().parents[3] / "docs/results/wall-field-fem"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--atlas", type=Path, help="atlas profiles.npz from atlas_check")
+option = parser.parse_args().atlas
+folder = (
+    Path(__file__).resolve().parents[3]
+    / "docs/results"
+    / ("atlas-global-fem" if option else "wall-field-fem")
+)
 d = np.load(OUT / "compare.npz")
 x = d["xyz"]
 a = vm(d["reference"])
-b = vm(np.load(OUT / "control.npy"))
+if option:
+    fresh = np.load(option)
+    np.testing.assert_array_equal(x, fresh["xyz"])
+    np.testing.assert_array_equal(d["reference"], fresh["reference"])
+    b = vm(fresh["fields"][1])
+else:
+    b = vm(np.load(OUT / "control.npy"))
 c = vm(d["fields"][5])
 assert d["tags"][5] == "L3q13"
 fig, axes = plt.subplots(2, 2, figsize=(10, 6.1), sharex=True, sharey=True)
@@ -27,8 +41,18 @@ for i, j in np.ndindex(2, 2):
     length -= length[120]
     for arr, color, style, name in [
         (a, "#0E2942", "-", "Reference FEM"),
-        (b, "#16A38B", "--", "Global physical THB (archive)"),
-        (c, "#CE4B25", "-", "Fitted + local THB (new)"),
+        (
+            b,
+            "#16A38B",
+            "--",
+            "Global THB on fan (q8)" if option else "Global physical THB (archive)",
+        ),
+        (
+            c,
+            "#CE4B25",
+            "-",
+            "Fitted + local THB (previous)" if option else "Fitted + local THB (new)",
+        ),
     ]:
         y = arr[i, 0]
         ax.plot(length, y[ids], style, c=color, lw=2, label=name)

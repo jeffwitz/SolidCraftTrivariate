@@ -64,7 +64,7 @@ def resultant(f, b, load, traction):
 
 def direct(k, b, c, d):
     # Full-system solve; local equilibrium also checks the condensed signs.
-    diag = sp.block_diag(list(d), format="csr")
+    diag = sp.block_diag([sp.csr_matrix(block) for block in d], format="csr")
     upper = sp.bmat(
         [[sp.triu(k, format="csr"), c], [None, sp.triu(diag, format="csr")]],
         format="csr",

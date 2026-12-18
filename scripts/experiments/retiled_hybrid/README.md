@@ -43,6 +43,7 @@ done
 for field in fit control hybrid; do python3 "$H/compare_fields.py" "$field"; done
 python3 "$H/old_faces.py" "$A"
 python3 "$H/effects.py"
+MPLBACKEND=Agg python3 "$H/plot.py" .
 ```
 
 `condense.py ORDER --replay` reads saved coefficients and rechecks the full

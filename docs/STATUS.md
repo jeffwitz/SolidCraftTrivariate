@@ -1,5 +1,14 @@
 # Project status
 
+**[Reconnected crossing and hybrid fields](results/retiled-hybrid.md)** — 2026-12-18.
+Claim, same bevelled R2 crossing. Extraction and six solves on 105 parents:
+no selected derivative joins on 28 internalized fragments. Rational fitted
+fails; MLS plus face-flat rational bubbles misses the A peak like its paired
+control (5.127% at q6). No fitted qualification. 13 targeted tests and 24
+profile readbacks passed; no integration run or default change. [Stop and
+owner choice](blockers/2026-12-18-retiled-hybrid.md): prioritize cross-face
+star reconstruction; decide whether hybrid warrants separate validation.
+
 **[Aligned cavity retiling](capabilities/retile-sweep-interfaces.md)** — 2026-12-18.
 Capability, opt-in Rust analysis copy. Fuse disjoint compressed cubic
 contacts with rational transverse weights, move interior knot sheets,

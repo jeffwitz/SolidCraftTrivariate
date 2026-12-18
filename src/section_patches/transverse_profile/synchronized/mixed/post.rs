@@ -5,6 +5,7 @@ use num_traits::{One, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod compatible;
+pub use compatible::{GlobalNet, Layout};
 mod extraction;
 pub mod jets;
 mod mesh;
@@ -14,12 +15,14 @@ pub type H = [Q; 4];
 pub type Window = [[Q; 2]; 2];
 pub type Row = Vec<(usize, Q)>;
 
+#[derive(Clone)]
 pub struct Element {
     pub parent: usize,
     pub kind: Kind,
     pub window: Window,
     pub first: usize,
 }
+#[derive(Clone)]
 pub struct Face {
     pub pair: [usize; 2],
     pub axis: usize,
@@ -37,6 +40,7 @@ impl Face {
         }
     }
 }
+#[derive(Clone)]
 pub struct Mesh {
     elements: Vec<Element>,
     faces: Vec<Face>,

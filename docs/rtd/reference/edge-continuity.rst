@@ -453,3 +453,84 @@ the error of a mechanical field.
 The `three-dimensional example <https://github.com/jeffwitz/SolidCraftTrivariate/blob/8254ddfa20e4cada6507b79bbfcd3557a1917c96/docs/results/mixed-compatible-lines.md>`_
 counts the joins improved and lost by changing the transverse speeds
 and the extraction policy.
+
+When one layer ends at a void
+-----------------------------
+
+Consider a section through a crossing. Sweep position is fixed. Each
+letter identifies material and the gap has no element.
+
+.. code-block:: text
+
+       height
+          ^
+          |  +-----------+-----------+
+          |  |     U     |     U'    |
+          |  +===========+-----------+
+          |  |     M     |
+          |  | - - - - - |    void
+          |  |     M     |
+          |  +===========+-----------+
+          |  |     L     |     L'    |
+          |  +-----------+-----------+ --> depth
+
+Read the double lines as the joins we would like to smooth. M tapers
+along the sweep and ends in triangular prisms. A constant step along
+height in L and U cannot follow a varying step in M. We can keep M in
+place and change speed in its neighbours instead. For each sweep
+Bernstein index, read the height of M and divide it by the largest
+such height. Scale the corresponding handle offsets in the adjacent
+straight intervals by this fraction. Check the derivative ratios on
+all coefficients. A rounded cap has its own weight derivative, so the
+step against the cap must keep the original gauge.
+
+There is a second test before using the new speed. If only one of the
+two walls changes tangent, the difference of the wall heights also
+changes tangent. Imposing that speed on the smoother wall could spoil
+a smooth join in the sweep direction. Test the old derivative identities
+on the proposed ordinates. When a test fails, follow the smooth sweep
+joins on this wall to the two ends of the run. Interpolate the speed
+linearly between those ends in the old knot coordinate. This preserves
+the end values and gives zero second derivative throughout the run.
+The price can be a local loss of the proposed height gain. Recheck the
+actual extraction and reject a candidate that downgrades any original
+join between different input pieces.
+
+The vertical line between L and L' now meets a problem. The height
+basis used by L reaches M. At the same height L' ends at a free wall.
+Its original clamped basis has different transverse columns. Express
+that free end using the restriction of the longer cubic string.
+Continuation values come from the one-sided derivatives and are
+eliminated by substitution. L' and U' still have separate free
+surfaces. No equation connects them across the gap. A second opening can
+interrupt the chain along depth. In that case carry a unique missing
+restriction along smooth sweep joins between free ends on the same side.
+Stop at a closed end or a conflicting prescription.
+
+Why the dashed line? A single cubic interval has four scalar coefficients.
+Two first-order end jets consume two each. Asking for a second-order jet
+at one end and a first-order jet at the other needs **five** independent
+data. Inserting one simple knot gives the fifth coefficient while
+preserving second-order continuity inside the box. In a tip prism the
+corresponding split is radial. Its new internal join stays at zero order.
+The counts alone do not prove compatibility. Check the actual extraction
+after all three directions, including each one-sided column at the void.
+
+For comparisons, give a split face the lowest order on its fragments.
+Tabulate the new internal joins separately. The
+`implementation contract <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/mixed-global-net.md>`_
+specifies the material proof and layout selection. This construction
+changes the geometric basis on the working partition. The immersed
+displacement field still has its own knots and continuity.
+
+.. figure:: ../_static/global-bridge.svg
+   :width: 100%
+   :alt: The two height rails of a material layer have 62 zero-order joins before extraction. After extraction 29 reach second order, 29 reach first order and four tip joins stay at zero order.
+
+   A section through the two crossed sweeps, now at constant depth.
+   The two curves retain their shape. The lower rail gets two matching
+   derivatives, the upper rail gets one. The new midpoint knot runs
+   between them. The end triangles keep position continuity at the
+   short orange joins. The
+   `full face ledger <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/mixed-global.md>`_
+   counts every original direction and separates internal cuts.

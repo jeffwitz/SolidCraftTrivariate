@@ -1,6 +1,10 @@
 //! Spline strings with compatible transverse stencils. The old extract()
 //! remains the fixed-parameter, single-direction reference.
+mod ends;
+mod layout;
+pub use layout::{GlobalNet, Layout};
 mod fibres;
+mod pace;
 
 use super::extraction::{substitute, Joint};
 use super::*;
@@ -17,19 +21,74 @@ impl super::super::direct::Plan {
         let ids = mesh.glue()?;
         fibres::adapt(&mut mesh, 2, &self.frame.normal)?;
         fibres::adapt(&mut mesh, 1, &self.frame.y_axis)?;
+        finish(mesh, &ids, Layout::Compatible, &[])
+    }
+
+    /// Select a global cubic layout. Counts use the weakest fragment
+    /// of each original interface. The input is an unmodified direct plan.
+    pub fn global(&self, budget: usize) -> Result<GlobalNet> {
+        let mut mesh = self.prepare(budget)?;
+        let ids = mesh.glue()?;
+        fibres::adapt(&mut mesh, 2, &self.frame.normal)?;
+        let mut base = mesh.clone();
+        fibres::adapt(&mut base, 1, &self.frame.y_axis)?;
+        let original = layout::Partition::original(&base);
+        let reference = original.result(
+            finish(base, &ids, Layout::Compatible, &[])?,
+            Layout::Compatible,
+        );
+        let Some((mut pace, selected)) =
+            pace::profile(&mesh, &self.frame.y_axis, &self.strips_by_cell)
+        else {
+            return Ok(reference);
+        };
+        let mut trial = mesh.clone();
+        fibres::paced(&mut trial, 1, &self.frame.y_axis, Some(&pace))?;
+        match pace::repair(&trial, &reference.spline, &self.strips_by_cell, &mut pace) {
+            None => return Ok(reference),
+            Some(true) => fibres::paced(&mut mesh, 1, &self.frame.y_axis, Some(&pace))?,
+            Some(false) => mesh = trial,
+        }
         if mesh.glue()? != ids {
             return Err("line_trace_changed");
         }
-        let p = mesh.points.clone();
-        let mut s = extraction::build(mesh, ids)?;
-        // First match the common rational cap gauge. Then join depth
-        // strips, whose ramps have differing curvature at the cap.
-        // Leave the nonuniform sketch events along the sweep until last.
-        for axis in [1, 2, 0] {
-            s.extend_lines(axis, &p)?;
+
+        let cost = selected.iter().filter(|v| **v).count();
+        let limit = reference.spline.controls.len();
+        let previous = reference.original_orders.clone();
+        let mut best = reference;
+        for layout in [Layout::Compact, Layout::Midpoint] {
+            let mut work = mesh.clone();
+            let mut parts = layout::Partition::original(&work);
+            if layout == Layout::Midpoint {
+                if cost > budget - work.elements.len() {
+                    continue;
+                }
+                parts.bisect(&mut work, &selected)?;
+            }
+            let glued = work.glue()?;
+            let candidate = parts.result(finish(work, &glued, layout, &previous)?, layout);
+            if candidate.prefer(&best, limit) {
+                best = candidate;
+            }
         }
-        Ok(s)
+        Ok(best)
     }
+}
+
+fn finish(mesh: Mesh, ids: &[usize], layout: Layout, previous: &[usize]) -> Result<Spline> {
+    if mesh.glue()? != ids {
+        return Err("line_trace_changed");
+    }
+    let p = mesh.points.clone();
+    let mut s = extraction::build(mesh, ids.to_vec())?;
+    // First match the common rational cap gauge. Then join depth
+    // strips, whose ramps have differing curvature at the cap.
+    // Leave the nonuniform sketch events along the sweep until last.
+    for axis in [1, 2, 0] {
+        s.extend_lines(axis, &p, layout, previous)?;
+    }
+    Ok(s)
 }
 
 // One transverse extraction column (all 16 coefficients) on a given layer.
@@ -91,7 +150,13 @@ fn match_face(
 }
 
 impl Spline {
-    fn extend_lines(&mut self, axis: usize, points: &[H]) -> Result<()> {
+    fn extend_lines(
+        &mut self,
+        axis: usize,
+        points: &[H],
+        layout: Layout,
+        previous: &[usize],
+    ) -> Result<()> {
         let d = STRIDE[axis];
         let mut metric = Metric::new(self.elements.len());
         for f in self.faces.iter().filter(|f| f.axis != axis) {
@@ -126,7 +191,11 @@ impl Spline {
             {
                 continue;
             }
-            let order = if two { 2 } else { 1 };
+            let order = if two && !(axis == 1 && layout == Layout::Compact) {
+                2
+            } else {
+                1
+            };
             for (i, site) in paths {
                 let j = js.entry(i).or_insert_with(|| Joint {
                     site,
@@ -137,6 +206,9 @@ impl Spline {
             }
             self.faces[k].left = t;
             self.faces[k].order = order;
+        }
+        if axis == 1 && layout != Layout::Compatible {
+            ends::extend(self, previous, &mut js)?;
         }
         if !js.is_empty() {
             self.compose(js, points)?;
@@ -150,7 +222,18 @@ impl Spline {
         let mut rows: Vec<_> = (0..self.controls.len())
             .map(|i| vec![(i, Q::one())])
             .collect();
+        let n = self
+            .rows
+            .iter()
+            .flatten()
+            .map(|(i, _)| *i)
+            .max()
+            .ok_or("line_empty")?
+            + 1;
         substitute(&mut self.controls, &mut rows, &js)?;
+        if n < self.controls.len() {
+            ends::adjacent(&mut self.controls, &mut rows, &js, n);
+        }
         let mut index = vec![None; rows.len()];
         let mut controls = vec![];
         for (i, r) in self.rows.iter_mut().enumerate() {

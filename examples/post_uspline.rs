@@ -19,24 +19,37 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut direct = false;
     let mut jets = false;
     let mut compatible = false;
+    let mut global = false;
     for arg in env::args().skip(2) {
         match arg.as_str() {
             "--time" => times = true,
             "--jets" => jets = true,
             "--compatible" => compatible = true,
+            "--global" => global = true,
             "--direct" => direct = true,
-            _ => return Err("expected --direct, --compatible, --jets or --time".into()),
+            _ => return Err("expected --direct, --compatible, --global, --jets or --time".into()),
         }
     }
-    if direct && compatible {
-        return Err("choose --direct or --compatible".into());
+    if (direct && compatible) || (global && (direct || compatible)) {
+        return Err("choose one of --direct, --compatible or --global".into());
     }
     for run in 0..if times { 6 } else { 1 } {
         let start = Instant::now();
-        let (s, t, u, count, partial) = if direct || compatible {
+        let mut summary = None;
+        let (s, t, u, count, partial) = if direct || compatible || global {
             let a = direct::from_operations(&doc)?;
             let t = Instant::now();
-            let (s, u) = if compatible {
+            let (s, u) = if global {
+                let g = a.global(4096)?;
+                let mut internal = [0; 3];
+                for (face, source) in g.spline.faces.iter().zip(&g.face_sources) {
+                    if source.is_none() {
+                        internal[face.order] += 1;
+                    }
+                }
+                summary = Some((g.layout, g.counts(), internal));
+                (g.spline, t)
+            } else if compatible {
                 (a.compatible(4096)?, t)
             } else {
                 let mesh = a.prepare(4096)?;
@@ -73,6 +86,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 if f.axis == 0 {
                     station[f.order] += 1;
                 }
+            }
+            if let Some((layout, original, internal)) = summary {
+                println!("global={layout:?} original_min_C0/1/2={original:?} new_internal_C0/1/2={internal:?}");
+                existing = original;
             }
             let mut support = vec![0; s.controls.len()];
             for e in &s.elements {
@@ -114,9 +131,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 built.elapsed().as_secs_f64()
             );
         }
-        if times && compatible {
+        if times && (compatible || global) {
+            let route = if global { "global" } else { "compatible" };
             println!(
-                "{run} replay={:.6} compatible_net={:.6} total={:.6}",
+                "{run} replay={:.6} {route}_net={:.6} total={:.6}",
                 (t - start).as_secs_f64(),
                 (done - t).as_secs_f64(),
                 (done - start).as_secs_f64()

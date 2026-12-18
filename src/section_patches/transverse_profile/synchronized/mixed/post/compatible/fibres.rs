@@ -2,7 +2,7 @@
 //! original cutting frame and move only the two interior Bézier handles.
 use super::*;
 
-fn width(row: [&H; 4], unit: &[Q; 3]) -> Option<Q> {
+pub(super) fn width(row: [&H; 4], unit: &[Q; 3]) -> Option<Q> {
     let [a, b, c, d] = row;
     if a[3] != d[3] || a[3] <= Q::zero() {
         return None;
@@ -21,7 +21,7 @@ fn width(row: [&H; 4], unit: &[Q; 3]) -> Option<Q> {
     Some(length / &a[3])
 }
 
-fn starts(e: &Element, d: usize) -> impl Iterator<Item = usize> + '_ {
+pub(super) fn starts(e: &Element, d: usize) -> impl Iterator<Item = usize> + '_ {
     (0..64).filter(move |k| k / d % 4 == 0).map(|k| e.first + k)
 }
 
@@ -57,7 +57,7 @@ fn upper(m: &Mesh, i: usize, d: usize, unit: &[Q; 3]) -> Option<Q> {
     (speed > Q::zero()).then(|| (&a[3] - &b[3]) * &a[3] / speed)
 }
 
-fn groups(m: &Mesh, axis: usize) -> Vec<Vec<usize>> {
+pub(super) fn groups(m: &Mesh, axis: usize) -> Vec<Vec<usize>> {
     let mut ids: Vec<_> = (0..m.elements.len()).collect();
     for f in m.faces.iter().filter(|f| f.axis != axis) {
         let [a, b] = f.pair.map(|i| root(&mut ids, i));
@@ -71,6 +71,15 @@ fn groups(m: &Mesh, axis: usize) -> Vec<Vec<usize>> {
 }
 
 pub(super) fn adapt(m: &mut Mesh, axis: usize, unit: &[Q; 3]) -> Result<()> {
+    paced(m, axis, unit, None)
+}
+
+pub(super) fn paced(
+    m: &mut Mesh,
+    axis: usize,
+    unit: &[Q; 3],
+    pace: Option<&super::pace::Pace>,
+) -> Result<()> {
     let d = STRIDE[axis];
     let groups = groups(m, axis);
     let mut collar = BTreeMap::new();
@@ -94,10 +103,10 @@ pub(super) fn adapt(m: &mut Mesh, axis: usize, unit: &[Q; 3]) -> Result<()> {
         if slopes.any(|g| *g != gauge) {
             return Err("line_inconsistent_gauge");
         }
-        if lo == hi && gauge.is_zero() {
+        if lo == hi && gauge.is_zero() && pace.is_none() {
             continue;
         }
-        // The entire sheet uses the same positive step. Each ruling
+        // The sheet uses a positive step at most h. Each ruling
         // has width >= 3h, by convexity with its positive weights.
         // Two equal steps at the more connected end give zero second
         // derivative there. A tie reserves one step for each end.
@@ -106,14 +115,22 @@ pub(super) fn adapt(m: &mut Mesh, axis: usize, unit: &[Q; 3]) -> Result<()> {
         let priority = [0, 1].map(|side| group.iter().map(|&i| sides[i][side]).sum::<usize>());
         for i in group {
             for j in starts(&m.elements[i], d) {
+                let speed = pace.map_or_else(
+                    || h.clone(),
+                    |v| &h * &v[i][(j - m.elements[i].first) / STRIDE[0]],
+                );
                 let a = &m.points[j];
                 let b = &m.points[j + 3 * d];
                 let mut u = a.clone();
                 let mut v = b.clone().map(|x| x * &factor);
                 for k in 0..3 {
-                    let step = &h * &unit[k] * &a[3];
+                    let step = &speed * &unit[k] * &a[3];
                     u[k] += &step;
-                    v[k] -= &step;
+                    v[k] -= if gauge.is_zero() {
+                        step.clone()
+                    } else {
+                        &h * &unit[k] * &a[3]
+                    };
                     if gauge.is_zero() && priority[0] > priority[1] {
                         v[k] = &u[k] + &step;
                     } else if gauge.is_zero() && priority[1] > priority[0] {

@@ -1,5 +1,15 @@
 # Project status
 
+**[Fitted wall collars](capabilities/wall-collar.md)** — 2026-12-18.
+Candidate capability on `capability/wall-collar`, based on `db269889`.
+Follow the owner's fitted partition priority. Exact cubic sketch walls,
+regular swept bands and smooth fitted extraction, tested on generated
+loops and the tracked crossed history. Three independent band patch tests
+are not a whole-body solve. Next: partition the intersection and blind end,
+match the band traces and top round, then freeze a new FEM comparison.
+The failed fitted ladder and immersed control stand. No default, owner
+policy or host change; no owner input needed for this step.
+
 **[Fitted rational ladder](results/fitted-rational-ladder.md)** — 2026-12-18.
 Claim on the two known rounded atlases only. Midpoints and a separate
 shear-graded branch both fail primary stress localization and old-face
@@ -648,6 +658,11 @@ persistent NURBS parents remain unchanged. See the [S4.4 closeout
 report](reviews/2026-12-09-s4-4-pocket-closeout/README.md), [connected host
 report](reviews/2026-12-09-connected-pocket-host/README.md), and [depth
 replacement report](reviews/2026-12-09-blind-pocket-depth-replacement/README.md).
+
+**Candidate matrix entry (not integrated):** [Wall-following fitted
+layers](capabilities/wall-collar.md) — single star-certified polynomial
+cubic loop in a rectangular sweep; isolated crossed-sketch bands only.
+No assembly across bands or qualified crossed stress field.
 
 The capability matrix below describes the state already integrated in
 `main`; candidate-only behavior is identified separately until reviewed and

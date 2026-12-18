@@ -1,5 +1,18 @@
 # Project status
 
+**[Combined spline opening bevel and outer fillet](results/opening-bevel-fit.md)** — 2026-12-18.
+Claim, single known document `Ouverture-chanfrein-025.sc`, not the earlier
+unbevelled FEM part. Exact history replay of the stored approximated body,
+990 certified cells (100 nonregular), fresh independent P4/P5. The immersed
+THB control passes the frozen four-line and sampled trace checks. Fitted
+selective Q2 and matched rational fields fail; no fitted qualification,
+production/default change or global stress bound. Four targeted oracle
+tests and principal-stress readback pass. No general integration suite run.
+[Stop note](blockers/2026-12-18-opening-bevel-fit.md): decide on a new fitted
+interior spanning projection turns through both treatment bands, preserving
+physical boundaries and lineage rather than individual parent IDs.
+
+
 **[Mixed prismatic corner treatments](capabilities/triangular-edge.md)** — 2026-12-18.
 Capability, opt-in. `direct::extrude_corners` builds longitudinal right-angle
 fillets and two-setback bevels together on strictly convex polygons. Check

@@ -172,7 +172,7 @@ def main():
     points = xyz.reshape(-1, 3)
     fields = {}
     diagnostics = {}
-    rational = ["rail-smooth6", "rail-smooth8"]
+    rational = ["matched-rail-smooth6", "matched-rail-smooth8"]
     for tag in ["fitted", "q6", "q8", *rational]:
         sol = json.loads(Path(tag + ".json").read_text())
         if tag == "fitted" or tag in rational:

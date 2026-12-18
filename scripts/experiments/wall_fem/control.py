@@ -19,6 +19,15 @@ MAT = {"young_mpa": 70000.0, "poisson": 0.33}
 
 def pairs(lay, ny):
     m = lay["lookup"]
+    if m.ndim == 3:
+        count = len(lay["levels"])
+        for axis in range(3):
+            lines = np.moveaxis(m, axis, 0)
+            p, q = lines[:-1], lines[1:]
+            sel = p != q
+            pairs = np.unique(p[sel].astype(np.int64) * count + q[sel])
+            yield pairs // count, pairs % count
+        return
     n = len(lay["levels"])
     pair = []
     for i in range(2):
@@ -36,21 +45,21 @@ def pairs(lay, ny):
         yield col[:, a[:, 0]].ravel(), col[:, a[:, 1]].ravel()
 
 
-def control():
-    folder = base / "docs/results/mixed-matched-five"
-    path = folder / "mixed16.json.gz"
-    row = json.loads((folder / "metrics.json").read_text())["fields"]["mixed16"]
-    check(path, row["solution_sha256"])
-    with gzip.open(path, "rt") as f:
-        sol = json.load(f)
+def leaf_check(sol):
     frame, masks, lay = mech.layout(sol)
     trans, _ = mech.transform(frame, masks, lay)
     coef = np.array(sol["coefficients"])
     nodes = np.vstack([(a @ coef)[idx] for a, idx in trans])
-    assert len(nodes) == 26793
+    assert len(nodes) == len(lay["levels"])
     steps = np.vstack(
         [
-            np.tile(frame["h"] / [1, 2**depth, 2**depth], (len(r), 1))
+            np.tile(
+                frame["h"]
+                / (
+                    lay["scales"][depth] if "scales" in lay else [1, 2**depth, 2**depth]
+                ),
+                (len(r), 1),
+            )
             for depth, r in enumerate(lay["rows"])
         ]
     )
@@ -96,6 +105,17 @@ def control():
             )
         )
         print(axis, stats[-1])
+    return stats
+
+
+def control():
+    folder = base / "docs/results/mixed-matched-five"
+    path = folder / "mixed16.json.gz"
+    row = json.loads((folder / "metrics.json").read_text())["fields"]["mixed16"]
+    check(path, row["solution_sha256"])
+    with gzip.open(path, "rt") as f:
+        sol = json.load(f)
+    stats = leaf_check(sol)
     xyz, ref, _ = reference()
     s = mech.evaluator(sol)(xyz.reshape(-1, 3), MAT)[1].reshape(ref.shape)
     profiles = [score(xyz[a, b], s[a, b], ref[a, b], b) for a, b in np.ndindex(2, 2)]

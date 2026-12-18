@@ -22,7 +22,8 @@ def run(source, output, h=Fraction(1, 32)):
 
 
 if __name__ == "__main__":
-    folder, destination = map(Path, sys.argv[1:])
+    folder, destination = map(Path, sys.argv[1:3])
+    h = Fraction(sys.argv[3]) if len(sys.argv) == 4 else Fraction(1, 32)
     destination.mkdir(parents=True, exist_ok=False)
     for suffix in ("", "plain"):
-        run(folder / f"bridge{suffix}.final.data", destination / f"fan{suffix}.data")
+        run(folder / f"bridge{suffix}.final.data", destination / f"fan{suffix}.data", h)

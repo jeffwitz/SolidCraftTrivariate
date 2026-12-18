@@ -51,7 +51,7 @@ class EndTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             profile_error(old, q, F(1, 4))
         q[1] = q[0]
-        self.assertEqual(profile_error(old, q, F(1, 4)), F(3, 8))
+        self.assertEqual(profile_error(old, q, F(1, 4)), F(3, 64))
 
     def test_no_opening(self):
         with self.assertRaises(ValueError):

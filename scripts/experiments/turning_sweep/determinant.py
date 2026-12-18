@@ -109,7 +109,8 @@ def restriction(controls, h, right):
 
 def profile_error(old, new, h):
     # P(h*(2t²-t³)) versus the new cubic with stationary initial handle.
-    # The linear part cancels exactly. Bound remaining monomials by 1.
+    # For g=t-t(1-t)^2 the linear part cancels. For m=2,3:
+    # 0 <= t^m-g^m <= m*t^m*(1-t)^2 <= m*t²*(1-t)² <= m/16.
     a, b, c, d = old
     require(
         list(map(tuple, new)) == [tuple(a), tuple(a), *restriction(old, h, False)[2:]],
@@ -119,6 +120,6 @@ def profile_error(old, new, h):
     def bound(i):
         u = 3 * (a[i] - 2 * b[i] + c[i])
         v = -a[i] + 3 * b[i] - 3 * c[i] + d[i]
-        return h**2 * abs(u) + h**3 * abs(v)
+        return (2 * h**2 * abs(u) + 3 * h**3 * abs(v)) / 16
 
     return sum(bound(i) for i in (0, 1))

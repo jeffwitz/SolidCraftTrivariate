@@ -22,6 +22,10 @@ def draw(folder):
             ("Matched springs", data["2-9-spring"][:, 0], "#ca5421", "--"),
             ("Nitsche · 20", data["2-9-20"][:, 0], "#7e59a0", ":"),
         ]
+    plot_windows(folder / "tips.png", x, ys)
+
+
+def plot_windows(path, x, ys):
     fig, axes = plt.subplots(2, 2, figsize=(10, 6), sharey=True, sharex=True)
     for i, ax in enumerate(axes):
         for j, extreme in enumerate((np.argmin, np.argmax)):
@@ -51,11 +55,11 @@ def draw(folder):
     fig.legend(
         *axes[0, 0].get_legend_handles_labels(),
         loc="upper center",
-        ncols=4,
+        ncols=len(ys),
         frameon=False,
     )
     fig.tight_layout(rect=(0, 0.02, 1, 0.95))
-    fig.savefig(folder / "tips.png", dpi=165)
+    fig.savefig(path, dpi=165)
 
 
 if __name__ == "__main__":

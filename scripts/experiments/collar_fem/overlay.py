@@ -211,7 +211,7 @@ def evaluate2(h, u):
     return x, der(mul(dp, r)), der(mul(p, dr))
 
 
-def inverse(h, target):
+def inverse(h, target, strip=False):
     h = h.reshape(16, 3)
     u = np.full((len(target), 2), 0.5)
     for _ in range(32):
@@ -229,6 +229,24 @@ def inverse(h, target):
             / det[:, None]
         )
         u[m] = (u[m] + step[m]).clip(0, 1)
+    if strip:
+        failed = abs(evaluate2(h, u)[0] - target).max(1) > EPS
+        if np.any(failed):
+            v = u[failed]
+            t = target[failed]
+            for k in (0, 1):
+                lo = np.zeros(len(v))
+                hi = np.ones(len(v))
+                v[:, k] = lo
+                start = evaluate2(h, v)[0][:, k]
+                v[:, k] = hi
+                inc = evaluate2(h, v)[0][:, k] > start
+                for _ in range(52):
+                    v[:, k] = (lo + hi) / 2
+                    left = (evaluate2(h, v)[0][:, k] < t[:, k]) == inc
+                    lo = np.where(left, v[:, k], lo)
+                    hi = np.where(left, hi, v[:, k])
+            u[failed] = v
     require(
         abs(evaluate2(h, u)[0] - target).max() < 16 * EPS,
         "outside trace or inverse failed",
@@ -317,7 +335,7 @@ def integrate(a, b, q):
         )
         for i, keys in refs[k].items():
             points = np.vstack([Q[key][:, :2] for key in keys])
-            uv = inverse(h[i], points)
+            uv = inverse(h[i], points, strip=(k == 0))
             for key, part in zip(
                 keys, np.split(uv, np.cumsum([len(Q[key]) for key in keys])[:-1])
             ):

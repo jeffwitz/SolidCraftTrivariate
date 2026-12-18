@@ -104,6 +104,11 @@ class TestOverlay(unittest.TestCase):
         from domain_fit import retained, collar
 
         m, rm, ties, s, j, d = prepare()
+        # Coarse rational strip: unconstrained Newton used to oscillate
+        # between the endpoints for three legitimate quadrature points.
+        _, _, coarse = retained(m, rm, 1)
+        cf = collar(s, j, d, False)
+        self.assertTrue(list(common(ties, coarse, cf, 14, {})))
         _, _, charts = retained(m, rm, 2)
         f = collar(s, j, d, True)
         for q in (14, 20):

@@ -133,8 +133,8 @@ class SparseSum:
         return self.total
 
 
-def interface(ties, charts, f, n, q, surface):
-    groups = list(paired(ties, charts, f, surface))
+def interface(ties, charts, f, n, q, surface, quadrature=paired):
+    groups = list(quadrature(ties, charts, f, surface))
     print("paired", len(groups), flush=True)
     C = constants(groups, q)
     print("trace constants", len(C), min(C.values()), max(C.values()), flush=True)
@@ -169,12 +169,14 @@ def interface(ties, charts, f, n, q, surface):
 runs = [(1, 6, 14, [2]), (2, 6, 14, [2]), (2, 9, 20, [2, 20, "spring"])]
 
 
-def run(folder):
+def run(folder, quadrature=paired):
     folder.mkdir(exist_ok=True, parents=True)
     base = experiment.prepare()
     for level, q, surface, factors in runs:
         K, clamp, f, data, charts, front = experiment.bulk(base, level, q)
-        P, D, meta = interface(base[2], charts, front, data["rear"], q, surface)
+        P, D, meta = interface(
+            base[2], charts, front, data["rear"], q, surface, quadrature
+        )
         for factor in factors:
             path = folder / f"{level}-{q}-{factor}.npz"
             experiment.solve(

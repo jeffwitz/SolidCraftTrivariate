@@ -57,3 +57,7 @@ The output directories each have a `metrics.json` and a `stresses.npz` with
 all raw tensors, keyed by order. No force data is read from the reference.
 The archived tensors and `xyz` are read only for assessment. `plot_trial.py`
 also accepts a directory containing just the three output tensor archives.
+
+For independent re-scoring of the archived measurements, run
+`python3 "$E/readback_trial.py"` (NumPy only). It checks all 24 profile
+gates from principal-stress differences. This does not re-solve the systems.

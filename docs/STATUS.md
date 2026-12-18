@@ -1,5 +1,14 @@
 # Project status
 
+**[Interior map repair and material sites](results/material-sites.md)** — 2026-12-18.
+Claim, same full bevelled crossing. Owner permits replacing internal maps
+while preserving the physical boundary. Fixed-face repair of 17 parents
+retains certified classes but fails fitted IGA. Separate meshfree MLS
+fails the peak gate, not a fitted result. No threshold or default change.
+Seven targeted tests and 24 profile readbacks, no general integration run.
+[Stop note and owner question](blockers/2026-12-18-material-sites.md):
+recommend multi-parent retiling, keep MLS diagnostic unless requested.
+
 **[Combined spline opening bevel and outer fillet](results/opening-bevel-fit.md)** — 2026-12-18.
 Claim, single known document `Ouverture-chanfrein-025.sc`, not the earlier
 unbevelled FEM part. Exact history replay of the stored approximated body,
@@ -8,7 +17,7 @@ THB control passes the frozen four-line and sampled trace checks. Fitted
 selective Q2 and matched rational fields fail; no fitted qualification,
 production/default change or global stress bound. Four targeted oracle
 tests and principal-stress readback pass. No general integration suite run.
-[Stop note](blockers/2026-12-18-opening-bevel-fit.md): decide on a new fitted
+[Stop note](blockers/2026-12-18-opening-bevel-fit.md): permission subsequently granted for a new fitted
 interior spanning projection turns through both treatment bands, preserving
 physical boundaries and lineage rather than individual parent IDs.
 

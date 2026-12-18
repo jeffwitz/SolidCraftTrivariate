@@ -1,5 +1,17 @@
 # Project status
 
+**[Automatic atlas THB vs FEM](results/atlas-global-fem.md)** — 2026-12-18,
+solver `a868204d`, comparator `d367f71f`. The actual 566-chart rounded fan
+passes the frozen P5 energy, four profile, two primary peak, atlas/leaf jump
+and integration sensitivity checks. Section A position at 1 mm is still
+unresolved. No generic FEM accuracy claim or replacement of production
+analysis. Test narrow voids and independent shapes next. No owner decision
+needed. Targeted tests passed; the integration queue on the capability
+worktree (`make check CARGO_DEV_TARGET_DIR="$PWD/target"` then
+`make check-published-geometry`) is not counted as passed. See the run
+logs in `~/solidcraft-artifacts/mixed-sweep/atlas-global/` (`checks.log`,
+`make.log`, `geo.log` when started).
+
 **[Global THB on materialized atlases](capabilities/atlas-global-thb.md)** —
 2026-12-18, experimental adapter from audited conforming rational boxes
 and terminal prisms to the physical graded THB solver. No hardcoded opening,

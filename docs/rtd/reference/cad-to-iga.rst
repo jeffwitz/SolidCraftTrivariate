@@ -24,6 +24,9 @@ elasticity in mm, N and MPa.
    after THB, read :doc:`field-contract`. For a saved solution,
    :doc:`identify its actual field <../how-to/check-field-contract>`.
 
+For a worked protocol and quantitative trade-offs between earlier immersed
+solves, fitted corrections and direct immersion, see :doc:`atlas-protocol`.
+
 .. contents:: Reading path
    :local:
    :depth: 2

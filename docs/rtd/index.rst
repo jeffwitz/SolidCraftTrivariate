@@ -13,6 +13,8 @@ field affects the result.
 Choose a route
 --------------
 
+* **Construct the volume and the field.** :doc:`reference/atlas-protocol`
+  follows the sketch, fork transition, immersed THB and checks against FEM.
 * **Understand the mathematics.** :doc:`reference/cad-to-iga` traces the
   geometric contract, singular maps, continuity and integration from the weak form.
 * **Identify the method.** :doc:`reference/field-contract` compares fitted IGA,

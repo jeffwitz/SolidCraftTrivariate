@@ -17,6 +17,10 @@ removed the dependence of its gradients on thin parameter directions.
 An independent FEM check then exposed a second problem, insufficient
 resolution around the two tips.
 
+**Follow-up:** :doc:`atlas-protocol` compares two displacement spaces on
+the same end-fan atlas. The newer successful route is also immersed.
+It does not replace the default or validate the failed constrained field.
+
 .. figure:: images/material-sections.png
    :class: atlas
    :alt: Two perpendicular cuts through the same coarse solution. The circular marker locates a sampled maximum beside the internal opening.

@@ -33,3 +33,15 @@ both half-mm lines; A 1 mm position unresolved. Energy change <0.2%, VM
 profiles <2% at final orders. No smoothing. No qualification of singular
 map integrals by sampling, global maxima, conditioning, asymptotic rate,
 generality or production. Record failures and unavailable checks as such.
+
+## Secondary diagnostic, frozen after the uniform bridge failure
+
+The primary ladder and gates stand. Large old-face jumps on highly sheared
+ends motivate **one additional branch** from the long-strip level on
+both atlases. Not a held-out prediction. At each tensor cell face centre
+mark a long, non-triangular tangential strip if the absolute cosine of
+the angle of that tangent to the cross-face derivative exceeds 0.99.
+Union across contacts. Add simple knots 1/32, 1/8, 7/8, 31/32 there;
+leave other strips as in the long level. Same cap, q6/9, same independent
+controls. Compare both profiles and jumps, no claim of optimality or of
+THB. Keep a failure and stop if neither distribution qualifies.

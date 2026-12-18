@@ -95,3 +95,27 @@ def axial_c1(breaks, degree, coordinate):
                 new[k - 1] = new.get(k - 1, 0) + (1 - t) * f
             row = new
         yield row
+
+
+def box_coefficients(poly, degrees):
+    """Convert a tensor power polynomial exactly in each direction."""
+    from math import comb
+
+    terms = dict(poly.items())
+    if len(degrees) != len(poly.ring.gens):
+        raise ValueError("dimension")
+    for axis, n in enumerate(degrees):
+        elevated = {}
+        for m, value in terms.items():
+            j = m[axis]
+            if j > n:
+                raise ValueError("excess degree")
+            for i in range(j, n + 1):
+                index = m[:axis] + (i,) + m[axis + 1 :]
+                elevated[index] = elevated.get(index, QQ.zero) + value * QQ(
+                    comb(i, j), comb(n, j)
+                )
+        terms = elevated
+    return tuple(
+        terms.get(m, QQ.zero) for m in product(*(range(d + 1) for d in degrees))
+    )

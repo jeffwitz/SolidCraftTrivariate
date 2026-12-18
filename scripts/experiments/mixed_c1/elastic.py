@@ -10,9 +10,18 @@ from chart import axes, x
 
 
 @lru_cache(None)
-def rule(n, kind):
+def rule(n, kind, extended=False):
     # Duffy transformations on the simplex factors only.
-    a, w = np.polynomial.legendre.leggauss(n)
+    if extended:
+        import mpmath as mp
+
+        with mp.workdps(32):
+            a, w = (
+                np.array([str(t) for t in values], np.longdouble)
+                for values in mp.gauss_quadrature(n, "legendre")
+            )
+    else:
+        a, w = np.polynomial.legendre.leggauss(n)
     t = (a + 1) / 2
     dim = 2 if kind == "surface" else 3
     coords = np.stack(np.meshgrid(*([t] * dim), indexing="ij"), axis=-1).reshape(
@@ -31,7 +40,7 @@ def rule(n, kind):
 def quadrature(mesh, cell, n):
     frame = np.array(mesh.frames[cell], float)
     m = frame[1:] - frame[0]
-    points, weights = rule(n, cell[1])
+    points, weights = rule(n, cell[1], getattr(mesh, "extended", False))
     det = la.det(m)
     if det <= 0:
         raise ValueError("reversed cell")
@@ -163,26 +172,39 @@ def quotient(K, H, M, F):
     eig = la.eigvalsh(A)
     if eig[0] <= 0:
         raise ValueError("not positive definite on quotient")
-    return T @ la.solve(A, T.T @ F, assume_a="pos"), eig[-1] / eig[0]
+    u = T @ la.solve(A, T.T @ F, assume_a="pos")
+    if K.dtype == np.longdouble:
+        u = u.astype(np.longdouble)
+        u += T @ la.solve(A, T.T @ (F - K @ u), assume_a="pos")
+    return u, eig[-1] / eig[0]
 
 
 def solve(mesh, n, E, nu, body, traction, *, residual_limit):
     mesh.audit()
     if not (0 < residual_limit < 1 and E > 0 and -1 < nu < 0.5 and n >= 5):
         raise ValueError("invalid material or rule")
+    return integrate(mesh, n, E, nu, body, traction, residual_limit, Field, exterior)
+
+
+def integrate(mesh, n, E, nu, body, traction, residual_limit, evaluator, boundary):
     lam = E * nu / ((1 + nu) * (1 - 2 * nu))
     mu = E / (2 * (1 + nu))
     m = len(mesh.keys)
     index = {k: i for i, k in enumerate(mesh.keys)}
-    fields = {c: Field(mesh, c, index) for c in mesh.frames}
-    K = np.zeros((3 * m, 3 * m))
+    fields = {c: evaluator(mesh, c, index) for c in mesh.frames}
+    dtype = np.longdouble if getattr(mesh, "extended", False) else float
+    K = np.zeros((3 * m, 3 * m), dtype=dtype)
     H = np.zeros((m, m))
     M = np.zeros((m, 3, 6))
     F = None
     for cell, f in fields.items():
         pts, wt = quadrature(mesh, cell, n)
         X, J, N, G = f.evaluate(pts)
-        w = wt * np.linalg.det(J)
+        w = (
+            wt * np.einsum("ij,ij->i", np.cross(J[:, 0], J[:, 1]), J[:, 2])
+            if dtype == np.longdouble
+            else wt * np.linalg.det(J)
+        )
         block, gram = stiffness(G, w, lam, mu)
         ids = (3 * f.ids[:, None] + np.arange(3)).ravel()
         K[np.ix_(ids, ids)] += block
@@ -190,10 +212,10 @@ def solve(mesh, n, E, nu, body, traction, *, residual_limit):
         M[f.ids] += np.einsum("pi,paj,p->iaj", N, rigid(X), w, optimize=True)
         loads = body(X)
         if F is None:
-            F = np.zeros((m, 3, loads.shape[-1]))
+            F = np.zeros((m, 3, loads.shape[-1]), dtype=dtype)
         F[f.ids] += np.einsum("pi,par,p->iar", N, loads, w, optimize=True)
-    uv, w = rule(n, "surface")
-    for cell, tri in exterior(mesh):
+    uv, w = rule(n, "surface", dtype == np.longdouble)
+    for cell, tri in boundary(mesh):
         f = fields[cell]
         tan = tri[1:] - tri[0]
         X, J, N, _ = f.evaluate(tri[0] + uv @ tan)

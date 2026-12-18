@@ -85,6 +85,11 @@ def fitted(body, cells, points, mat):
             trace=True,
         )
 
+    return probe_cells(parents, cells, points, mat, sample), sample
+
+
+def probe_cells(parents, cells, points, mat, sample):
+    """Use the same guarded inversion with a supplied per-cell evaluator."""
     stress = np.full((len(points), 3, 3), np.nan)
     # Broad phase: the parent hull bounds all its positive-weight restrictions.
     for c in cells:
@@ -119,7 +124,7 @@ def fitted(body, cells, points, mat):
                 break
     if not np.isfinite(stress).all():
         raise ValueError(f"{np.isnan(stress[:, 0, 0]).sum()} missing fitted points")
-    return stress, sample
+    return stress
 
 
 def sensitivity(lo, hi, e1, e2):

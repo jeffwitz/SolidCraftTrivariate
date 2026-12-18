@@ -19,3 +19,12 @@ Independently verify all old-to-new section and exterior changes and all
 scalar identities; report new spans, internal interfaces, control cost,
 singular set and failed trials. A change of physical profile is not exact
 refinement. No mechanics, host or default change. Verify plain separately.
+
+## Explicit follow-up after the two runs at 1/32
+
+The accepted slice is axially very thin. The initial wider check at 1/16
+failed the coarse deviation bound; keep that rejection. Test one wider
+candidate at h=7/64 using the exact factor t−g(t)=t(1−t)² to sharpen the
+residual, not a larger tolerance. Also try h=1/4 as a refusal control.
+Repeat both full checks and report width, added cost, volume and the same
+singularity check. This exploratory follow-up has **no fresh holdout**.

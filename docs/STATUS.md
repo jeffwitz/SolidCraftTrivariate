@@ -1,5 +1,19 @@
 # Project status
 
+**Candidate matrix entry (not integrated) — [C¹ turn and protected collar](capabilities/c1-turn-star.md)** — 2026-12-18.
+Capability on `c83bc08d`. The four redivided core cells, two bottom cells
+and four collar cells now share physical first jets over 18 contact regions.
+Two original simple rail zeros retained; bounded physical gradients for the
+selected space. The 42 scalar columns have exact trace rank 38 on 17 cut
+faces; four compact modes extend by zero. No frozen displacement input.
+Four star tests (50 seeded pairs with transformed copies), two turn
+regressions, named and transformed local loaded replays at q16/q20 and Ruff
+passed. No integration suite, CAD or production change. **Local only**:
+next match exterior jets in a common frame and test whether the trace
+space admits local extensions retaining physical P2 before any insertion.
+A whole-part mechanical comparison still needs a frozen protocol. No owner
+decision needed for the exterior compatibility audit.
+
 **[Oblique turn cavity](capabilities/c1-turn-cavity.md)** — 2026-12-18.
 Capability on `4b6c82f0`. Geometry-only search recovers the old worst
 bevelled-crossing contact. Two full-depth regular spans, new exact local
@@ -7,10 +21,8 @@ partition with a closed-box conditioning bound and physical C¹ fields.
 Local loaded checks only: 50 generated and transformed pairs, both named
 replays (including a transmitted mode), six chain regressions. No general
 integration suite or production change. **Not inserted**: the saved bottom
-and fillet-side jets conflict on the old split. Next: construct compatible
-traces over the four central and six adjacent working cells, including
-two protected rail cells, before any full-load study. No owner decision
-needed to audit the enlarged neighborhood.
+and fillet-side jets conflict on the old split. The new turn-and-collar
+prototype above replaces those jets locally, not in the full model.
 
 **[Loaded mixed C¹ chains](capabilities/mixed-c1-chain.md)** — 2026-12-18.
 Capability on `9427b79d`, isolated exact mixed strip and dense elasticity

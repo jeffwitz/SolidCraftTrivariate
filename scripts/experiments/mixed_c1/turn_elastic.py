@@ -13,16 +13,17 @@ def real(q):
     return np.longdouble(q.numerator) / np.longdouble(q.denominator)
 
 
-def polynomials(polys):
+def polynomials(polys, dtype=np.longdouble):
     rows = [polys] + [[p.diff(t) for p in polys] for t in axes]
     powers = sorted({m for row in rows for p in row for m in p})
     ijk = np.array(powers).T
     coef = np.array(
-        [[[real(p.get(m, 0)) for p in row] for row in rows] for m in powers]
+        [[[real(p.get(m, 0)) for p in row] for row in rows] for m in powers],
+        dtype=dtype,
     ).reshape(len(powers), -1)
 
     def evaluate(pts):
-        mon = np.ones((len(pts), len(powers)), np.longdouble)
+        mon = np.ones((len(pts), len(powers)), dtype)
         for a, b in zip(pts.T, ijk):
             mon *= np.polynomial.polynomial.polyvander(a, max(b))[:, b]
         return (mon @ coef).reshape(len(pts), 4, -1)

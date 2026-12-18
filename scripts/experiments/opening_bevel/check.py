@@ -5,7 +5,7 @@ import json
 import sys
 import numpy as np
 from run import ROOT, STATIONS, require, inputs, mech
-from affine_space import prepare, grid, basis, face_pairs, orient
+from affine_space import prepare, grid, basis, face_pairs, orient, evaluate_field
 from native_analysis.sample_nodal_fields import evaluate
 
 sys.path.insert(0, str(ROOT / "scripts/experiments/wall_fem"))
@@ -31,6 +31,7 @@ def fem_field(tag, points):
 def contacts(body, cells, field, mat):
     uv = grid(*[(np.polynomial.legendre.leggauss(4)[0] + 1) / 2] * 2)
     rows = []
+    worst = None
     for first, second, o, separate in face_pairs(body, cells):
         data = []
         for (i, k, s), points in [(first, uv), (second, orient(uv, o))]:
@@ -48,9 +49,18 @@ def contacts(body, cells, field, mat):
                 for d in (x - y, u - v, s - t, traction)
             ]
         )
+        if worst is None or rows[-1][2] > worst["tensor"]:
+            index = np.linalg.norm(s - t, axis=(1, 2)).argmax()
+            worst = dict(
+                tensor=rows[-1][2],
+                xyz=x[index].tolist(),
+                parents=[cells[i]["native_parent_id"] for i, k, z in (first, second)],
+                faces=[first, second],
+            )
     maxima = np.max(rows, axis=0)
     return dict(
         count=len(rows),
+        worst=worst,
         max_xyz_mm=maxima[0],
         max_u_mm=maxima[1],
         tensor=maxima[2],
@@ -63,6 +73,8 @@ def fitted(body, cells, points, mat):
     parents = {p["id"]: p for p in body["parents"]}
 
     def sample(c, t, material):
+        if "field_degrees" in c:
+            return evaluate_field(c, t, material, stresses=True, trace=True)
         return evaluate(
             parents[c["native_parent_id"]],
             c,
@@ -160,11 +172,24 @@ def main():
     points = xyz.reshape(-1, 3)
     fields = {}
     diagnostics = {}
-    for tag in ["fitted", "q6", "q8"]:
+    rational = ["rail-smooth6", "rail-smooth8"]
+    for tag in ["fitted", "q6", "q8", *rational]:
         sol = json.loads(Path(tag + ".json").read_text())
-        if tag == "fitted":
+        if tag == "fitted" or tag in rational:
             cells = sol["sampled_cells"]
-            sol["volume_mm3"] = sol["integrated_volume_mm3"]
+            if tag in rational:
+                base = diagnostics["fitted"][0]
+
+                def partition(q):
+                    return [
+                        (c["native_parent_id"], c["domain"]) for c in q["sampled_cells"]
+                    ]
+
+                if partition(base) != partition(sol):
+                    raise ValueError("geometry partition changed")
+                sol["volume_mm3"] = base["integrated_volume_mm3"]
+            else:
+                sol["volume_mm3"] = sol["integrated_volume_mm3"]
             sol["area_mm2"] = -sol["applied_force_n"][2]
             s, sample = fitted(body, cells, points, mat)
             leaves = []
@@ -189,6 +214,11 @@ def main():
     refs = [json.loads(Path(t + ".json").read_text()) for t in ("P4", "P5")]
     result = dict(
         fem=refs,
+        rational_order_change=sensitivity(
+            fields[rational[0]],
+            fields[rational[1]],
+            *[diagnostics[t][0]["strain_energy_n_mm"] for t in rational],
+        ),
         reference_change=sensitivity(
             fields["P4"], fields["P5"], *[t["energy"] for t in refs]
         ),
@@ -203,6 +233,8 @@ def main():
             tag, sol, refs[-1], xyz, fields[tag], fields["P5"], traces, leaves
         )
         result[tag]["basis"] = sol["field_basis"]
+        if tag in rational:
+            result[tag]["reduction"] = sol["diagnostic"]
     result["reference_profiles"] = [
         score(xyz[i, j], fields["P4"][i, j], fields["P5"][i, j], j)
         for i, j in np.ndindex(2, 2)

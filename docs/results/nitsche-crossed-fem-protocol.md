@@ -33,3 +33,12 @@ trace points check physical stress and traction jumps (1e-5 MPa), not the
 single numerical flux. Require component gaps <=1e-7 mm. Report missing
 and failed checks as such. Include a manufactured affine patch and a
 nonzero jump sign check. Keep production and the previous study unchanged.
+
+## Supplementary coverage diagnostic
+
+After observing 645 vs 655 distinct sampled elements in the fine assembly
+logs, before counting uncovered trace patches: enumerate all expected
+collar rear and cap element faces by topology. Compare areas integrated
+on each collar face with its share of retained-side weights at 14 and 20.
+Include zeros and report unsampled area; this is a diagnostic of the frozen
+rule, not an acceptance change or a new solve.

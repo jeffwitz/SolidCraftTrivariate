@@ -1,5 +1,15 @@
 # Project status
 
+**[Wall-first fitted field](results/wall-first-field.md)** — Finite diagnostic
+`cadd41da` on the two 7/64 fan exports. Keep chart orders and physical
+corners unchanged. Enforce matching physical first jets across all 96/68
+C0 working contacts, including 74/55 touching cut walls, plus singular
+limit constraints. Rounded 4,496 free scalar values; plain 3,370. Signed
+lifts, not new positive geometric extractions. Wall continuity is a design
+priority; notch resolution, conditioning, quadrature and singular enrichment
+remain open. No default, owner decision, kernel or host change. No owner
+input required for this finite check.
+
 **[Leading end fan](results/turning-sweep.md)** — Finite experiment on the
 `bd9fdb8d` materialized nets. The added slice gives 54/389/539 C0/C1/C2
 instead of 66/377/539, without new C0 or original losses. Plain 48→42 C0.

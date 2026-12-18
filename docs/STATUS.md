@@ -1,5 +1,15 @@
 # Project status
 
+**[Leading end fan](results/turning-sweep.md)** — Finite experiment on the
+`bd9fdb8d` materialized nets. The added slice gives 54/389/539 C0/C1/C2
+instead of 66/377/539, without new C0 or original losses. Plain 48→42 C0.
+Costs: 566 cells, 5,650 controls, a new singular rail with determinant of
+order s+v² and a changed certified fit. Both the original 1/32 slice and
+exploratory wider 7/64 variant pass geometry and scalar checks. Retain the
+failed bounds in the report. Thin-cell conditioning, quadrature and the
+other three projected ends remain open. No production or owner decision
+change, no owner input needed for this diagnostic.
+
 **[Independent bridge speeds](results/independent-sweep-rails.md)** — Finite
 experiment from `396cdb5c`. The isolated sketch replay at `4c0c60c5` and
 full net readback at `fc97cf73` give 66 / 377 / 539 C0 / C1 / C2 with

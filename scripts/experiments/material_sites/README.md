@@ -61,3 +61,18 @@ also accepts a directory containing just the three output tensor archives.
 For independent re-scoring of the archived measurements, run
 `python3 "$E/readback_trial.py"` (NumPy only). It checks all 24 profile
 gates from principal-stress differences. This does not re-solve the systems.
+
+## What MLS means here
+
+Moving least squares (MLS) is the family of local polynomial fits, not a
+particular implementation of Hermite surface reconstruction. Background:
+[Lancaster and Salkauskas (1981)](https://doi.org/10.1090/S0025-5718-1981-0616367-1),
+[diffuse elements, Nayroles, Touzot and Villon (1992)](https://doi.org/10.1007/BF00364252)
+and [element-free Galerkin, Belytschko, Lu and Gu (1994)](https://doi.org/10.1002/nme.1620370205).
+[Rassineux, Villon, Savignat and Stab (2000)](https://doi.org/10.1002/1097-0207%2820000910%2F20%2949%3A1%2F2%3C31%3A%3AAID-NME921%3E3.0.CO%3B2-6)
+use local Hermite diffuse interpolation for **surface remeshing**. Here the
+surface is given. The field being approximated is the volume displacement,
+with no prescribed Hermite normal data. The implementation differentiates
+the moment system and weights, not just the local polynomial. Site amplitudes
+are unknown coefficients, generally not displacement samples. These sites
+are not particles of a material point method (MPM).

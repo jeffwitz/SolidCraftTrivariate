@@ -1,5 +1,17 @@
 # Project status
 
+**[Aligned cavity retiling](capabilities/retile-sweep-interfaces.md)** — 2026-12-18.
+Capability, opt-in Rust analysis copy. Fuse disjoint compressed cubic
+contacts with rational transverse weights, move interior knot sheets,
+protect controls of singular spans and remap design regions. Full bevelled
+crossing regression and transformed copy: ten pairs, including both earlier
+worst band contacts; independent boundary and moved-sheet checks pass.
+31 targeted Rust tests (50 pairs and transformed copies); no general
+integration run. Still C0 at the internal knots. No mechanical pass or
+change to the CAD history, plugin or default. Next: extraction and strain
+mode checks before a separate frozen fitted solve. Keep MLS diagnostic;
+no new owner decision needed for these checks.
+
 **[Interior map repair and material sites](results/material-sites.md)** — 2026-12-18.
 Claim, same full bevelled crossing. Owner permits replacing internal maps
 while preserving the physical boundary. Fixed-face repair of 17 parents

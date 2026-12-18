@@ -20,14 +20,18 @@ def profiles(m, charts, u, xyz, owner, uv):
     return s.reshape(*xyz.shape, 3)
 
 
-def assess(folder, name):
+def assess(folder, name, graded=False):
     xyz, s, ref = reference()
     m = Mesh(name)
     params = inverse(m, xyz.reshape(-1, 3))
+    if graded:
+        name += "-graded"
     tags = {}
     output = {}
     previous = None
-    for level, q in [(0, 6), (1, 6), (2, 6), (3, 6), (3, 9)]:
+    for level, q in (
+        [(4, 6), (4, 9)] if graded else [(0, 6), (1, 6), (2, 6), (3, 6), (3, 9)]
+    ):
         tag = f"{name}-{level}-{q}"
         path = folder / "fields" / f"{tag}.npz"
         if not path.exists():

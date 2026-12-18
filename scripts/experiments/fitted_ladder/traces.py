@@ -1,6 +1,7 @@
 """One-sided stresses on the original contacts and the added sub-span interfaces."""
 
 import numpy as np
+from space import GRADED
 from model import maps, shape, gradient, quad
 from elasticity import stress
 
@@ -13,9 +14,22 @@ def evaluate(cell, u, disp):
     return x, J, stress(g @ disp[ids]), (B[:, 0] @ c) @ disp[ids] / w[:, 0, None]
 
 
+def partition(u, n):
+    if n == 6:
+        t = np.array([0, *GRADED, 1])
+        k = np.searchsorted(t[1:-1], u, side="right")
+        return k, (u - t[k]) / (t[k + 1] - t[k])
+    return np.minimum((u * n).astype(int), n - 1), u * n - np.minimum(
+        (u * n).astype(int), n - 1
+    )
+
+
 def locate(parts, u):
     dims = np.max(list(parts), axis=0) + 1
     if len(dims) == 3:
+        if 6 in dims:
+            result = [partition(r, n) for r, n in zip(u.T, dims)]
+            return tuple(np.stack(s, axis=1) for s in zip(*result))
         v = u * dims
         key = np.minimum(v.astype(int), dims - 1)
         return key, v - key
@@ -29,9 +43,7 @@ def locate(parts, u):
             np.column_stack((x, y)) - np.array([[0, 0], [1, 0], [1, 1], [2, 1]])[idx]
         )
         v[idx == 3, :2] *= -1
-    v[:, 2] *= dims[1]
-    key[:, 1] = np.minimum(v[:, 2].astype(int), dims[1] - 1)
-    v[:, 2] -= key[:, 1]
+    key[:, 1], v[:, 2] = partition(u[:, 2], dims[1])
     return key, v
 
 

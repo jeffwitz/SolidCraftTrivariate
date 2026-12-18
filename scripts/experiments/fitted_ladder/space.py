@@ -4,7 +4,7 @@ from functools import lru_cache, reduce
 import numpy as np
 from scipy.interpolate import BSpline
 from scipy.cluster.hierarchy import DisjointSet
-from model import read, ROOT, check, shape
+from model import read, ROOT, check, shape, maps
 from atlas_thb.domain import sides, net
 
 INPUT = {
@@ -51,6 +51,23 @@ class Mesh:
         self.groups = strips(self)
 
 
+def sheared(h, k):
+    if len(h) != 64:
+        return False
+    for d in set(range(3)) - {k}:
+        t = np.full((2, 3), 0.5)
+        t[:, d] = [0, 1]
+        _, J, _ = maps(shape(t, 64), h)
+        c = abs((J[:, k] * J[:, d]).sum(1))
+        n = np.linalg.norm(J[:, k], axis=1) * np.linalg.norm(J[:, d], axis=1)
+        if np.any(c > 0.99 * n):
+            return True
+    return False
+
+
+GRADED = [1 / 32, 1 / 8, 1 / 2, 7 / 8, 31 / 32]
+
+
 def strips(m):
     ds = DisjointSet((i, k) for i in range(len(m.cells)) for k in range(3))
     for i, j, d in m.faces:
@@ -75,17 +92,25 @@ def strips(m):
             length = max(
                 length, np.linalg.norm(np.diff(lines, axis=0), axis=-1).sum(0).max()
             )
+        graded = any(sheared(m.cells[i][2], k) for i, k in strip)
         for key in strip:
-            out[key] = (tri, length >= m.extent / 8)
+            out[key] = (tri, length >= m.extent / 8, graded)
     return out
 
 
 @lru_cache(None)
 def line(mult):
     b = BSpline(np.repeat([0.0, 1.0], 4), np.eye(4), 3)
-    if mult:
+    if mult == 5:
+        for knot in GRADED:
+            b = b.insert_knot(knot)
+    elif mult:
         b = b.insert_knot(0.5, mult)
     e = BSpline(b.t, np.eye(len(b.c)), 3)
+    if mult == 5:
+        for knot in GRADED:
+            e = e.insert_knot(knot, 2)
+        return b.c, [e.c[j : j + 4] for j in range(0, 18, 3)]
     if mult == 1:
         e = e.insert_knot(0.5, 2)
     return b.c, [e.c[j : j + 4] for j in ([0, 3] if mult else [0])]
@@ -163,8 +188,12 @@ def build(m, level):
     start = 0
     for i, (_, _, h) in enumerate(m.cells):
         mult = tuple(
-            (3 if tri else 1) if level == 3 else int(level == 2 and long and not tri)
-            for tri, long in [m.groups[i, k] for k in range(3)]
+            (3 if tri else 1)
+            if level == 3
+            else (5 if level == 4 and graded else 1)
+            if level in (2, 4) and long and not tri
+            else 0
+            for tri, long, graded in [m.groups[i, k] for k in range(3)]
         )
         P, parts = templates(len(h) == 40, mult)
         q = P @ h

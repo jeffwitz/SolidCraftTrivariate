@@ -38,3 +38,21 @@ orders 4 and 6. No change of gates. Report both regardless of scores. Stop
 on rank failure. Primary refined order 6, require refined order sensitivity.
 No claim of asymptotic convergence. Exposed reference energy in the old
 report; no profiling against stations for site selection or order choice.
+
+## Independent fitted arm: interior chord relaxation
+
+New map family, not the physical-site space. Before its construction and
+solve freeze one conservative repair on the complete native crossing:
+scan regular parents, single cubic span along a direction, constant weights;
+select if any end control interval is under 1/100 of its control-row chord.
+Elevate transverse linear axes to quadratic. Replace only interior handles
+by the exact one- and two-thirds points on their chord. Preserve **all six**
+homogeneous faces up to scale and degree elevation. Reject changes with
+unproven regularity. Audit full body and preserve all design lineage; keep
+unchanged parents including singular charts. No selecting by stress, ID or
+position. Report condition numbers at the previously worst Q2 and rational
+face samples (same surface parameters) as diagnostics, not shape-wide bounds.
+Rerun the native matched rational field, minimum two, smooth and rails,
+orders 6 and 8 with the unchanged opening-bevel-fit gates. Reuse identical
+conforming parent box intervals only after checking their identity. Record
+a refusal if inadmissible. No reclassification of the site method as fitted.

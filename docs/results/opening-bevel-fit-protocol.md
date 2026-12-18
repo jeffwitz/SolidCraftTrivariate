@@ -28,3 +28,14 @@ Check tensor and traction jumps <=1e-5 MPa, gap <=1e-7 mm, geometric mismatch
 <=1e-7 mm on 4x4 interior points per native contact fragment, plus independent
 leaf traces for THB. Record failed or unavailable gates. No assertion on
 global extrema, continuous quadrature accuracy, or singular stiffness by sampling.
+
+## Additional fitted arm, frozen before its solve and before opening the probes
+
+The controls above are polynomial or immersed. Also run the existing rational
+`affine_space.solve` on the same certified cell domains at orders 6 and 8,
+minimum degree 2 (raise to geometry degree on each axis), selective smooth
+matched joins, rail constraints, no products or balance penalty. Use original
+load and clamp. Require the same gates and affine reduction checks. This
+is not a native mixed prism extraction. Do not select by probe scores.
+If the two distinct fitted paths fail, preserve the failures and stop for a
+partition decision; an immersed pass does not imply a fitted pass.

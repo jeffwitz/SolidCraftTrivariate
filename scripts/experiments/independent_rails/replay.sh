@@ -50,4 +50,5 @@ wait "$second"
 wait "$third"
 for suffix in '' plain; do
     python3 -B "$here/verify.py" "$out" "retry$suffix" "bridge$suffix"
+    python3 -B "$here/materialize.py" "$out" "bridge$suffix"
 done

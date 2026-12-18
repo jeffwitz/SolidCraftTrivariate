@@ -31,3 +31,14 @@ coordinate mismatch <=1e-7 mm. Report wall/reentrant subsets. No smoothing,
 no assertion of numerical evaluation at the singular rail itself. Mark any
 unresolved test indeterminate, not passed. A smooth but inaccurate field
 fails. No raster, performance or solver qualification claim.
+
+## Independent continuity control after fitted comparison
+
+After the reported fitted failures, before measuring any new archived
+jumps, retain those failures. Re-evaluate the *separate* mixed16 archived
+immersed solution (different geometry fit, published profiles). Test both
+traces at 4x4 interior Gauss points on each neighbouring background leaf
+fragment including coarse/fine transitions. Use the same 1e-5 MPa tensor
+and traction criteria. Include the empty background, identify this as a
+continuity check of the extension, not a second fitted solve. Re-evaluate
+profiles and report the published energy; no new FEM or immersed solve.

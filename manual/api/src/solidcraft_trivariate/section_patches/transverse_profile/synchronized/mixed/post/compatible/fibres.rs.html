@@ -5,7 +5,7 @@
 <a href=#2 id=2 data-nosnippet>2</a>//! original cutting frame and move only the two interior Bézier handles.
 <a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use super</span>::<span class="kw-2">*</span>;
 <a href=#4 id=4 data-nosnippet>4</a>
-<a href=#5 id=5 data-nosnippet>5</a><span class="kw">fn </span>width(row: [<span class="kw-2">&amp;</span>H; <span class="number">4</span>], unit: <span class="kw-2">&amp;</span>[Q; <span class="number">3</span>]) -&gt; <span class="prelude-ty">Option</span>&lt;Q&gt; {
+<a href=#5 id=5 data-nosnippet>5</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>width(row: [<span class="kw-2">&amp;</span>H; <span class="number">4</span>], unit: <span class="kw-2">&amp;</span>[Q; <span class="number">3</span>]) -&gt; <span class="prelude-ty">Option</span>&lt;Q&gt; {
 <a href=#6 id=6 data-nosnippet>6</a>    <span class="kw">let </span>[a, b, c, d] = row;
 <a href=#7 id=7 data-nosnippet>7</a>    <span class="kw">if </span>a[<span class="number">3</span>] != d[<span class="number">3</span>] || a[<span class="number">3</span>] &lt;= Q::zero() {
 <a href=#8 id=8 data-nosnippet>8</a>        <span class="kw">return </span><span class="prelude-val">None</span>;
@@ -24,7 +24,7 @@
 <a href=#21 id=21 data-nosnippet>21</a>    <span class="prelude-val">Some</span>(length / <span class="kw-2">&amp;</span>a[<span class="number">3</span>])
 <a href=#22 id=22 data-nosnippet>22</a>}
 <a href=#23 id=23 data-nosnippet>23</a>
-<a href=#24 id=24 data-nosnippet>24</a><span class="kw">fn </span>starts(e: <span class="kw-2">&amp;</span>Element, d: usize) -&gt; <span class="kw">impl </span>Iterator&lt;Item = usize&gt; + <span class="lifetime">'_ </span>{
+<a href=#24 id=24 data-nosnippet>24</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>starts(e: <span class="kw-2">&amp;</span>Element, d: usize) -&gt; <span class="kw">impl </span>Iterator&lt;Item = usize&gt; + <span class="lifetime">'_ </span>{
 <a href=#25 id=25 data-nosnippet>25</a>    (<span class="number">0</span>..<span class="number">64</span>).filter(<span class="kw">move </span>|k| k / d % <span class="number">4 </span>== <span class="number">0</span>).map(|k| e.first + k)
 <a href=#26 id=26 data-nosnippet>26</a>}
 <a href=#27 id=27 data-nosnippet>27</a>
@@ -60,7 +60,7 @@
 <a href=#57 id=57 data-nosnippet>57</a>    (speed &gt; Q::zero()).then(|| (<span class="kw-2">&amp;</span>a[<span class="number">3</span>] - <span class="kw-2">&amp;</span>b[<span class="number">3</span>]) * <span class="kw-2">&amp;</span>a[<span class="number">3</span>] / speed)
 <a href=#58 id=58 data-nosnippet>58</a>}
 <a href=#59 id=59 data-nosnippet>59</a>
-<a href=#60 id=60 data-nosnippet>60</a><span class="kw">fn </span>groups(m: <span class="kw-2">&amp;</span>Mesh, axis: usize) -&gt; Vec&lt;Vec&lt;usize&gt;&gt; {
+<a href=#60 id=60 data-nosnippet>60</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>groups(m: <span class="kw-2">&amp;</span>Mesh, axis: usize) -&gt; Vec&lt;Vec&lt;usize&gt;&gt; {
 <a href=#61 id=61 data-nosnippet>61</a>    <span class="kw">let </span><span class="kw-2">mut </span>ids: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..m.elements.len()).collect();
 <a href=#62 id=62 data-nosnippet>62</a>    <span class="kw">for </span>f <span class="kw">in </span>m.faces.iter().filter(|f| f.axis != axis) {
 <a href=#63 id=63 data-nosnippet>63</a>        <span class="kw">let </span>[a, b] = f.pair.map(|i| root(<span class="kw-2">&amp;mut </span>ids, i));
@@ -74,60 +74,77 @@
 <a href=#71 id=71 data-nosnippet>71</a>}
 <a href=#72 id=72 data-nosnippet>72</a>
 <a href=#73 id=73 data-nosnippet>73</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>adapt(m: <span class="kw-2">&amp;mut </span>Mesh, axis: usize, unit: <span class="kw-2">&amp;</span>[Q; <span class="number">3</span>]) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
-<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">let </span>d = STRIDE[axis];
-<a href=#75 id=75 data-nosnippet>75</a>    <span class="kw">let </span>groups = groups(m, axis);
-<a href=#76 id=76 data-nosnippet>76</a>    <span class="kw">let </span><span class="kw-2">mut </span>collar = BTreeMap::new();
-<a href=#77 id=77 data-nosnippet>77</a>    <span class="kw">let </span><span class="kw-2">mut </span>sides = <span class="macro">vec!</span>[[<span class="number">0</span>, <span class="number">0</span>]; m.elements.len()];
-<a href=#78 id=78 data-nosnippet>78</a>    <span class="kw">for </span>f <span class="kw">in </span>m.faces.iter().filter(|f| f.axis == axis) {
-<a href=#79 id=79 data-nosnippet>79</a>        <span class="kw">let </span>[i, j] = f.pair;
-<a href=#80 id=80 data-nosnippet>80</a>        sides[i][<span class="number">1</span>] += <span class="number">1</span>;
-<a href=#81 id=81 data-nosnippet>81</a>        sides[j][<span class="number">0</span>] += <span class="number">1</span>;
-<a href=#82 id=82 data-nosnippet>82</a>        <span class="kw">if </span>axis == <span class="number">1 </span>{
-<a href=#83 id=83 data-nosnippet>83</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(k) = upper(m, j, d, unit) {
-<a href=#84 id=84 data-nosnippet>84</a>                collar.insert(i, k);
-<a href=#85 id=85 data-nosnippet>85</a>            }
-<a href=#86 id=86 data-nosnippet>86</a>        }
-<a href=#87 id=87 data-nosnippet>87</a>    }
-<a href=#88 id=88 data-nosnippet>88</a>    <span class="kw">for </span>group <span class="kw">in </span>groups {
-<a href=#89 id=89 data-nosnippet>89</a>        <span class="kw">let </span><span class="prelude-val">Some</span>((lo, hi)) = spread(m, <span class="kw-2">&amp;</span>group, d, unit) <span class="kw">else </span>{
-<a href=#90 id=90 data-nosnippet>90</a>            <span class="kw">continue</span>;
-<a href=#91 id=91 data-nosnippet>91</a>        };
-<a href=#92 id=92 data-nosnippet>92</a>        <span class="kw">let </span><span class="kw-2">mut </span>slopes = group.iter().filter_map(|i| collar.get(i));
-<a href=#93 id=93 data-nosnippet>93</a>        <span class="kw">let </span>gauge = slopes.next().cloned().unwrap_or_else(Q::zero);
-<a href=#94 id=94 data-nosnippet>94</a>        <span class="kw">if </span>slopes.any(|g| <span class="kw-2">*</span>g != gauge) {
-<a href=#95 id=95 data-nosnippet>95</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"line_inconsistent_gauge"</span>);
-<a href=#96 id=96 data-nosnippet>96</a>        }
-<a href=#97 id=97 data-nosnippet>97</a>        <span class="kw">if </span>lo == hi &amp;&amp; gauge.is_zero() {
-<a href=#98 id=98 data-nosnippet>98</a>            <span class="kw">continue</span>;
-<a href=#99 id=99 data-nosnippet>99</a>        }
-<a href=#100 id=100 data-nosnippet>100</a>        <span class="comment">// The entire sheet uses the same positive step. Each ruling
-<a href=#101 id=101 data-nosnippet>101</a>        // has width &gt;= 3h, by convexity with its positive weights.
-<a href=#102 id=102 data-nosnippet>102</a>        // Two equal steps at the more connected end give zero second
-<a href=#103 id=103 data-nosnippet>103</a>        // derivative there. A tie reserves one step for each end.
-<a href=#104 id=104 data-nosnippet>104</a>        </span><span class="kw">let </span>h = <span class="kw-2">&amp;</span>lo / Q::from_integer(<span class="number">3</span>.into());
-<a href=#105 id=105 data-nosnippet>105</a>        <span class="kw">let </span>factor = Q::one() + <span class="kw-2">&amp;</span>gauge * <span class="kw-2">&amp;</span>h;
-<a href=#106 id=106 data-nosnippet>106</a>        <span class="kw">let </span>priority = [<span class="number">0</span>, <span class="number">1</span>].map(|side| group.iter().map(|<span class="kw-2">&amp;</span>i| sides[i][side]).sum::&lt;usize&gt;());
-<a href=#107 id=107 data-nosnippet>107</a>        <span class="kw">for </span>i <span class="kw">in </span>group {
-<a href=#108 id=108 data-nosnippet>108</a>            <span class="kw">for </span>j <span class="kw">in </span>starts(<span class="kw-2">&amp;</span>m.elements[i], d) {
-<a href=#109 id=109 data-nosnippet>109</a>                <span class="kw">let </span>a = <span class="kw-2">&amp;</span>m.points[j];
-<a href=#110 id=110 data-nosnippet>110</a>                <span class="kw">let </span>b = <span class="kw-2">&amp;</span>m.points[j + <span class="number">3 </span>* d];
-<a href=#111 id=111 data-nosnippet>111</a>                <span class="kw">let </span><span class="kw-2">mut </span>u = a.clone();
-<a href=#112 id=112 data-nosnippet>112</a>                <span class="kw">let </span><span class="kw-2">mut </span>v = b.clone().map(|x| x * <span class="kw-2">&amp;</span>factor);
-<a href=#113 id=113 data-nosnippet>113</a>                <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..<span class="number">3 </span>{
-<a href=#114 id=114 data-nosnippet>114</a>                    <span class="kw">let </span>step = <span class="kw-2">&amp;</span>h * <span class="kw-2">&amp;</span>unit[k] * <span class="kw-2">&amp;</span>a[<span class="number">3</span>];
-<a href=#115 id=115 data-nosnippet>115</a>                    u[k] += <span class="kw-2">&amp;</span>step;
-<a href=#116 id=116 data-nosnippet>116</a>                    v[k] -= <span class="kw-2">&amp;</span>step;
-<a href=#117 id=117 data-nosnippet>117</a>                    <span class="kw">if </span>gauge.is_zero() &amp;&amp; priority[<span class="number">0</span>] &gt; priority[<span class="number">1</span>] {
-<a href=#118 id=118 data-nosnippet>118</a>                        v[k] = <span class="kw-2">&amp;</span>u[k] + <span class="kw-2">&amp;</span>step;
-<a href=#119 id=119 data-nosnippet>119</a>                    } <span class="kw">else if </span>gauge.is_zero() &amp;&amp; priority[<span class="number">1</span>] &gt; priority[<span class="number">0</span>] {
-<a href=#120 id=120 data-nosnippet>120</a>                        u[k] = <span class="kw-2">&amp;</span>v[k] - <span class="kw-2">&amp;</span>step;
-<a href=#121 id=121 data-nosnippet>121</a>                    }
-<a href=#122 id=122 data-nosnippet>122</a>                }
-<a href=#123 id=123 data-nosnippet>123</a>                m.points[j + d] = u;
-<a href=#124 id=124 data-nosnippet>124</a>                m.points[j + <span class="number">2 </span>* d] = v;
-<a href=#125 id=125 data-nosnippet>125</a>            }
-<a href=#126 id=126 data-nosnippet>126</a>        }
-<a href=#127 id=127 data-nosnippet>127</a>    }
-<a href=#128 id=128 data-nosnippet>128</a>    <span class="prelude-val">Ok</span>(())
-<a href=#129 id=129 data-nosnippet>129</a>}
+<a href=#74 id=74 data-nosnippet>74</a>    paced(m, axis, unit, <span class="prelude-val">None</span>)
+<a href=#75 id=75 data-nosnippet>75</a>}
+<a href=#76 id=76 data-nosnippet>76</a>
+<a href=#77 id=77 data-nosnippet>77</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>paced(
+<a href=#78 id=78 data-nosnippet>78</a>    m: <span class="kw-2">&amp;mut </span>Mesh,
+<a href=#79 id=79 data-nosnippet>79</a>    axis: usize,
+<a href=#80 id=80 data-nosnippet>80</a>    unit: <span class="kw-2">&amp;</span>[Q; <span class="number">3</span>],
+<a href=#81 id=81 data-nosnippet>81</a>    pace: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="kw">super</span>::pace::Pace&gt;,
+<a href=#82 id=82 data-nosnippet>82</a>) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
+<a href=#83 id=83 data-nosnippet>83</a>    <span class="kw">let </span>d = STRIDE[axis];
+<a href=#84 id=84 data-nosnippet>84</a>    <span class="kw">let </span>groups = groups(m, axis);
+<a href=#85 id=85 data-nosnippet>85</a>    <span class="kw">let </span><span class="kw-2">mut </span>collar = BTreeMap::new();
+<a href=#86 id=86 data-nosnippet>86</a>    <span class="kw">let </span><span class="kw-2">mut </span>sides = <span class="macro">vec!</span>[[<span class="number">0</span>, <span class="number">0</span>]; m.elements.len()];
+<a href=#87 id=87 data-nosnippet>87</a>    <span class="kw">for </span>f <span class="kw">in </span>m.faces.iter().filter(|f| f.axis == axis) {
+<a href=#88 id=88 data-nosnippet>88</a>        <span class="kw">let </span>[i, j] = f.pair;
+<a href=#89 id=89 data-nosnippet>89</a>        sides[i][<span class="number">1</span>] += <span class="number">1</span>;
+<a href=#90 id=90 data-nosnippet>90</a>        sides[j][<span class="number">0</span>] += <span class="number">1</span>;
+<a href=#91 id=91 data-nosnippet>91</a>        <span class="kw">if </span>axis == <span class="number">1 </span>{
+<a href=#92 id=92 data-nosnippet>92</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(k) = upper(m, j, d, unit) {
+<a href=#93 id=93 data-nosnippet>93</a>                collar.insert(i, k);
+<a href=#94 id=94 data-nosnippet>94</a>            }
+<a href=#95 id=95 data-nosnippet>95</a>        }
+<a href=#96 id=96 data-nosnippet>96</a>    }
+<a href=#97 id=97 data-nosnippet>97</a>    <span class="kw">for </span>group <span class="kw">in </span>groups {
+<a href=#98 id=98 data-nosnippet>98</a>        <span class="kw">let </span><span class="prelude-val">Some</span>((lo, hi)) = spread(m, <span class="kw-2">&amp;</span>group, d, unit) <span class="kw">else </span>{
+<a href=#99 id=99 data-nosnippet>99</a>            <span class="kw">continue</span>;
+<a href=#100 id=100 data-nosnippet>100</a>        };
+<a href=#101 id=101 data-nosnippet>101</a>        <span class="kw">let </span><span class="kw-2">mut </span>slopes = group.iter().filter_map(|i| collar.get(i));
+<a href=#102 id=102 data-nosnippet>102</a>        <span class="kw">let </span>gauge = slopes.next().cloned().unwrap_or_else(Q::zero);
+<a href=#103 id=103 data-nosnippet>103</a>        <span class="kw">if </span>slopes.any(|g| <span class="kw-2">*</span>g != gauge) {
+<a href=#104 id=104 data-nosnippet>104</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"line_inconsistent_gauge"</span>);
+<a href=#105 id=105 data-nosnippet>105</a>        }
+<a href=#106 id=106 data-nosnippet>106</a>        <span class="kw">if </span>lo == hi &amp;&amp; gauge.is_zero() &amp;&amp; pace.is_none() {
+<a href=#107 id=107 data-nosnippet>107</a>            <span class="kw">continue</span>;
+<a href=#108 id=108 data-nosnippet>108</a>        }
+<a href=#109 id=109 data-nosnippet>109</a>        <span class="comment">// The sheet uses a positive step at most h. Each ruling
+<a href=#110 id=110 data-nosnippet>110</a>        // has width &gt;= 3h, by convexity with its positive weights.
+<a href=#111 id=111 data-nosnippet>111</a>        // Two equal steps at the more connected end give zero second
+<a href=#112 id=112 data-nosnippet>112</a>        // derivative there. A tie reserves one step for each end.
+<a href=#113 id=113 data-nosnippet>113</a>        </span><span class="kw">let </span>h = <span class="kw-2">&amp;</span>lo / Q::from_integer(<span class="number">3</span>.into());
+<a href=#114 id=114 data-nosnippet>114</a>        <span class="kw">let </span>factor = Q::one() + <span class="kw-2">&amp;</span>gauge * <span class="kw-2">&amp;</span>h;
+<a href=#115 id=115 data-nosnippet>115</a>        <span class="kw">let </span>priority = [<span class="number">0</span>, <span class="number">1</span>].map(|side| group.iter().map(|<span class="kw-2">&amp;</span>i| sides[i][side]).sum::&lt;usize&gt;());
+<a href=#116 id=116 data-nosnippet>116</a>        <span class="kw">for </span>i <span class="kw">in </span>group {
+<a href=#117 id=117 data-nosnippet>117</a>            <span class="kw">for </span>j <span class="kw">in </span>starts(<span class="kw-2">&amp;</span>m.elements[i], d) {
+<a href=#118 id=118 data-nosnippet>118</a>                <span class="kw">let </span>speed = pace.map_or_else(
+<a href=#119 id=119 data-nosnippet>119</a>                    || h.clone(),
+<a href=#120 id=120 data-nosnippet>120</a>                    |v| <span class="kw-2">&amp;</span>h * <span class="kw-2">&amp;</span>v[i][(j - m.elements[i].first) / STRIDE[<span class="number">0</span>]],
+<a href=#121 id=121 data-nosnippet>121</a>                );
+<a href=#122 id=122 data-nosnippet>122</a>                <span class="kw">let </span>a = <span class="kw-2">&amp;</span>m.points[j];
+<a href=#123 id=123 data-nosnippet>123</a>                <span class="kw">let </span>b = <span class="kw-2">&amp;</span>m.points[j + <span class="number">3 </span>* d];
+<a href=#124 id=124 data-nosnippet>124</a>                <span class="kw">let </span><span class="kw-2">mut </span>u = a.clone();
+<a href=#125 id=125 data-nosnippet>125</a>                <span class="kw">let </span><span class="kw-2">mut </span>v = b.clone().map(|x| x * <span class="kw-2">&amp;</span>factor);
+<a href=#126 id=126 data-nosnippet>126</a>                <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..<span class="number">3 </span>{
+<a href=#127 id=127 data-nosnippet>127</a>                    <span class="kw">let </span>step = <span class="kw-2">&amp;</span>speed * <span class="kw-2">&amp;</span>unit[k] * <span class="kw-2">&amp;</span>a[<span class="number">3</span>];
+<a href=#128 id=128 data-nosnippet>128</a>                    u[k] += <span class="kw-2">&amp;</span>step;
+<a href=#129 id=129 data-nosnippet>129</a>                    v[k] -= <span class="kw">if </span>gauge.is_zero() {
+<a href=#130 id=130 data-nosnippet>130</a>                        step.clone()
+<a href=#131 id=131 data-nosnippet>131</a>                    } <span class="kw">else </span>{
+<a href=#132 id=132 data-nosnippet>132</a>                        <span class="kw-2">&amp;</span>h * <span class="kw-2">&amp;</span>unit[k] * <span class="kw-2">&amp;</span>a[<span class="number">3</span>]
+<a href=#133 id=133 data-nosnippet>133</a>                    };
+<a href=#134 id=134 data-nosnippet>134</a>                    <span class="kw">if </span>gauge.is_zero() &amp;&amp; priority[<span class="number">0</span>] &gt; priority[<span class="number">1</span>] {
+<a href=#135 id=135 data-nosnippet>135</a>                        v[k] = <span class="kw-2">&amp;</span>u[k] + <span class="kw-2">&amp;</span>step;
+<a href=#136 id=136 data-nosnippet>136</a>                    } <span class="kw">else if </span>gauge.is_zero() &amp;&amp; priority[<span class="number">1</span>] &gt; priority[<span class="number">0</span>] {
+<a href=#137 id=137 data-nosnippet>137</a>                        u[k] = <span class="kw-2">&amp;</span>v[k] - <span class="kw-2">&amp;</span>step;
+<a href=#138 id=138 data-nosnippet>138</a>                    }
+<a href=#139 id=139 data-nosnippet>139</a>                }
+<a href=#140 id=140 data-nosnippet>140</a>                m.points[j + d] = u;
+<a href=#141 id=141 data-nosnippet>141</a>                m.points[j + <span class="number">2 </span>* d] = v;
+<a href=#142 id=142 data-nosnippet>142</a>            }
+<a href=#143 id=143 data-nosnippet>143</a>        }
+<a href=#144 id=144 data-nosnippet>144</a>    }
+<a href=#145 id=145 data-nosnippet>145</a>    <span class="prelude-val">Ok</span>(())
+<a href=#146 id=146 data-nosnippet>146</a>}
 </code></pre></div></section></main></body></html>

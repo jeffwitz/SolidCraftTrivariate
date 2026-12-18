@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["prepare"],"mod":["jets"],"struct":["Element","Face","Mesh","Spline"],"type":["H","Row","Window"]};
+window.SIDEBAR_ITEMS = {"enum":["Layout"],"fn":["prepare"],"mod":["jets"],"struct":["Element","Face","GlobalNet","Mesh","Spline"],"type":["H","Row","Window"]};

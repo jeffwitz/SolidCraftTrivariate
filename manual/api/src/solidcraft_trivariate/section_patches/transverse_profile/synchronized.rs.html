@@ -74,7 +74,7 @@
 <a href=#71 id=71 data-nosnippet>71</a>}
 <a href=#72 id=72 data-nosnippet>72</a><span class="kw">struct </span>Strip&lt;<span class="lifetime">'a</span>&gt; {
 <a href=#73 id=73 data-nosnippet>73</a>    x: Vec&lt;Q&gt;,
-<a href=#74 id=74 data-nosnippet>74</a>    walls: [Vec&lt;(<span class="kw-2">&amp;</span><span class="lifetime">'a </span>str, Vec&lt;Q&gt;)&gt;; <span class="number">2</span>],
+<a href=#74 id=74 data-nosnippet>74</a>    walls: [Vec&lt;(<span class="kw-2">&amp;</span><span class="lifetime">'a </span>Branch, Vec&lt;Q&gt;)&gt;; <span class="number">2</span>],
 <a href=#75 id=75 data-nosnippet>75</a>}
 <a href=#76 id=76 data-nosnippet>76</a><span class="kw">fn </span>strips&lt;<span class="lifetime">'a</span>, <span class="kw">const </span>TANGENT: bool, <span class="kw">const </span>BALANCED: bool, <span class="kw">const </span>SMOOTH: bool&gt;(
 <a href=#77 id=77 data-nosnippet>77</a>    s: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[Sweep; <span class="number">2</span>],
@@ -183,7 +183,7 @@
 <a href=#180 id=180 data-nosnippet>180</a>            x: <span class="macro">vec!</span>[],
 <a href=#181 id=181 data-nosnippet>181</a>            walls: arcs
 <a href=#182 id=182 data-nosnippet>182</a>                .each_ref()
-<a href=#183 id=183 data-nosnippet>183</a>                .map(|v| v.iter().map(|b| (b.id.as_str(), <span class="macro">vec!</span>[])).collect()),
+<a href=#183 id=183 data-nosnippet>183</a>                .map(|v| v.iter().map(|b| (<span class="kw-2">*</span>b, <span class="macro">vec!</span>[])).collect()),
 <a href=#184 id=184 data-nosnippet>184</a>        };
 <a href=#185 id=185 data-nosnippet>185</a>        <span class="comment">// Only a foreign turn imposes a short handle on an
 <a href=#186 id=186 data-nosnippet>186</a>        // otherwise regular graph. Pass the event to both adjacent strips.
@@ -338,7 +338,7 @@
 <a href=#335 id=335 data-nosnippet>335</a>    <span class="kw">fn </span>intervals&lt;<span class="lifetime">'a</span>&gt;(
 <a href=#336 id=336 data-nosnippet>336</a>        l: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>Vec&lt;Q&gt;,
 <a href=#337 id=337 data-nosnippet>337</a>        h: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>Vec&lt;Q&gt;,
-<a href=#338 id=338 data-nosnippet>338</a>        p: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[(<span class="kw-2">&amp;</span>str, Vec&lt;Q&gt;)],
+<a href=#338 id=338 data-nosnippet>338</a>        p: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[(<span class="kw-2">&amp;</span>Branch, Vec&lt;Q&gt;)],
 <a href=#339 id=339 data-nosnippet>339</a>    ) -&gt; Vec&lt;(<span class="kw-2">&amp;</span><span class="lifetime">'a </span>Vec&lt;Q&gt;, <span class="kw-2">&amp;</span><span class="lifetime">'a </span>Vec&lt;Q&gt;)&gt; {
 <a href=#340 id=340 data-nosnippet>340</a>        <span class="kw">if </span>p.is_empty() {
 <a href=#341 id=341 data-nosnippet>341</a>            <span class="macro">vec!</span>[(l, h)]
@@ -494,7 +494,7 @@
 <a href=#491 id=491 data-nosnippet>491</a>                    .get(usize::from(!upper))
 <a href=#492 id=492 data-nosnippet>492</a>                    .ok_or(<span class="string">"crossing_missing_wall"</span>)<span class="question-mark">?
 <a href=#493 id=493 data-nosnippet>493</a>                    </span>.<span class="number">0</span>;
-<a href=#494 id=494 data-nosnippet>494</a>                (<span class="kw-2">&amp;</span>s[i], <span class="string">"pocket_wall"</span>, <span class="prelude-val">Some</span>(edge))
+<a href=#494 id=494 data-nosnippet>494</a>                (<span class="kw-2">&amp;</span>s[i], <span class="string">"pocket_wall"</span>, <span class="prelude-val">Some</span>(edge.id.as_str()))
 <a href=#495 id=495 data-nosnippet>495</a>            };
 <a href=#496 id=496 data-nosnippet>496</a>            r.feature = <span class="macro">format!</span>(
 <a href=#497 id=497 data-nosnippet>497</a>                <span class="string">"feature/{}/{}"</span>,

@@ -1,5 +1,14 @@
 # Project status
 
+**[Common trace integration versus P5](results/overlay-crossed-fem.md)** — 2026-12-18.
+Claim on the known complete rounded part, fixed fitted side collar. All
+face area and first-moment checks pass on both meshes. Both fine γ=2 runs
+pass the four VM and peak amplitude gates and both primary locations, with
+no B station switch between orders. Overall failure: energy, gaps, stress
+jumps and stabilization sensitivity. Worst retained seam still 101–115.
+Next: rebuild the core at the projected end, preserving common quadrature.
+Fourteen targeted tests at `1225b634`. No production or owner decision change.
+
 **[Planar trace overlay](capabilities/trace-overlay.md)** — 2026-12-18.
 Candidate numerical quadrature for an audited vertical strip partition
 and a cubic trace mesh on the same plane. Require coverage and moments on

@@ -26,3 +26,15 @@ of a single physical field. No THB leaves: verify zero support value and
 first derivative at cutoff instead. No smoothing. Keep failed gates. No
 assertion of visibility across narrow gaps, global rank, certified quadrature,
 full peak or accuracy on the lip. No change of the production solver.
+
+## Single additional resolution, before either profile comparison
+
+Order four at the pilot spacing (mean box pitch, seed 4519) gave half-work
+1.86721. Freeze one further resolution with 0.60 times that pitch in all
+directions, retaining the physical widths and centers of the sizing field.
+Same seed (non-nested), MLS polynomial degree two and weight (1-r²/9)^4
+inside metric radius 3, end load 16, panels of nominal metric length 1.8,
+orders 4 and 6. No change of gates. Report both regardless of scores. Stop
+on rank failure. Primary refined order 6, require refined order sensitivity.
+No claim of asymptotic convergence. Exposed reference energy in the old
+report; no profiling against stations for site selection or order choice.

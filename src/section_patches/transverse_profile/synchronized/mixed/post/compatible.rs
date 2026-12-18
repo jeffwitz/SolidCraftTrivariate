@@ -86,7 +86,7 @@ fn finish(mesh: Mesh, ids: &[usize], layout: Layout, previous: &[usize]) -> Resu
     // strips, whose ramps have differing curvature at the cap.
     // Leave the nonuniform sketch events along the sweep until last.
     for axis in [1, 2, 0] {
-        s.extend_lines(axis, &p, layout, previous)?;
+        s.extend_lines(axis, &p, layout, previous, None)?;
     }
     Ok(s)
 }
@@ -156,6 +156,7 @@ impl Spline {
         points: &[H],
         layout: Layout,
         previous: &[usize],
+        prescribed: Option<&[usize]>,
     ) -> Result<()> {
         let d = STRIDE[axis];
         let mut metric = Metric::new(self.elements.len());
@@ -166,7 +167,7 @@ impl Spline {
         let support = supports(self);
         for k in 0..self.faces.len() {
             let f = &self.faces[k];
-            if f.axis != axis {
+            if f.axis != axis || prescribed.is_some_and(|orders| orders[k] == 0) {
                 continue;
             }
             let [a, b] = f.pair.map(|i| &self.elements[i]);
@@ -191,7 +192,10 @@ impl Spline {
             {
                 continue;
             }
-            let order = if two && !(axis == 1 && layout == Layout::Compact) {
+            let order = if two
+                && !(axis == 1 && layout == Layout::Compact)
+                && !prescribed.is_some_and(|orders| orders[k] == 1)
+            {
                 2
             } else {
                 1
@@ -273,4 +277,19 @@ impl Spline {
         }
         Ok(())
     }
+}
+
+/// Require the exact inherited orders plus simple inserted knots. Never
+/// promote an old crease or silently accept a less regular replacement.
+pub(super) fn prescribed(mesh: Mesh, orders: &[usize]) -> Result<Spline> {
+    let ids = mesh.glue()?;
+    let points = mesh.points.clone();
+    let mut s = extraction::build(mesh, ids)?;
+    for axis in 0..3 {
+        s.extend_lines(axis, &points, Layout::Compatible, &[], Some(orders))?;
+    }
+    if !s.faces.iter().map(|f| f.order).eq(orders.iter().copied()) {
+        return Err("rail_incompatible_extraction");
+    }
+    Ok(s)
 }

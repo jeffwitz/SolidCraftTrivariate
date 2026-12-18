@@ -93,9 +93,10 @@ handling, column jets and geometry reproduction, not CAD identity recovery.
 
 An upstream builder must still carry design identity through splits and
 Boolean intersections, including the side ownership of the mixed archive.
-The next geometric operator should consume rails and overlapping stars as
-units, generate competing local partitions, reject invalid coverage or
-regularity and check the resulting extraction before committing. An
+The optional [rail layers](rail-layers.md) operator now consumes the rails
+on aligned regular native cells, resolves overlapping requests, restricts
+the geometry and checks extraction. Changing the direction of parent charts
+or filling from a shell still requires a different geometric operator. An
 unresolved group must be reported, not silently connected across a void.
 Only after those steps should a frozen mechanical comparison evaluate the
 choice against the fitted and immersed baselines.

@@ -1,5 +1,6 @@
 //! Order eligible joins by wall incidence, never by world coordinates.
 use super::*;
+pub mod layers;
 mod native;
 mod rails;
 pub use native::{from_complex, NativeExtraction};

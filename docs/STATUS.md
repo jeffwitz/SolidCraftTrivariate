@@ -1,5 +1,17 @@
 # Project status
 
+**[Conforming junction layers](capabilities/rail-layers.md)** — 2026-12-18.
+Capability, opt-in. The native regular aligned tensor route now partitions
+all material sectors along existing two-wall rails. Sheet closure reconciles
+competing widths under a leaf budget. Exact restriction, inherited wall
+identities, C² inserted knots and unchanged inherited orders are required.
+12 wall junction tests pass including 50 seeded layer grids and transformed
+copies, rational controls, reentrant corners and 3/5/7/9-tunnel grids.
+No unconstrained shell fill, new chart directions, mixed prism/singular
+adapter or mechanics claim. Next: transport actual design ownership on the
+mixed path and resolve non-tensor sector transitions before fitted comparison.
+No new owner decision required. General integration suite not run.
+
 **[Wall junction planner](capabilities/wall-junctions.md)** — 2026-12-18.
 Capability, opt-in. Start from complete material incidence, not a prescribed
 pair of cutters. Native aligned regular blocks use audited design provenance;
@@ -972,6 +984,7 @@ their narrower admitted classes and qualification limits recorded above.
 |---|---|---|
 | Triangular corner sectors | Exact single longitudinal fillet or bevel from convex polygon and frame. Positive closed triangular maps, C⁰ fan. | [Sector](capabilities/triangular-edge.md) |
 | Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
+| Rail-attached layers | Existing fitted regular native boxes; conforming exact partitions and prescribed-order extraction. No change to default CAD or solver. | [Layers](capabilities/rail-layers.md) |
 | Multi-wall junction planning | Opt-in on existing fitted complexes. Connected zones, edge chains and priority-driven extraction; no automatic volume filling yet. | [Wall junctions](capabilities/wall-junctions.md) |
 | Offline mixed U-splines | Standalone homogeneous net, C⁰ and compatible C¹ or C² box faces. No mechanical qualification. | [Extraction](capabilities/post-uspline.md) |
 | Experimental mixed sweep | Direct sketch construction, optional perimeter round, local nonnegative C² functions across regular prism and box joins. No host or solver change. | [Mixed sweep](capabilities/mixed-sweep.md) |

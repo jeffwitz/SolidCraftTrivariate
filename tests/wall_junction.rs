@@ -373,3 +373,6 @@ fn four_way_meeting_has_no_diagonal_rail() {
         transform(&mut s);
     }
 }
+
+#[path = "references/rail_layers.rs"]
+mod layers;

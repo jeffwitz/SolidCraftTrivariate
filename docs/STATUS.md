@@ -1,5 +1,15 @@
 # Project status
 
+**[Full crossed part with one fitted collar](results/collar-crossed-fem.md)** — 2026-12-18.
+Claim, optional experiment on the rounded bridge only. The new side strip
+recovers both dominant ends after refinement; B position, profiles, energy,
+tie gaps, penalty sensitivity and stress jumps fail. Seven targeted tests
+pass at `e062bcb5`. This is not the three isolated sketch bands joined:
+the collar follows the certified bridge fit and the retained core still has
+large jumps. No production or default change. Next isolate nonmatching tie
+error from the retained projection end; keep the immersed control. No owner
+decision needed for this comparison.
+
 **[Fitted wall collars](capabilities/wall-collar.md)** — 2026-12-18.
 Candidate capability on `capability/wall-collar`, based on `db269889`.
 Follow the owner's fitted partition priority. Exact cubic sketch walls,

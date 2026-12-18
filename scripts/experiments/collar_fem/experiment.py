@@ -12,7 +12,7 @@ import domain_fit as domain
 import coupling
 
 
-def system(base, level, q, surface):
+def bulk(base, level, q):
     m, rm, ties, s, j, depth = base
     rear, nodes, charts = domain.retained(m, rm, level)
     front = domain.collar(s, j, depth, level == 2)
@@ -30,30 +30,42 @@ def system(base, level, q, surface):
     )
     assert ca.any() and cb.any() and max(ea, eb) < 1e-6
     print("assembled", q, va, vb, ea, eb, flush=True)
-    P, match, area = coupling.penalty(ties, charts, front, len(nodes), surface)
-    print("tie", surface, P.nnz, match, area, flush=True)
     data = dict(
         volume=va + vb,
         area=-fa.sum(),
         affine=max(ea, eb),
-        match=match,
-        tie_area=area,
         rear=len(nodes),
         spans=sum(map(len, charts)) + len(front.parts),
     )
     return (
         sp.block_diag([A, B], format="csr"),
-        P * (E / float(depth[1] - depth[0])),
         np.r_[ca, cb],
         np.r_[fa, fb],
         data,
+        charts,
+        front,
     )
 
 
-def solve(K, P, clamp, f, data, factor, path):
+def system(base, level, q, surface):
+    K, clamp, f, data, charts, front = bulk(base, level, q)
+    depth = base[-1]
+    P, match, area = coupling.penalty(base[2], charts, front, data["rear"], surface)
+    return (
+        K,
+        P * (E / float(depth[1] - depth[0])),
+        clamp,
+        f,
+        dict(data, match=match, tie_area=area),
+    )
+
+
+def solve(K, P, clamp, f, data, factor, path, consistency=None):
     free = vec(np.flatnonzero(~clamp))
     g = f[free]
     L = K + factor * P
+    if consistency is not None:
+        L = L + consistency
     A = L[free][:, free].tocsr()
     A.eliminate_zeros()
     scale = 1 / np.sqrt(A.diagonal())
@@ -79,6 +91,10 @@ def solve(K, P, clamp, f, data, factor, path):
         residual=np.linalg.norm(g - A @ v) / np.linalg.norm(g),
         imbalance=np.linalg.norm(R + f.reshape(-1, 3).sum(0)) / abs(f.sum()),
     )
+    if consistency is not None:
+        extra["consistency"] = u @ (consistency @ u) / 2
+        extra["stabilization"] = extra["tie_energy"]
+        extra["tie_energy"] += extra["consistency"]
     print(path, extra, flush=True)
     np.savez(path, **data, **extra, u=u.reshape(-1, 3))
 

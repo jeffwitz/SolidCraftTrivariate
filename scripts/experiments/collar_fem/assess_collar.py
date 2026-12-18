@@ -56,13 +56,13 @@ def profile(f, u, xyz):
     return sigma.reshape(*xyz.shape, 3), float(error)
 
 
-def assess(folder, base):
+def assess(folder, base, runs=experiment.runs):
     xyz, s, ref = reference()
     m, rm, ties, section, j, depth = base
     report = {}
     curves = {"FEM": vm(s)}
     last = None
-    for level, q, surface, factors in experiment.runs:
+    for level, q, surface, factors in runs:
         rear, nodes, charts = retained(m, rm, level)
         f = collar(section, j, depth, level == 2)
         for k in factors:
@@ -102,7 +102,7 @@ def assess(folder, base):
                 tie_gap=max(js[a]["maxima"][3] for a in ("cap", "rear")) <= 1e-7,
             )
             curves[tag] = vm(sigma)
-            if q == 9:
+            if q == 9 and k != "spring":
                 ed = abs(info["energy"] / report[last]["energy"] - 1)
                 pd = [
                     diff(curves[tag][a, b], curves[last][a, b])

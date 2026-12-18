@@ -1,5 +1,14 @@
 # Project status
 
+**[Symmetric Nitsche on the full crossed part](results/nitsche-crossed-fem.md)** — 2026-12-18.
+Claim, unchanged fitted side collar. Four primary VM norms below 5%, both
+primary ends correct, but B peak magnitude, energy, gaps, stress jumps and
+stabilization sensitivity fail. Peak position changes with quadrature.
+Matched springs have slightly smaller VM errors. Eight rear collar faces
+receive no order-20 samples despite correct total area. Next isolate
+integration on both trace meshes, not parameter tuning. Ten targeted tests
+passed at `31d009f9`. No production change or pending owner decision.
+
 **[Full crossed part with one fitted collar](results/collar-crossed-fem.md)** — 2026-12-18.
 Claim, optional experiment on the rounded bridge only. The new side strip
 recovers both dominant ends after refinement; B position, profiles, energy,

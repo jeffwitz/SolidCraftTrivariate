@@ -1,5 +1,17 @@
 # Project status
 
+**Candidate matrix entry (not integrated) — [Direct sketch offset turn](capabilities/sketch-offset-space.md)** — 2026-12-19.
+Capability on `a4b38c4c`. No previous volume partition: rebuild a local
+lateral reversal, entrance bevel and first through-tool intersection from
+the two sketches and sweep edits. Old jump sample is interior. Cubic
+variable-continuity extraction, 50 generated and transformed pairs, actual
+history and moved tool, refusals, local pressure q5/q7, contact readback,
+figures and Ruff checked. Significant residual stress jump on the limited
+bevel crease. Not the whole part, certified CAD geometry or service load.
+No integration suite, production or default change. Next: attach the open
+ports across changes of first-hit branch and improve the bevel transition;
+retain immersed for service. No owner decision needed for local geometry.
+
 **Candidate matrix entry (not integrated) — [Offset-guided 3D spline layers](capabilities/volume-morph-iga.md)** — 2026-12-19.
 Capability on `1178ba0d`. Numerical pilot on the retiled bevelled crossing,
 not a replacement for the complete partition. 275 through strips, 550 wall

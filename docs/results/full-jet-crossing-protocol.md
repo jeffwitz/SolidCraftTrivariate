@@ -38,3 +38,14 @@ traces of every native contact at 4×4 Gauss points: position and displacement
 gaps ≤1e−7 mm, tensor and traction jumps ≤1e−5 MPa. Require order sensitivity
 <0.2% energy and <2% VM lines. Score both orders, retain failures. No claim
 about global maxima, ideal unquantized geometry, bevel lip or other parts.
+
+## Pre-solve rank finding and second freeze
+
+The literal independent-addition arm above fails its required independence
+check before stiffness assembly. The four masked axial cubics are themselves
+piecewise Q3 (including their computed extensions). Test membership against
+the actual contact constraints and prove independence of the other four
+modulo Q3. The second arm uses a basis of **the same span**, dropping only
+exact duplicates, not requiring a direct sum. Keep all other gates and orders
+unchanged. This amendment follows polynomial inspection, before any full
+mechanical measurement. Report the first failure regardless of the outcome.

@@ -1,5 +1,19 @@
 # Project status
 
+**[Mixed prismatic corner treatments](capabilities/triangular-edge.md)** — 2026-12-18.
+Capability, opt-in. `direct::extrude_corners` builds longitudinal right-angle
+fillets and two-setback bevels together on strictly convex polygons. Check
+joint side clearance before partitioning. The shared fan hub is independent
+of each exact circle centre; strict closed-triangle Jacobian proof, side and
+corner lineage, C⁰ radial spline traces. [Mixed section and extrusion](capabilities/figures/mixed-corner-prisms.svg).
+Six focused tests pass including the old generator, 50 new seeded batches
+and transformed copies. Old figure reproduced byte-for-byte. The previous
+rail-layer branch's eight enabled compatible-line regressions also completed
+successfully (eight ignored). No host/default change or mechanics claim.
+Next: prioritize smooth contact traces at prism boundaries and localize the
+fan before extending to concave sections and curved rails. No owner decision
+needed for this subset. General integration suite not run.
+
 **[Conforming junction layers](capabilities/rail-layers.md)** — 2026-12-18.
 Capability, opt-in. The native regular aligned tensor route now partitions
 all material sectors along existing two-wall rails. Sheet closure reconciles
@@ -182,7 +196,7 @@ The q23/q27 checks retained all five masks and support reductions. At 4f32116b t
 
 **[Physical vertex jets on mixed extrusions](capabilities/mixed-vertex-jets.md)** — Optional geometric control layer on the direct and offline cubic nets. Vertex polynomials share values, physical gradients and Hessians across regular face interiors, including prism sides. The underlying U-spline still has its original parametric creases. The reference volume is required. The mixed-sweep tests at `3580115b` exercised two-sided jets, one-sided interior traces and quadratic reproduction. At `2f5c2c7c`, `make check`, `make check-published-geometry` and `make docs-html` passed. Physical derivatives at singular contacts, injectivity after deformation, analysis and host integration remain open. No default, file format or owner decision changed.
 
-**[Triangular corner sectors](capabilities/triangular-edge.md)** — The experimental sketch constructor extrudes an exact quarter circle or asymmetric chamfer at one right angle of a convex polygon. The radial faces are C⁰. The local review page pairs the [section diagrams](capabilities/figures/triangular-sections.svg) with the [smooth-run comparison](results/direct-uspline.md). Its maps show joins normal to the sweep between distinct input pieces. The totals cover all three directions. The earlier physical C² support view describes a deformation basis, not the standalone geometric net. General angles, interacting treatments, mechanical qualification and plugin integration remain open. No new format or owner decision.
+**[Original single-corner sectors](capabilities/triangular-edge.md)** — The original single-corner constructor extrudes an exact quarter circle or asymmetric chamfer at one right angle of a convex polygon. The radial faces are C⁰. The local review page pairs the [section diagrams](capabilities/figures/triangular-sections.svg) with the [smooth-run comparison](results/direct-uspline.md). Its maps show joins normal to the sweep between distinct input pieces. The totals cover all three directions. The earlier physical C² support view describes a deformation basis, not the standalone geometric net. General angles, interacting treatments, mechanical qualification and plugin integration remain open. No new format or owner decision.
 
 **[Direct sketch U-splines](capabilities/direct-uspline.md)** — The experimental two-cut planner chooses compatible cubic derivatives before material partitioning. The sketch enclosure, volume gates and triangular floor closures remain active. Compare against the [offline baseline](results/post-uspline.md). General junctions, more compact layouts and mechanical qualification remain open. No default, file format or owner decision changed.
 
@@ -984,6 +998,7 @@ their narrower admitted classes and qualification limits recorded above.
 |---|---|---|
 | Triangular corner sectors | Exact single longitudinal fillet or bevel from convex polygon and frame. Positive closed triangular maps, C⁰ fan. | [Sector](capabilities/triangular-edge.md) |
 | Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
+| Mixed longitudinal corner treatments | Convex sketch, right-angle circular fillets and asymmetric chamfers together, exact regular prisms. Radial faces C⁰. | [Prism sectors](capabilities/triangular-edge.md) |
 | Rail-attached layers | Existing fitted regular native boxes; conforming exact partitions and prescribed-order extraction. No change to default CAD or solver. | [Layers](capabilities/rail-layers.md) |
 | Multi-wall junction planning | Opt-in on existing fitted complexes. Connected zones, edge chains and priority-driven extraction; no automatic volume filling yet. | [Wall junctions](capabilities/wall-junctions.md) |
 | Offline mixed U-splines | Standalone homogeneous net, C⁰ and compatible C¹ or C² box faces. No mechanical qualification. | [Extraction](capabilities/post-uspline.md) |

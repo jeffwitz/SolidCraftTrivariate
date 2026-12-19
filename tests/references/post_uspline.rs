@@ -604,3 +604,6 @@ fn wall_junction_mixed_prism_replay() {
         }
     }
 }
+
+#[path = "corner_prisms.rs"]
+mod mixed_sectors;

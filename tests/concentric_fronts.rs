@@ -225,3 +225,22 @@ fn nearby_front_and_invalid_sources_refuse_atomically() {
         );
     }
 }
+
+#[test]
+fn rejects_out_of_section_sources_and_obstacles_without_projection() {
+    let source = polygon(&[[0, 0], [4, 0], [4, 4], [0, 4]]);
+    let mut lifted = source.clone();
+    for span in &mut lifted {
+        for [_, _, height, weight] in &mut span.controls {
+            *height = *weight;
+        }
+    }
+    let before = format!("{source:?}{lifted:?}");
+    for (profile, obstacles) in [(&source, &lifted), (&lifted, &source)] {
+        assert_eq!(
+            concentric_fronts(profile, &[mm(1, 1)], obstacles),
+            Err(Refusal::InvalidSource)
+        );
+    }
+    assert_eq!(format!("{source:?}{lifted:?}"), before);
+}

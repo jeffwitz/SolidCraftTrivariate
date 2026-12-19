@@ -1,6 +1,7 @@
 {
   "layers": [
     {
+      "min_abs_dz_du": 0.095766,
       "spans": 10,
       "seams": 9,
       "compact_modes": 18,
@@ -14,6 +15,7 @@
       "kink_radians": 3.5700515522686326e-06
     },
     {
+      "min_abs_dz_du": 0.194109,
       "spans": 4,
       "seams": 3,
       "compact_modes": 6,
@@ -39,6 +41,10 @@
       "local": [
         null,
         null
+      ],
+      "signed_outside_X_mm": [
+        null,
+        null
       ]
     },
     {
@@ -50,6 +56,10 @@
         32.45467666884829
       ],
       "local": [
+        null,
+        null
+      ],
+      "signed_outside_X_mm": [
         null,
         null
       ]
@@ -69,6 +79,10 @@
           "radial": 0.35907740330836085
         },
         null
+      ],
+      "signed_outside_X_mm": [
+        -1.123220055315081,
+        null
       ]
     },
     {
@@ -80,6 +94,10 @@
         34.24376070117884
       ],
       "local": [
+        null,
+        null
+      ],
+      "signed_outside_X_mm": [
         null,
         null
       ]

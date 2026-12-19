@@ -1,5 +1,18 @@
 # Project status
 
+**[Periodic turn THB and native layer check](results/periodic-turn-thb.md)** — 2026-12-19.
+Claim on 68f9a604, freezes 9c48a51c, b979d5dc and c6b46d11. Plane-stress
+Inglis gates pass including reserved aspect 8. At equal 1912 free DOFs,
+moving the gaps off the tips lowers both errors on all five ellipses;
+three tip-blocked wall profiles fail 5%. Native exact smooth-chart alignment
+fails at both ends. Two extended local layers transmit physical first jets
+across 50 seams; support includes both half-mm peaks but misses B1.
+Five targeted tests, reference checks, two integration orders and Ruff
+passed. No new 3D solve, general integration, production or default change.
+Keep immersed for the crossing. [Open](blockers/2026-12-19-periodic-turn-thb.md):
+qualify a whole material-side band and conditioning; owner input on the
+band requirement before a broader trial.
+
 **[Native wall THB on the full crossing](results/fitted-wall-thb.md)** — 2026-12-19.
 Claim frozen at `c6968ff5` on `ac8e9af4`. Same masks, wall-pair seed and
 two dyadic levels, base retained. All eight solves pass equilibrium,

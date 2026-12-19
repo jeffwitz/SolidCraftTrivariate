@@ -96,31 +96,58 @@ def candidates(body):
             neighbors.append(ids)
         shared = set.intersection(*neighbors)
         need(len(shared) == 1, "missing common stock")
-        yield sign, tip, pair, pp[shared.pop()]
+        yield sign, tip, pair, pp[shared.pop()], arcs
 
 
-def layer(sign, tip, pair, neighbor):
-    bounds = [stock(p) for p, _ in pair] + [stock(neighbor)]
+def chain(p, side, sign, arcs):
+    start, end = (0, -1) if sign < 0 else (-1, 0)
+    while True:
+        q = net(p)
+        if not np.all(np.diff(q[:, side, 0, 2]) * (1 - 2 * side) * sign < 0):
+            break
+        yield p
+        adjacent = [
+            n
+            for n, s in arcs
+            if s == side and np.all(net(n)[start, s, 0, [0, 2]] == q[end, s, 0, [0, 2]])
+        ]
+        if not adjacent:
+            break
+        need(len(adjacent) == 1, "ambiguous continuation")
+        p = adjacent[0]
+
+
+def layer(sign, tip, pair, neighbor, arcs, extend=False):
+    branches = [
+        (list(chain(p, s, sign, arcs if extend else [])), s)
+        for p, s in sorted(pair, key=lambda item: item[1], reverse=sign > 0)
+    ]
+    need(all(branch for branch, _ in branches), "turn not strictly monotone")
+    bounds = [stock(p) for branch, _ in branches for p in branch] + [stock(neighbor)]
     lo, hi = max(a for a, b in bounds), min(b for a, b in bounds)
     need(lo < -20 < hi, "empty depth")
     other = net(neighbor)
     need(other[-1 if sign < 0 else 0, 0, 0, 0] == tip, "wrong stock")
     width = min(QQ(2), (other[-1, 0, 0, 0] - other[0, 0, 0, 0]) / 2)
-    # Lower wall goes up toward the tip; upper wall goes up away from it.
-    # Reverse the sequence for a left end to keep det(F)>0.
     chunks = []
-    for p, s in sorted(pair, key=lambda item: item[1], reverse=sign > 0):
-        Z = net(p)[:, s, 0, 2]
-        need(np.all(np.diff(Z) * (1 - 2 * s) * sign < 0), "wall not strictly monotone")
+    for branch, s in branches:
+        Z = np.concatenate([net(p)[:, s, 0, 2] for p in branch])
+        opposite = np.concatenate([net(p)[:, 1 - s, 0, 2] for p in branch])
         need(
-            np.all(net(p)[:, 1 - s, 0, 2] == net(p)[0, 1 - s, 0, 2]),
-            "varying opposite limit",
+            (s == 1 and max(opposite) < min(Z)) or (s == 0 and min(opposite) > max(Z)),
+            "opposite limit",
         )
         need(
             other[:, 0, 0, 2].max() <= Z.min() and other[:, 1, 0, 2].min() >= Z.max(),
             "stock height",
         )
-        seq = list(slab_arcs(p, s))
+        # Assemble in increasing X; reverse the upper wall. This gives
+        # increasing Z on the right, decreasing Z on the left.
+        seq = [
+            arc
+            for p in (reversed(branch) if sign > 0 else branch)
+            for arc in slab_arcs(p, s)
+        ]
         if s == 0:
             seq = [(x.compose(u, 1 - u), z.compose(u, 1 - u)) for x, z in reversed(seq)]
         chunks.append(seq)
@@ -174,6 +201,9 @@ def audit(patch):
     det = x * b - z * a
     dot = x * a + z * b
     return dict(
+        min_abs_dz_du=float(
+            min(min(controls(Z.diff(u) * (1 if d > 0 else -1))) for _, Z in path)
+        ),
         spans=len(path),
         seams=len(path) - 1,
         compact_modes=2 * (len(path) - 1),
@@ -185,7 +215,7 @@ def audit(patch):
     )
 
 
-def station(patch, xyz):
+def station(patch, xyz, include_outside=False):
     path, _, d, lo, hi = patch
     X, Y, Z = xyz
     if not float(lo) < Y < float(hi):
@@ -200,18 +230,18 @@ def station(patch, xyz):
         ]
         t = brentq(lambda v: zz(v) - Z, 0, 1)
         radial = (X - xx(t)) / float(d)
-        if 0 < radial < 1 and 0 < i + t < len(path):
+        if include_outside or (0 < radial < 1 and 0 < i + t < len(path)):
             return dict(span=i, parameter=t, radial=radial)
     return None
 
 
-def construct(source):
+def construct(source, extend=False):
     body = json.loads(require(source, DIGEST))["body"]
-    return [layer(*p) for p in candidates(body)]
+    return [layer(*p, extend=extend) for p in candidates(body)]
 
 
-def diagnostic(source):
-    patches = construct(source)
+def diagnostic(source, extend):
+    patches = construct(source, extend)
     report = [audit(p) for p in patches]
     # Only now open the old FEM results, for a support check, not a solve.
     from readback import von_mises
@@ -230,10 +260,16 @@ def diagnostic(source):
                 offset=(j + 1) / 2,
                 xyz=xyz.tolist(),
                 local=[station(p, xyz) for p in patches],
+                signed_outside_X_mm=[
+                    (q["radial"] - 1) * abs(float(p[2]))
+                    if (q := station(p, xyz, True)) and q["radial"] > 0
+                    else None
+                    for p in patches
+                ],
             )
         )
     print(json.dumps(dict(layers=report, peaks=peaks), indent=2))
 
 
 if __name__ == "__main__":
-    diagnostic(Path(sys.argv[1]))
+    diagnostic(Path(sys.argv[1]), "--extend" in sys.argv[2:])

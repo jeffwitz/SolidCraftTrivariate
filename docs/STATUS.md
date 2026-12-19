@@ -1,5 +1,15 @@
 # Project status
 
+**[Matched carrier review: peaks and second FEM mesh](results/cartesian-band-control.md#post-review-diagnostics)**
+— Claim addenda `fe86278c` and `15e66d5c` on the same known native U part.
+No sampled L5 maximum lies on the middle zero seam. At 1 mm both peaks are
+in the taper: the fitted correction worsens local squared discrepancies
+within 0.5 mm vs Cartesian and bare, despite better full profiles. Second
+Dirichlet FEM on coarser L4 preserves the primary ranking at both orders;
+no continuum error bound. Three review tests and five original carrier tests
+passed. No production change. Open: placement and anisotropy controls, edge
+residuals and refinement under strong traces. No new owner decision required.
+
 **[Matched Cartesian carriers on native U](results/cartesian-band-control.md)** — Claim,
 freeze `34ba9cb1` on `ee959e6a`. Same additive envelope, same 88,307 free,
 same Dirichlet FEM, new Cartesian q6/q9 vs archived offset and bare.

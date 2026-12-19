@@ -10,8 +10,8 @@ from elevate import gradient
 from target import D
 
 
-def main():
-    mesh, V, g = fem.system("P5")
+def main(space="P5"):
+    mesh, V, g = fem.system(space)
     top = mesh.Boundaries("end")
     u, v = V.TnT()
     a = n.BilinearForm(

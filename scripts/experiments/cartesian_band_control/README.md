@@ -30,3 +30,23 @@ The archived comparisons and FEM come from the repository. `cartesian.npz`
 contains the two additional raw stress fields in the same order as the native
 archive. To check all six fields without solving, run `test_carriers.py -v`
 from `docs/results/cartesian-band-control` with the above environment.
+
+## Post-review checks
+
+Use the same environment with SymPy 1.12 and NGSolve 6.2.2608. To replay
+only the diagnostics, copy `platen-stress.npy` and `platen-fem.json` from
+`docs/results/cartesian-band-control` into a fresh directory, then run
+`python3 "$C/review_checks.py"` there. To rebuild the second **Dirichlet**
+reference first, use `$A` from the [opening trial](../opening_bevel/README.md)
+with the archived mesh and probes. The command below uses the new P4 selector;
+`platen_fem.py` still defaults to P5. Do not overwrite the original Uref.
+
+```bash
+cd "$(mktemp -d)"
+ln -s "$A/L4.msh" "$A/probes.npz" .
+grep -E 'L4.msh|probes.npz' "$R/docs/results/opening-bevel-fit/inputs.sha256" | sha256sum -c -
+MKL_NUM_THREADS=3 OMP_NUM_THREADS=3 python3 -c 'import platen_fem as p; p.n.SetNumThreads(3)
+with p.n.TaskManager(): p.main("P4")'
+python3 "$C/review_checks.py"
+python3 "$C/test_review.py" -v
+```

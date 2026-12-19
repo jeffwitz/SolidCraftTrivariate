@@ -34,3 +34,32 @@ separately; require also no larger absolute relative reaction error at either
 order for a joint win. Report both 1 mm lines, tensor norms, end locations,
 changes vs bare and failures. Not a causal isolation of orientation alone,
 not a benchmark or a test of the reaction plateau mechanism.
+
+## Post-review diagnostic freeze (after the original scores)
+
+Freeze before computing distances, local contributions or reference margins
+on `27ea19ad`. Retain the same raw archives, all four Uref sampled maxima
+(from principal stresses, no interpolation), A then B as replication, no
+new independent geometry. Locations and original scores are already known.
+No retuning or change of the original gates.
+
+1. Is any Uref maximum forced to zero **additive** correction by the middle
+   join? For each line locate the peak in its original chart by inversion,
+   check forward residual <1e-9 mm and compare with the seam u=1/2 over the
+   full stored radial guide including the extension. Bound XZ separation
+   independently with Bernstein boxes from the stored nets, not a station
+   nearest-neighbour test. Report chart u,r, angular and full scalar summed
+   window including depth, and largest physical basis gradient. A positive
+   lower distance and nonzero window and gradient exclude this direct
+   explanation; otherwise investigate, do not infer fatigue qualification.
+2. Compare raw squared VM discrepancies within a closed physical 0.5 mm
+   ball about each sampled FEM maximum vs the remaining stations at both
+   orders. Report the signed reduction inside and outside vs bare, and
+   offset vs Cartesian, as fractions of the comparator's whole-line SSE.
+   No smoothing or selection of a favourable radius after scoring.
+3. For each of the four lines at both orders compute the least unconstrained
+   relative L2 change to the vector of reference VM values needed for a tie
+   between the enriched spaces. Use the perpendicular bisector in station
+   space and check the tie directly. No estimate or bound on actual FEM
+   error; neither independent station errors nor a realizable perturbation
+   of an elasticity problem are assumed.

@@ -63,3 +63,16 @@ No retuning or change of the original gates.
    space and check the tie directly. No estimate or bound on actual FEM
    error; neither independent station errors nor a realizable perturbation
    of an elasticity problem are assumed.
+
+### Second mesh addendum, before any L4 platen run
+
+Use the existing L4 mesh and `probes.npz` with the pinned opening-bevel-fit
+SHA256s. Change only P5 to P4 in the U FEM driver, preserving travel from
+P5, clamp, free tangent, top selector, constitutive law, local elevation
+and full 8,896-point location checks. Require residual, trace, balance below
+1e-8. Score the same six frozen fields against L4 without refitting. Report
+reaction, mesh-to-mesh VM shifts relative to L5 and each line's VM and tensor
+errors vs L4 at q6/q9. Ranking robust to this mesh change only if offsets
+beat Cartesian on A/B half-mm VM at **both** orders with each reference.
+Check the bisector prediction by projecting the observed mesh shift. L4 is
+coarser, not extrapolated truth. No error bound, continuum or cost claim.

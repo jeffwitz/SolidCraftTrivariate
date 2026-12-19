@@ -22,6 +22,20 @@ pub fn from_complex(
     design: &[(BlockSide, String)],
     budget: usize,
 ) -> Result<NativeExtraction> {
+    let (mesh, labels, wall_names) = prepare_native(blocks, design, budget)?;
+    let (plan, spline) = mesh.extract_wall_first(&labels)?;
+    Ok(NativeExtraction {
+        wall_names,
+        plan,
+        spline,
+    })
+}
+
+pub(super) fn prepare_native(
+    blocks: &[BracketBlock],
+    design: &[(BlockSide, String)],
+    budget: usize,
+) -> Result<(Mesh, Labels, Vec<String>)> {
     if blocks.len() > budget {
         return Err("wall_cell_budget");
     }
@@ -76,12 +90,7 @@ pub fn from_complex(
             ((index[&s.block], s.axis, s.upper), Some(id))
         })
         .collect();
-    let (plan, spline) = mesh.extract_wall_first(&labels)?;
-    Ok(NativeExtraction {
-        wall_names,
-        plan,
-        spline,
-    })
+    Ok((mesh, labels, wall_names))
 }
 
 fn cubic(block: &BracketBlock) -> Result<Vec<H>> {

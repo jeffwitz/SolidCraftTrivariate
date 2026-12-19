@@ -93,13 +93,24 @@ fn ordered(a: &[Point], strict: bool) -> bool {
     wraps == 1
 }
 
+// The caller supplies the section frame. This is the homogeneous signed
+// height in that frame, never a comparison with a world-space location.
+fn in_section(span: &RationalBezierSpan) -> bool {
+    span.controls
+        .iter()
+        .all(|[_, _, height, _]| height.is_zero())
+}
+
 fn prepare(source: &[RationalBezierSpan]) -> Result<(Vec<RationalBezierSpan>, Vec<Arc>)> {
     let mut spans = source.to_vec();
     if !(3..=4096).contains(&spans.len())
         || spans.iter().any(|s| {
             !(1..=12).contains(&s.degree)
                 || s.degree + 1 != s.controls.len()
-                || s.controls.iter().any(|h| h[2] != 0 || h[3] <= 0)
+                || !in_section(s)
+                || s.controls
+                    .iter()
+                    .any(|[_, _, _, weight]| !weight.is_positive())
         })
     {
         return Err(Refusal::InvalidSource);
@@ -253,10 +264,7 @@ pub fn concentric_fronts(
     {
         return Err(Refusal::InvalidDistances);
     }
-    if obstacles
-        .iter()
-        .any(|s| s.controls.iter().any(|h| h[2] != 0))
-    {
+    if obstacles.iter().any(|s| !in_section(s)) {
         return Err(Refusal::InvalidSource);
     }
     let (spans, arcs) = prepare(source)?;

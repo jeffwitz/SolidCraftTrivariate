@@ -1,6 +1,6 @@
 # From Boolean sketches to offset-guided adaptive splines
 
-**Review dossier · evidence through `341e2b8a` · research, not a new solver default.**
+**Review dossier · original `341e2b8a` and native-domain follow-up · research, not a new solver default.**
 [Status](STATUS.md) · [Paired study](results/offset-thb-dirichlet.md) · [Reproduction](../scripts/experiments/offset_thb/README.md)
 
 **Question for an independent reviewer.** Given a solid described by intersecting
@@ -16,6 +16,11 @@ four von Mises line norms. It barely changes the total reaction, costs more,
 and is not needed to pass. Two earlier comparisons at nearly equal numbers
 of unknowns failed. No equal-time advantage, general convergence, complete
 fitted U-spline construction or printable path follows from this result.
+
+**Update: physical walls restored in a separate replay.** The original study
+below used a sketch surrogate for integration. [The new matched trial](results/native-offset-thb.md)
+uses native faces and the same guide charts. Section 8 distinguishes the two;
+no historical measurement or gate has been overwritten.
 
 ## 1. Which construction was actually run?
 
@@ -441,6 +446,43 @@ these lines directly certifies the lip or a continuous singular maximum.
   Do not convert a free-component ratio into a speedup.
 
 ![Unsmoothed stresses at the two turns under identical platen travel](results/offset-thb-dirichlet/profiles.png)
+
+### Follow-up: same THB space, native walls, no interpolated bevel
+
+[Protocol](results/native-offset-thb-protocol.md) · [Full results](results/native-offset-thb.md)
+· [Replay](../scripts/experiments/native_offset_thb/README.md).
+The **design** was never replaced. What had changed was the integration
+domain. Recover 66 through and 72 lateral cubic pieces, the two actual rows
+of the ruled bevel and the rational round meridian from the audited native
+parents. Verify them against the wall projections, the top face and floor.
+Keep the same guide functions. At each angular station intersect the radial
+fibre with the native wall and move the integration endpoint, not the wall.
+Where necessary extend the first polynomial piece slightly. Apply the same
+limit to the band and its coupling to the bulk. No material is assigned
+by an offset guide alone.
+
+Three distinct checks answer three distinct questions:
+
+1. **Domain:** all 626 oriented regions, including partial faces, give
+   166926.194296 mm³ by divergence. For ten total-degree ≤2 moments, the
+   largest difference from the q9 intervals is below 3.2e−11 of the volume.
+   This is independent global verification, not grid-cell integration by flux.
+2. **Trial maps:** exact signed derivative bounds on all 256 extended cubic
+   section patches and simple-rim checks on both charts. The certificate
+   concerns the binary control nets interpreted as rationals. The native
+   fibre intersection itself is still checked numerically, not certified
+   continuously. Separate CAD bounds do not imply a cumulative micron claim.
+3. **Mechanics:** both arms pass at q6 and q9 with the same FEM U oracle.
+   The q9 results are below. The correction changes the hybrid reaction
+   by only 0.0094 N; it improves provenance, not demonstrated accuracy.
+
+| Native replay | Free | Reaction error % | A 0.5 % | B 0.5 % | A 1 % | B 1 % |
+|---|---:|---:|---:|---:|---:|---:|
+| Immersed | 81467 | 0.9707 | 1.2730 | 1.2151 | 1.1696 | 1.2142 |
+| Hybrid | 88307 | 0.9691 | 0.8636 | 0.7835 | 0.9085 | 0.8618 |
+
+The first probe line starts 5.5295 mm behind the entry. New local FEM probes
+are required before drawing conclusions about the chamfer itself.
 
 ### Earlier work: same bevelled design, pressure instead of U
 

@@ -1,5 +1,19 @@
 # Project status
 
+**[Matched THB on native physical boundaries](results/native-offset-thb.md)** — 2026-12-19.
+Claim, freezes `d7d88cd6` and `943d3295` (the latter only for the subsequent
+surface check). Native wall and bevel controls, fillet meridian and upper
+trace now drive the paired U replay; the previous sketch surrogate remains
+archived. Same THB hierarchy and two cubic charts, clipped at native walls.
+Exact chart hull tests on the stored binary nets, numerical intersection
+checks, independent 626-region flux vs ten interval moments. Both arms pass
+q6/q9 on the known geometry; hybrid q9 reaction error 0.9691%, A/B half-mm
+0.8636/0.7835%. Five new tests plus five previous ladder tests passed.
+No global ideal-tool bound, new solver default or qualification at the lip.
+Open: matched local FEM probes and cell-wise boundary moments. Owner input:
+choose priority before another claim; no CAD or tolerance decision changed.
+
+
 **Review entry point — [Sketch offsets and adaptive THB](offset-thb-review.md)
 · [standalone PDF](offset-thb-review.pdf)** — 2026-12-19.
 Claim synthesis, no new measurements. Historical integration from `240abe97`:
@@ -25,18 +39,6 @@ the previous crossing and the rebuilt post-edit STEP against the frozen one
 provenance and boundary parity, not a new FEM measurement.
 Owner input for another claim: choose a held-out load/geometry and total
 cost budget. Review first; no additional solver campaign required here.
-
-**Domain provenance clarification — existing evidence only.** The
-[pressure THB control](results/opening-bevel-fit.md) integrated the native
-body. The [paired travel trial](results/offset-thb-dirichlet.md) instead
-used sketch intervals (`material_intervals.contour` interpolates the bevel
-setback). Replaying the native STEP does not certify that surrogate. The
-[native checks](capabilities/transverse-profile-cut.md#whole-lateral-opening-on-a-synchronized-sweep)
-remain separate per operation, not a cumulative ideal-tool bound. Open:
-reuse the audited domain for both bulk and band work including boundary
-traces, check band support and map validity independently, and compare
-under unchanged U controls before attributing any change to geometry.
-No solver or owner decision change; no new run or new accuracy claim.
 
 **[Homogeneous crossing: paired THB and offset bands](results/offset-thb-dirichlet.md)** — 2026-12-19.
 Claim on 76a4f51a. Original freeze `0d5bba02`: transverse levels 1–3

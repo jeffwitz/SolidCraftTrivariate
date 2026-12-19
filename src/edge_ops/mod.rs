@@ -4,6 +4,7 @@
 //! constructors live in submodules and must not mutate the request operand.
 
 pub(crate) mod cartesian_axes;
+pub mod concentric;
 pub(crate) mod curved_band;
 pub(crate) mod curved_cap;
 pub(crate) mod curved_collar;

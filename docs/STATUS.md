@@ -1,5 +1,126 @@
 # Project status
 
+**Candidate matrix entry (not integrated) — [Concentric planar fronts](capabilities/concentric-fronts.md)** — 2026-12-19.
+Capability on f4cbd164. Closed exterior G1 fronts for a radially ordered,
+near-convex opening: exact rational convex arm or a common convex generator
+with whole-loop Hausdorff certificate at APPROX. Optional conservative
+competing-front clearance. Five nominal pitch contours on the retiled
+straight-entry spline section; checked native face boxes and independent
+cubic-distance readback. Four Rust integration tests (50 seeded ellipses
+and transformed copies), four clearance regressions and Ruff passed.
+No general integration sweep, published asset, host, toolpath or solve
+change. Limits: many short arcs and curvature jumps; not a volumetric
+parameterization. Next: handle genuine concavities and front events,
+then separate relaxed interior charts from metric fronts. No owner decision
+needed for planar diagnostics. For fabrication distinguish slice bead
+spacing from true normal skin thickness before qualifying 3D offsets.
+
+**[Periodic turn THB and native layer check](results/periodic-turn-thb.md)** — 2026-12-19.
+Claim on 68f9a604, freezes 9c48a51c, b979d5dc and c6b46d11. Plane-stress
+Inglis gates pass including reserved aspect 8. At equal 1912 free DOFs,
+moving the gaps off the tips lowers both errors on all five ellipses;
+three tip-blocked wall profiles fail 5%. Native exact smooth-chart alignment
+fails at both ends. Two extended local layers transmit physical first jets
+across 50 seams; support includes both half-mm peaks but misses B1.
+Five targeted tests, reference checks, two integration orders and Ruff
+passed. No new 3D solve, general integration, production or default change.
+Keep immersed for the crossing. [Open](blockers/2026-12-19-periodic-turn-thb.md):
+qualify a whole material-side band and conditioning; owner input on the
+band requirement before a broader trial.
+
+**[Native wall THB on the full crossing](results/fitted-wall-thb.md)** — 2026-12-19.
+Claim frozen at `c6968ff5` on `ac8e9af4`. Same masks, wall-pair seed and
+two dyadic levels, base retained. All eight solves pass equilibrium,
+contact and sensitivity checks but fail energy and all four VM profiles.
+70968 free components: energy error 19.706% vs base 19.832% and archived
+immersed 0.607%. Both primary FEM stations are inside the pilot but outside
+the eligible wall pairs. Four local tests, extraction audit, independent
+32-profile readback and Ruff passed. No integration suite or production
+change. [Stop and options](blockers/2026-12-19-fitted-wall-thb.md): keep
+immersed for this load; decide whether to test multi-strip support closure
+at projected ends on an independent turn before another full comparison.
+
+**[Full fitted first-jet crossing vs immersed THB](results/full-jet-crossing.md)** — 2026-12-19.
+Claim, freezes `03bc6abb` and `56fdd361`. Native replay and retiling matched;
+990 cells and 2190 contacts. Direct addition of eight compact modes fails
+independence. Exact quotient (26112 free components) passes P2, contact,
+equilibrium and quadrature checks but **fails** energy (19.832%) and all
+four profiles; wrong B peak end. Archived immersed q8 passes the known
+benchmark. Three extraction tests, four oracle regressions, raw profile
+readback, VTU readback and Ruff passed. No integration suite, release,
+production or default change. [Stop and owner options](blockers/2026-12-19-full-jet-crossing.md):
+keep immersed for this load; decide whether to test fitted local refinement
+on an independent curved-wall problem before another comparison.
+
+**Candidate matrix entry (not integrated) — [C¹ exterior jets](capabilities/c1-exterior-jets.md)** — 2026-12-18.
+Capability on `b536882d`. Exact first-ring transmission on the retiled
+crossing: 15 neighbors, 17 attachments and 13 mutual contacts. P4 and P5
+miss the oblique curvature mode. A targeted degree-six lift restores all
+38 outgoing modes. Four new masked axial cubics cross the old cuts and
+stop at the next ones. Selected 25-cell patch: 46 scalar columns, eight
+compact, trace rank 38 at 30 new cuts. Fifty generated and transformed
+pairs, rank/support and refusal tests, original and transformed local
+Neumann checks at q16/q20 and Ruff passed. No general integration suite,
+production edit, global U-spline basis or service-load result. Next: test
+compact extension with intersecting neighborhoods, including their common
+edges, and retained P2 before global insertion. No owner decision needed
+for that audit; freeze a separate protocol before comparing full solves.
+
+**Candidate matrix entry (not integrated) — [C¹ turn and protected collar](capabilities/c1-turn-star.md)** — 2026-12-18.
+Capability on `c83bc08d`. The four redivided core cells, two bottom cells
+and four collar cells now share physical first jets over 18 contact regions.
+Two original simple rail zeros retained; bounded physical gradients for the
+selected space. The 42 scalar columns have exact trace rank 38 on 17 cut
+faces; four compact modes extend by zero. No frozen displacement input.
+Four star tests (50 seeded pairs with transformed copies), two turn
+regressions, named and transformed local loaded replays at q16/q20 and Ruff
+passed. No integration suite, CAD or production change. **Local only**:
+the exterior-jets prototype above extends these traces by one ring only.
+A whole-part mechanical comparison still needs a frozen protocol. No owner
+decision needed for the exterior compatibility audit.
+
+**[Oblique turn cavity](capabilities/c1-turn-cavity.md)** — 2026-12-18.
+Capability on `4b6c82f0`. Geometry-only search recovers the old worst
+bevelled-crossing contact. Two full-depth regular spans, new exact local
+partition with a closed-box conditioning bound and physical C¹ fields.
+Local loaded checks only: 50 generated and transformed pairs, both named
+replays (including a transmitted mode), six chain regressions. No general
+integration suite or production change. **Not inserted**: the saved bottom
+and fillet-side jets conflict on the old split. The new turn-and-collar
+prototype above replaces those jets locally, not in the full model.
+
+**[Loaded mixed C¹ chains](capabilities/mixed-c1-chain.md)** — 2026-12-18.
+Capability on `9427b79d`, isolated exact mixed strip and dense elasticity
+prototype. Whole-face first-jet checks include unequal-width and mirrored
+hex/hex and prism/prism seams. Signed global modes transfer to the earlier
+57 local functions. Six chain tests (50 seeded and transformed pairs,
+traction, bending and a change of curvature) and six local regressions
+passed. No integration suite, CAD or default change. Not a solve of the
+bevelled crossing. Long axial supports remain; next audit boundary data
+and first-jet compatibility on an actual crossing cavity before attempting
+a replacement or any new mechanical claim. No owner decision needed.
+
+**[Mixed C¹ macro-chart](capabilities/mixed-c1-chart.md)** — 2026-12-18.
+Capability, isolated exact prototype. One regular rational chart joins a
+hex, a prism and three tetrahedra, including a split hex side. Common
+physical first jets, 57 scalar functions, 35 active per cell, nonnegative
+extraction and exact physical quadratic reproduction. Six symbolic tests
+(50 generated and transformed pairs, curvature, rank and pure bending).
+No general integration run. No arbitrary cavity fit, conditioning result,
+mechanics solve, production change or new pass on the bevelled crossing.
+Next: establish exterior trace/first-jet compatibility for a candidate
+cavity and check conditioning before mechanical use. No owner decision
+needed for that diagnostic.
+
+**[Reconnected crossing and hybrid fields](results/retiled-hybrid.md)** — 2026-12-18.
+Claim, same bevelled R2 crossing. Extraction and six solves on 105 parents:
+no selected derivative joins on 28 internalized fragments. Rational fitted
+fails; MLS plus face-flat rational bubbles misses the A peak like its paired
+control (5.127% at q6). No fitted qualification. 13 targeted tests and 24
+profile readbacks passed; no integration run or default change. [Stop and
+owner choice](blockers/2026-12-18-retiled-hybrid.md): prioritize cross-face
+star reconstruction; decide whether hybrid warrants separate validation.
+
 **[Aligned cavity retiling](capabilities/retile-sweep-interfaces.md)** — 2026-12-18.
 Capability, opt-in Rust analysis copy. Fuse disjoint compressed cubic
 contacts with rational transverse weights, move interior knot sheets,
@@ -1032,6 +1153,9 @@ their narrower admitted classes and qualification limits recorded above.
 |---|---|---|
 | Triangular corner sectors | Exact single longitudinal fillet or bevel from convex polygon and frame. Positive closed triangular maps, C⁰ fan. | [Sector](capabilities/triangular-edge.md) |
 | Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
+| Extruded turn cavity | Oriented cubic wall and affine box, oblique split with certified regularity, local physical C¹. Not a global transplant. | [Turn cavity](capabilities/c1-turn-cavity.md) |
+| Mixed C¹ chain | Connected regular five-cell charts, signed modal assembly, analytical elastic patch checks. No general cavity fit. | [Strip and solver](capabilities/mixed-c1-chain.md) |
+| Mixed physical C¹ transition | Regular five-cell rational macro-chart; symbolic quartic Bézier extraction. Not an arbitrary mixed mesh. | [Shared jets](capabilities/mixed-c1-chart.md) |
 | Mixed longitudinal corner treatments | Convex sketch, right-angle circular fillets and asymmetric chamfers together, exact regular prisms. Radial faces C⁰. | [Prism sectors](capabilities/triangular-edge.md) |
 | Rail-attached layers | Existing fitted regular native boxes; conforming exact partitions and prescribed-order extraction. No change to default CAD or solver. | [Layers](capabilities/rail-layers.md) |
 | Multi-wall junction planning | Opt-in on existing fitted complexes. Connected zones, edge chains and priority-driven extraction; no automatic volume filling yet. | [Wall junctions](capabilities/wall-junctions.md) |

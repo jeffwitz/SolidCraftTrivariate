@@ -1,0 +1,9 @@
+independent over Q3: (0, 1, 2, 3)
+probe cells, compact correction cells, intersection 76 10 []
+station ranges [-10.49475228 -19.4705      23.97737992] [ 32.84088605 -14.          36.82986055]
+at FEM peak 0 0 [6.599374159367378, 6.5633329840266414, 2.4842995003926935]
+at FEM peak 0 1 [4.974582328957291, 4.9898997077627785, 2.376115534369755]
+at FEM peak 1 0 [6.474936570562939, 6.44809628566379, 3.1360220967623142]
+at FEM peak 1 1 [4.80022003000051, 4.75631385258834, 3.03782957001684]
+largest polynomial groups: group, count, nodal range 651 44 [-13. -25.   0.] [ 45.       -24.75      32.271138]
+largest polynomial groups: group, count, nodal range 653 44 [-13.       -25.        30.695475] [ 45.   -24.75  46.  ]

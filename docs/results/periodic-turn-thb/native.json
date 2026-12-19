@@ -1,0 +1,106 @@
+{
+  "layers": [
+    {
+      "min_abs_dz_du": 0.095766,
+      "spans": 10,
+      "seams": 9,
+      "compact_modes": 18,
+      "signed_width": -1.752505,
+      "depth": [
+        -21.0,
+        -5.171855
+      ],
+      "tangent_cross": "630243/16000000000000",
+      "aligned": false,
+      "kink_radians": 3.5700515522686326e-06
+    },
+    {
+      "min_abs_dz_du": 0.194109,
+      "spans": 4,
+      "seams": 3,
+      "compact_modes": 6,
+      "signed_width": 2.0,
+      "depth": [
+        -21.0,
+        15.0
+      ],
+      "tangent_cross": "706419/400000000000",
+      "aligned": false,
+      "kink_radians": 5.096125670481092e-06
+    }
+  ],
+  "peaks": [
+    {
+      "line": "A",
+      "offset": 0.5,
+      "xyz": [
+        31.996646375294254,
+        -19.4705,
+        31.68054875370819
+      ],
+      "local": [
+        null,
+        null
+      ],
+      "signed_outside_X_mm": [
+        null,
+        null
+      ]
+    },
+    {
+      "line": "A",
+      "offset": 1.0,
+      "xyz": [
+        31.95496983803899,
+        -19.4705,
+        32.45467666884829
+      ],
+      "local": [
+        null,
+        null
+      ],
+      "signed_outside_X_mm": [
+        null,
+        null
+      ]
+    },
+    {
+      "line": "B",
+      "offset": 0.5,
+      "xyz": [
+        -9.683362318534838,
+        -14.0,
+        33.31388661083207
+      ],
+      "local": [
+        {
+          "span": 0,
+          "parameter": 0.20042641011041146,
+          "radial": 0.35907740330836085
+        },
+        null
+      ],
+      "signed_outside_X_mm": [
+        -1.123220055315081,
+        null
+      ]
+    },
+    {
+      "line": "B",
+      "offset": 1.0,
+      "xyz": [
+        -9.532521524956517,
+        -14.0,
+        34.24376070117884
+      ],
+      "local": [
+        null,
+        null
+      ],
+      "signed_outside_X_mm": [
+        null,
+        null
+      ]
+    }
+  ]
+}

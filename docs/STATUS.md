@@ -1,5 +1,20 @@
 # Project status
 
+**Candidate matrix entry (not integrated) — [Concentric planar fronts](capabilities/concentric-fronts.md)** — 2026-12-19.
+Capability on f4cbd164. Closed exterior G1 fronts for a radially ordered,
+near-convex opening: exact rational convex arm or a common convex generator
+with whole-loop Hausdorff certificate at APPROX. Optional conservative
+competing-front clearance. Five nominal pitch contours on the retiled
+straight-entry spline section; checked native face boxes and independent
+cubic-distance readback. Four Rust integration tests (50 seeded ellipses
+and transformed copies), four clearance regressions and Ruff passed.
+No general integration sweep, published asset, host, toolpath or solve
+change. Limits: many short arcs and curvature jumps; not a volumetric
+parameterization. Next: handle genuine concavities and front events,
+then separate relaxed interior charts from metric fronts. No owner decision
+needed for planar diagnostics. For fabrication distinguish slice bead
+spacing from true normal skin thickness before qualifying 3D offsets.
+
 **[Periodic turn THB and native layer check](results/periodic-turn-thb.md)** — 2026-12-19.
 Claim on 68f9a604, freezes 9c48a51c, b979d5dc and c6b46d11. Plane-stress
 Inglis gates pass including reserved aspect 8. At equal 1912 free DOFs,
@@ -12,14 +27,6 @@ passed. No new 3D solve, general integration, production or default change.
 Keep immersed for the crossing. [Open](blockers/2026-12-19-periodic-turn-thb.md):
 qualify a whole material-side band and conditioning; owner input on the
 band requirement before a broader trial.
-
-**Follow-up concept only — concentric fronts for FFF and fitted layers.**
-Illustrated the straight-entry wall, competing fronts, slice versus surface
-spacing and curvature attenuation. No certified offset, toolpath, changed
-geometry or new solve. Distinguish metric distance for bead placement or
-skin thickness from relaxed interior coordinates; stop regular charts before
-front collisions or focal points. Open owner question for the next trial:
-planar bead spacing, true normal skin thickness, or both as separate outputs?
 
 **[Native wall THB on the full crossing](results/fitted-wall-thb.md)** — 2026-12-19.
 Claim frozen at `c6968ff5` on `ac8e9af4`. Same masks, wall-pair seed and

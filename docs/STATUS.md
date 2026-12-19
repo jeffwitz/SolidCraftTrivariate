@@ -1,5 +1,15 @@
 # Project status
 
+**[R4: native U edge work maps](results/platen-residual-map.md)** — Claim on
+`ac169e18`, freezes `5ed2ff23`, `ebc1bd29`, `0d0abf7b`. Six unchanged
+fields, independent Q2 probes. Stable dominance at 2 mm by Greville point
+(76.6–76.8% tangent top), **not at 1 mm**. Not an error fraction. The
+separate 492-mode frozen-coefficient experiment **fails** q6 diagonal
+agreement and half-excess gates. Six targeted tests including the q6
+counterexample and Ruff passed. No CAD or solver change. Open: full strong-U
+edge refinement and re-equilibration vs trace effects, then pressure and
+Nitsche. Owner input: no new product or tolerance decision needed.
+
 **[Matched carrier review: peaks and second FEM mesh](results/cartesian-band-control.md#post-review-diagnostics)**
 — Claim addenda `fe86278c` and `15e66d5c` on the same known native U part.
 No sampled L5 maximum lies on the middle zero seam. At 1 mm both peaks are

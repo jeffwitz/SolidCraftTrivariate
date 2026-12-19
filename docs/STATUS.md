@@ -1,5 +1,16 @@
 # Project status
 
+**[Sketch CSG crossing and paired offset bands](results/sketch-offset-crossing.md)** — 2026-12-19.
+Claim frozen at `bc245002` on `39789273`. Full volume and original load from
+design history; no former cells. Immersed quadratic bulk plus two compact
+cubic fitted bands, **not** a closed fitted U-spline atlas. q9 energy error
+0.723% to 0.422%, primary VM 5.339/5.549% to 2.424/2.475%. Both orders
+**fail B peak location** despite small jumps. Four solves, three targeted
+tests, base reaction audit, 16-profile readback, plots and Ruff completed.
+No integration suite, production or default change. Keep immersed THB.
+[Options](blockers/2026-12-19-sketch-offset-crossing.md): choose cross-join
+hybrid experiment or fully fitted transitions next.
+
 **Candidate matrix entry (not integrated) — [Direct sketch offset turn](capabilities/sketch-offset-space.md)** — 2026-12-19.
 Capability on `a4b38c4c`. No previous volume partition: rebuild a local
 lateral reversal, entrance bevel and first through-tool intersection from

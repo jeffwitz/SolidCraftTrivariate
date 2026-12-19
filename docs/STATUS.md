@@ -1,5 +1,15 @@
 # Project status
 
+**[Bonded skin under matched Dirichlet travel](results/bonded-skin-crossing.md)** — 2026-12-19.
+Claim frozen at `63af2f87` on `97745200`. Common 0.75 mm sketch skin,
+4:1 stiffness, uniform vertical travel. Two conforming STEP FEM meshes pass
+reference screens with all 8896 phase labels checked. Four spline solves:
+hybrid improves all full lines and both skin locations but **fails** 1%
+reaction, 5% line and traction gates; wrong core end. Four targeted and
+three previous tests plus Ruff passed. No integration suite, kernel or
+default changes. [Options](blockers/2026-12-19-bonded-skin-crossing.md):
+choose a periodic sleeve or phase-split trace before another whole-part trial.
+
 **[Radial Nitsche and prescribed top displacement](results/dirichlet-crossing.md)** — 2026-12-19.
 Claim frozen at `fa4fd436` on `fc16c93e`. Twelve plane-strain solves: both
 pressure fields pass, only the C0 radial enrichment passes bonded 10:1 and

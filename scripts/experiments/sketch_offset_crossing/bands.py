@@ -95,7 +95,7 @@ class Band:
         return self.y(np.clip((y - self.y0) / h, 0, 1), i)[:, 2:-2] / h**i
 
 
-def section_forms(b, s, q):
+def section_forms(b, s, q, weight=None):
     X, Z = s[0], s[2]
     a, w = quad(b.u.t, 2 * q)
     r, v = quad(b.r.t[b.r.t <= b.end], 2 * q)
@@ -106,6 +106,8 @@ def section_forms(b, s, q):
     for i in range(0, len(ab), 1024):
         chunk = slice(i, i + 1024)
         p, det, T = b.plane(*ab[chunk].T)
+        if weight is not None:
+            det = det * weight(*ab[chunk].T)
         x, z = p.T
         B = [
             sp.csr_matrix(outer(X(x, order), Z(z, m)))

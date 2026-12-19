@@ -1,5 +1,19 @@
 # Project status
 
+**Candidate matrix entry (not integrated) — [C¹ exterior jets](capabilities/c1-exterior-jets.md)** — 2026-12-18.
+Capability on `b536882d`. Exact first-ring transmission on the retiled
+crossing: 15 neighbors, 17 attachments and 13 mutual contacts. P4 and P5
+miss the oblique curvature mode. A targeted degree-six lift restores all
+38 outgoing modes. Four new masked axial cubics cross the old cuts and
+stop at the next ones. Selected 25-cell patch: 46 scalar columns, eight
+compact, trace rank 38 at 30 new cuts. Fifty generated and transformed
+pairs, rank/support and refusal tests, original and transformed local
+Neumann checks at q16/q20 and Ruff passed. No general integration suite,
+production edit, global U-spline basis or service-load result. Next: test
+compact extension with intersecting neighborhoods, including their common
+edges, and retained P2 before global insertion. No owner decision needed
+for that audit; freeze a separate protocol before comparing full solves.
+
 **Candidate matrix entry (not integrated) — [C¹ turn and protected collar](capabilities/c1-turn-star.md)** — 2026-12-18.
 Capability on `c83bc08d`. The four redivided core cells, two bottom cells
 and four collar cells now share physical first jets over 18 contact regions.
@@ -9,8 +23,7 @@ faces; four compact modes extend by zero. No frozen displacement input.
 Four star tests (50 seeded pairs with transformed copies), two turn
 regressions, named and transformed local loaded replays at q16/q20 and Ruff
 passed. No integration suite, CAD or production change. **Local only**:
-next match exterior jets in a common frame and test whether the trace
-space admits local extensions retaining physical P2 before any insertion.
+the exterior-jets prototype above extends these traces by one ring only.
 A whole-part mechanical comparison still needs a frozen protocol. No owner
 decision needed for the exterior compatibility audit.
 

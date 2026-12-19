@@ -25,3 +25,14 @@ and quadrature stability. Compare to the matching L2 arm. Report a local
 offset benefit only if both primary line norms decrease at both orders
 vs the same adaptive bulk. Not an equal-cost test; do not overwrite or
 reinterpret the two budget decisions of the original protocol.
+
+Implementation clarification after adaptive assembly, before any adaptive
+solve: the original check that all prescribed components would also pass
+the free screen is false (three slivers at both orders); the preliminary
+driver refused before factorization. Two more top-row supports are wholly
+in the bore. Determine positive surface overlap by splitting at the support
+and bore events, confirm with nonnegative area integration. Prescribe D on
+**all** 838 normal traces even if the corresponding free test would have
+been screened. No change to the free mask or threshold. Exclude these
+prescribed reactions when summing suppressed supports; keep the independent
+base-only balance gate and report any failure. No change to first series.

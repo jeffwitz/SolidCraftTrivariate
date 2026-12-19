@@ -58,7 +58,7 @@ near misses with atomic refusals, independent oracles and integration tests.
 Keep arithmetic in the shared exact module. Quantitative comparisons are
 separate claims with a committed freeze and reserved cases. Stop per AGENTS §7.
 
-### H0 — next task: coordinated split planner on regular components
+### H0 — coordinated split planner on regular components
 
 1. Consume the certified temporary span view. Use `(parent, exact bounds)`
    plus oriented declared incidences, **not** JSONL line numbers or floating
@@ -171,3 +171,14 @@ speed to an analysis element. The next local design, if separately authorized,
 must bound speed, certify preserved traces on neighbouring faces and account
 for first-layer depth. No general exact spline offset, valid 3D cell or
 solver promotion follows from planar positive orientation.
+
+## H0 assignment checkpoint
+
+[Two bounded optimizations](../results/hex-coordination.md) establish the cost
+of coordinating the **proven subset**, not delivery of H0 or a component mesh.
+No fully compatible assignment in these menus. Keep all unresolved neighbours
+explicit. The next capability should isolate a protected cavity and support
+local changes of count with trace-preserving transition templates. Check
+whole rational restrictions, size, propagation and refusal before applying
+to the crossing. Do not silently relax the cap, presume every mismatched pair
+needs a local repair, or turn the cheapest incumbent into a solver mesh.

@@ -1,5 +1,16 @@
 # Project status
 
+**[Radial Nitsche and prescribed top displacement](results/dirichlet-crossing.md)** — 2026-12-19.
+Claim frozen at `fa4fd436` on `fc16c93e`. Twelve plane-strain solves: both
+pressure fields pass, only the C0 radial enrichment passes bonded 10:1 and
+held-out 5:1. Eight crossing solves plus independent STEP FEM uniform travel;
+32 profile checks, four tests, Ruff. Mean-only control reproduces pressure
+at each model's own mean. Common FEM mean −1.235416 µm; uniform travel at
+that value raises FEM load 46.41%. Hybrid **fails** mean A amplitude/B end
+and uniform reaction/A end. [Options](blockers/2026-12-19-dirichlet-crossing.md):
+choose future control and reference study. No arbitrary 3D interface or host
+qualification, integration suite, production or default change.
+
 **[Sketch CSG crossing and paired offset bands](results/sketch-offset-crossing.md)** — 2026-12-19.
 Claim frozen at `bc245002` on `39789273`. Full volume and original load from
 design history; no former cells. Immersed quadratic bulk plus two compact

@@ -32,3 +32,17 @@ excluded frontier. Not mesh delivery or proof of impossibility outside this menu
    gate also requires ≤25% extra children and every increased sheet centre
    span ≤50% of body diagonal on both inputs. Never promote open components
    to a closed body. Archive integer assignments and unresolved faces.
+
+## Computational addendum after the full unrestricted first-stage timeout
+
+The full unrestricted one-column model timed out with an incumbent worse
+than the known baseline. The reserved unconstrained run had already solved
+and both budget ladders were in flight. Preserve all original results. Retry
+**all six** unchanged questions with a second equivalent formulation: binary
+ordered log2 thresholds, finite exclusion of disallowed triples, exact
+piecewise linear child epigraph at integers, absolute threshold mismatches
+sharing one face variable. Same 120 s per stage, objective and gates. Check
+menu equality at all Cartesian combinations and small exhaustive tests.
+Keep both assignments. Report best verified feasible pair count then children
+including original and cheaper-budget incumbents that fit and baseline; use
+strongest valid lower bound, no proof by timeout. No new blind comparison.

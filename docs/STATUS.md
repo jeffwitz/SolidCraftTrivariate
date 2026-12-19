@@ -11,6 +11,11 @@ and integration statements below refer to their original freezes. No
 promotion of the solver, new host contract or owner decision. The matched
 homogeneous depth trial passes in both arms; equal-budget wins, a closed
 fitted atlas, bonded skin and general FFF paths remain unproven.
+Integration checks: `make check`, `make check-edge-generality`, five
+Rust concentric tests (including the off-plane refusal), five THB archive
+tests, ten q9 comparison rows and all 56 guide targets checked. After fixing
+the Rustdoc interval literal, strict Rustdoc, catalogue regeneration,
+`make check-docs-status` and `make docs-html` passed. No measured data changed.
 Owner input for another claim: choose a held-out load/geometry and total
 cost budget. Review first; no additional solver campaign required here.
 

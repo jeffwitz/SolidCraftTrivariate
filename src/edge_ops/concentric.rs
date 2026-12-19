@@ -17,7 +17,7 @@ use crate::exact::{
 use crate::tolerance::APPROX;
 use num_traits::{One, Signed, ToPrimitive, Zero};
 
-/// One positive-weight rational Bezier arc (x*w,y*w,w), parameter [0,1].
+/// One positive-weight rational Bezier arc `(x*w, y*w, w)`, parameter `[0, 1]`.
 pub type Arc = Vec<[Q; 3]>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

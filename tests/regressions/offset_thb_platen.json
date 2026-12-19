@@ -1,0 +1,12 @@
+{
+  "cause": "Subtraction of equal spline primitives returned tiny signed integrals for basis supports lying entirely below the inset in Y. Do not select top rows from those signs.",
+  "grid": "transverse level 3, 35 top X controls, 20 depth controls",
+  "zero_depth_intervals": [[0.0,0.75],[0.0,1.5]],
+  "flat_start": 2.0,
+  "disjoint": 70,
+  "active": 630,
+  "examples": [
+    {"row": 7240, "old_q6": 7.78199056e-17, "old_q9": -6.73943361e-18},
+    {"row": 7241, "old_q6": 1.55639811e-16, "old_q9": -1.34788672e-17}
+  ]
+}

@@ -4,7 +4,8 @@
 · [standalone PDF](offset-thb-review.pdf)** — 2026-12-19.
 Claim synthesis, no new measurements. Historical integration from `240abe97`:
 wall junctions, rail layers, prism treatments, retiling and concentric fronts
-(PRs #231–235), plus the isolated experiments through `341e2b8a`.
+(PRs #231–235), plus the isolated experiments through `341e2b8a` and the
+review dossier (PR #236).
 The guide separates the metric operator, topology guides, fitted sectors
 and actual whole-body immersed + additive solve. Earlier per-study test
 and integration statements below refer to their original freezes. No
@@ -16,6 +17,12 @@ Rust concentric tests (including the off-plane refusal), five THB archive
 tests, ten q9 comparison rows and all 56 guide targets checked. After fixing
 the Rustdoc interval literal, strict Rustdoc, catalogue regeneration,
 `make check-docs-status` and `make docs-html` passed. No measured data changed.
+The public site archive and HTTP checks passed. `make check-published-geometry`
+initially refused two unregistered study archives. The publication audit now
+verifies both frozen manifests and every member, the pre-edit feature against
+the previous crossing and the rebuilt post-edit STEP against the frozen one
+(only export timestamp normalized). Both targeted replays passed; this checks
+provenance and boundary parity, not a new FEM measurement.
 Owner input for another claim: choose a held-out load/geometry and total
 cost budget. Review first; no additional solver campaign required here.
 

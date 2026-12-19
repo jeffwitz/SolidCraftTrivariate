@@ -53,6 +53,43 @@ def compare_step(label: str, expected: bytes, actual: bytes) -> None:
     compare(label, step_content(expected), step_content(actual))
 
 
+def check_frozen_archive(path: Path, manifest_hash: str, external: tuple[str, ...] = ()) -> None:
+    """Verify every member; some manifests also describe unbundled FEM outputs."""
+    manifest = path.with_suffix(".sha256").read_bytes()
+    if sha256(manifest) != manifest_hash:
+        raise RuntimeError(f"Changed frozen manifest for {path}")
+    expected = {}
+    for line in manifest.decode().splitlines():
+        digest, member = line.split(maxsplit=1)
+        expected[member] = digest
+    for name in external:
+        del expected[name]
+    with zipfile.ZipFile(path) as archive:
+        if sorted(archive.namelist()) != sorted(expected):
+            raise RuntimeError(f"Missing, duplicate or unverified inputs in {path}")
+        for name, digest in expected.items():
+            if sha256(archive.read(name)) != digest:
+                raise RuntimeError(f"Frozen input differs: {path}:{name}")
+
+
+def check_bevel_replay(cli: Path, path: Path, work: Path, before: Path) -> None:
+    check_frozen_archive(
+        path, "d882459b8b0c821ca57e8cc98fb821812670c3864d35704f743296dbca34568d",
+        ("native.step", "L4.msh", "L5.msh"),
+    )
+    feature, step = work / "bevel.json", work / "bevel.step"
+    with zipfile.ZipFile(path) as archive:
+        # The pre-edit feature was independently replayed by the crossed check.
+        compare("bevel source", before.read_bytes(), archive.read("before.json"))
+        feature.write_bytes(archive.read("feature.json"))
+    replay = load_json(run([str(cli), "audit-native-feature", str(feature), str(step)]))
+    if not replay["definition_reproduces_body"] or replay["revision"] != "sha256:" + sha256(feature.read_bytes()):
+        raise RuntimeError("Opening bevel input failed native replay")
+    # Normalized from the independent frozen native.step (raw hash in inputs.sha256).
+    if sha256(step_content(step.read_bytes())) != "18bf6f38b80321a517aff850aa024a61c37dfedac052fceb17cd94dec8c15035":
+        raise RuntimeError("Opening bevel STEP differs from the frozen geometry")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--cli", type=Path, default=ROOT / "target/release/solidcraft-trivariate")
@@ -153,6 +190,13 @@ def main() -> None:
             raise RuntimeError("Crossed stress input failed native replay")
         covered.add(crossed)
         checks += 1
+        # Frozen analysis data and the two-cut design inputs are not gallery solids.
+        atlas = results / "atlas-global-fem/replay.zip"
+        check_frozen_archive(atlas, "ecb5c08421aabda81aef695530911befd39932e192241db22f5a77d6eb4196d0")
+        bevel = results / "opening-bevel-fit/inputs.zip"
+        check_bevel_replay(cli, bevel, work, feature)
+        covered.update((atlas, bevel))
+        checks += 2
         shipped = {p for p in results.rglob("*") if p.is_file()
                    and p.name.endswith((".model.json", ".step", ".zip"))}
         if covered != shipped:

@@ -50,7 +50,7 @@ def leaf_check(sol):
     trans, _ = mech.transform(frame, masks, lay)
     coef = np.array(sol["coefficients"])
     nodes = np.vstack([(a @ coef)[idx] for a, idx in trans])
-    assert len(nodes) == len(lay["levels"])
+    assert len(nodes) == len(lay["levels"]) * (frame["n"][0] if lay["lookup"].ndim == 2 else 1)
     steps = np.vstack(
         [
             np.tile(

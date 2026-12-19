@@ -48,3 +48,25 @@ vertical tests vanishing on that entire plane, and (c) tangential tests.
 Report also the retained counts. For clarity distinguish a basis function
 on the mathematical top plane from a physical surface trace on the round.
 No conclusions about the fraction of reaction attributable to constraints.
+
+## Separate restricted energy experiment, after R4 q9 inspection
+
+The exploratory split gives 492 last-row vertical tests carrying about 67%
+of the q9 indicator. This **post-selection** check does not alter R4 or any
+input solution. Freeze before building their Gram matrix. All six existing
+solutions, same masks, no moving any original coefficient. Select exactly
+the retained vertical tests on the last Z row within the 2 mm top tube;
+require supports disjoint from the open flat rectangle itself (not just
+disjoint due to a bore). Reject the experiment if this check fails.
+
+Assemble their dense Kzz on the nested rectangles of the native round, with
+q6/q9 split at probe inset/height knots and exact planar polynomial products.
+Check diagonal against R4 to relative 1e-5, scaled Cholesky, relative residual
+<1e-8 and unchanged trace. Compute r^T Kzz^{-1} r / |D| with the **signed**
+probe vector from R4. This predicts a work-equivalent reduction of reaction
+magnitude under uniform travel D with only these amplitudes relaxed. Require
+positive reduction at both orders and <1% change q6/q9. Report against the
+archived L5 and L4 excesses; ask whether at least half the L5 excess can be
+removed this way at both orders for every arm. Not a full re-equilibration,
+not the new platen traction sum, not a continuum bound, singularity proof or
+R1–R3 measurement. No stress claim. No second choice of probes on failure.

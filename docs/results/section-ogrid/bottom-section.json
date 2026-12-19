@@ -1,0 +1,1853 @@
+{
+  "native": {
+    "count": 230,
+    "states": {
+      "proved": 179,
+      "uncapped": 51
+    },
+    "area": 3564.9478419274674,
+    "proved": 0.7782608695652173,
+    "proved_area": 0.9642819856777538,
+    "interior_extraordinary": 0,
+    "boundary": 168,
+    "corners": 4,
+    "other_boundary": 164
+  },
+  "records": [
+    {
+      "status": "proved",
+      "area": 179.47395199999994,
+      "max_sample": 2.804280500000001
+    },
+    {
+      "status": "proved",
+      "area": 394.5340440710479,
+      "max_sample": 1.2756701517015405
+    },
+    {
+      "status": "proved",
+      "area": 413.09873992895206,
+      "max_sample": 1.21834141623888
+    },
+    {
+      "status": "uncapped",
+      "area": 0.526047999999997,
+      "max_sample": 2666666.6686624014
+    },
+    {
+      "status": "uncapped",
+      "area": 1.1371573298763935,
+      "max_sample": 5868983.085906162
+    },
+    {
+      "status": "uncapped",
+      "area": 1.192519593951343,
+      "max_sample": 6144511.55712671
+    },
+    {
+      "status": "uncapped",
+      "area": 0.8762525000000064,
+      "max_sample": 73.03830802194872
+    },
+    {
+      "status": "uncapped",
+      "area": 0.8762524999999923,
+      "max_sample": 73.0383080219499
+    },
+    {
+      "status": "proved",
+      "area": 1.752504999999994,
+      "max_sample": 36.519154010973764
+    },
+    {
+      "status": "proved",
+      "area": 3.5050099999999915,
+      "max_sample": 18.259577005486587
+    },
+    {
+      "status": "proved",
+      "area": 7.0100199999999955,
+      "max_sample": 9.129788502743294
+    },
+    {
+      "status": "proved",
+      "area": 7.010020000000006,
+      "max_sample": 9.129788502743239
+    },
+    {
+      "status": "proved",
+      "area": 7.010019999999996,
+      "max_sample": 9.129788502743294
+    },
+    {
+      "status": "uncapped",
+      "area": 1.8604533385298574,
+      "max_sample": 156.59260154674186
+    },
+    {
+      "status": "uncapped",
+      "area": 1.833272862232328,
+      "max_sample": 153.85980101105986
+    },
+    {
+      "status": "uncapped",
+      "area": 3.604932522819207,
+      "max_sample": 75.97153782801541
+    },
+    {
+      "status": "proved",
+      "area": 7.017771110551858,
+      "max_sample": 37.23872666041612
+    },
+    {
+      "status": "proved",
+      "area": 13.44376487616562,
+      "max_sample": 18.054947413011462
+    },
+    {
+      "status": "proved",
+      "area": 12.804967603014385,
+      "max_sample": 17.105836111234158
+    },
+    {
+      "status": "proved",
+      "area": 12.259380273671553,
+      "max_sample": 16.337746082105912
+    },
+    {
+      "status": "uncapped",
+      "area": 1.9568450566661082,
+      "max_sample": 164.3902088666686
+    },
+    {
+      "status": "uncapped",
+      "area": 1.9346888205233426,
+      "max_sample": 162.0948642296821
+    },
+    {
+      "status": "uncapped",
+      "area": 3.8222520696415496,
+      "max_sample": 80.28221957113198
+    },
+    {
+      "status": "proved",
+      "area": 7.50876485029217,
+      "max_sample": 39.57529264414832
+    },
+    {
+      "status": "proved",
+      "area": 14.64800000129437,
+      "max_sample": 19.391360500217615
+    },
+    {
+      "status": "proved",
+      "area": 14.306645763015638,
+      "max_sample": 18.837540358785386
+    },
+    {
+      "status": "proved",
+      "area": 14.063071555557054,
+      "max_sample": 18.463590747418063
+    },
+    {
+      "status": "uncapped",
+      "area": 0.02997141601562494,
+      "max_sample": 42666666.77438965
+    },
+    {
+      "status": "uncapped",
+      "area": 0.08604416210937488,
+      "max_sample": 1085.21368207821
+    },
+    {
+      "status": "uncapped",
+      "area": 0.31710404687500293,
+      "max_sample": 285.3397971342959
+    },
+    {
+      "status": "uncapped",
+      "area": 1.0518533749999943,
+      "max_sample": 79.56637568476535
+    },
+    {
+      "status": "proved",
+      "area": 2.4749470000000016,
+      "max_sample": 32.32388533101693
+    },
+    {
+      "status": "uncapped",
+      "area": 0.05133168041468924,
+      "max_sample": 73081034.85117856
+    },
+    {
+      "status": "uncapped",
+      "area": 0.1473172270022732,
+      "max_sample": 1858.4709713116497
+    },
+    {
+      "status": "uncapped",
+      "area": 0.5422839943723705,
+      "max_sample": 488.4126047865575
+    },
+    {
+      "status": "uncapped",
+      "area": 1.791696635191577,
+      "max_sample": 135.94566632219644
+    },
+    {
+      "status": "uncapped",
+      "area": 4.173438110690266,
+      "max_sample": 54.131341340399565
+    },
+    {
+      "status": "uncapped",
+      "area": 0.05969998841932862,
+      "max_sample": 84989973.5479124
+    },
+    {
+      "status": "uncapped",
+      "area": 0.17137285859387436,
+      "max_sample": 2161.574759051715
+    },
+    {
+      "status": "uncapped",
+      "area": 0.631338468283576,
+      "max_sample": 568.2621491182205
+    },
+    {
+      "status": "uncapped",
+      "area": 2.091615668377283,
+      "max_sample": 158.3673416187677
+    },
+    {
+      "status": "uncapped",
+      "area": 4.906633103523173,
+      "max_sample": 63.95401295689898
+    },
+    {
+      "status": "proved",
+      "area": 2.4999999999999973,
+      "max_sample": 25.600000000000147
+    },
+    {
+      "status": "proved",
+      "area": 2.4999999999999982,
+      "max_sample": 25.600000000000147
+    },
+    {
+      "status": "proved",
+      "area": 4.999999999999999,
+      "max_sample": 12.80000000000002
+    },
+    {
+      "status": "proved",
+      "area": 9.999999999999996,
+      "max_sample": 6.4
+    },
+    {
+      "status": "proved",
+      "area": 9.999999999999998,
+      "max_sample": 6.4
+    },
+    {
+      "status": "proved",
+      "area": 9.999999999999998,
+      "max_sample": 6.400000000000002
+    },
+    {
+      "status": "proved",
+      "area": 4.156804296874996,
+      "max_sample": 42.87436691513985
+    },
+    {
+      "status": "proved",
+      "area": 4.099235156249997,
+      "max_sample": 42.27652658666217
+    },
+    {
+      "status": "proved",
+      "area": 8.0314909375,
+      "max_sample": 20.859128068619917
+    },
+    {
+      "status": "proved",
+      "area": 15.429032187499997,
+      "max_sample": 10.171083837646473
+    },
+    {
+      "status": "proved",
+      "area": 14.6370496875,
+      "max_sample": 9.641907226741287
+    },
+    {
+      "status": "proved",
+      "area": 13.897085624999997,
+      "max_sample": 9.15076153547618
+    },
+    {
+      "status": "uncapped",
+      "area": 4.936850078124995,
+      "max_sample": 50.65085492551174
+    },
+    {
+      "status": "uncapped",
+      "area": 4.919212734374998,
+      "max_sample": 50.46054344543918
+    },
+    {
+      "status": "proved",
+      "area": 9.792499843749997,
+      "max_sample": 25.14535323316581
+    },
+    {
+      "status": "proved",
+      "area": 19.444451249999997,
+      "max_sample": 12.50073191010105
+    },
+    {
+      "status": "proved",
+      "area": 19.328784374999994,
+      "max_sample": 12.39927589911155
+    },
+    {
+      "status": "proved",
+      "area": 19.288764375,
+      "max_sample": 12.350068668032629
+    },
+    {
+      "status": "proved",
+      "area": 14.999999999999993,
+      "max_sample": 4.266666666666667
+    },
+    {
+      "status": "proved",
+      "area": 14.999999999999993,
+      "max_sample": 4.266666666666667
+    },
+    {
+      "status": "proved",
+      "area": 29.99999999999999,
+      "max_sample": 2.1333333333333333
+    },
+    {
+      "status": "proved",
+      "area": 19.55051578125,
+      "max_sample": 5.813361382909823
+    },
+    {
+      "status": "proved",
+      "area": 18.102730312499993,
+      "max_sample": 5.382636906275794
+    },
+    {
+      "status": "proved",
+      "area": 32.269057499999995,
+      "max_sample": 2.54670710228475
+    },
+    {
+      "status": "proved",
+      "area": 29.00679703125,
+      "max_sample": 8.281408862256791
+    },
+    {
+      "status": "proved",
+      "area": 29.287370624999994,
+      "max_sample": 8.393103728227404
+    },
+    {
+      "status": "proved",
+      "area": 60.281640937499986,
+      "max_sample": 4.417798084386049
+    },
+    {
+      "status": "proved",
+      "area": 33.99999999999999,
+      "max_sample": 1.8823529411764706
+    },
+    {
+      "status": "proved",
+      "area": 33.99999999999999,
+      "max_sample": 1.8823529411764706
+    },
+    {
+      "status": "proved",
+      "area": 16.999999999999993,
+      "max_sample": 3.764705882352941
+    },
+    {
+      "status": "proved",
+      "area": 17.000000000000007,
+      "max_sample": 3.764705882352941
+    },
+    {
+      "status": "proved",
+      "area": 8.499999999999996,
+      "max_sample": 7.529411764705895
+    },
+    {
+      "status": "proved",
+      "area": 8.500000000000007,
+      "max_sample": 7.529411764705895
+    },
+    {
+      "status": "proved",
+      "area": 8.49999999999999,
+      "max_sample": 7.529411764705895
+    },
+    {
+      "status": "proved",
+      "area": 4.250000000000003,
+      "max_sample": 15.058823529411764
+    },
+    {
+      "status": "proved",
+      "area": 2.1249999999999987,
+      "max_sample": 30.11764705882363
+    },
+    {
+      "status": "proved",
+      "area": 2.1250000000000027,
+      "max_sample": 30.11764705882363
+    },
+    {
+      "status": "proved",
+      "area": 31.003638437499998,
+      "max_sample": 1.9516777659519857
+    },
+    {
+      "status": "proved",
+      "area": 26.1376816875,
+      "max_sample": 1.6468470679809148
+    },
+    {
+      "status": "proved",
+      "area": 11.657173593749997,
+      "max_sample": 2.6876830776446345
+    },
+    {
+      "status": "proved",
+      "area": 11.028669781250004,
+      "max_sample": 2.510451567561609
+    },
+    {
+      "status": "proved",
+      "area": 5.390754984374997,
+      "max_sample": 4.795455505929
+    },
+    {
+      "status": "proved",
+      "area": 5.401292062500004,
+      "max_sample": 4.822037257572549
+    },
+    {
+      "status": "proved",
+      "area": 5.532913499999994,
+      "max_sample": 5.036419765571291
+    },
+    {
+      "status": "proved",
+      "area": 2.884925367187502,
+      "max_sample": 10.479375278950528
+    },
+    {
+      "status": "proved",
+      "area": 1.4965392187499988,
+      "max_sample": 21.589245314567535
+    },
+    {
+      "status": "proved",
+      "area": 1.5542135117187517,
+      "max_sample": 22.66991995081849
+    },
+    {
+      "status": "proved",
+      "area": 73.079036875,
+      "max_sample": 4.282789148333541
+    },
+    {
+      "status": "proved",
+      "area": 80.90292350000003,
+      "max_sample": 4.8278205600697195
+    },
+    {
+      "status": "proved",
+      "area": 44.31184618749998,
+      "max_sample": 10.191669867279577
+    },
+    {
+      "status": "proved",
+      "area": 47.46310856250002,
+      "max_sample": 10.962326614144413
+    },
+    {
+      "status": "proved",
+      "area": 25.09024023437499,
+      "max_sample": 22.70357418620845
+    },
+    {
+      "status": "proved",
+      "area": 26.127175156250026,
+      "max_sample": 23.689360408528582
+    },
+    {
+      "status": "proved",
+      "area": 27.31949804687497,
+      "max_sample": 24.86437860515352
+    },
+    {
+      "status": "uncapped",
+      "area": 14.18970556250001,
+      "max_sample": 51.05246409824861
+    },
+    {
+      "status": "uncapped",
+      "area": 7.255152023437495,
+      "max_sample": 103.72014264003853
+    },
+    {
+      "status": "uncapped",
+      "area": 7.385495074218759,
+      "max_sample": 105.81245338226088
+    },
+    {
+      "status": "uncapped",
+      "area": 1.9932640000000084,
+      "max_sample": 2666666.6670834175
+    },
+    {
+      "status": "uncapped",
+      "area": 1.5575845200312564,
+      "max_sample": 2363624.8598365993
+    },
+    {
+      "status": "uncapped",
+      "area": 7.09458994320253,
+      "max_sample": 9746554.054261724
+    },
+    {
+      "status": "proved",
+      "area": 21.501683999999972,
+      "max_sample": 2.9765110490880744
+    },
+    {
+      "status": "proved",
+      "area": 21.501683999999997,
+      "max_sample": 2.976511049088076
+    },
+    {
+      "status": "proved",
+      "area": 10.750841999999993,
+      "max_sample": 5.953022098176168
+    },
+    {
+      "status": "proved",
+      "area": 10.750841999999976,
+      "max_sample": 5.953022098176199
+    },
+    {
+      "status": "proved",
+      "area": 5.375421000000027,
+      "max_sample": 11.906044196352429
+    },
+    {
+      "status": "proved",
+      "area": 5.375420999999975,
+      "max_sample": 11.906044196352463
+    },
+    {
+      "status": "proved",
+      "area": 5.375421000000017,
+      "max_sample": 11.906044196352399
+    },
+    {
+      "status": "proved",
+      "area": 2.6877104999999855,
+      "max_sample": 23.812088392705554
+    },
+    {
+      "status": "proved",
+      "area": 2.687710500000009,
+      "max_sample": 23.812088392705178
+    },
+    {
+      "status": "proved",
+      "area": 18.338227239815975,
+      "max_sample": 2.538588884479942
+    },
+    {
+      "status": "proved",
+      "area": 78.4193507601839,
+      "max_sample": 10.855710836416392
+    },
+    {
+      "status": "proved",
+      "area": 18.338227239815996,
+      "max_sample": 2.538588884479944
+    },
+    {
+      "status": "proved",
+      "area": 78.419350760184,
+      "max_sample": 10.8557108364164
+    },
+    {
+      "status": "proved",
+      "area": 9.169113619907995,
+      "max_sample": 5.077177768959902
+    },
+    {
+      "status": "proved",
+      "area": 39.20967538009198,
+      "max_sample": 21.711421672832856
+    },
+    {
+      "status": "proved",
+      "area": 9.169113619907979,
+      "max_sample": 5.0771777689599284
+    },
+    {
+      "status": "proved",
+      "area": 39.209675380091916,
+      "max_sample": 21.71142167283297
+    },
+    {
+      "status": "proved",
+      "area": 4.584556809954023,
+      "max_sample": 10.15435553791988
+    },
+    {
+      "status": "proved",
+      "area": 19.6048376900461,
+      "max_sample": 43.42284334566605
+    },
+    {
+      "status": "proved",
+      "area": 4.5845568099539795,
+      "max_sample": 10.154355537919908
+    },
+    {
+      "status": "proved",
+      "area": 19.604837690045915,
+      "max_sample": 43.42284334566617
+    },
+    {
+      "status": "proved",
+      "area": 4.584556809954016,
+      "max_sample": 10.154355537919855
+    },
+    {
+      "status": "proved",
+      "area": 19.604837690046068,
+      "max_sample": 43.42284334566594
+    },
+    {
+      "status": "proved",
+      "area": 2.292278404976988,
+      "max_sample": 20.308711075840357
+    },
+    {
+      "status": "uncapped",
+      "area": 9.802418845022947,
+      "max_sample": 86.84568669133463
+    },
+    {
+      "status": "proved",
+      "area": 2.2922784049770075,
+      "max_sample": 20.308711075840037
+    },
+    {
+      "status": "uncapped",
+      "area": 9.802418845023032,
+      "max_sample": 86.84568669133326
+    },
+    {
+      "status": "proved",
+      "area": 1.7057620000000002,
+      "max_sample": 46.89977810542602
+    },
+    {
+      "status": "uncapped",
+      "area": 1.0234619999999965,
+      "max_sample": 5333333.346798706
+    },
+    {
+      "status": "proved",
+      "area": 1.4548000599880004,
+      "max_sample": 39.99960135188711
+    },
+    {
+      "status": "uncapped",
+      "area": 6.221128940012002,
+      "max_sample": 171.04940012253
+    },
+    {
+      "status": "uncapped",
+      "area": 0.8728841297879972,
+      "max_sample": 4548661.344817598
+    },
+    {
+      "status": "uncapped",
+      "area": 3.732694870211989,
+      "max_sample": 19451338.715776578
+    },
+    {
+      "status": "proved",
+      "area": 105.270776,
+      "max_sample": 1.644855875000002
+    },
+    {
+      "status": "proved",
+      "area": 89.782707810224,
+      "max_sample": 1.928603609677399
+    },
+    {
+      "status": "proved",
+      "area": 383.93578418977614,
+      "max_sample": 2.217292138133381
+    },
+    {
+      "status": "proved",
+      "area": 84.128415,
+      "max_sample": 5.982465066666668
+    },
+    {
+      "status": "uncapped",
+      "area": 5.608561000000012,
+      "max_sample": 89.73697600000003
+    },
+    {
+      "status": "uncapped",
+      "area": 0.2465849999999986,
+      "max_sample": 1250000.0009355005
+    },
+    {
+      "status": "uncapped",
+      "area": 0.016438999999999947,
+      "max_sample": 83333.33339570004
+    },
+    {
+      "status": "proved",
+      "area": 0.41074335937500306,
+      "max_sample": 34.23670688528846
+    },
+    {
+      "status": "proved",
+      "area": 0.02738289062500027,
+      "max_sample": 2.2824471256858976
+    },
+    {
+      "status": "proved",
+      "area": 0.41074335937499656,
+      "max_sample": 34.23670688528902
+    },
+    {
+      "status": "proved",
+      "area": 0.02738289062499983,
+      "max_sample": 2.2824471256859344
+    },
+    {
+      "status": "proved",
+      "area": 0.8214867187499973,
+      "max_sample": 17.118353442643954
+    },
+    {
+      "status": "proved",
+      "area": 0.054765781249999944,
+      "max_sample": 1.1412235628429301
+    },
+    {
+      "status": "proved",
+      "area": 1.6429734374999965,
+      "max_sample": 8.559176721321839
+    },
+    {
+      "status": "proved",
+      "area": 0.1095315625,
+      "max_sample": 1.7525050000000135
+    },
+    {
+      "status": "proved",
+      "area": 3.2859468749999987,
+      "max_sample": 4.279588360660919
+    },
+    {
+      "status": "proved",
+      "area": 0.21906312500000039,
+      "max_sample": 3.505010000000027
+    },
+    {
+      "status": "proved",
+      "area": 3.285946875000003,
+      "max_sample": 4.279588360660893
+    },
+    {
+      "status": "proved",
+      "area": 0.21906312500000066,
+      "max_sample": 3.5050100000000173
+    },
+    {
+      "status": "proved",
+      "area": 3.2859468749999987,
+      "max_sample": 4.279588360660919
+    },
+    {
+      "status": "proved",
+      "area": 0.2190631250000004,
+      "max_sample": 3.50501000000002
+    },
+    {
+      "status": "uncapped",
+      "area": 0.014049101257324196,
+      "max_sample": 20000000.050495148
+    },
+    {
+      "status": "uncapped",
+      "area": 0.0009366067504882819,
+      "max_sample": 1333333.3366996765
+    },
+    {
+      "status": "uncapped",
+      "area": 0.0403332009887695,
+      "max_sample": 508.693913474161
+    },
+    {
+      "status": "proved",
+      "area": 0.002688880065917972,
+      "max_sample": 33.91292756494406
+    },
+    {
+      "status": "uncapped",
+      "area": 0.14864252197265765,
+      "max_sample": 133.75302990670122
+    },
+    {
+      "status": "proved",
+      "area": 0.009909501464843866,
+      "max_sample": 8.916868660446747
+    },
+    {
+      "status": "proved",
+      "area": 0.4930562695312474,
+      "max_sample": 37.29673860223376
+    },
+    {
+      "status": "proved",
+      "area": 0.032870417968749906,
+      "max_sample": 2.486449240148917
+    },
+    {
+      "status": "proved",
+      "area": 1.160131406250001,
+      "max_sample": 15.151821248914187
+    },
+    {
+      "status": "proved",
+      "area": 0.07734209375000024,
+      "max_sample": 1.3186823046875062
+    },
+    {
+      "status": "proved",
+      "area": 1.171874999999999,
+      "max_sample": 12.000000000000068
+    },
+    {
+      "status": "proved",
+      "area": 0.07812500000000011,
+      "max_sample": 1.2500000000000036
+    },
+    {
+      "status": "proved",
+      "area": 1.1718749999999996,
+      "max_sample": 12.000000000000068
+    },
+    {
+      "status": "proved",
+      "area": 0.07812500000000014,
+      "max_sample": 1.2500000000000036
+    },
+    {
+      "status": "proved",
+      "area": 2.3437500000000004,
+      "max_sample": 6.00000000000001
+    },
+    {
+      "status": "proved",
+      "area": 0.1562500000000004,
+      "max_sample": 2.5
+    },
+    {
+      "status": "proved",
+      "area": 4.687499999999999,
+      "max_sample": 3.0
+    },
+    {
+      "status": "proved",
+      "area": 0.3125000000000006,
+      "max_sample": 5.0
+    },
+    {
+      "status": "proved",
+      "area": 4.6875,
+      "max_sample": 3.0
+    },
+    {
+      "status": "proved",
+      "area": 0.31250000000000067,
+      "max_sample": 5.0
+    },
+    {
+      "status": "proved",
+      "area": 4.6875,
+      "max_sample": 3.000000000000001
+    },
+    {
+      "status": "proved",
+      "area": 0.3125000000000007,
+      "max_sample": 5.0000000000000036
+    },
+    {
+      "status": "proved",
+      "area": 7.031249999999999,
+      "max_sample": 2.0
+    },
+    {
+      "status": "proved",
+      "area": 0.468750000000001,
+      "max_sample": 7.5
+    },
+    {
+      "status": "proved",
+      "area": 7.031249999999999,
+      "max_sample": 2.0
+    },
+    {
+      "status": "proved",
+      "area": 0.468750000000001,
+      "max_sample": 7.5
+    },
+    {
+      "status": "proved",
+      "area": 14.0625,
+      "max_sample": 1.0
+    },
+    {
+      "status": "proved",
+      "area": 0.9375000000000021,
+      "max_sample": 15.0
+    },
+    {
+      "status": "proved",
+      "area": 15.937499999999998,
+      "max_sample": 1.1333333333333333
+    },
+    {
+      "status": "proved",
+      "area": 1.0625000000000022,
+      "max_sample": 17.0
+    },
+    {
+      "status": "proved",
+      "area": 15.937500000000002,
+      "max_sample": 1.1333333333333335
+    },
+    {
+      "status": "proved",
+      "area": 1.0625000000000024,
+      "max_sample": 17.000000000000004
+    },
+    {
+      "status": "proved",
+      "area": 7.968749999999999,
+      "max_sample": 1.7647058823529411
+    },
+    {
+      "status": "proved",
+      "area": 0.531250000000001,
+      "max_sample": 8.5
+    },
+    {
+      "status": "proved",
+      "area": 7.968750000000005,
+      "max_sample": 1.7647058823529411
+    },
+    {
+      "status": "proved",
+      "area": 0.5312500000000014,
+      "max_sample": 8.5
+    },
+    {
+      "status": "proved",
+      "area": 3.984374999999999,
+      "max_sample": 3.5294117647058885
+    },
+    {
+      "status": "proved",
+      "area": 0.2656250000000005,
+      "max_sample": 4.250000000000014
+    },
+    {
+      "status": "proved",
+      "area": 3.9843750000000036,
+      "max_sample": 3.5294117647058885
+    },
+    {
+      "status": "proved",
+      "area": 0.26562500000000083,
+      "max_sample": 4.250000000000014
+    },
+    {
+      "status": "proved",
+      "area": 3.9843749999999964,
+      "max_sample": 3.5294117647058885
+    },
+    {
+      "status": "proved",
+      "area": 0.2656250000000003,
+      "max_sample": 4.250000000000014
+    },
+    {
+      "status": "proved",
+      "area": 1.9921875000000013,
+      "max_sample": 7.0588235294117645
+    },
+    {
+      "status": "proved",
+      "area": 0.1328125000000004,
+      "max_sample": 2.1250000000000036
+    },
+    {
+      "status": "proved",
+      "area": 0.9960937499999996,
+      "max_sample": 14.117647058823577
+    },
+    {
+      "status": "proved",
+      "area": 0.06640625000000012,
+      "max_sample": 1.0625
+    },
+    {
+      "status": "proved",
+      "area": 0.9960937500000013,
+      "max_sample": 14.117647058823577
+    },
+    {
+      "status": "proved",
+      "area": 0.06640625000000024,
+      "max_sample": 1.0625
+    },
+    {
+      "status": "uncapped",
+      "area": 0.9343425000000041,
+      "max_sample": 1250000.000195352
+    },
+    {
+      "status": "uncapped",
+      "area": 0.06228950000000043,
+      "max_sample": 83333.3333463568
+    },
+    {
+      "status": "proved",
+      "area": 10.07891437499999,
+      "max_sample": 1.3952395542600349
+    },
+    {
+      "status": "proved",
+      "area": 0.6719276250000008,
+      "max_sample": 10.75084200000002
+    },
+    {
+      "status": "proved",
+      "area": 10.078914375,
+      "max_sample": 1.3952395542600358
+    },
+    {
+      "status": "proved",
+      "area": 0.6719276250000016,
+      "max_sample": 10.750842000000048
+    },
+    {
+      "status": "proved",
+      "area": 5.039457187499997,
+      "max_sample": 2.790479108520079
+    },
+    {
+      "status": "proved",
+      "area": 0.33596381250000057,
+      "max_sample": 5.375421000000031
+    },
+    {
+      "status": "proved",
+      "area": 5.0394571874999885,
+      "max_sample": 2.7904791085200937
+    },
+    {
+      "status": "proved",
+      "area": 0.33596381250000007,
+      "max_sample": 5.375421000000031
+    },
+    {
+      "status": "proved",
+      "area": 2.519728593750013,
+      "max_sample": 5.580958217040201
+    },
+    {
+      "status": "proved",
+      "area": 0.16798190625000123,
+      "max_sample": 2.687710500000044
+    },
+    {
+      "status": "proved",
+      "area": 2.5197285937499894,
+      "max_sample": 5.580958217040217
+    },
+    {
+      "status": "proved",
+      "area": 0.16798190624999965,
+      "max_sample": 2.687710500000051
+    },
+    {
+      "status": "proved",
+      "area": 2.5197285937500093,
+      "max_sample": 5.5809582170401875
+    },
+    {
+      "status": "proved",
+      "area": 0.16798190625000095,
+      "max_sample": 2.6877105000000654
+    },
+    {
+      "status": "proved",
+      "area": 1.2598642968749934,
+      "max_sample": 11.161916434080728
+    },
+    {
+      "status": "proved",
+      "area": 0.08399095312499974,
+      "max_sample": 1.343855250000047
+    },
+    {
+      "status": "proved",
+      "area": 1.2598642968750045,
+      "max_sample": 11.16191643408055
+    },
+    {
+      "status": "proved",
+      "area": 0.08399095312500049,
+      "max_sample": 1.343855250000054
+    },
+    {
+      "status": "proved",
+      "area": 0.7995759375000003,
+      "max_sample": 21.98427098691845
+    },
+    {
+      "status": "proved",
+      "area": 0.05330506250000015,
+      "max_sample": 1.4656180657945632
+    },
+    {
+      "status": "uncapped",
+      "area": 0.47974781249999854,
+      "max_sample": 2500000.0063118935
+    },
+    {
+      "status": "uncapped",
+      "area": 0.03198318749999997,
+      "max_sample": 166666.66708745956
+    },
+    {
+      "status": "proved",
+      "area": 49.34567625,
+      "max_sample": 3.5090258666666707
+    },
+    {
+      "status": "uncapped",
+      "area": 3.2897117500000075,
+      "max_sample": 52.63538800000006
+    }
+  ],
+  "ring": {
+    "count": 132,
+    "states": {
+      "uncapped": 28,
+      "proved": 104
+    },
+    "area": 3564.9478419274674,
+    "proved": 0.7878787878787878,
+    "proved_area": 0.9816323552968272,
+    "interior_extraordinary": 0,
+    "boundary": 132,
+    "corners": 4,
+    "other_boundary": 128
+  },
+  "ring_records": [
+    {
+      "status": "uncapped",
+      "area": 6.215781309765234,
+      "max_sample": 53.80307932570741
+    },
+    {
+      "status": "proved",
+      "area": 9.515742807580187,
+      "max_sample": 17.883292707898185
+    },
+    {
+      "status": "uncapped",
+      "area": 4.0331446093918,
+      "max_sample": 51.991019776299126
+    },
+    {
+      "status": "proved",
+      "area": 6.2022728464263635,
+      "max_sample": 28.032691426407354
+    },
+    {
+      "status": "uncapped",
+      "area": 2.9625141562664035,
+      "max_sample": 65.9761172861025
+    },
+    {
+      "status": "proved",
+      "area": 4.563087803271814,
+      "max_sample": 38.74959039004758
+    },
+    {
+      "status": "proved",
+      "area": 4.758113275045064,
+      "max_sample": 42.82041329680137
+    },
+    {
+      "status": "proved",
+      "area": 7.335183331451956,
+      "max_sample": 24.714530882367054
+    },
+    {
+      "status": "proved",
+      "area": 7.663046254673155,
+      "max_sample": 28.376925408972483
+    },
+    {
+      "status": "proved",
+      "area": 11.816986243769971,
+      "max_sample": 16.024292927030523
+    },
+    {
+      "status": "proved",
+      "area": 12.892712480378819,
+      "max_sample": 19.035154876733746
+    },
+    {
+      "status": "proved",
+      "area": 19.894221326983708,
+      "max_sample": 10.316655061956066
+    },
+    {
+      "status": "proved",
+      "area": 12.031049712424016,
+      "max_sample": 22.673339509365626
+    },
+    {
+      "status": "proved",
+      "area": 18.639102584377554,
+      "max_sample": 12.068512480007618
+    },
+    {
+      "status": "proved",
+      "area": 12.105651581819945,
+      "max_sample": 25.60690733939875
+    },
+    {
+      "status": "proved",
+      "area": 18.959331352412423,
+      "max_sample": 13.072248141638095
+    },
+    {
+      "status": "uncapped",
+      "area": 0.0526472869248499,
+      "max_sample": 119405419.76559539
+    },
+    {
+      "status": "uncapped",
+      "area": 0.08306896945926881,
+      "max_sample": 3058.6410342994304
+    },
+    {
+      "status": "uncapped",
+      "area": 0.15118936739357047,
+      "max_sample": 3037.9272231226214
+    },
+    {
+      "status": "uncapped",
+      "area": 0.23858907103905289,
+      "max_sample": 1066.0434073655535
+    },
+    {
+      "status": "uncapped",
+      "area": 0.5578972922947352,
+      "max_sample": 799.8936472383791
+    },
+    {
+      "status": "uncapped",
+      "area": 0.8808823269602398,
+      "max_sample": 289.8418234460254
+    },
+    {
+      "status": "uncapped",
+      "area": 1.858869010516653,
+      "max_sample": 224.0643327241453
+    },
+    {
+      "status": "uncapped",
+      "area": 2.9405960603541264,
+      "max_sample": 87.94756429780323
+    },
+    {
+      "status": "uncapped",
+      "area": 4.390353942400928,
+      "max_sample": 94.41861707735792
+    },
+    {
+      "status": "proved",
+      "area": 7.082917895847735,
+      "max_sample": 38.42760084281071
+    },
+    {
+      "status": "uncapped",
+      "area": 4.415548766895774,
+      "max_sample": 75.21600504757245
+    },
+    {
+      "status": "proved",
+      "area": 7.468645751061864,
+      "max_sample": 39.60405901649286
+    },
+    {
+      "status": "uncapped",
+      "area": 4.378123897863358,
+      "max_sample": 75.57528020815666
+    },
+    {
+      "status": "proved",
+      "area": 7.849137254867261,
+      "max_sample": 41.287275848409436
+    },
+    {
+      "status": "proved",
+      "area": 8.679913963680876,
+      "max_sample": 37.9403277493342
+    },
+    {
+      "status": "proved",
+      "area": 16.99488025863592,
+      "max_sample": 22.194857021438036
+    },
+    {
+      "status": "proved",
+      "area": 17.24029873746894,
+      "max_sample": 19.036925239723278
+    },
+    {
+      "status": "proved",
+      "area": 40.47153020706075,
+      "max_sample": 12.640820105178129
+    },
+    {
+      "status": "proved",
+      "area": 18.988312003495274,
+      "max_sample": 18.7417199178499
+    },
+    {
+      "status": "proved",
+      "area": 50.02829725259301,
+      "max_sample": 11.217227293193492
+    },
+    {
+      "status": "proved",
+      "area": 19.19998725470407,
+      "max_sample": 17.370904805743695
+    },
+    {
+      "status": "proved",
+      "area": 44.2258045298787,
+      "max_sample": 9.018144469422666
+    },
+    {
+      "status": "proved",
+      "area": 29.375587684192702,
+      "max_sample": 10.547554691076588
+    },
+    {
+      "status": "proved",
+      "area": 60.11928865371368,
+      "max_sample": 4.946182012992725
+    },
+    {
+      "status": "proved",
+      "area": 30.622013556170852,
+      "max_sample": 8.77907238816215
+    },
+    {
+      "status": "proved",
+      "area": 57.41161370063616,
+      "max_sample": 3.629757429248813
+    },
+    {
+      "status": "proved",
+      "area": 68.72523034050448,
+      "max_sample": 3.683475072393912
+    },
+    {
+      "status": "proved",
+      "area": 131.2776615015213,
+      "max_sample": 1.8819216978550044
+    },
+    {
+      "status": "proved",
+      "area": 114.89422079365052,
+      "max_sample": 4.410844916773991
+    },
+    {
+      "status": "proved",
+      "area": 354.94133571239,
+      "max_sample": 3.9176170739126266
+    },
+    {
+      "status": "proved",
+      "area": 123.81149437319951,
+      "max_sample": 7.016576100128162
+    },
+    {
+      "status": "proved",
+      "area": 320.76823981466987,
+      "max_sample": 2.2917784537061046
+    },
+    {
+      "status": "proved",
+      "area": 50.34059930248493,
+      "max_sample": 13.776955102861294
+    },
+    {
+      "status": "proved",
+      "area": 66.80097374833424,
+      "max_sample": 3.4097315187569652
+    },
+    {
+      "status": "proved",
+      "area": 39.97260195105072,
+      "max_sample": 13.765159986876233
+    },
+    {
+      "status": "proved",
+      "area": 50.17389868788899,
+      "max_sample": 3.928383670088144
+    },
+    {
+      "status": "proved",
+      "area": 17.667025446337156,
+      "max_sample": 24.90873136200848
+    },
+    {
+      "status": "proved",
+      "area": 22.152945991939003,
+      "max_sample": 8.53730324076492
+    },
+    {
+      "status": "proved",
+      "area": 16.98831020315047,
+      "max_sample": 22.54404638967324
+    },
+    {
+      "status": "proved",
+      "area": 21.757560030083898,
+      "max_sample": 8.745428961840904
+    },
+    {
+      "status": "proved",
+      "area": 17.48447938593394,
+      "max_sample": 19.19653039466895
+    },
+    {
+      "status": "proved",
+      "area": 23.20847484842621,
+      "max_sample": 8.40238775693776
+    },
+    {
+      "status": "proved",
+      "area": 9.852418208496246,
+      "max_sample": 28.94823057827289
+    },
+    {
+      "status": "proved",
+      "area": 13.556671784489364,
+      "max_sample": 14.690992515735672
+    },
+    {
+      "status": "proved",
+      "area": 5.619791989298248,
+      "max_sample": 45.08246502694924
+    },
+    {
+      "status": "proved",
+      "area": 8.140072003849443,
+      "max_sample": 25.870974231475767
+    },
+    {
+      "status": "proved",
+      "area": 6.616599624486387,
+      "max_sample": 35.73739611832757
+    },
+    {
+      "status": "proved",
+      "area": 10.492147679722036,
+      "max_sample": 22.170461952724242
+    },
+    {
+      "status": "proved",
+      "area": 12.59310286383077,
+      "max_sample": 25.473295014284236
+    },
+    {
+      "status": "proved",
+      "area": 23.5163448126391,
+      "max_sample": 11.946199099190274
+    },
+    {
+      "status": "proved",
+      "area": 10.335080772008645,
+      "max_sample": 23.317256488225244
+    },
+    {
+      "status": "proved",
+      "area": 23.561570092194547,
+      "max_sample": 14.617863680066497
+    },
+    {
+      "status": "proved",
+      "area": 4.1315776766777015,
+      "max_sample": 31.29552049415892
+    },
+    {
+      "status": "proved",
+      "area": 10.634699828342663,
+      "max_sample": 36.51080454410149
+    },
+    {
+      "status": "proved",
+      "area": 3.0989809418562926,
+      "max_sample": 38.14855380824674
+    },
+    {
+      "status": "proved",
+      "area": 8.451286009766534,
+      "max_sample": 49.40275940497067
+    },
+    {
+      "status": "proved",
+      "area": 4.939216627005879,
+      "max_sample": 24.115474787123325
+    },
+    {
+      "status": "proved",
+      "area": 14.318023135569172,
+      "max_sample": 32.07624175053183
+    },
+    {
+      "status": "proved",
+      "area": 8.50184406608665,
+      "max_sample": 15.239551162035013
+    },
+    {
+      "status": "proved",
+      "area": 26.48325993447491,
+      "max_sample": 17.963796913735234
+    },
+    {
+      "status": "proved",
+      "area": 7.502654676258886,
+      "max_sample": 17.182792077928944
+    },
+    {
+      "status": "proved",
+      "area": 19.88064943662556,
+      "max_sample": 17.671493803250858
+    },
+    {
+      "status": "proved",
+      "area": 7.268173401969886,
+      "max_sample": 18.299878090691085
+    },
+    {
+      "status": "proved",
+      "area": 16.710820565044322,
+      "max_sample": 16.338385386915334
+    },
+    {
+      "status": "proved",
+      "area": 14.954760775781992,
+      "max_sample": 9.603802288035602
+    },
+    {
+      "status": "proved",
+      "area": 28.825428831814175,
+      "max_sample": 7.40972476759789
+    },
+    {
+      "status": "proved",
+      "area": 16.466619243019426,
+      "max_sample": 9.591677510971785
+    },
+    {
+      "status": "proved",
+      "area": 26.406799509969005,
+      "max_sample": 5.659085866991544
+    },
+    {
+      "status": "proved",
+      "area": 39.05026554058987,
+      "max_sample": 4.853593501627465
+    },
+    {
+      "status": "proved",
+      "area": 57.05297703833145,
+      "max_sample": 2.6871442957929355
+    },
+    {
+      "status": "proved",
+      "area": 51.46096771331603,
+      "max_sample": 3.2387455010354285
+    },
+    {
+      "status": "proved",
+      "area": 82.41968907334464,
+      "max_sample": 2.20004502684806
+    },
+    {
+      "status": "proved",
+      "area": 62.9053308881135,
+      "max_sample": 2.9860917952319594
+    },
+    {
+      "status": "proved",
+      "area": 140.9866914518186,
+      "max_sample": 2.654319280203924
+    },
+    {
+      "status": "proved",
+      "area": 41.618590077800846,
+      "max_sample": 8.986021086596088
+    },
+    {
+      "status": "proved",
+      "area": 141.7917248170861,
+      "max_sample": 5.512288693306981
+    },
+    {
+      "status": "proved",
+      "area": 47.60312991207149,
+      "max_sample": 13.390026667602928
+    },
+    {
+      "status": "proved",
+      "area": 127.20362574362315,
+      "max_sample": 4.877842669077035
+    },
+    {
+      "status": "proved",
+      "area": 31.312139540652012,
+      "max_sample": 21.480853754144132
+    },
+    {
+      "status": "proved",
+      "area": 47.725160385057656,
+      "max_sample": 5.570104091104505
+    },
+    {
+      "status": "proved",
+      "area": 26.15627984099679,
+      "max_sample": 22.006577579113134
+    },
+    {
+      "status": "proved",
+      "area": 35.566446304430784,
+      "max_sample": 5.861140907692952
+    },
+    {
+      "status": "proved",
+      "area": 21.88892145092756,
+      "max_sample": 22.003586040155792
+    },
+    {
+      "status": "proved",
+      "area": 28.464031763127515,
+      "max_sample": 6.398865967042036
+    },
+    {
+      "status": "proved",
+      "area": 9.728626198079965,
+      "max_sample": 43.461658118093
+    },
+    {
+      "status": "proved",
+      "area": 12.466929132037574,
+      "max_sample": 13.514552587266078
+    },
+    {
+      "status": "uncapped",
+      "area": 4.619001067663534,
+      "max_sample": 85.10828276124859
+    },
+    {
+      "status": "proved",
+      "area": 5.914134737234075,
+      "max_sample": 27.719819968801055
+    },
+    {
+      "status": "uncapped",
+      "area": 4.477138746475612,
+      "max_sample": 83.8650017825574
+    },
+    {
+      "status": "proved",
+      "area": 5.742243919720305,
+      "max_sample": 28.168443273653136
+    },
+    {
+      "status": "uncapped",
+      "area": 4.309137318412744,
+      "max_sample": 104.11248974178133
+    },
+    {
+      "status": "proved",
+      "area": 5.544131790565699,
+      "max_sample": 28.84009182441199
+    },
+    {
+      "status": "uncapped",
+      "area": 1.7985380957843615,
+      "max_sample": 247.54471090920183
+    },
+    {
+      "status": "uncapped",
+      "area": 2.3208648807079904,
+      "max_sample": 68.36248155651725
+    },
+    {
+      "status": "uncapped",
+      "area": 0.5386736964282761,
+      "max_sample": 884.9137951916118
+    },
+    {
+      "status": "uncapped",
+      "area": 0.6960578677130911,
+      "max_sample": 227.32495459416558
+    },
+    {
+      "status": "uncapped",
+      "area": 0.1458987678929393,
+      "max_sample": 3362.3923750409313
+    },
+    {
+      "status": "uncapped",
+      "area": 0.1886055762953763,
+      "max_sample": 838.3174566951349
+    },
+    {
+      "status": "uncapped",
+      "area": 0.05078749143242888,
+      "max_sample": 132137485.60395879
+    },
+    {
+      "status": "uncapped",
+      "area": 0.06566212633612234,
+      "max_sample": 2407.4464312620225
+    },
+    {
+      "status": "proved",
+      "area": 11.56863575916906,
+      "max_sample": 28.382501362925847
+    },
+    {
+      "status": "proved",
+      "area": 15.10582194012144,
+      "max_sample": 10.37832562362131
+    },
+    {
+      "status": "proved",
+      "area": 11.333105716607323,
+      "max_sample": 25.699728280891048
+    },
+    {
+      "status": "proved",
+      "area": 15.180543330980722,
+      "max_sample": 10.23123418752128
+    },
+    {
+      "status": "proved",
+      "area": 12.10996265873299,
+      "max_sample": 21.743493588662826
+    },
+    {
+      "status": "proved",
+      "area": 16.820116235717105,
+      "max_sample": 9.277895604851981
+    },
+    {
+      "status": "proved",
+      "area": 7.285445916976454,
+      "max_sample": 31.801462382892712
+    },
+    {
+      "status": "proved",
+      "area": 10.462558552686803,
+      "max_sample": 15.051159348724525
+    },
+    {
+      "status": "proved",
+      "area": 4.5988756871462995,
+      "max_sample": 46.62550247512101
+    },
+    {
+      "status": "proved",
+      "area": 6.739625944539775,
+      "max_sample": 23.60067876072155
+    },
+    {
+      "status": "uncapped",
+      "area": 2.9028770223546174,
+      "max_sample": 70.04281993842015
+    },
+    {
+      "status": "proved",
+      "area": 4.304718663425704,
+      "max_sample": 37.24890945663274
+    },
+    {
+      "status": "uncapped",
+      "area": 4.001525672657402,
+      "max_sample": 54.18461468361057
+    },
+    {
+      "status": "proved",
+      "area": 5.9924973177181355,
+      "max_sample": 27.075669607199867
+    },
+    {
+      "status": "uncapped",
+      "area": 6.2057209481859354,
+      "max_sample": 54.8752659784206
+    },
+    {
+      "status": "proved",
+      "area": 9.405824611387713,
+      "max_sample": 17.62022877710742
+    }
+  ],
+  "gates": {
+    "orientation": true,
+    "area": true,
+    "area_cap": true,
+    "cell_cap": false,
+    "extraordinary": true,
+    "budget": true
+  },
+  "passed": false
+}

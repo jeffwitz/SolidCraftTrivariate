@@ -1,5 +1,13 @@
 # Project status
 
+**[2D O-grid construction](results/section-ogrid.md) — overall gate failed.**
+Claim `2c154a3f`, implementation `4f846d13`. Two Z planes save 98 of 230
+cells but miss the +10 pp quality gate. Reserved front passes (100/138 to
+127/144 proved at κ₂≤50). No planar degeneracies before or after. Extreme
+boundary speeds persist. Four tests, area, oriented trace, SVD and Ruff
+checks passed; no production edit or full integration sweep. No promotion
+to M3 or change in owner decisions. See [contract](capabilities/curved-hex-analysis.md).
+
 **[Voxel medial localization screen](results/voxel-medial-screen.md) — STOP.**
 Claim on `ca92592f`, freeze `e0dd02a2`, code `851a9233`. Six grids on two
 known companions; matched conflict hit-rate differences −0.55 to +1.78 pp

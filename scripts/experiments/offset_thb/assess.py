@@ -42,7 +42,7 @@ def reference():
     )
 
 
-def evaluate(tag, stage, mat, p, bands):
+def evaluate(tag, stage, mat, p, bands, *, additive=False):
     s, E, *_ = stage
     v = np.load(tag + ".npy").reshape(-1, 3)
     n = E.shape[1] * len(s[1].c)
@@ -53,7 +53,7 @@ def evaluate(tag, stage, mat, p, bands):
     G = np.stack(g, axis=-1)
     v = v[n:]
     seams = []
-    if tag.startswith("offset"):
+    if additive or tag.startswith("offset"):
         for b, ids, t in bands:
             coef = v[: b.n].reshape(-1, b.shape[-1], 3)
             v = v[b.n :]
@@ -63,8 +63,8 @@ def evaluate(tag, stage, mat, p, bands):
     return stress(G, mat).reshape(2, 2, -1, 3, 3), seams
 
 
-def assess(tag, stage, mat, p, bands, xyz, target, fem):
-    field, seams = evaluate(tag, stage, mat, p, bands)
+def assess(tag, stage, mat, p, bands, xyz, target, fem, *, additive=False):
+    field, seams = evaluate(tag, stage, mat, p, bands, additive=additive)
     record = json.loads(Path(tag + ".json").read_text())
     for key in ("reaction", "energy"):
         record[key + "_error"] = abs(record[key] / fem[key] - 1)

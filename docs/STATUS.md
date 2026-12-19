@@ -1,5 +1,17 @@
 # Project status
 
+**[Matched Cartesian carriers on native U](results/cartesian-band-control.md)** — Claim,
+freeze `34ba9cb1` on `ee959e6a`. Same additive envelope, same 88,307 free,
+same Dirichlet FEM, new Cartesian q6/q9 vs archived offset and bare.
+Both enriched arms pass; offset lowers both primary line norms at both
+orders (q9 −21.2/−24.7% relative to Cartesian). Cartesian is closer on three
+peak amplitudes, bare on peak locations. Reaction plateau unchanged in
+practice. This windowed control still uses charts; not a THB-only cost
+comparison. Five carrier tests (including 24 raw line checks), five native
+tests and Ruff passed. No production or default change. Open: map unresolved
+work before testing weak traces; equal-time comparison and transfer remain
+unmeasured. Owner input for a timed claim: workload and budget.
+
 **[Matched THB on native physical boundaries](results/native-offset-thb.md)** — 2026-12-19.
 Claim, freezes `d7d88cd6` and `943d3295` (the latter only for the subsequent
 surface check). Native wall and bevel controls, fillet meridian and upper

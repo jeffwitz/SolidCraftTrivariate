@@ -13,6 +13,7 @@ analysis qualification of every new native-parent construction.
 .. toctree::
    :maxdepth: 1
 
+   offset-thb
    singular-maps
    plugin-boundaries
 

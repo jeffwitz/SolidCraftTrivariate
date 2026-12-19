@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Refusal"],"fn":["concentric_fronts"],"struct":["Family","Front"],"type":["Arc"]};

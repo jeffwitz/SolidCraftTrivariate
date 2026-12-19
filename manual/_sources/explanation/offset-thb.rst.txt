@@ -25,3 +25,10 @@ stress profiles more than the global stiffness. This does not establish an
 advantage at fixed computing time or a solution for a bonded material.
 Compare only runs with the same physical face and displacement condition:
 fixing a mean does not impose a flat platen.
+
+The `native-domain follow-up <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/native-offset-thb.md>`_
+uses the actual ruled chamfer, through and lateral profiles, and fillet
+meridian to integrate the same two spaces. Guide fibres are cut at the
+physical wall rather than treating their starting surface as the wall.
+Both fields still pass. An independent surface flux check verifies global
+moments; it does not certify local stresses on the entrance bevel.

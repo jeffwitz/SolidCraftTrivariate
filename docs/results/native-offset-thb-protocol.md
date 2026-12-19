@@ -36,3 +36,15 @@ of both primary norms at both orders versus simultaneous bare, not equal cost.
 No claim on other loads, a convergence rate, lip or floor stresses. The old
 Uref archive has no matched lip/floor probes: new scores there require a
 separate FEM study. Integration by oriented boundary moments is not this test.
+
+## Independent surface check, frozen after mechanics but before surface moments
+
+The four mechanical fields and their gates have already been read. Do not
+change them. As an additional geometry check integrate all ten monomials of
+total degree <=2 in normalized box coordinates on the same body using only
+oriented native regions, via three separate directional primitives. Respect
+partial face domains and split at surface knots. Compare q12 surface fluxes
+to the q9 material intervals (divide absolute differences by native volume,
+require <1e-7), and between directions (<1e-9); check q12 top area within
+0.001 mm² of the native reference. No per-grid-cell clipping claim. No new
+stress claim. This check is not a replacement for the existing gates.

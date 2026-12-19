@@ -1,5 +1,17 @@
 # Project status
 
+**Candidate matrix entry (not integrated) — [Offset-guided 3D spline layers](capabilities/volume-morph-iga.md)** — 2026-12-19.
+Capability on `1178ba0d`. Numerical pilot on the retiled bevelled crossing,
+not a replacement for the complete partition. 275 through strips, 550 wall
+and 252 transition surfaces, 1,792 analysis spans. Cubic positive extraction,
+physical ends and first jets sampled. Four local tests (50 seeded pairs and
+transforms), transformed full replay, Ruff, q5/q7 elasticity, contact readback
+and two sections completed. **Not mechanically qualified:** extreme stress
+jump at an inherited compressed C0 turn, despite small linear residuals.
+Retain immersed. Next: rebuild the turn across old separators using the
+wall fronts before adding refinement. No owner decision needed for a local
+geometry prototype. No integration suite, kernel, CAD or default change.
+
 **Candidate matrix entry (not integrated) — [Boundary morph and ancestry gates](capabilities/boundary-morph.md)** — 2026-12-19.
 Capability on 2e88191e, numerical planar guide only. Offset collars from
 both sides, discrete harmonic levels, inter-wall medial competition and

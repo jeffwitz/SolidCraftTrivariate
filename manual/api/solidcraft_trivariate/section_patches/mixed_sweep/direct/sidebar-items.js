@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["extrude_corner","from_operations","plan"],"struct":["Plan"]};
+window.SIDEBAR_ITEMS = {"enum":["RimSource"],"fn":["extrude_corner","extrude_corners","from_operations","plan"],"struct":["CornerFan","Plan"]};

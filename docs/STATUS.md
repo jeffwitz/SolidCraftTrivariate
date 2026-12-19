@@ -11,6 +11,16 @@ No integration suite, production or default change. Keep immersed THB.
 [Options](blockers/2026-12-19-sketch-offset-crossing.md): choose cross-join
 hybrid experiment or fully fitted transitions next.
 
+Boundary and material scope review (2026-12-19, no new solve): the paired
+crossing uses a full planar zero clamp and constant top traction, both
+outside the fitted additions, with one isotropic material. This does not
+qualify curved or partial supports, loads on active enrichment traces, or
+material jumps. The [automatic immersed profile](capabilities/physical-grid.md)
+also has a restricted clamp and load contract. For bonded material jumps,
+check displacement and traction continuity, not full tensor continuity.
+Open: select a boundary/interface verification case before generalization.
+No solver or owner decision change.
+
 **Candidate matrix entry (not integrated) — [Direct sketch offset turn](capabilities/sketch-offset-space.md)** — 2026-12-19.
 Capability on `a4b38c4c`. No previous volume partition: rebuild a local
 lateral reversal, entrance bevel and first through-tool intersection from

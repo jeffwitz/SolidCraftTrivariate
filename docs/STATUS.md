@@ -13,6 +13,14 @@ Keep immersed for the crossing. [Open](blockers/2026-12-19-periodic-turn-thb.md)
 qualify a whole material-side band and conditioning; owner input on the
 band requirement before a broader trial.
 
+**Follow-up concept only — concentric fronts for FFF and fitted layers.**
+Illustrated the straight-entry wall, competing fronts, slice versus surface
+spacing and curvature attenuation. No certified offset, toolpath, changed
+geometry or new solve. Distinguish metric distance for bead placement or
+skin thickness from relaxed interior coordinates; stop regular charts before
+front collisions or focal points. Open owner question for the next trial:
+planar bead spacing, true normal skin thickness, or both as separate outputs?
+
 **[Native wall THB on the full crossing](results/fitted-wall-thb.md)** — 2026-12-19.
 Claim frozen at `c6968ff5` on `ac8e9af4`. Same masks, wall-pair seed and
 two dyadic levels, base retained. All eight solves pass equilibrium,

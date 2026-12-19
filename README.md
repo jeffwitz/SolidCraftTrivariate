@@ -10,6 +10,8 @@ A Rust research kernel for constructing and editing material directly as persist
 
 [Interactive gallery](https://jeffwitz.github.io/SolidCraftTrivariate/) · [Plugin](plugins/solidcraft-trivariate/README.md) · [Technical workflows and historical studies](docs/reference-workflows.md)
 
+[Illustrated review: Boolean sketches, offset bands and adaptive THB](docs/offset-thb-review.md) · [PDF for review](docs/offset-thb-review.pdf) — construction, FEM controls, failures and open questions.
+
 ![Native feature construction tree: changing the depth of a blind pocket replays its opening fillet](docs/site/illustrations/construction-tree.svg)
 
 *S4.4 is integrated in main. The tree illustrates the validated replay sequence using a deliberately larger, unqualified 0.75 mm fillet to make its geometry visible; the original headless witness uses 0.0625 mm.*

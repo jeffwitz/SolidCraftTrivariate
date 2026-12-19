@@ -1,5 +1,19 @@
 # Project status
 
+**Review entry point — [Sketch offsets and adaptive THB](offset-thb-review.md)
+· [standalone PDF](offset-thb-review.pdf)** — 2026-12-19.
+Claim synthesis, no new measurements. Historical integration from `240abe97`:
+wall junctions, rail layers, prism treatments, retiling and concentric fronts
+(PRs #231–235), plus the isolated experiments through `341e2b8a`.
+The guide separates the metric operator, topology guides, fitted sectors
+and actual whole-body immersed + additive solve. Earlier per-study test
+and integration statements below refer to their original freezes. No
+promotion of the solver, new host contract or owner decision. The matched
+homogeneous depth trial passes in both arms; equal-budget wins, a closed
+fitted atlas, bonded skin and general FFF paths remain unproven.
+Owner input for another claim: choose a held-out load/geometry and total
+cost budget. Review first; no additional solver campaign required here.
+
 **[Homogeneous crossing: paired THB and offset bands](results/offset-thb-dirichlet.md)** — 2026-12-19.
 Claim on 76a4f51a. Original freeze `0d5bba02`: transverse levels 1–3
 improve local lines but **fail** 1% reaction, including both budget pairs.
@@ -55,7 +69,7 @@ check displacement and traction continuity, not full tensor continuity.
 Open: select a boundary/interface verification case before generalization.
 No solver or owner decision change.
 
-**Candidate matrix entry (not integrated) — [Direct sketch offset turn](capabilities/sketch-offset-space.md)** — 2026-12-19.
+**Research prototype — [Direct sketch offset turn](capabilities/sketch-offset-space.md)** — 2026-12-19.
 Capability on `a4b38c4c`. No previous volume partition: rebuild a local
 lateral reversal, entrance bevel and first through-tool intersection from
 the two sketches and sweep edits. Old jump sample is interior. Cubic
@@ -67,7 +81,7 @@ No integration suite, production or default change. Next: attach the open
 ports across changes of first-hit branch and improve the bevel transition;
 retain immersed for service. No owner decision needed for local geometry.
 
-**Candidate matrix entry (not integrated) — [Offset-guided 3D spline layers](capabilities/volume-morph-iga.md)** — 2026-12-19.
+**Research prototype — [Offset-guided 3D spline layers](capabilities/volume-morph-iga.md)** — 2026-12-19.
 Capability on `1178ba0d`. Numerical pilot on the retiled bevelled crossing,
 not a replacement for the complete partition. 275 through strips, 550 wall
 and 252 transition surfaces, 1,792 analysis spans. Cubic positive extraction,
@@ -79,7 +93,7 @@ Retain immersed. Next: rebuild the turn across old separators using the
 wall fronts before adding refinement. No owner decision needed for a local
 geometry prototype. No integration suite, kernel, CAD or default change.
 
-**Candidate matrix entry (not integrated) — [Boundary morph and ancestry gates](capabilities/boundary-morph.md)** — 2026-12-19.
+**Research prototype — [Boundary morph and ancestry gates](capabilities/boundary-morph.md)** — 2026-12-19.
 Capability on 2e88191e, numerical planar guide only. Offset collars from
 both sides, discrete harmonic levels, inter-wall medial competition and
 branch-local topology checks. Reject changing hole identity even at equal
@@ -92,7 +106,7 @@ junctions and check distortion of the final map; do not certify every
 intermediate guide or treat it as a metric FFF path. No owner decision
 needed for local transition experiments.
 
-**Candidate matrix entry (not integrated) — [Concentric planar fronts](capabilities/concentric-fronts.md)** — 2026-12-19.
+**Kernel primitive — [Concentric planar fronts](capabilities/concentric-fronts.md)** — 2026-12-19.
 Capability on f4cbd164. Closed exterior G1 fronts for a radially ordered,
 near-convex opening: exact rational convex arm or a common convex generator
 with whole-loop Hausdorff certificate at APPROX. Optional conservative
@@ -144,7 +158,7 @@ production or default change. [Stop and owner options](blockers/2026-12-19-full-
 keep immersed for this load; decide whether to test fitted local refinement
 on an independent curved-wall problem before another comparison.
 
-**Candidate matrix entry (not integrated) — [C¹ exterior jets](capabilities/c1-exterior-jets.md)** — 2026-12-18.
+**Research prototype — [C¹ exterior jets](capabilities/c1-exterior-jets.md)** — 2026-12-18.
 Capability on `b536882d`. Exact first-ring transmission on the retiled
 crossing: 15 neighbors, 17 attachments and 13 mutual contacts. P4 and P5
 miss the oblique curvature mode. A targeted degree-six lift restores all
@@ -158,7 +172,7 @@ compact extension with intersecting neighborhoods, including their common
 edges, and retained P2 before global insertion. No owner decision needed
 for that audit; freeze a separate protocol before comparing full solves.
 
-**Candidate matrix entry (not integrated) — [C¹ turn and protected collar](capabilities/c1-turn-star.md)** — 2026-12-18.
+**Research prototype — [C¹ turn and protected collar](capabilities/c1-turn-star.md)** — 2026-12-18.
 Capability on `c83bc08d`. The four redivided core cells, two bottom cells
 and four collar cells now share physical first jets over 18 contact regions.
 Two original simple rail zeros retained; bounded physical gradients for the
@@ -979,10 +993,10 @@ report](reviews/2026-12-09-s4-4-pocket-closeout/README.md), [connected host
 report](reviews/2026-12-09-connected-pocket-host/README.md), and [depth
 replacement report](reviews/2026-12-09-blind-pocket-depth-replacement/README.md).
 
-**Candidate matrix entry (not integrated):** [Trace overlay](capabilities/trace-overlay.md)
+**Research prototype:** [Trace overlay](capabilities/trace-overlay.md)
 — numerical cubic planar common quadrature, not certified CAD intersection.
 
-**Candidate matrix entry (not integrated):** [Wall-following fitted
+**Research prototype:** [Wall-following fitted
 layers](capabilities/wall-collar.md) — single star-certified polynomial
 cubic loop in a rectangular sweep; isolated crossed-sketch bands only.
 No assembly across bands or qualified crossed stress field.

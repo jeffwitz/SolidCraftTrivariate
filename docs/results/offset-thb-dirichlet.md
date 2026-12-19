@@ -64,6 +64,8 @@ primary errors and reaction error are smaller at both orders, but neither
 qualifies as a win under the frozen rule. Moving offset 2 to 3 changes R by
 only 0.011 N. Refining just the turns misses an important direction.
 
+![Transverse ladder and separate depth trial](offset-thb-dirichlet/ladder.png)
+
 ## Separate depth trial
 
 From the bare level-2 q6 vector, lift to the common candidate Y space and
@@ -100,6 +102,8 @@ the exact two FEM stations. The bands do not improve that location or the
 one-mm peak amplitudes. Relative full-tensor line errors are 1.51–1.67%
 for the final hybrid: the sub-percent line result is specific to von Mises.
 The FEM peak ordering is a discrete comparator, not a continuum guarantee.
+
+![Raw profiles on both turns compared to the platen FEM](offset-thb-dirichlet/profiles.png)
 
 ## Trace, checks and cost
 

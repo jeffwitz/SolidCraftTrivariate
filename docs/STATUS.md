@@ -1,5 +1,18 @@
 # Project status
 
+**Candidate matrix entry (not integrated) — [Boundary morph and ancestry gates](capabilities/boundary-morph.md)** — 2026-12-19.
+Capability on 2e88191e, numerical planar guide only. Offset collars from
+both sides, discrete harmonic levels, inter-wall medial competition and
+branch-local topology checks. Reject changing hole identity even at equal
+loop count. The conflicting three-hole example reserves its intermediate
+band; compatible example keeps it. Single annulus evaluated on the native
+entry curves, not a 3D rational construction. Ten Python tests including
+seeded and transformed cases, Ruff, figure and guide readback passed. No
+integration suite, CAD or solve change. Next: construct and qualify reserved
+junctions and check distortion of the final map; do not certify every
+intermediate guide or treat it as a metric FFF path. No owner decision
+needed for local transition experiments.
+
 **Candidate matrix entry (not integrated) — [Concentric planar fronts](capabilities/concentric-fronts.md)** — 2026-12-19.
 Capability on f4cbd164. Closed exterior G1 fronts for a radially ordered,
 near-convex opening: exact rational convex arm or a common convex generator

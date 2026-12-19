@@ -1,5 +1,14 @@
 # Project status
 
+**[Voxel medial localization screen](results/voxel-medial-screen.md) — STOP.**
+Claim on `ca92592f`, freeze `e0dd02a2`, code `851a9233`. Six grids on two
+known companions; matched conflict hit-rate differences −0.55 to +1.78 pp
+on fine grids, below 15 pp. Strong grid sensitivity on singular cells.
+Five tests, volume and nearest-site checks, individual recount and Ruff passed;
+scientific gate failed. No new mesh, production change or integration sweep.
+[Stop note](blockers/2026-12-19-voxel-medial-screen.md): resume H0 below,
+not M1–M3. No new owner decision required.
+
 **Current research priority — [curved hex analysis contract](capabilities/curved-hex-analysis.md).**
 Claim [local inventory](results/curved-hex-inventory.md) from `ee959e6a`,
 freeze `20d9b6bc`, code `bb3df816`. Two companion replays; 515 unchanged

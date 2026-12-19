@@ -1,5 +1,12 @@
 # Project status
 
+**[Exact seam check at the three reported O-grid witnesses](results/section-ogrid.md#post-hoc-algebraic-check-can-ordinary-knot-removal-erase-the-worst-seams)**
+— Claim follow-up, post-hoc algebraic readback only. Top and bottom have
+unequal curvature, front has nonparallel tangents. Full knot removal cannot
+erase these joins on the stored body. Witness script and Ruff passed. No
+new mesh, remeshing campaign, product or default change. Before resuming
+hex work, owner to confirm delivery priority (recommended: immersed first).
+
 **[2D O-grid construction](results/section-ogrid.md) — overall gate failed.**
 Claim `2c154a3f`, implementation `4f846d13`. Two Z planes save 98 of 230
 cells but miss the +10 pp quality gate. Reserved front passes (100/138 to

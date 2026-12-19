@@ -77,3 +77,29 @@ are not physical wall thicknesses. Merely moving a medial chord cannot cure
 the very slow native edge speed at fixed first-layer depth. Any future local
 trial should separate *image* fidelity from *parameter* speed and explicitly
 budget transitions and size. Do not relax this trial or launch full M3.
+
+## Post-hoc algebraic check: can ordinary knot removal erase the worst seams?
+
+**No, for the reported inner-ring witnesses on this stored design.** Not a
+new campaign or a count of removable knots. Run `python3 "$D/seam_witness.py"`
+after the [replay](../../scripts/experiments/section_ogrid/README.md).
+The script reads the recorded worst inner element and uses the endpoint from
+`draw.py`. Let u and v be the oriented last and first Bézier control differences
+at that join; a and b the corresponding second differences. These are cubic
+polynomial pieces with a common endpoint. A single regular cubic after undoing
+an affine subdivision requires `v=q u`, `b=q² a` for some positive q and
+agreement of the third jet too. For both Z caps `q=14020040/3` aligns first
+differences but `det(v,b−q²a)≠0`: even signed curvature differs. For the
+front `det(u,v)=−2521/536870912000000 mm²`, nonzero. A fully removed knot
+cannot reproduce these traces. This does not exclude reducing multiplicity,
+removing other knots, or reparameterizing separate pieces with the join kept.
+
+A seam can be artificial in design intent and still be **non-removable in
+the stored representation**. The [crossing contract](../capabilities/transverse-profile-cut.md#crossing-mixed-nurbs-sweeps)
+allows interval-wise certified cubic fits. The [builder](../../src/section_patches/transverse_profile/synchronized.rs)
+can impose a short handle for a foreign turn. This is a mechanism, not a
+proven origin for each witness. The [exact inverse insertion](../../src/exact/spline.rs)
+already checks reinsertion, and the [mixed strip path](../../src/section_patches/transverse_profile/synchronized/mixed/strips.rs)
+already attempts it. Rebuilding from the sketch with different certified fits
+would be another construction, **not** exact removal on this body. No change
+to the frozen O-grid gates or the solver.

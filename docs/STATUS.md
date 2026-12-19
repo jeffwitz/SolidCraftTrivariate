@@ -1,5 +1,17 @@
 # Project status
 
+**[Full fitted first-jet crossing vs immersed THB](results/full-jet-crossing.md)** — 2026-12-19.
+Claim, freezes `03bc6abb` and `56fdd361`. Native replay and retiling matched;
+990 cells and 2190 contacts. Direct addition of eight compact modes fails
+independence. Exact quotient (26112 free components) passes P2, contact,
+equilibrium and quadrature checks but **fails** energy (19.832%) and all
+four profiles; wrong B peak end. Archived immersed q8 passes the known
+benchmark. Three extraction tests, four oracle regressions, raw profile
+readback, VTU readback and Ruff passed. No integration suite, release,
+production or default change. [Stop and owner options](blockers/2026-12-19-full-jet-crossing.md):
+keep immersed for this load; decide whether to test fitted local refinement
+on an independent curved-wall problem before another comparison.
+
 **Candidate matrix entry (not integrated) — [C¹ exterior jets](capabilities/c1-exterior-jets.md)** — 2026-12-18.
 Capability on `b536882d`. Exact first-ring transmission on the retiled
 crossing: 15 neighbors, 17 attachments and 13 mutual contacts. P4 and P5

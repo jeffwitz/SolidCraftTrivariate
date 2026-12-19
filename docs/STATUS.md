@@ -1,5 +1,19 @@
 # Project status
 
+**[Matched THB on native physical boundaries](results/native-offset-thb.md)** — 2026-12-19.
+Claim, freezes `d7d88cd6` and `943d3295` (the latter only for the subsequent
+surface check). Native wall and bevel controls, fillet meridian and upper
+trace now drive the paired U replay; the previous sketch surrogate remains
+archived. Same THB hierarchy and two cubic charts, clipped at native walls.
+Exact chart hull tests on the stored binary nets, numerical intersection
+checks, independent 626-region flux vs ten interval moments. Both arms pass
+q6/q9 on the known geometry; hybrid q9 reaction error 0.9691%, A/B half-mm
+0.8636/0.7835%. Five new tests plus five previous ladder tests passed.
+No global ideal-tool bound, new solver default or qualification at the lip.
+Open: matched local FEM probes and cell-wise boundary moments. Owner input:
+choose priority before another claim; no CAD or tolerance decision changed.
+
+
 **Review entry point — [Sketch offsets and adaptive THB](offset-thb-review.md)
 · [standalone PDF](offset-thb-review.pdf)** — 2026-12-19.
 Claim synthesis, no new measurements. Historical integration from `240abe97`:

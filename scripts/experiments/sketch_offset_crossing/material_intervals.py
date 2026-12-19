@@ -130,7 +130,7 @@ def stations(edges, q):
     ).ravel()
 
 
-def regions(d, splines, q):
+def regions(d, splines, q, traces=None):
     (a, b), (_, D), (z0, H) = d.box
     R = d.radius
     top = H - R
@@ -172,7 +172,11 @@ def regions(d, splines, q):
     # Chamfer: the setback falls linearly with actual depth.
     ys, weights = quad([0.0, lip], q)
     for y, dy in zip(ys, weights):
-        p, z = chart(d.side, kz, lip - y)
+        p, z = (
+            chart(d.side, kz, lip - y)
+            if traces is None
+            else chart(traces.entrance(y), kz)
+        )
         x, w = stations([*kx, *z], q)
         for g, h, v in opening(x, p, z0, top):
             yield "front", rule(w * dy, x, x, y, y, g, h)[v]
@@ -184,16 +188,19 @@ def regions(d, splines, q):
             yield tag, rule(w * weight, x, x, lo, r, z, z)[u]
 
     theta, ww = quad(np.linspace(0, np.pi / 2, 5), q)
-    for t, w in zip(theta, ww):
-        yield from cap(
-            R * (1 - np.cos(t)), top + R * np.sin(t), R * np.cos(t) * w, "round"
-        )
+    rule_cap = (
+        zip(R * (1 - np.cos(theta)), top + R * np.sin(theta), R * np.cos(theta) * ww)
+        if traces is None
+        else traces.cap_rule(q)
+    )
+    for s, z, weight in rule_cap:
+        yield from cap(s, z, weight, "round")
     yield from cap(R, H, 1.0, "load")
 
 
-def domain(d, splines, q):
+def domain(d, splines, q, traces=None):
     grouped = {}
-    for key, rows in regions(d, splines, q):
+    for key, rows in regions(d, splines, q, traces):
         grouped.setdefault(key, []).append(rows)
     blocks = {k: np.vstack(v) for k, v in grouped.items()}
     sizes = {}

@@ -1,6 +1,12 @@
 # Project status
 
-**Active offline recipe-to-hex research** — [ordered contract](capabilities/recipe-hex.md). J0 [freeze](results/recipe-rails-protocol.md) only. No defaults or owner decisions changed.
+**Active offline recipe-to-hex research** — [ordered contract](capabilities/recipe-hex.md).
+[J0 source rails](results/recipe-rails.md) passes before intersection events:
+freeze `7c3c68ea`, code `78db731f`, oracle `26e6a565`. Six original cubic
+entities, one exact clock change; 16 reserved loops. Seeded and refusal
+suite passed. Next: J1 single-opening O-grid, not the C5 crossing. Keep
+CAD, default analysis, thresholds and owner decisions unchanged. Owner
+input still required for production metric, resource and export policy.
 
 **[Matched THB on native physical boundaries](results/native-offset-thb.md)** — 2026-12-19.
 Claim, freezes `d7d88cd6` and `943d3295` (the latter only for the subsequent

@@ -1,5 +1,17 @@
 # Project status
 
+**[Native wall THB on the full crossing](results/fitted-wall-thb.md)** — 2026-12-19.
+Claim frozen at `c6968ff5` on `ac8e9af4`. Same masks, wall-pair seed and
+two dyadic levels, base retained. All eight solves pass equilibrium,
+contact and sensitivity checks but fail energy and all four VM profiles.
+70968 free components: energy error 19.706% vs base 19.832% and archived
+immersed 0.607%. Both primary FEM stations are inside the pilot but outside
+the eligible wall pairs. Four local tests, extraction audit, independent
+32-profile readback and Ruff passed. No integration suite or production
+change. [Stop and options](blockers/2026-12-19-fitted-wall-thb.md): keep
+immersed for this load; decide whether to test multi-strip support closure
+at projected ends on an independent turn before another full comparison.
+
 **[Full fitted first-jet crossing vs immersed THB](results/full-jet-crossing.md)** — 2026-12-19.
 Claim, freezes `03bc6abb` and `56fdd361`. Native replay and retiling matched;
 990 cells and 2190 contacts. Direct addition of eight compact modes fails

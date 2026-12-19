@@ -23,3 +23,15 @@ of Z, exact joins, inclusion in material, and an exact compact nonzero
 physical first-jet lift through each seam, even if the smooth chart test
 fails. Check the four previously known FEM peaks for **support only** after
 construction. Probe extents and previous scores known. No new 3D solve.
+
+## Exploratory extension freeze after the single-pair diagnostic
+
+Only the left 0.5 mm station B was covered. Preserve that result. Before
+measuring any extended support, grow the **same** translated charts over
+all consecutive entire parent arcs with strictly signed Z control
+differences, matching endpoints and common guaranteed Y stock. Stop each
+chain at its first nonmonotone parent. Same signed widths, no station or
+stress argument. Repeat exact span and lift checks and record inclusion of
+the four known points, not a held-out result or a mechanical prediction.
+Report any limitations from different slab depths or near-flat arcs. No
+alternative layers selected from results.

@@ -10,6 +10,10 @@ The h level stays independent. A single uniform 3D split creates eight
 times as many cells, even where no gradient constraints are admissible.
 Neither visual smoothing nor an edit to the parent knots is involved.
 
+For the new [strict curved hex route](curved-hex-analysis.md), test affine
+reproduction and independence before adding derivative ties. This existing
+option and its singular-map contracts are unchanged.
+
 ## Exact sufficient test
 
 Pair complete cell faces by their nine shared Q2 trace IDs after the existing

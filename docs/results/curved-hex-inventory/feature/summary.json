@@ -1,0 +1,95 @@
+{
+  "sha256": "5d015001c7c793759af7dfc2015928326636c173af46ad803abe628a3251f57e",
+  "body": "sha256:c5b831f0aff4bf5a3795fbc3c32d54ae02819a12570e0704a4157aa1f4633e91",
+  "parents": 115,
+  "cells": 990,
+  "classes": {
+    "regular": 890,
+    "simple_edges": 96,
+    "sectors": 4
+  },
+  "wider_sources": 0,
+  "contacts": 2190,
+  "exterior": 1560,
+  "regions": 626,
+  "witness_differences": [
+    8.688881836249607e-09,
+    2.6645352591003757e-15,
+    1.5230560590495656e-08,
+    8.881784197001252e-16
+  ],
+  "max_relative_j_error": 3.1676065475249545e-15,
+  "20": {
+    "actions": {
+      "keep": 332,
+      "repair": 120,
+      "unknown": 87,
+      "split": 351,
+      "singular": 100
+    },
+    "repair": {
+      "budget": 82,
+      "angle": 38
+    },
+    "local_children": 4072,
+    "pairs": {
+      "match": 1037,
+      "neither": 461,
+      "one": 396,
+      "conflict": 296
+    },
+    "unresolved_components": [
+      302,
+      5
+    ]
+  },
+  "50": {
+    "actions": {
+      "keep": 515,
+      "repair": 101,
+      "split": 220,
+      "unknown": 54,
+      "singular": 100
+    },
+    "repair": {
+      "budget": 65,
+      "angle": 36
+    },
+    "local_children": 2569,
+    "pairs": {
+      "match": 1205,
+      "neither": 365,
+      "conflict": 253,
+      "one": 367
+    },
+    "unresolved_components": [
+      251,
+      3,
+      1
+    ]
+  },
+  "100": {
+    "actions": {
+      "keep": 596,
+      "repair": 91,
+      "split": 153,
+      "unknown": 50,
+      "singular": 100
+    },
+    "repair": {
+      "budget": 55,
+      "angle": 36
+    },
+    "local_children": 1606,
+    "pairs": {
+      "match": 1306,
+      "neither": 340,
+      "conflict": 184,
+      "one": 360
+    },
+    "unresolved_components": [
+      238,
+      3
+    ]
+  }
+}

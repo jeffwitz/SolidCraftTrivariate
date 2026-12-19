@@ -1,5 +1,19 @@
 # Project status
 
+**Current research priority — [curved hex analysis contract](capabilities/curved-hex-analysis.md).**
+Claim [local inventory](results/curved-hex-inventory.md) from `ee959e6a`,
+freeze `20d9b6bc`, code `bb3df816`. Two companion replays; 515 unchanged
+and 220 split proofs at illustrative κ₂ ≤ 50 on the complete part, **253
+incompatible first-choice face pairs**. Not a complete mesh or solve. Six
+unit tests, native audits, derivative/trace readback and Ruff passed. No
+integration sweep, geometry, tolerance, host, default or owner decision change.
+**Next agent:** start H0 on a capability branch: coordinate all proven split
+options using oriented incidence, report unresolved fronts, verify small
+regular grids against exhaustive search. Then regular prism templates and
+cavity repair, compatible C⁰ before U-splines. Pause hybrid enrichment;
+keep immersed THB as control. No owner decision for H0; product metric and
+budget remain open. [Replay and ledger](../scripts/experiments/curved_hex_inventory/README.md).
+
 **[Matched THB on native physical boundaries](results/native-offset-thb.md)** — 2026-12-19.
 Claim, freezes `d7d88cd6` and `943d3295` (the latter only for the subsequent
 surface check). Native wall and bevel controls, fillet meridian and upper
@@ -1283,6 +1297,7 @@ their narrower admitted classes and qualification limits recorded above.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
+| Curved hex analysis copy | Offline span inventory and local proofs only; no conforming mesher or fitted qualification. | [H0–H6](capabilities/curved-hex-analysis.md) |
 | Triangular corner sectors | Exact single longitudinal fillet or bevel from convex polygon and frame. Positive closed triangular maps, C⁰ fan. | [Sector](capabilities/triangular-edge.md) |
 | Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
 | Extruded turn cavity | Oriented cubic wall and affine box, oblique split with certified regularity, local physical C¹. Not a global transplant. | [Turn cavity](capabilities/c1-turn-cavity.md) |

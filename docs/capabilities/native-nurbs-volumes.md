@@ -21,6 +21,11 @@ The migration must retain existing physical knot-placement methods where
 applicable. It must not preserve global cut propagation merely because that
 was how the Bezier implementation maintained whole-face conformity.
 
+For the [curved hex analysis copy](curved-hex-analysis.md), temporary closure
+does not prescribe a mechanical mesh. Analysis subdivisions and replacement
+cavities must not become persistent parents. Preserve exact boundary windows
+and reverse design lineage.
+
 ## Baseline code reused by the migration
 
 | Component | Existing implementation | Reuse and remaining work |

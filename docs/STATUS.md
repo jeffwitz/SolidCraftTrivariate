@@ -1,12 +1,21 @@
 # Project status
 
+**[H0 assignment and propagation](results/hex-coordination.md) — count-only closure fails.**
+Claim freezes `4f5943da`, `a55cb346`, code `c5cced71`, `d4bdd06f`.
+On the full proven subset, 253 conflicts → 101 at +25% children, 51 at
+2× (lower bound 49), 9 at 15,641 vs 2,569 children. Reserved case still
+has six. Dual encodings, 50 exhaustive small cases, incidence and cost
+readback passed. Timeouts retained. [Blocker](blockers/2026-12-19-hex-coordination.md):
+next isolate a local transition; no full mesh, production edit, integration
+sweep or owner decision change.
+
 **[Voxel medial localization screen](results/voxel-medial-screen.md) — STOP.**
 Claim on `ca92592f`, freeze `e0dd02a2`, code `851a9233`. Six grids on two
 known companions; matched conflict hit-rate differences −0.55 to +1.78 pp
 on fine grids, below 15 pp. Strong grid sensitivity on singular cells.
 Five tests, volume and nearest-site checks, individual recount and Ruff passed;
 scientific gate failed. No new mesh, production change or integration sweep.
-[Stop note](blockers/2026-12-19-voxel-medial-screen.md): resume H0 below,
+[Stop note](blockers/2026-12-19-voxel-medial-screen.md): see H0 above,
 not M1–M3. No new owner decision required.
 
 **Current research priority — [curved hex analysis contract](capabilities/curved-hex-analysis.md).**
@@ -16,11 +25,10 @@ and 220 split proofs at illustrative κ₂ ≤ 50 on the complete part, **253
 incompatible first-choice face pairs**. Not a complete mesh or solve. Six
 unit tests, native audits, derivative/trace readback and Ruff passed. No
 integration sweep, geometry, tolerance, host, default or owner decision change.
-**Next agent:** start H0 on a capability branch: coordinate all proven split
-options using oriented incidence, report unresolved fronts, verify small
-regular grids against exhaustive search. Then regular prism templates and
-cavity repair, compatible C⁰ before U-splines. Pause hybrid enrichment;
-keep immersed THB as control. No owner decision for H0; product metric and
+**Next agent:** read the H0 checkpoint above. Do not retry global count-only
+closure; keep open frontiers explicit. Coordinate H1 templates with local
+transition and cavity repair. Compatible C⁰ before U-splines. Pause hybrid
+enrichment; keep immersed THB as control. No owner decision for H0; product metric and
 budget remain open. [Replay and ledger](../scripts/experiments/curved_hex_inventory/README.md).
 
 **[Matched THB on native physical boundaries](results/native-offset-thb.md)** — 2026-12-19.
@@ -1306,7 +1314,7 @@ their narrower admitted classes and qualification limits recorded above.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
-| Curved hex analysis copy | Offline span inventory and local proofs only; no conforming mesher or fitted qualification. | [H0–H6](capabilities/curved-hex-analysis.md) |
+| Curved hex analysis copy | Local proofs and bounded H0 assignments; no conforming mesher or fitted qualification. | [H0–H6](capabilities/curved-hex-analysis.md) |
 | Triangular corner sectors | Exact single longitudinal fillet or bevel from convex polygon and frame. Positive closed triangular maps, C⁰ fan. | [Sector](capabilities/triangular-edge.md) |
 | Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
 | Extruded turn cavity | Oriented cubic wall and affine box, oblique split with certified regularity, local physical C¹. Not a global transplant. | [Turn cavity](capabilities/c1-turn-cavity.md) |

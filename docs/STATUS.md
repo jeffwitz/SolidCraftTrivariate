@@ -1,5 +1,7 @@
 # Project status
 
+**J1** — [single-opening sweep freeze](results/recipe-annulus-protocol.md), no results yet.
+
 **Active offline recipe-to-hex research** — [ordered contract](capabilities/recipe-hex.md).
 [J0 source rails](results/recipe-rails.md) passes before intersection events:
 freeze `7c3c68ea`, code `78db731f`, oracle `26e6a565`. Six original cubic

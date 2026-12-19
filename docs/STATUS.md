@@ -1,5 +1,7 @@
 # Project status
 
+**Active offline recipe-to-hex research** — [ordered contract](capabilities/recipe-hex.md). J0 [freeze](results/recipe-rails-protocol.md) only. No defaults or owner decisions changed.
+
 **[Matched THB on native physical boundaries](results/native-offset-thb.md)** — 2026-12-19.
 Claim, freezes `d7d88cd6` and `943d3295` (the latter only for the subsequent
 surface check). Native wall and bevel controls, fillet meridian and upper

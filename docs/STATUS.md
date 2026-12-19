@@ -1,5 +1,18 @@
 # Project status
 
+**[Homogeneous crossing: paired THB and offset bands](results/offset-thb-dirichlet.md)** — 2026-12-19.
+Claim on 76a4f51a. Original freeze `0d5bba02`: transverse levels 1–3
+improve local lines but **fail** 1% reaction, including both budget pairs.
+Separate depth freeze `3e5648eb`, prescribed-trace clarification `771e4775`:
+at level 2, six residual-selected depth knots; both bare and hybrid pass
+matched uniform Dirichlet U gates at q6/q9. Hybrid q9 88307 free, 0.969%
+reaction, 0.864/0.783% primary VM, both end locations within 0.051 mm.
+Homogeneous only; no change to the skin failure. Sixteen scored solves,
+five targeted tests including 64 independent line readbacks and the
+inset-plateau regression, Ruff. No production, defaults or integration suite.
+Open: cost-matched depth trial and transfer. Owner choice: next workload
+and cost budget before a broader claim. No migration recommended yet.
+
 **[Bonded skin under matched Dirichlet travel](results/bonded-skin-crossing.md)** — 2026-12-19.
 Claim frozen at `63af2f87` on `97745200`. Common 0.75 mm sketch skin,
 4:1 stiffness, uniform vertical travel. Two conforming STEP FEM meshes pass

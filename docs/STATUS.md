@@ -26,6 +26,18 @@ provenance and boundary parity, not a new FEM measurement.
 Owner input for another claim: choose a held-out load/geometry and total
 cost budget. Review first; no additional solver campaign required here.
 
+**Domain provenance clarification — existing evidence only.** The
+[pressure THB control](results/opening-bevel-fit.md) integrated the native
+body. The [paired travel trial](results/offset-thb-dirichlet.md) instead
+used sketch intervals (`material_intervals.contour` interpolates the bevel
+setback). Replaying the native STEP does not certify that surrogate. The
+[native checks](capabilities/transverse-profile-cut.md#whole-lateral-opening-on-a-synchronized-sweep)
+remain separate per operation, not a cumulative ideal-tool bound. Open:
+reuse the audited domain for both bulk and band work including boundary
+traces, check band support and map validity independently, and compare
+under unchanged U controls before attributing any change to geometry.
+No solver or owner decision change; no new run or new accuracy claim.
+
 **[Homogeneous crossing: paired THB and offset bands](results/offset-thb-dirichlet.md)** — 2026-12-19.
 Claim on 76a4f51a. Original freeze `0d5bba02`: transverse levels 1–3
 improve local lines but **fail** 1% reaction, including both budget pairs.

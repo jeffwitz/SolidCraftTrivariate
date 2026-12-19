@@ -37,3 +37,14 @@ model require A >= 0.5 E0, B >= -0.05 E0, positive step drops, each successive
 drop ratio in [0.30,0.70] and R2,R3 excess within 0.10 E0 of B+A/2^k at both
 orders. Report L4 sensitivity. Failure rejects this finite-level model, not
 the existence of a singular field. Separate construction freeze required.
+
+## Exploratory split after seeing the q9 group shares
+
+The dominant q9 contribution is the vertical component at the upper tangent.
+Without changing gates, split this tube's score into (a) vertical tests with
+nonzero polynomial trace at the height of the stock, **disjoint from the
+actual prescribed flat** (last Z coefficient retained after the mask), (b)
+vertical tests vanishing on that entire plane, and (c) tangential tests.
+Report also the retained counts. For clarity distinguish a basis function
+on the mathematical top plane from a physical surface trace on the round.
+No conclusions about the fraction of reaction attributable to constraints.

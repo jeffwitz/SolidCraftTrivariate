@@ -76,7 +76,11 @@ def measure(plan, base, links, data):
     return dict(metrics=stats, conflicts=sorted(bad), plan=plan, sheets=sheets)
 
 
-def run(name):
+def run(name, mode="columns", task=None):
+    if mode == "threshold":
+        from threshold import solve as optimize
+    else:
+        optimize = solve
     d = json.loads(Path(name + "-menus.json").read_text())
     menus = {i: options for i, options in enumerate(d["plans"]) if options}
     all_links = list(
@@ -104,14 +108,18 @@ def run(name):
         ("125", cost(base) * 5 // 4),
         ("200", cost(base) * 2),
     ]:
-        plan, solver = solve(menus, links, budget)
+        if task and task != tag:
+            continue
+        plan, solver = optimize(menus, links, budget)
         if plan is None:
             raise ValueError(solver)
         r = measure(plan, base, links, d)
         out[tag] = dict(**r, solver=solver, budget=budget)
         print(name, tag, r["metrics"], solver, flush=True)
-        Path(name + "-h0.json").write_text(json.dumps(out, allow_nan=False) + "\n")
+        Path(name + ("-" + task if task else "") + "-h0.json").write_text(
+            json.dumps(out, allow_nan=False) + "\n"
+        )
 
 
 if __name__ == "__main__":
-    run(sys.argv[1])
+    run(*sys.argv[1:])

@@ -7,7 +7,12 @@ from experiment import propagation
 
 
 class Check(unittest.TestCase):
-    def test_seeded(self):
+    def test_compact(self):
+        from threshold import solve as other
+
+        self.test_seeded(other)
+
+    def test_seeded(self, solve=solve):
         rng = random.Random(241219)
         opts = list(product([1, 2], repeat=3))
         for trial in range(50):

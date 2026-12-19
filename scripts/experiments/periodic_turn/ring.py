@@ -58,10 +58,12 @@ def refine(n, m):
     return sp.kron(interpolation(n)[: 2 * n] @ fold, interpolation(m), format="csr")
 
 
-def spaces(a, blocked):
+def spaces(a, blocked, quarter_shift=False):
     T = sp.eye(N * (M + 2), format="csr")
     active = [(0, i) for i in range(T.shape[0])]
     levels = list(masks(a, blocked))
+    if quarter_shift:
+        levels = [np.roll(mask, len(mask) // 4, axis=0) for mask in levels]
     yield levels[:1], T, active, None
     for level, area in enumerate(levels[1:], 1):
         old = levels[level - 1]

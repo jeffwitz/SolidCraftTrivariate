@@ -10,6 +10,7 @@ mod extraction;
 pub mod jets;
 mod mesh;
 pub(super) mod sector;
+pub mod wall_junction;
 
 pub type H = [Q; 4];
 pub type Window = [[Q; 2]; 2];
@@ -149,8 +150,14 @@ impl Mesh {
         Ok(ids)
     }
 
-    pub fn extract(mut self) -> Result<Spline> {
+    pub fn extract(self) -> Result<Spline> {
         let ids = self.glue()?;
+        let mut sequence: Vec<_> = (0..self.faces.len()).collect();
+        sequence.sort_by_key(|&i| self.faces[i].axis);
+        self.extract_ordered(ids, sequence)
+    }
+
+    fn extract_ordered(mut self, ids: Vec<usize>, sequence: Vec<usize>) -> Result<Spline> {
         let regular = stars(&self.elements, &ids);
         let mut incident = BTreeMap::<usize, Vec<usize>>::new();
         for (i, e) in self.elements.iter().enumerate() {
@@ -161,45 +168,49 @@ impl Mesh {
             }
         }
         let mut reserved = vec![None; self.elements.len()];
-        for axis in 0..3 {
+        let mut metrics: [Metric; 3] = std::array::from_fn(|axis| {
             let mut metric = Metric::new(self.elements.len());
             for f in self.faces.iter().filter(|f| f.axis != axis) {
                 metric.link(f.pair, Q::one());
             }
+            metric
+        });
+        for index in sequence {
+            let f = &mut self.faces[index];
+            let axis = f.axis;
+            let metric = &mut metrics[axis];
             let d = STRIDE[axis];
-            for f in self.faces.iter_mut().filter(|f| f.axis == axis) {
-                let [a, b] = f.pair.map(|i| &self.elements[i]);
-                if a.kind != Kind::Hex || b.kind != Kind::Hex {
-                    continue;
-                }
-                let i = a.first + 3 * d;
-                let corners: Vec<_> = CORNERS
-                    .into_iter()
-                    .filter(|k| k / d % 4 == 0)
-                    .map(|k| ids[i + k])
-                    .collect();
-                if corners.iter().any(|k| !regular.contains(k)) {
-                    continue;
-                }
-                // Keep the entire stars of perpendicular smooth faces
-                // disjoint. A transverse crease then ends each ribbon.
-                let cells = || corners.iter().flat_map(|k| incident[k].iter().copied());
-                if cells().any(|j| reserved[j].is_some_and(|v| v != axis)) {
-                    continue;
-                }
-                let Some(t) = ratio(&self.points, i, b.first, d) else {
-                    continue;
-                };
-                let (one, two) = smooth(&self.points, i, b.first, &t, d);
-                if !one || !metric.link(f.pair, &t / (Q::one() - &t)) {
-                    continue;
-                }
-                for j in cells() {
-                    reserved[j] = Some(axis);
-                }
-                f.left = t;
-                f.order = if two { 2 } else { 1 };
+            let [a, b] = f.pair.map(|i| &self.elements[i]);
+            if a.kind != Kind::Hex || b.kind != Kind::Hex {
+                continue;
             }
+            let i = a.first + 3 * d;
+            let corners: Vec<_> = CORNERS
+                .into_iter()
+                .filter(|k| k / d % 4 == 0)
+                .map(|k| ids[i + k])
+                .collect();
+            if corners.iter().any(|k| !regular.contains(k)) {
+                continue;
+            }
+            // Keep the entire stars of perpendicular smooth faces
+            // disjoint. A transverse crease then ends each ribbon.
+            let cells = || corners.iter().flat_map(|k| incident[k].iter().copied());
+            if cells().any(|j| reserved[j].is_some_and(|v| v != axis)) {
+                continue;
+            }
+            let Some(t) = ratio(&self.points, i, b.first, d) else {
+                continue;
+            };
+            let (one, two) = smooth(&self.points, i, b.first, &t, d);
+            if !one || !metric.link(f.pair, &t / (Q::one() - &t)) {
+                continue;
+            }
+            for j in cells() {
+                reserved[j] = Some(axis);
+            }
+            f.left = t;
+            f.order = if two { 2 } else { 1 };
         }
         extraction::build(self, ids)
     }

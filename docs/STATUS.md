@@ -1,5 +1,71 @@
 # Project status
 
+**[Wall junction planner](capabilities/wall-junctions.md)** — 2026-12-18.
+Capability, opt-in. Start from complete material incidence, not a prescribed
+pair of cutters. Native aligned regular blocks use audited design provenance;
+prepared mixed meshes need explicit working-side labels. Trace cubic wall
+seams, group overlapping vertex stars and prioritize eligible U-spline joins.
+Five native tests (50 seeded grids plus transformed copies), plain/rounded
+mixed replay including transforms and default extraction replay pass. Mixed
+replay uses synthetic wall groups, not recovered CAD identities. No new solid,
+mechanical result, default change or owner decision. Next: propagate real wall
+ownership through splits and generate candidate local partitions per group;
+keep the crossed part as a regression, not a construction rule. No owner input
+needed for this capability. Integration suite not run on this branch.
+
+**[Common trace integration versus P5](results/overlay-crossed-fem.md)** — 2026-12-18.
+Claim on the known complete rounded part, fixed fitted side collar. All
+face area and first-moment checks pass on both meshes. Both fine γ=2 runs
+pass the four VM and peak amplitude gates and both primary locations, with
+no B station switch between orders. Overall failure: energy, gaps, stress
+jumps and stabilization sensitivity. Worst retained seam still 101–115.
+Next: rebuild the core at the projected end, preserving common quadrature.
+Fourteen targeted tests at `1225b634`. No production or owner decision change.
+
+**[Planar trace overlay](capabilities/trace-overlay.md)** — 2026-12-18.
+Candidate numerical quadrature for an audited vertical strip partition
+and a cubic trace mesh on the same plane. Require coverage and moments on
+each face. No geometry change or mechanical qualification. Next compare
+the fixed collar again; no pending owner decision.
+
+**[Symmetric Nitsche on the full crossed part](results/nitsche-crossed-fem.md)** — 2026-12-18.
+Claim, unchanged fitted side collar. Four primary VM norms below 5%, both
+primary ends correct, but B peak magnitude, energy, gaps, stress jumps and
+stabilization sensitivity fail. Peak position changes with quadrature.
+Matched springs have slightly smaller VM errors. Eight rear collar faces
+receive no order-20 samples despite correct total area. Next isolate
+integration on both trace meshes, not parameter tuning. Ten targeted tests
+passed at `31d009f9`. No production change or pending owner decision.
+
+**[Full crossed part with one fitted collar](results/collar-crossed-fem.md)** — 2026-12-18.
+Claim, optional experiment on the rounded bridge only. The new side strip
+recovers both dominant ends after refinement; B position, profiles, energy,
+tie gaps, penalty sensitivity and stress jumps fail. Seven targeted tests
+pass at `e062bcb5`. This is not the three isolated sketch bands joined:
+the collar follows the certified bridge fit and the retained core still has
+large jumps. No production or default change. Next isolate nonmatching tie
+error from the retained projection end; keep the immersed control. No owner
+decision needed for this comparison.
+
+**[Fitted wall collars](capabilities/wall-collar.md)** — 2026-12-18.
+Candidate capability on `capability/wall-collar`, based on `db269889`.
+Follow the owner's fitted partition priority. Exact cubic sketch walls,
+regular swept bands and smooth fitted extraction, tested on generated
+loops and the tracked crossed history. Three independent band patch tests
+are not a whole-body solve. Next: partition the intersection and blind end,
+match the band traces and top round, then freeze a new FEM comparison.
+The failed fitted ladder and immersed control stand. No default, owner
+policy or host change; no owner input needed for this step.
+
+**[Fitted rational ladder](results/fitted-rational-ladder.md)** — 2026-12-18.
+Claim on the two known rounded atlases only. Midpoints and a separate
+shear-graded branch both fail primary stress localization and old-face
+jumps; grading passes energy. Four targeted tests pass. No fitted THB,
+singular-map qualification, production change or general accuracy claim.
+[Stop note and owner choice](blockers/2026-12-18-fitted-refinement.md):
+prioritize smooth trace preservation and wall-oriented partitioning on
+the bridge, or immersed narrow-gap connectivity. Keep the immersed control.
+
 **[Read the atlas and field protocol](rtd/reference/atlas-protocol.rst)** — 2026-12-18.
 PRs #225–229 are integrated at `06d1d7ba`. Direct atlas THB is immersed,
 not a fitted cubic field or a change to the default. The guide compares
@@ -640,6 +706,14 @@ report](reviews/2026-12-09-s4-4-pocket-closeout/README.md), [connected host
 report](reviews/2026-12-09-connected-pocket-host/README.md), and [depth
 replacement report](reviews/2026-12-09-blind-pocket-depth-replacement/README.md).
 
+**Candidate matrix entry (not integrated):** [Trace overlay](capabilities/trace-overlay.md)
+— numerical cubic planar common quadrature, not certified CAD intersection.
+
+**Candidate matrix entry (not integrated):** [Wall-following fitted
+layers](capabilities/wall-collar.md) — single star-certified polynomial
+cubic loop in a rectangular sweep; isolated crossed-sketch bands only.
+No assembly across bands or qualified crossed stress field.
+
 The capability matrix below describes the state already integrated in
 `main`; candidate-only behavior is identified separately until reviewed and
 merged.
@@ -898,6 +972,7 @@ their narrower admitted classes and qualification limits recorded above.
 |---|---|---|
 | Triangular corner sectors | Exact single longitudinal fillet or bevel from convex polygon and frame. Positive closed triangular maps, C⁰ fan. | [Sector](capabilities/triangular-edge.md) |
 | Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
+| Multi-wall junction planning | Opt-in on existing fitted complexes. Connected zones, edge chains and priority-driven extraction; no automatic volume filling yet. | [Wall junctions](capabilities/wall-junctions.md) |
 | Offline mixed U-splines | Standalone homogeneous net, C⁰ and compatible C¹ or C² box faces. No mechanical qualification. | [Extraction](capabilities/post-uspline.md) |
 | Experimental mixed sweep | Direct sketch construction, optional perimeter round, local nonnegative C² functions across regular prism and box joins. No host or solver change. | [Mixed sweep](capabilities/mixed-sweep.md) |
 | Prepared extrusion-parallel edges | Generated convex and reentrant prism workflows cover fillets, equal and unequal chamfers, replacement and replay. Parent identities and protected traces persist. Knots may adapt on replacement. | [Embedded edges](capabilities/embedded-edge-treatments.md) |

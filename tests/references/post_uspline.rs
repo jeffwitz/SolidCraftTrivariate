@@ -520,3 +520,87 @@ mod sectors {
 
 #[path = "compatible_lines.rs"]
 mod lines;
+
+fn transform_profiles(data: &mut Json, world: bool) {
+    match data {
+        Json::Array(values) => values.iter_mut().for_each(|v| transform_profiles(v, world)),
+        Json::Object(fields) => {
+            for (key, value) in fields {
+                match key.as_str() {
+                    "controls" => {
+                        let Json::Array(points) = value else { panic!() };
+                        for point in points {
+                            let Json::Array(p) = point else { panic!() };
+                            let [x, y, w] = [0, 1, 2].map(|i| p[i].number::<i64>().unwrap());
+                            let [a, b] = if world {
+                                [11 * w - 2 * y, 2 * x - 9 * w]
+                            } else {
+                                [2 * x, 2 * y]
+                            };
+                            p[0] = Json::Number(a.to_string());
+                            p[1] = Json::Number(b.to_string());
+                        }
+                    }
+                    "height_mm" => *value = Json::Number("100".into()),
+                    "z_interval_mm" => *value = parse("[0,100]").unwrap(),
+                    _ => transform_profiles(value, world),
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn wall_junction_mixed_prism_replay() {
+    use solidcraft_trivariate::section_patches::mixed_sweep::post::wall_junction::Labels;
+    let doc = parse(include_str!("../regressions/perforated_clearance.json")).unwrap();
+    for moved in [false, true] {
+        let mut base = doc.field("base").unwrap().clone();
+        let mut side = doc.field("side").unwrap().clone();
+        let scale = if moved { 2 } else { 1 };
+        if moved {
+            transform_profiles(&mut base, true);
+            transform_profiles(&mut side, false);
+        }
+        let mut r = request(side, -25 * scale, 40 * scale);
+        if moved {
+            r.frame.origin = [61, -9, 0].map(q);
+            r.frame.x_axis = [0, 1, 0].map(q);
+            r.frame.normal = [1, 0, 0].map(q);
+        }
+        for a in [
+            construct(&base, &r).unwrap(),
+            round(&base, &r, 2 * scale).unwrap(),
+        ] {
+            let mesh = prepare(&a, 4096).unwrap();
+            // Stress the incidence machinery with distinct synthetic side groups;
+            // the archive does not carry authored IDs on working exterior sides.
+            let mut labels: Labels = mesh
+                .exterior_sides()
+                .unwrap()
+                .keys()
+                .map(|&k| (k, Some(k.1)))
+                .collect();
+            let key = *labels.keys().next().unwrap();
+            let value = labels.remove(&key).unwrap();
+            assert!(matches!(
+                mesh.extract_wall_first(&labels),
+                Err("wall_incomplete_labels")
+            ));
+            labels.insert(key, value);
+            let (p, s) = mesh.extract_wall_first(&labels).unwrap();
+            assert!(s.elements.iter().any(|e| e.kind != Kind::Hex));
+            assert!(!p.rails.is_empty());
+            assert!(!p.zones.is_empty());
+            check_columns(&s);
+            point_check(&a.cells, |c| a.net(c), &s);
+            let plain = mesh.clone().extract().unwrap();
+            labels.values_mut().for_each(|v| *v = None);
+            let (empty, fallback) = mesh.extract_wall_first(&labels).unwrap();
+            assert!(empty.rails.is_empty() && empty.zones.is_empty());
+            assert_eq!(plain.rows, fallback.rows);
+            assert_eq!(plain.controls, fallback.controls);
+        }
+    }
+}

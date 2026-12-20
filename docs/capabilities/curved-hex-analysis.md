@@ -161,6 +161,17 @@ If a future independent construction is authorized:
   comparable axis-combined estimates form a discretization diagnostic,
   never an error bound. See the [deferred layout gates](../results/voxel-medial-screen-protocol.md#later-m3-decision-not-measured-here).
 
+## Construction checkpoint: 2D annular fronts
+
+[Three actual plane layouts](../results/section-ogrid.md) test a different
+question from the voxel screen. Overall gate failed, front mouth alone passed;
+no full 3D extension. Keep the unchanged native rim as a domain constraint,
+not an unconditional requirement to transport every unfavorable parameter
+speed to an analysis element. The next local design, if separately authorized,
+must bound speed, certify preserved traces on neighbouring faces and account
+for first-layer depth. No general exact spline offset, valid 3D cell or
+solver promotion follows from planar positive orientation.
+
 ## H0 assignment checkpoint
 
 [Two bounded optimizations](../results/hex-coordination.md) establish the cost

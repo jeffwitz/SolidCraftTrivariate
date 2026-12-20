@@ -210,6 +210,21 @@ Owner input before production: quality/size budgets, degree and export policy.
 **Historical checkpoints · 2026-12-19 · pre-recipe investigations.**
 Priorities below describe that checkpoint, not a change to the current plan.
 
+**[Exact seam check at the three reported O-grid witnesses](results/section-ogrid.md#post-hoc-algebraic-check-can-ordinary-knot-removal-erase-the-worst-seams)**
+— Claim follow-up, post-hoc algebraic readback only. Top and bottom have
+unequal curvature, front has nonparallel tangents. Full knot removal cannot
+erase these joins on the stored body. Witness script and Ruff passed. No
+new mesh, remeshing campaign, product or default change. Before resuming
+hex work, owner to confirm delivery priority (recommended: immersed first).
+
+**[2D O-grid construction](results/section-ogrid.md) — overall gate failed.**
+Claim `2c154a3f`, implementation `4f846d13`. Two Z planes save 98 of 230
+cells but miss the +10 pp quality gate. Reserved front passes (100/138 to
+127/144 proved at κ₂≤50). No planar degeneracies before or after. Extreme
+boundary speeds persist. Four tests, area, oriented trace, SVD and Ruff
+checks passed; no production edit or full integration sweep. No promotion
+to M3 or change in owner decisions. See [contract](capabilities/curved-hex-analysis.md).
+
 **[H0 assignment and propagation](results/hex-coordination.md) — count-only closure fails.**
 Claim freezes `4f5943da`, `a55cb346`, code `c5cced71`, `d4bdd06f`.
 On the full proven subset, 253 conflicts → 101 at +25% children, 51 at

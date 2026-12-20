@@ -8,6 +8,12 @@ a session with no prior context can resume.
 
 ## 0. Where things are
 
+- 2026-12-20: [material-side prism](../capabilities/prism-insert.md) on
+  the same circular support is **offline**. Keep the two original faces
+  entire. Certify the 3D sweep, not just its cross section. Retain the
+  failed transition controls; never use an unproved chart or propagate
+  the rail to force acceptance. For native edits and STEP use U1R only.
+
 - 2026-12-20: [compiled circular lip](../capabilities/local-rim-surgery.md)
   is an opt-in U1 extension. Select the whole upper lip by contour ID.
   Preserve both full cell joins and all nonterminal knots. The body

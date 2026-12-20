@@ -122,3 +122,7 @@ a local accuracy, stress continuity or efficiency comparison. Run with
 `PYTHONPATH=scripts:scripts/experiments SCT_RIM_FULL=1 OPENBLAS_NUM_THREADS=1
 python3 -m unittest discover -s tests -p test_rim_field.py` after building
 the helpers above. The full qualification used `SCT_THB_DIRECT=mkl`.
+
+For the separate offline alternative with one right triangular prism
+between the same two protected joins, see [U1T](prism-insert.md).
+No U1T output is written as a U1R revision.

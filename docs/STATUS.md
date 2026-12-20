@@ -6,7 +6,8 @@ sketch cycles; do not inherit fitted station cuts. Immersed THB remains the cont
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
-| [S4 crossed C5](results/recipe-cross.md) | Both openings, stock fillet and lateral bevel, offline only | First depth hold-out **failed**. [J3-R](results/recipe-cross-web.md) passed both stages on C5, motion, regression and two fresh depths; 6,574 conforming curved hexes. `make check`, `make check-published-geometry` (255/255) and four vetoes passed. No field yet. |
+| [C5-P fitted THB](results/recipe-field.md) | Pressure on the complete J3-R hexes. Affine-complete lift, C0 macro traces, two nested local refinements | [Pilot](results/recipe-field-protocol.md) passes, **strong comparison fails**: L2 q6 258,411 free, 0.00761% energy, 0.658/0.660% primary VM to P5. Larger than both immersed controls and worse on both lines. Peak jump 8.637 MPa. No U-spline or production change. |
+| [S4 crossed C5](results/recipe-cross.md) | Both openings, stock fillet and lateral bevel, offline only | First depth hold-out **failed**. [J3-R](results/recipe-cross-web.md) passed both stages on C5, motion, regression and two fresh depths; 6,574 conforming curved hexes. `make check`, `make check-published-geometry` (255/255) and four vetoes passed. See the separate C5-P field pilot. |
 | [S0 rails](capabilities/analysis-rails.md) | Source cycles before intersections; one rational clock change on six original cubics | [J0 passed](results/recipe-rails.md), PR #243 |
 | [S3 spline entrance](capabilities/analysis-bevel.md) | Whole equal-setback collar only | [J2a passed](results/recipe-bevel.md), PR #247 |
 | [S1–2 through annulus](capabilities/analysis-annulus.md) | Single through opening in convex affine stock; complete C1 and **first operation only** of C5 | [J1 passed](results/recipe-annulus.md), 64 and 72 hexes, 12 reserved ellipses, PR #244 |
@@ -21,7 +22,12 @@ named/reserved motions, unchanged J1 nets, `make check` and
 
 **J2 complete for the isolated templates.** J2c `d0fa088f` and J2a `30793256`
 passed separately (nine Rust tests on J2c, `make check`, 255/255 published
-recipes; J2a adds offline Python only). Next: J4 extraction on the final J3-R nets, then fitted pressure and THB studies. No change to production. Preserve the through
+recipes; J2a adds offline Python only). C5-P tests the J4/J5 extraction and pressure subset only; [replay](../scripts/experiments/recipe_field/README.md).
+`af545198` freeze, `ebbeb597` repairs the initial affine refusal; `ccc7ea11`
+includes six targeted tests, full hierarchy audit and archived coefficient and
+stress readback. Next: isolate high-turn sectors and grade support, verify on
+new probes. Still open: transition catalog, matched budgets, U loading and
+J6. No change to production. Preserve the through
 and blind results separately: the blind spline is not the C5 lateral cut.
 See [reproduction and remaining hazards](capabilities/recipe-hex.md#reproduction-and-remaining-hazards).
 Owner input before production: quality/size budgets, degree and export policy.

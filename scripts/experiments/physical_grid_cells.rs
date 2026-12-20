@@ -4,10 +4,14 @@ use solidcraft_trivariate::{
     nurbs_body::NurbsBody,
 };
 
+mod recipe_columns;
 mod thb_moments;
 
 fn main() -> Result<(), &'static str> {
     let path = std::env::args().nth(1).ok_or("expected feature.json")?;
+    if path == "--recipe" {
+        return recipe_columns::run();
+    }
     if path == "--thb-stencil" {
         return thb_moments::stencil::run();
     }

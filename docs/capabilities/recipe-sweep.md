@@ -1,0 +1,76 @@
+# Certified straight sweeps from the design recipe
+
+**Capability.** Disposable integration and field charts, not new editable
+parents or a new format. `analysis_recipe::prepare` consumes the **whole**
+untreated `sketch_layers_v2` in its sketch frame. For native studies require
+successful immutable history replay, exact stored body agreement and no
+later steps, caps or edits. A recipe with a later operation is not its prefix.
+No host or external B-rep matching is implied by a raw recipe.
+
+## Admission and proof
+
+* Positive decimal height (parsed exactly), integral polygon or clamped
+  homogeneous integer [rails](analysis-rails.md), closed, with distinct
+  source identities. Clock ratio bound four, 32 charts per entity. Propagate
+  oriented original knot intervals through the inverse fractional clock.
+* Uncut stock: certify a strict single polar turn about the station mean.
+  Split every chart into 2, 4, 6 or 8 pieces. Use a common endpoint gauge,
+  then the [collar and core proof](analysis-pocket.md) with the sketch as
+  its external wall. The degree argument now uses **just that** simple
+  boundary of degree one. There is no collapsed centre, implicit void or
+  assumption of circularity. A positive homogeneous gauge cancels in the
+  core. The ruled collar is certified separately.
+* Alternatively accept one top removal, through or blind. Apply the full
+  [convex stock and annular proof](analysis-annulus.md), including exact
+  correspondence and orientation. For positive floor require even incidence,
+  continuation below the floor as an internal interface and a certified
+  [disk](analysis-pocket.md). No blind-floor wall load on that continuation.
+* Choose the first uniform count from 4 through 16 placing the floor exactly;
+  never snap a design station. On closed **original** cubes require a rational
+  positive lower bound on det J and upper bound 50 on the spectral condition
+  number via `exact::sweep`. Require exact homogeneous trace agreement. No
+  geometric tolerance, invented boundary or approximate branch. Exactness is
+  relative to the stored input, not a claim about a pre-quantization sketch.
+* The first complete proof within the job limit and 4096 elements wins. A
+  failed search is indeterminate, not evidence that the CAD is invalid.
+  Unsupported class, malformed cycle, duplicate lineage, lost polar order,
+  advanced history or budget exhaustion emits no columns. The private
+  `physical-grid-cells --recipe` stream is not a persistent representation.
+
+## Reproduction
+
+Build `cargo build --release --locked --offline --example physical-grid-cells`.
+Use `SCT_SWEEP_FULL=1 OPENBLAS_NUM_THREADS=1 python -m unittest discover -s tests -p test_recipe_sweep.py`
+for the full 60 seeded instances (omit the flag for three). Named curves and
+transformed variants include the published cylinder dimensions, embedded
+perforated plate, isolated spline cut and blind variants. Read back complete
+incidence, source intervals, closed-cell bounds and independent volume by
+Green products or known area. Numerical Jacobian checks are diagnostics,
+not the certificate. No mechanical accuracy claim from these tests.
+
+## Trial and test space
+
+The Python readback in `scripts/native_analysis/recipe_space.py` first
+pairs the original complete homogeneous nets with orientation. It chooses
+a common section degree at least the largest chart degree and at least four
+(solid) or five (removal). At most six, at most 7000 section control slots
+summed over the elements. Elevate in homogeneous coordinates with shared
+exact operators. Use these positive weights for the rational Bernstein
+section space, so physical affine functions are in the span. Global IDs
+come from paired traces, never coincident control points. Vertical faces
+are C⁰. Degree three along the sweep; on equal chart, equal step joins
+identify the two inner neighbors with the adjacent element and place the
+shared endpoint at their midpoint. Equal axial derivatives are physical
+because the transverse map is unchanged and z is orthogonal and affine.
+At a floor station use a single shared value, even on the continuing ring.
+No extra derivative condition crosses the cut. The local extraction is
+invertible, and every global unknown occurs. This is neither all-face C¹
+nor THB. The geometry certificates do not bound solution error.
+
+`scripts/native_analysis/recipe_elastic.py` factors the tensor quadrature,
+assembles 3D homogeneous isotropic elasticity, and eliminates homogeneous
+supports. SciPy sparse direct or optional LP64 MKL. Order must exceed the
+section degree. Require a finite relative free residual ≤ 1e-8. Read back
+the derivative on the requested side; no nodal averaging. Run the same
+unittest command with `-p test_recipe_space.py` to check arbitrary fields,
+affine reproduction and failures; Python dependencies: NumPy, SciPy, gmpy2.

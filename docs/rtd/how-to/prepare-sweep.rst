@@ -203,3 +203,66 @@ keep the three native revisions from the previous example and run:
 
 The output is ``prism-meridian.png``. The mixed calculation is an experiment,
 not a file conversion: ``round.json`` is still the all-hex native body.
+
+Insert a pocket inside an existing collar
+-----------------------------------------
+
+Unlike the earlier through-hole example, start with an already compiled
+**solid**, then insert the removal record. Do not compile the finished
+recipe as a new stock. The two procedures can produce different parameter
+maps for the same design. Run in a new directory:
+
+.. code-block:: bash
+
+   d=build/local-cavity
+   mkdir -p "$d"
+   tool=target/release/examples/compiled_sweep
+   PYTHONPATH=scripts/experiments/recipe_hex python3 - "$d" <<'PY'
+   import json, pathlib, sys, annulus
+   d = pathlib.Path(sys.argv[1])
+   p = annulus.plate(3, 3, 0, 0)
+   p['height_mm'] = 8
+   cut = p['operations'].pop()
+   cut['z_interval_mm'] = [1.5, 8]
+   (d/'solid.recipe.json').write_text(json.dumps(p))
+   (d/'removal.json').write_text(json.dumps(cut))
+   PY
+   "$tool" compile cavity < "$d/solid.recipe.json" > "$d/solid.json"
+   "$tool" insert "$d/removal.json" < "$d/solid.json" > "$d/pocket.json"
+   "$tool" rim bore chamfer 1 2 < "$d/pocket.json" > "$d/bevel.json"
+   "$tool" rim bore fillet 1 2 < "$d/pocket.json" > "$d/fillet.json"
+   "$tool" step < "$d/fillet.json" > "$d/fillet.step"
+   "$tool" unrim bore < "$d/fillet.json" > "$d/restored-pocket.json"
+   "$tool" uncut bore < "$d/restored-pocket.json" > "$d/restored-stock.json"
+   cmp "$d/restored-pocket.json" "$d/pocket.json"
+   cmp "$d/restored-stock.json" "$d/solid.json"
+   python3 scripts/manual_atlas/local_cavity.py "$d"
+
+.. figure:: ../reference/images/local-cavity.png
+   :class: atlas
+   :alt: Four revisions retaining eight blue parents; the new pocket floor ends inside the green ring.
+
+   End the change inside the ring. At the wall the first station is
+   1.5 mm high. At the protected interface it is still 2 mm. No floor
+   knot was inserted into a blue parent. Both lip edits use the same pocket.
+
+The four central parents of this stock are replaced. The other eight,
+including their 32 spans, are unchanged. This is a fixed replacement
+region, not a search for the smallest one. The example uses regular curved
+hexes. If an opening or treatment reaches the protected sides, the command
+refuses the edit rather than enlarging the region or reverting to a global
+partition. See :doc:`../reference/certified-sweeps` for the certification
+and map distinction. This operation is not in the host plug-in.
+
+For the mechanical check use the native feature, not the STEP:
+
+.. code-block:: bash
+
+   python3 scripts/solve_native.py --engine rust --model "$d/fillet.json" \
+     --job docs/results/tutorial-pocket/job.json --preparation recipe --output "$d/field"
+
+Check for ``recipe_rational_volume_c0`` on 108 extracted cells. The reaction
+under 1 MPa on the upper land is (576 − π × 3.5²) N. The inclined
+interior faces are not product maps. The field uses the full physical
+Jacobian, not common layer heights. This force check does not qualify
+local stress peaks.

@@ -11,6 +11,21 @@ removal, edit and replay. Use the actual volumetric C0 space. No claim of
 minimum size, host availability, stress accuracy or persistent mixed maps.
 The original crossed C5 host study uses a **different**, immersed route.
 
+[PR #269](https://github.com/jeffwitz/SolidCraftTrivariate/pull/269), `99f10e9f`:
+`make check` and `make check-published-geometry` (42 checks and 255/255
+recipe replays, 187 positive and 68 intentional refusals) passed. Two
+canonical and two rim Rust tests; five full cavity and six rim/field tests
+with OCCT passed. The first audit at `e11e3240` selected the global
+compiler during independent reconstruction; retain that regression. Rebuilt
+with the insertion policy, 64 draws (58 distinct), transformed controls,
+six named cases, 12 q8/q12 solves. Replayed the [guide](rtd/how-to/prepare-sweep.rst),
+restored both original files byte-for-byte, opened the 108-cell fitted
+pocket in the FieldCraft archive reader and reproduced the figure. The
+manual build used the generated catalog/API inputs after an initial missing
+catalog and unregistered math fragment. `make docs-html` passed.
+Next: qualify more general neighbourhoods and a fitted-only solve after
+edits, not a relabelled immersed grid. No owner decision is needed for U2a.
+
 **Capability · U1T · 2026-12-20** — [transient triangular insert](capabilities/prism-insert.md)
 above [U1R field #266](https://github.com/jeffwitz/SolidCraftTrivariate/pull/266).
 In the terminal opening spans only, retain two full protected joining faces

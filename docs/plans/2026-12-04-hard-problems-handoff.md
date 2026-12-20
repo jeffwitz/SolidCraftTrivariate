@@ -304,3 +304,10 @@ common Git directory. See [validation cadence](../validation.md).
   it is now linear and exact.
 - A full sweep was first reported for the supports before its final
   version; results are now tied to revisions (section 6).
+
+U2a qualification (`99f10e9f`, PR #269): the independent definition-body
+audit must replay the local stock policy as well as the cut and rim. Keep
+`protected_core_is_transactional_across_floor_and_rim_replay` and the
+wall/floor/through cycle. The example in `docs/rtd/how-to/prepare-sweep.rst`
+shows which joins remain unchanged. The crossed J3-R fitted L3 field viewer
+(#270) is a separate immutable readback, not automatic native regeneration.

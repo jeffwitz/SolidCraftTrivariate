@@ -58,7 +58,7 @@ def draw(root):
                 y = 0.615 - 0.055 * i
                 row = results["groups"][key]
                 if k < 4:
-                    v = row["PU"][k // 2][("old", "new")[k % 2]]["tensor"]
+                    v = row["PU"[k // 2]][("old", "new")[k % 2]]["tensor"]
                     label = f"{100 * v:.2f}"
                     ink, bg = (TEAL, "#d7f0eb") if v <= 0.05 else (AMBER, "#fde9de")
                 else:

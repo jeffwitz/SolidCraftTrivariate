@@ -107,7 +107,9 @@ def panel_comparison(sites, fields, dia, panel):
     for k in ["old", "new", "cross"]:
         x = [v[load][k]["tensor"] for v in groups_out.values() for load in "PU"]
         results[k] = dict(
-            resolved=sum(a <= 0.05 for a in x), median=np.median(x), maximum=max(x)
+            resolved=sum(a <= 0.05 for a in x),
+            median=float(np.median(x)),
+            maximum=max(x),
         )
     return dict(
         groups=groups_out,

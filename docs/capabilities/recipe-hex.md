@@ -174,3 +174,13 @@ kinematic control, not a new default. H1/A1 remove the axial jumps but
 fail the central pressure-band non-deterioration gate. Preserve the C⁰
 controls, unresolved FEM populations and failed opening profiles. No
 ranking, new hierarchy, native-space change or manuscript update.
+
+### Independent blind-edge reference before axial enrichment
+
+[Protocol](../results/floor-oracle-protocol.md) · [reference](../results/floor-oracle.md).
+Use the independent graded pair N0/N1 on both complete station sets,
+without backfilling from L4/L5. The 5% gate resolves 14/16 groups per
+panel, **not** the central wall in either load. Preserve the old FEM pair
+and all previous failures. No peak or fatigue inference. The companion
+[degree comparison](../results/cubic-axial-protocol.md) was fixed before
+this readback; it is not permission to tune faces or start a hierarchy.

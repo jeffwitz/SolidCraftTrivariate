@@ -1,5 +1,6 @@
 """Group identity, old-vs-new isolation and controls on unrounded gates."""
 
+import json
 import unittest
 import numpy as np
 from oracle_score import GROUPS, groups, panel_comparison
@@ -32,6 +33,7 @@ class OracleTests(unittest.TestCase):
         }
         for name, expected in [("fresh", False), ("old", True)]:
             result = panel_comparison(self.a, fields, {}, name)
+            self.assertEqual(json.loads(json.dumps(result, allow_nan=False)), result)
             self.assertEqual(result["improved"], expected)
             self.assertEqual(result["spread"]["new"]["resolved"], int(expected) * 16)
             self.assertEqual(result["spread"]["cross"]["median"], 0.0)

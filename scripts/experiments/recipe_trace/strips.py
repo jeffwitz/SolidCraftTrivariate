@@ -61,7 +61,7 @@ def stations(c):
     raise ValueError("not a straight sweep")
 
 
-def construct(m):
+def sweep_lines(m, interior):
     plug = [c for c in m.cells if c.plug]
     axes = {c: stations(c) for c in plug}
     levels = sorted({y for _, a, b, _ in axes.values() for y in (a, b)})
@@ -86,7 +86,7 @@ def construct(m):
             a, b, d = map(int, ids)
             lines[k, a].add((b, d))
             hits[k, a].add(c.index)
-    excluded = set(m.vertex) | outside
+    excluded = (set(m.vertex) | outside) if interior else set()
     strips = []
     support = Counter()
     for k, j in lines:
@@ -110,6 +110,10 @@ def construct(m):
     if not len(strips) or len(np.unique(ids)) != len(ids) * (2 * n - 1):
         raise ValueError("strip dependence")
     return ids, z, axes, support
+
+
+def construct(m):
+    return sweep_lines(m, True)
 
 
 def verify(m):

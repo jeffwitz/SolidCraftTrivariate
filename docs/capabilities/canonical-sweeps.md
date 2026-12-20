@@ -1,5 +1,9 @@
 # U1 — A shared native straight sweep
 
+For one optional circular upper-edge treatment on this base, see
+[U1R](local-rim-surgery.md). Such revisions are no longer product sweeps;
+use `rim_spans`, never a product `sweep_view` of the bare stock.
+
 Kind: Capability. First opt-in slice of [U0](../decisions/2026-12-20-single-compiled-volume.md).
 No plug-in or default builder switch. No new schema. No timing or accuracy claim.
 

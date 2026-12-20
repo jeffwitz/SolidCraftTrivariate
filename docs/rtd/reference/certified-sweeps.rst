@@ -250,3 +250,33 @@ an accuracy advantage. Further enrichment improved a new outer panel but
 failed earlier panels. Substituting prisms in the fillet also failed the
 local test. Read the article's comparison table and :doc:`field-contract`
 before attributing local accuracy to a small jump or a good reaction.
+
+6. Stop a treatment at two complete faces
+------------------------------------------
+
+.. figure:: images/local-rim.png
+   :class: atlas
+   :alt: Quadrant cutaways and meridians of the same circular opening before treatment, with a bevel and with a round.
+
+   The teal lines are the two **protected** interfaces of one terminal
+   span. Neither is divided. The transition happens inside the highlighted
+   region, not across the whole height, the surrounding parents or the floor.
+
+The stock here is 24 × 24 × 8 mm with one through bore of diameter 8 mm.
+On the opt-in native compiler the upper lip involves eight of the original
+64 cells. There is no need to project a new cut through the neighbouring
+faces. Use a common meridian pattern on all eight sectors. The existing
+angular parameter of the circular wall sweeps the two contact rails.
+Match the entire rational face of the existing cell underneath and the
+entire neighbouring face on the outside. This is stronger than preserving
+their point sets: a basis can use the same trace coefficients after degree
+elevation. Across the four-layer wall the lower three intervals retain
+their original parameter values. The neighbour's link record may be split
+at an **existing** knot without inserting a single knot in that neighbour.
+
+A bevel replaces one terminal cell by two; this round uses five, avoiding
+a collapsed edge where the arc joins a tangent. Thus the complete bodies
+have 56 + 8 × 2 = 72 and 56 + 8 × 5 = 96 cells.
+These are two constructive choices, not a proof of minimum size. The
+method requires a common exact circle, clearance and certified regular
+maps. A failed local bound means **stop**, not “propagate the cut further”.

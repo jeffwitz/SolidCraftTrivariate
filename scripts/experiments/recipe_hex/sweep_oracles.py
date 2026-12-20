@@ -177,7 +177,7 @@ def grade(name, ref, s, q, path):
         m.update(
             tensor_error=error(stress, exact.kirsch(x, ref["radius"])),
             peak_traces=ends,
-            peak_error=max(abs(r[-1] / 300 - 1) for r in ends),
+            peak_error=float(max(abs(r[-1] / 300 - 1) for r in ends)),
         )
         gates.update(tensor=m["tensor_error"] <= 0.05, peak=m["peak_error"] <= 0.03)
     elif name == "cylinder":

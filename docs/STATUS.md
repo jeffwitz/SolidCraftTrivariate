@@ -1294,6 +1294,7 @@ their narrower admitted classes and qualification limits recorded above.
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
 | Offline analysis rails | Oriented, protected, regular sketch cycles; no volume or solver status | [S0](capabilities/analysis-rails.md) |
+| Offline annular sweep | Through opening in convex affine stock, strict rational map and quality proof; no field | [S1–2](capabilities/analysis-annulus.md) |
 | Triangular corner sectors | Exact single longitudinal fillet or bevel from convex polygon and frame. Positive closed triangular maps, C⁰ fan. | [Sector](capabilities/triangular-edge.md) |
 | Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
 | Extruded turn cavity | Oriented cubic wall and affine box, oblique split with certified regularity, local physical C¹. Not a global transplant. | [Turn cavity](capabilities/c1-turn-cavity.md) |

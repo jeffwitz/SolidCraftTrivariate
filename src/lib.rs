@@ -7,6 +7,7 @@ pub mod adaptive_partition;
 pub mod adaptive_space;
 pub mod adaptive_transfer;
 pub mod affine_overlap;
+pub mod analysis_annulus;
 pub mod analysis_rails;
 pub mod analysis_space;
 pub mod annular;

@@ -20,17 +20,25 @@ pub(crate) fn common(net: &[[Q; 3]], a: &Point, b: &Point) -> Result<[Net; 2]> {
         bezier::multiply_linear(net, &x.recip(), &y.recip())?
     };
     let degree = inner.len();
-    let w = power(&inner, 2);
+    let inner = bezier::elevate(&inner, degree)?;
+    let outer = aligned_line(&inner, a, b)?;
+    Ok([inner, outer])
+}
+
+/// Attach an affine line to the same angular weight polynomial. Requires
+/// enough spare degree for the numerator; never rounds a high coefficient.
+pub(crate) fn aligned_line(inner: &Net, a: &Point, b: &Point) -> Result<Net> {
+    let degree = inner.len() - 1;
+    let w = power(inner, 2);
     let numerator =
         |k: usize| p::power_to_bernstein(&p::mul(&w, &vec![a[k].clone(), &b[k] - &a[k]]), degree);
     let (u, v) = (numerator(0)?, numerator(1)?);
-    let inner = bezier::elevate(&inner, degree)?;
     let outer = inner
         .iter()
         .enumerate()
         .map(|(i, h)| [u[i].clone(), v[i].clone(), h[2].clone()])
         .collect();
-    Ok([inner, outer])
+    Ok(outer)
 }
 
 fn power(net: &[[Q; 3]], k: usize) -> p::Polynomial {
@@ -131,4 +139,42 @@ pub(crate) fn certify(a: &Net, b: &Net, h: &Q, cap: &Q) -> Result<Proof> {
         return Err("invalid ruled sweep");
     }
     prove(&columns(a, b)?, h, &(cap * cap), 8).ok_or("ruled cell orientation or quality not proved")
+}
+
+/// Multiply a bilinear physical map by a positive bivariate gauge. Match
+/// u=1 to the first side, v=1 to the reversed second; both low sides have
+/// constant unit gauge. Corner order for the physical map is 00,01,10,11.
+pub(crate) fn gauged_quad(corners: &[[Q; 3]; 4], first: &Net, second: &Net) -> Result<Net> {
+    use super::tensor_jacobian::TensorBernstein as B;
+    if first.len() != second.len() || first.len() < 3 {
+        return Err("inconsistent core edge degrees");
+    }
+    let d = first.len() - 1;
+    let weights = |curve: &Net| p::power_to_bernstein(&power(curve, 2), d - 1);
+    let a = weights(first)?;
+    let b = weights(second)?;
+    if [&a[0], &a[d - 1], &b[0], &b[d - 1]]
+        .iter()
+        .any(|w| !w.is_one())
+        || a.iter().chain(&b).any(|w| w <= &Q::zero())
+    {
+        return Err("invalid core edge gauge");
+    }
+    let mut w = vec![Q::one(); d * d];
+    for i in 0..d {
+        w[(d - 1) * d + i] = a[i].clone();
+        w[i * d + d - 1] = b[d - 1 - i].clone();
+    }
+    let gauge = B::new([d - 1, d - 1, 0], w)?;
+    let mut out = vec![std::array::from_fn(|_| Q::zero()); (d + 1) * (d + 1)];
+    for k in 0..3 {
+        let physical = B::new([1, 1, 0], corners.iter().map(|h| h[k].clone()).collect())?;
+        for (h, v) in out.iter_mut().zip(gauge.product(&physical)?.values) {
+            h[k] = v;
+        }
+    }
+    if out.iter().any(|h| h[2] <= Q::zero()) {
+        return Err("nonpositive core weights");
+    }
+    Ok(out)
 }

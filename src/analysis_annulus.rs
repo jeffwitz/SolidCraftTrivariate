@@ -53,10 +53,10 @@ pub struct Mesh {
     pub sectors: Vec<Sector>,
 }
 
-fn q(n: usize) -> Q {
+pub(crate) fn q(n: usize) -> Q {
     Q::from_integer(n.into())
 }
-fn xy(h: &[Q; 3]) -> Point {
+pub(crate) fn xy(h: &[Q; 3]) -> Point {
     [&h[0] / &h[2], &h[1] / &h[2]]
 }
 fn dot(a: &Point, b: &Point) -> Q {
@@ -218,35 +218,46 @@ fn match_sides(arcs: &[Arc], p: &[Point], center: &Point, uniform: bool) -> Resu
     Ok(sides)
 }
 
+/// Straight extrusion of a certified planar control net; z index fastest.
+pub(crate) fn extrude(
+    net: &Net,
+    degree: [usize; 2],
+    h: &Q,
+    count: usize,
+    proof: Proof,
+) -> Vec<Element> {
+    (0..count)
+        .map(|j| {
+            let z = [q(j) * h, (q(j) + q(1) / q(2)) * h, q(j + 1) * h];
+            let controls = net
+                .iter()
+                .flat_map(|[x, y, w]| {
+                    z.each_ref()
+                        .map(|t| [x.clone(), y.clone(), t * w, w.clone()])
+                })
+                .collect();
+            Element {
+                degree: [degree[0], degree[1], 2],
+                net: controls,
+                proof: proof.clone(),
+            }
+        })
+        .collect()
+}
+
 /// F(r,t,z)=((1-r)A(t)+rB(t), z). Elevate the affine radial and axial
-/// directions to quadratic exactly; the hole and stock are never sampled.
-fn layer(a: &Net, b: &Net, req: &Request<'_>) -> Result<Vec<Element>> {
-    let h = &req.height / q(req.layers);
-    let proof = sweep::certify(a, b, &h, &req.max_kappa)?;
+/// directions to quadratic exactly; the opening and stock are never sampled.
+pub(crate) fn ruled(a: &Net, b: &Net, h: &Q, count: usize, cap: &Q) -> Result<Vec<Element>> {
+    let proof = sweep::certify(a, b, h, cap)?;
     let mut rows = Vec::new();
     for i in 0..a.len() {
         rows.push(bezier::elevate(&[a[i].clone(), b[i].clone()], 2)?);
     }
-    let mut layers = Vec::new();
-    for j in 0..req.layers {
-        let mut net = Vec::new();
-        for k in 0..=2 {
-            for row in &rows {
-                let [x, y, w] = &row[k];
-                for z in [q(j) * &h, q(j + 1) * &h] {
-                    net.push([x.clone(), y.clone(), z * w, w.clone()]);
-                }
-                let tail = net.split_off(net.len() - 2);
-                net.extend(bezier::elevate(&tail, 2)?);
-            }
-        }
-        layers.push(Element {
-            degree: [2, a.len() - 1, 2],
-            net,
-            proof: proof.clone(),
-        });
+    let mut surface = Vec::new();
+    for k in 0..=2 {
+        surface.extend(rows.iter().map(|row| row[k].clone()));
     }
-    Ok(layers)
+    Ok(extrude(&surface, [2, a.len() - 1], h, count, proof))
 }
 
 fn construct(
@@ -255,6 +266,8 @@ fn construct(
     p: &[Point],
     req: &Request<'_>,
 ) -> Result<Vec<Sector>> {
+    let h = &req.height / q(req.layers);
+    let layer = |a: &Net, b: &Net| ruled(a, b, &h, req.layers, &req.max_kappa);
     let mut sectors = Vec::new();
     for (a, side) in arcs.iter().zip(sides) {
         let i = side.edge;
@@ -268,7 +281,7 @@ fn construct(
             .zip(&outer)
             .map(|(x, y)| std::array::from_fn(|k| &x[k] + &req.radial_break * (&y[k] - &x[k])))
             .collect();
-        let elements = [layer(&inner, &mid, req)?, layer(&mid, &outer, req)?];
+        let elements = [layer(&inner, &mid)?, layer(&mid, &outer)?];
         sectors.push(Sector {
             rail: a.rail,
             chart: a.chart,
@@ -316,6 +329,16 @@ fn verify(sectors: &[Sector]) -> Result<()> {
 }
 
 pub fn plan(req: &Request<'_>) -> Result<Mesh> {
+    search(req, |_| true, |_| Ok(())).map(|(mesh, ())| mesh)
+}
+
+/// A coupled template may impose sector parity, a combined budget and
+/// additional proof obligations before any candidate is returned.
+pub(crate) fn search<T>(
+    req: &Request<'_>,
+    admissible: impl Fn(usize) -> bool,
+    finish: impl Fn(&[Sector]) -> Result<T>,
+) -> Result<(Mesh, T)> {
     if req.height <= Q::zero()
         || req.layers == 0
         || req.radial_break <= Q::zero()
@@ -332,6 +355,9 @@ pub fn plan(req: &Request<'_>) -> Result<Mesh> {
         if req.max_elements / req.layers / 2 / splits < count {
             return Err("annulus element budget");
         }
+        if !admissible(count * splits) {
+            continue;
+        }
         let arcs = arcs(&hole, splits)?;
         let Ok(center) = fan(&arcs, &polygon) else {
             continue;
@@ -341,11 +367,17 @@ pub fn plan(req: &Request<'_>) -> Result<Mesh> {
                 continue;
             };
             if let Ok(sectors) = construct(&arcs, sides, &polygon, req) {
-                return Ok(Mesh {
-                    stock,
-                    hole,
-                    sectors,
-                });
+                let Ok(extra) = finish(&sectors) else {
+                    continue;
+                };
+                return Ok((
+                    Mesh {
+                        stock,
+                        hole,
+                        sectors,
+                    },
+                    extra,
+                ));
             }
         }
     }

@@ -86,7 +86,7 @@ fn norm2(x: &Point) -> Q {
 /// determinant is bilinear; the squared norm is convex. With planar block
 /// M, f=||M||²_F, d=det M and height h, the Frobenius product squared is
 /// (f+h²)(h⁻²+f/d²). Compare on the unit cube, not a rescaled proof leaf.
-fn enclosure(net: &[[Q; 7]], h: &Q) -> Option<Proof> {
+fn enclosure(net: &[[Q; 7]], h: &Q, miter: Option<&Q>) -> Option<Proof> {
     let column = |row: &[Q; 7], k: usize| [&row[k] / &row[6], &row[k + 1] / &row[6]];
     let r: Vec<_> = net.iter().map(|c| column(c, 0)).collect();
     let t: Vec<_> = net
@@ -102,7 +102,14 @@ fn enclosure(net: &[[Q; 7]], h: &Q) -> Option<Proof> {
         return None;
     }
     let h2 = h * h;
-    let k = (&f + &h2) * (Q::one() / &h2 + &f / (&d * &d));
+    let k = if let Some(longest) = miter {
+        // In the local orthonormal frame J = [M 0; s M[0,:] l],
+        // |s|<=1, h<=l<=longest. Its inverse has bottom row (-s,0,1)/l.
+        let two = Q::one() + Q::one();
+        (&two * &f + longest * longest) * (&two / &h2 + &f / (&d * &d))
+    } else {
+        (&f + &h2) * (Q::one() / &h2 + &f / (&d * &d))
+    };
     Some(Proof {
         det_lower: d * h,
         kappa2_squared_upper: k,
@@ -110,16 +117,16 @@ fn enclosure(net: &[[Q; 7]], h: &Q) -> Option<Proof> {
     })
 }
 
-fn prove(net: &[[Q; 7]], h: &Q, cap2: &Q, depth: usize) -> Option<Proof> {
-    if let Some(bound) = enclosure(net, h).filter(|p| p.kappa2_squared_upper <= *cap2) {
+fn prove(net: &[[Q; 7]], h: &Q, cap2: &Q, depth: usize, miter: Option<&Q>) -> Option<Proof> {
+    if let Some(bound) = enclosure(net, h, miter).filter(|p| p.kappa2_squared_upper <= *cap2) {
         return Some(bound);
     }
     if depth == 0 {
         return None;
     }
     let (left, right) = bezier::split(net, &Q::new(1.into(), 2.into()));
-    let a = prove(&left, h, cap2, depth - 1)?;
-    let b = prove(&right, h, cap2, depth - 1)?;
+    let a = prove(&left, h, cap2, depth - 1, miter)?;
+    let b = prove(&right, h, cap2, depth - 1, miter)?;
     Some(Proof {
         det_lower: a.det_lower.min(b.det_lower),
         kappa2_squared_upper: a.kappa2_squared_upper.max(b.kappa2_squared_upper),
@@ -128,7 +135,11 @@ fn prove(net: &[[Q; 7]], h: &Q, cap2: &Q, depth: usize) -> Option<Proof> {
 }
 
 pub(crate) fn certify(a: &Net, b: &Net, h: &Q, cap: &Q) -> Result<Proof> {
-    if h <= &Q::zero()
+    certify_span(a, b, h, cap, None)
+}
+pub(crate) fn certify_span(a: &Net, b: &Net, h: &Q, cap: &Q, miter: Option<&Q>) -> Result<Proof> {
+    if miter.is_some_and(|v| v < h)
+        || h <= &Q::zero()
         || cap < &Q::one()
         || a.len() != b.len()
         || a.len() < 2
@@ -138,7 +149,8 @@ pub(crate) fn certify(a: &Net, b: &Net, h: &Q, cap: &Q) -> Result<Proof> {
     {
         return Err("invalid ruled sweep");
     }
-    prove(&columns(a, b)?, h, &(cap * cap), 8).ok_or("ruled cell orientation or quality not proved")
+    prove(&columns(a, b)?, h, &(cap * cap), 8, miter)
+        .ok_or("ruled cell orientation or quality not proved")
 }
 
 /// Multiply a bilinear physical map by a positive bivariate gauge. Match

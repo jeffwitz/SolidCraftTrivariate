@@ -59,7 +59,7 @@ P and U independent. Current κ, speed and resource caps are frozen for
 those studies, not product defaults. In particular integer layer placement
 is a restriction, not a reason to round a user's requested depth.
 
-* **C4, proposed only.** An equal-radius perimeter round on rectangular
+* **C4: [isolated round](analysis-round.md) [passed](../results/recipe-round.md).** An equal-radius perimeter round on rectangular
   stock admits a useful meridional construction to test. Two faces of one
   regular quad cannot meet smoothly at the shared corner of two sub-arcs.
   Instead split the meridional quarter disk as a curved triangle into three

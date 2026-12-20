@@ -9,6 +9,7 @@ sketch cycles; do not inherit fitted station cuts. Immersed THB remains the cont
 | [S0 rails](capabilities/analysis-rails.md) | Source cycles before intersections; one rational clock change on six original cubics | [J0 passed](results/recipe-rails.md), PR #243 |
 | [S3 spline entrance](capabilities/analysis-bevel.md) | Whole equal-setback collar only | [J2a passed](results/recipe-bevel.md), PR #247 |
 | [S1–2 through annulus](capabilities/analysis-annulus.md) | Single through opening in convex affine stock; complete C1 and **first operation only** of C5 | [J1 passed](results/recipe-annulus.md), 64 and 72 hexes, 12 reserved ellipses, PR #244 |
+| [S3 mitered rim](capabilities/analysis-round.md) | Whole rectangular stock round, in isolation | [J2c passed](results/recipe-round.md), PR #246 |
 | [S3 blind bottom](capabilities/analysis-pocket.md) | Single planar bottom on an exact axial layer, no edge treatment | [J2b passed](results/recipe-pocket.md), circular and blind spline variant, 12 reserved ellipses, PR #245 |
 
 J1 freeze `2c77d968`, builder `7b19ffb2`, oracle `f65fd711`. J2b freeze
@@ -17,8 +18,7 @@ proved in scope; no field qualification. Seven targeted Rust tests,
 named/reserved motions, unchanged J1 nets, `make check` and
 `make check-published-geometry` passed on the J2b code (255/255 replayed).
 
-**J2 is not complete.** Next: independent stock round and spline opening
-bevel protocols. No crossing trials until both pass. Preserve the through
+**J2 is not complete.** Next: integrate the independent opening bevel protocol. No crossing trials until both pass. Preserve the through
 and blind results separately: the blind spline is not the C5 lateral cut.
 See [reproduction and remaining hazards](capabilities/recipe-hex.md#reproduction-and-remaining-hazards).
 Owner input before production: quality/size budgets, degree and export policy.

@@ -1,5 +1,215 @@
 # Project status
 
+**Capability · U1T · 2026-12-20** — [transient triangular insert](capabilities/prism-insert.md)
+above [U1R field #266](https://github.com/jeffwitz/SolidCraftTrivariate/pull/266).
+In the terminal opening spans only, retain two full protected joining faces
+with two transition hexes and one material-side prism. Rational cubic quarter
+disk, affine legs, positive determinant on the closed triangle. Certify the
+angular sweep and both hexes separately. Retain the deep and historical
+small-round refusals, plus the two seeded outer-hex proof refusals. The
+mixed branch does **not** create an editable mixed body. No CAD fallback,
+new schema, peak accuracy or minimality claim. No new default or paper edits.
+Next: compare locally certified options with the same protected traces;
+resolve native mixed storage by owner decision before persistence. Opening
+insertion itself, general rails, host undo/redo and incremental cost are open.
+
+[U1T #267](https://github.com/jeffwitz/SolidCraftTrivariate/pull/267), `41549aa0`:
+`PYTHONPATH=scripts:scripts/experiments SCT_RIM_FULL=1 SCT_THB_DIRECT=mkl
+python3 -m unittest discover -s tests -p test_prism_insert.py -v` passed
+all five checks including the full generated controls with transformations,
+symbolic identities, negative cases and 12 q8/q12 full-body solves. Both
+manual figures reproduced byte-for-byte; `make docs-html` verified 52
+Sphinx and 1,908 Rustdoc pages. The [native guide](rtd/how-to/prepare-sweep.rst)
+replayed through STEP/OCCT, removal, round-trip byte equality and a solve.
+
+Checks on the `1adf84dc` worktree sources before the offline-only extension:
+full `SCT_RIM_FULL=1` local geometry and field suites, 8 q8/q12 solves and
+reopen, `SCT_SWEEP_FULL=1` U1 and recipe suites (7 and 14), 47 physical tests,
+`make check` and `make check-published-geometry` (255/255 replay controls).
+The first two commits in this stack share the same tested Rust kernel.
+See the [guide](rtd/how-to/prepare-sweep.rst) to reproduce the figures.
+
+**Capability · U1R mechanics · 2026-12-20** — [geometry #265](https://github.com/jeffwitz/SolidCraftTrivariate/pull/265)
+(`dd126efe`): two Rust edits plus canonical replay, dyadic half test, four
+full geometry tests (56 generated cases with transforms, named and refusal
+controls including 16 OCCT readbacks). The native [treated field](capabilities/local-rim-surgery.md#volumetric-field-on-the-edited-native-body)
+now uses the true 3D charts and a complete C0 space. No claim of preserving
+axial C1 or local stress quality. See U1T for the owner’s proposed
+triangular insert as a transient map, not a change to native storage.
+
+**Capability · U1R · 2026-12-20** — [local circular lip](capabilities/local-rim-surgery.md),
+stacked on U1. Opt-in `set_sweep_rim`: replace only the upper opening spans,
+not the floor, lateral neighbour or lower clocks. Exact two-hex bevel or
+five-hex round per sector, no solver-driven geometry. Reject the old product
+field on treated revisions. Native snapshot and semantic ID checks are not
+SolidCraft picking or host undo. No default, plug-in, paper or format change.
+
+**Capability · U0/U1 · 2026-12-20** — [Owner decision](decisions/2026-12-20-single-compiled-volume.md),
+[contract](capabilities/canonical-sweeps.md), [guide](rtd/how-to/prepare-sweep.rst),
+[PR #264](https://github.com/jeffwitz/SolidCraftTrivariate/pull/264) (opt-in).
+`NativeFeature::compile_sweep` compiles one certified native atlas per
+complete straight sketch extrusion with zero or one top cut. Exact knots
+include a nonuniform floor when the uniform rule cannot reach it. Replay
+checks the whole revision. STEP and the mechanical view share the same
+parents. The solver budget cannot replan the body. Store the field and
+extraction fingerprint, not another lattice. A rejected whole-definition
+replacement preserves the previous revision. No default, plug-in or paper
+change. No C5 migration or new THB. Next: qualify selection lineage across
+replacements, host undo/redo and regeneration cost under a frozen protocol
+before switching or retiring an existing route. No new owner decision needed.
+
+Checks at `72a262e4`: `cargo test --release --locked --offline --test canonical_sweeps`,
+all seven `test_canonical_sweeps.py` checks with `SCT_SWEEP_FULL=1` and
+`SCT_SWEEP_OCCT` (60 seeds and transforms, 16 independent STEP readbacks,
+solved 17 mm extrusion with a 1 mm floor), 14 full `test_recipe_*.py`
+checks, all 47 `test_physical*.py` checks with the documented
+`PYTHONPATH=scripts:scripts/experiments` (the first invocation omitted
+`scripts` and had three import errors), `make check` and
+`make check-published-geometry` passed. The latter covers 42 reference
+checks and 255/255 replay controls (187 builds, 68 intentional refusals),
+not 255 migrated recipes. The documentation-only follow-up on PR #264
+passed `make docs-html` (52 Sphinx, 1,905 Rustdoc pages) and both guide
+examples with independent STEP readback and byte-identical figure replay.
+
+**Automatic straight sweeps and offline recipe research · 2026-12-20** — [ordered contract](capabilities/recipe-hex.md).
+**Owner request: prefer certified construction in simulation.** At automatic
+Rust h0, try the [certified sweep](capabilities/recipe-sweep.md) first on
+a complete, untreated sketch extrusion (zero or one top cut), full start
+clamp and constant end load at q8–32. On unsupported **native** cases try
+[immersion](capabilities/physical-grid.md), then the existing fitted mode
+on preflight refusal. `--preparation recipe|immersed` requires the chosen
+path; no retry after assembly. Raw sketches cannot fall back. Immutable
+CAD, edits, explicit refinement and THB unchanged. Intersecting cuts, blends,
+prisms and tetrahedra remain separate studies, not generic defaults.
+
+Validation: full 60-seed geometry and field checks plus named examples
+`c5344569`; twelve analytical runs `3705f05f`; seven route and 47 physical
+tests at `87b031f6`. Integration at `648282cf`: `make check`,
+`make check-published-geometry` (42 parity checks and 255/255 recipe
+replays), `SCT_SWEEP_FULL=1 python -m unittest discover -s tests -p
+'test_recipe_*.py'` (14 tests including all eight route checks) and
+`test_physical_default.py` (8 tests) passed. Keep the adverse results below.
+The SciPy replay of both torsion and both Kirsch controls at the same
+revision also passes q8 and q12. Plan for sparse factorization storage
+on the larger blind cases; counts of free components are not timings.
+
+**[Research manuscript and illustrated gallery](../article/README.md)** ·
+[PDF](../article/article.pdf) — 25 pages, twelve figures, six tables and
+35 DOI records. The owner requested publication in the repository and
+reuse in the [manual](rtd/reference/certified-sweeps.rst) and
+[practical guide](rtd/how-to/prepare-sweep.rst). Includes the earlier
+P and U studies, mixed controls, failed local gates and the six independent
+sweep cases. The manual uses the same article images, including the two
+one-sided Kirsch traces. Rebuild with `make -C article sweeps paper check`
+after the [prerequisites](../article/README.md#reproduction); `make docs-preview`
+checks the packaged manual on a clean revision. Both `make -C article check`
+and `make docs-preview` passed at `5565ef1f`. Rebuilding the two sweep figures
+reproduced their PDF and PNG bytes. No external submission.
+
+**Open:** broaden certified construction beyond straight sweeps without
+solving prefixes of edited bodies. C5's mixed backing and enriched section
+remain offline studies. No local blind-lip stress claim from a resultant,
+no generic THB or U-spline extension and no equal-cost superiority over
+immersion. No new owner input required for the scoped default. Historical
+entries below refer to their individual revisions, not the current PDF.
+
+| Capability | Verified scope | Status and entry point |
+|---|---|---|
+| [Certified straight sweep](capabilities/recipe-sweep.md) | Whole unedited sketch, polar solid or convex stock with one through or blind removal. | Reuses the rail, annulus and disk proofs. Rational section and cubic axial runs; [analytical qualification](results/sweep-oracles.md) `4bf301f3` / `3705f05f` passed all six cases at both orders. C⁰ counts are not mechanical comparisons. |
+| [C5 transverse mantle](results/transverse-mantle.md) | Whole H/A, 16 new systems, 24 archived control systems and eight FEM fields at 4,896 sites. | [Freeze](results/transverse-mantle-protocol.md) `9f6b318f`, solver `5d7b1d98`. **Adoption fails.** Ae new outer band tensor P 11.63 → 9.45%, U 11.06 → 9.49% vs As. Both prior panels still fail there, gain below FEM spread and mantle RMS up. Wall band unresolved. [Owner choice](blockers/2026-12-20-transverse-mantle.md): strengthen the local reference or test conforming subdivision. No THB, production or paper edits. |
+| [C5 axial degree and continuity](results/cubic-axial.md) | Whole unrefined H/A, 16 new cubic solves plus 24 quadratic readbacks, both loads and FEM pairs. | [Joint freeze](results/cubic-axial-protocol.md) `14f14ba6`. Cubic C¹ vs quadratic C⁰ central new tensor P 6.56 → 3.25%, U 4.52 → 2.25% at <1% global DOF change. No separation vs cubic C⁰. Outer band and wall ends fail, wall band unresolved. [Owner selected](blockers/2026-12-20-cubic-axial.md) the [transverse trial](results/transverse-mantle.md). No THB, production or paper change. |
+| [C5 blind-edge FEM](results/floor-oracle.md) | Two new whole-solid tetrahedral controls, P/U, all 1,632 old and 1,632 disjoint new sites. | [Joint freeze](results/floor-oracle-protocol.md) `14f14ba6`. Agreement within 5% improves 6 → 14/16 on each panel; long wall still unresolved under both loads. Owner requested both the stronger reference and the [locked cubic trial](results/cubic-axial-protocol.md). No change to older scores, THB or paper. |
+| [C5 axial C¹ vs FEM](results/axial-floor-fem.md) | Whole H/A L0, original and matched C⁰ vs three axial C¹ joins, P/U, 24 solves, 1,632 new sites. | [Freeze](results/axial-floor-fem-protocol.md) `0c395820`. Global and kinematic checks pass; **local pressure fails** on H1 and A1 (5.64 → 7.84% band tensor difference). 10/16 groups unresolved; opening fails throughout. [Owner choice](blockers/2026-12-20-axial-floor-fem.md): stronger FEM first or a richer nonhierarchical control. No THB, production or paper change. |
+| [C5 physical first traces](results/physical-trace-budget.md) | Whole H and A L0, actual affine lift, two exact rank bounds, independent H readback. | [Freeze](results/physical-trace-budget-protocol.md) `96638695`. **Keep the normal-trace test, reject all-face C¹**: ≤2,116 scalar modes before supports, zero independent plug changes at fixed exterior nodes. [Stop](blockers/2026-12-20-physical-trace-budget.md). No THB, solve, production or paper edit. |
+| [C5 blind-floor plug](results/blind-floor-prisms.md) | Separate diagnostic: preserve the 34 footprint edges, rear layers and all other hexes. A substitutes 16 wedges and 16 hexes for 48 end hexes. | [Freeze](results/blind-floor-prisms-protocol.md) `c05bd116`, code `eacf00d2`. Local max κ₂(J) proved (22,23] → (17,18]. Raw fixed-mantle κ₂(K) 5919.79 → 2700.31, diagonally scaled 638.22 → 636.01. No whole-body stiffness, stress, THB or article change. |
+| [C5 mixed C0 round](results/mixed-bezier.md) | 6,352 retained hexes, swept triangular sectors, optional 24 staircase tetrahedra, full P and U. Also a matched-leg four-prism control. | [Freeze](results/mixed-bezier-protocol.md) `038df7c2`. Numerical/global and A/B checks pass. **Local qualification fails:** original FEM comparison unresolved throughout; [additional G pair](results/mixed-bezier-rim-protocol.md) resolves straight P only, where all three substitutions miss the tensor gate. No U-spline or article change. |
+| [C5-U local normal travel](results/recipe-dirichlet.md) | Same 6,574 hexes. Full L3 top at the FEM pressure mean with free sliding; separate L0 subset (146 of 304 faces) | [Freeze](results/recipe-dirichlet-protocol.md) `a5e7ed10`. Uniform q6 passes: 373,945 free, 0.0580% reaction and 0.5825–0.6634% VM differences to U FEM. Both primary peak stations match. **No** partial-mask FEM, curved support, contact or matched-resource claim. |
+| [C5-P face-graded THB](results/recipe-turn-thb.md) | 6,574 hexes, T q6, 375,660 free components; four new lines on the same part | [Freeze](results/recipe-turn-thb-protocol.md) `8810e4be`. Numerical and transfer pass, **local peak and strong comparison fail**. All eight VM differences lower than L2, six lower than both immersed controls. B peak off 0.204 mm; D 0.75 mm switches lobes. RMS / worst sampled traction jump 0.0574 / 8.213 MPa. No U-spline, U loading or production change. |
+| [C5-P fitted THB](results/recipe-field.md) | Pressure on the complete J3-R hexes. Affine-complete lift, C0 macro traces, two nested local refinements | [Pilot](results/recipe-field-protocol.md) passes, **strong comparison fails**: L2 q6 258,411 free, 0.00761% energy, 0.658/0.660% primary VM to P5. Larger than both immersed controls and worse on both lines. Peak jump 8.637 MPa. No U-spline or production change. |
+| [S4 crossed C5](results/recipe-cross.md) | Both openings, stock fillet and lateral bevel, offline only | First depth hold-out **failed**. [J3-R](results/recipe-cross-web.md) passed both stages on C5, motion, regression and two fresh depths; 6,574 conforming curved hexes. `make check`, `make check-published-geometry` (255/255) and four vetoes passed. See the separate C5-P field pilot. |
+| [S0 rails](capabilities/analysis-rails.md) | Source cycles before intersections; one rational clock change on six original cubics | [J0 passed](results/recipe-rails.md), PR #243 |
+| [S3 spline entrance](capabilities/analysis-bevel.md) | Whole equal-setback collar only | [J2a passed](results/recipe-bevel.md), PR #247 |
+| [S1–2 through annulus](capabilities/analysis-annulus.md) | Single through opening in convex affine stock; complete C1 and **first operation only** of C5 | [J1 passed](results/recipe-annulus.md), 64 and 72 hexes, 12 reserved ellipses, PR #244 |
+| [S3 mitered rim](capabilities/analysis-round.md) | Whole rectangular stock round, in isolation | [J2c passed](results/recipe-round.md), PR #246 |
+| [S3 blind bottom](capabilities/analysis-pocket.md) | Single planar bottom on an exact axial layer, no edge treatment | [J2b passed](results/recipe-pocket.md), circular and blind spline variant, 12 reserved ellipses, PR #245 |
+
+J1 freeze `2c77d968`, builder `7b19ffb2`, oracle `f65fd711`. J2b freeze
+`11ccbf1f`, builder `14af5d3a`, oracle `317c67af`. Geometry and maps
+proved in scope; no field qualification. Seven targeted Rust tests,
+named/reserved motions, unchanged J1 nets, `make check` and
+`make check-published-geometry` passed on the J2b code (255/255 replayed).
+
+**J2 complete for the isolated templates.** J2c `d0fa088f` and J2a `30793256`
+passed separately (nine Rust tests on J2c, `make check`, 255/255 published
+recipes; J2a adds offline Python only). C5-P tests the J4/J5 extraction and pressure subset only; [replay](../scripts/experiments/recipe_field/README.md).
+`af545198` freeze, `ebbeb597` repairs the initial affine refusal; `ccc7ea11`
+includes six targeted tests, full hierarchy audit and archived coefficient and
+stress readback. `make check` and `make check-published-geometry` (255/255) passed there, PR #249.
+
+**Pre-THB basis audit — Claim.** [Report, maps and replay](results/physical-trace-budget.md).
+`12475dd5` rank and readback, `61423817` independent quarter-site
+formula tests, 22 targeted tests including 50 seeded transformed grids,
+Ruff, `make check` and `make check-published-geometry` (255/255) passed.
+Normal derivatives suffice for homogeneous strain continuity after C⁰;
+9/6 trace nodes miss more constraints on over 40% of faces. Imposing
+all joins would eliminate all independent plug changes with outside
+nodes held fixed. Axial-only constructions retain 1,050 H / 942 A local
+modes but are not complete spaces. A recomputed lift need not nest.
+Owner choice before hierarchy work: build a full selective trial space
+with explicit transfer, or test unrefined H/A under P and U first with
+fresh blind-lip references. No new solution or article results here.
+
+**Blind-floor geometry before refinement — Claim.** [Replay and limits](results/blind-floor-prisms.md#replay).
+The nominal, half-scale/cyclic and 39 mm runs favor A over the other
+variants on the two local spectral gates. The 0.25 mm rear layer now
+limits the local maps. The 50 seeded element pairs, curved-area and
+refusal checks, `make check` and `make check-published-geometry` (255/255) passed. This does not resolve the round
+failures. The subsequent basis-only screen above does not replace a whole-solid
+H/A load comparison at fresh blind-lip probes.
+
+**Mixed C0 readback — Claim, offline.** [Replay](../scripts/experiments/recipe_field/README.md#curved-triangles-before-smoothing-c5-experiment-only)
+· [blocker and owner choice](blockers/2026-12-20-mixed-rim-stress.md).
+`0cadc7d2` W/M, `166abe78` R. Twelve fitted solves, 2,220 new stations,
+four independent supplementary FEM solves. F0/F1 refused on geometric
+agreement; G0/G1 retained. Preserving both leg intervals improves the
+distance to the hex control in each group but still misses the straight-P
+criterion (11.48% tensor vs H 4.76%). Keep H; do not infer fatigue validity
+or rank tets at the miters. 23 focused tests, Ruff, both integration checks
+(255/255 recipes) and score replay passed. All probes exposed. Await owner
+review before changing the article or opening a new study. No change to
+production, J6 or the prior equal-cost and peak failures.
+
+**Dirichlet extension (#252).** [Contract](capabilities/recipe-hex.md#c5-displacement-follow-up-bounded-j5-test-not-a-new-product-bc)
+· [Replay](../scripts/experiments/recipe_field/README.md#strong-displacement-controls-on-the-fitted-c5-mesh).
+The uniform displacement is prescribed pointwise on the selected trace,
+not on its average. The partial mask leaves the other 158 top faces free.
+No pressure in either U solve. Geometry unchanged, neither a U-spline nor
+an unrestricted J5 sign-off. Solver `955b4784`, gate scoring `ce860bf7`;
+17 targeted tests, archived tensor replay and the numerical trace checks
+pass. `make check` passed and `make check-published-geometry` reported
+41 geometry parity checks and 255/255 recipe replays (replay revision
+`97d78179`). `make -C article check` and `make -C article dois` passed;
+regenerating Figs. 9–10 from the archived fields reproduced both PDFs and
+both PNGs byte-for-byte in the documented environment.
+The next solver choice below remains open. For new U studies treat
+all lines and both masks as exposed. No new owner input required for replay.
+
+**Turn extension (PR #250).** `2c0bed7a` marker, `57de2233` mask and reference
+readers, `fe8cf374` scoring. Eleven targeted tests, Ruff, `make check`,
+`make check-published-geometry` (255/255) and archived score replay passed.
+[Reproduction](../scripts/experiments/recipe_field/README.md#additional-face-graded-level-t-gauss-4-and-6).
+[Dimension blocker](blockers/2026-12-20-fitted-thb-dimension.md): even
+L0 exceeds both immersed budgets. No further nested levels for this target.
+Owner input: smaller starting space on the same hexes (recommended) or
+a new matched-resource benchmark. All eight lines now exposed. Still open: transition catalog, matched budgets, U loading and
+J6. No change to production. Preserve the through
+and blind results separately: the blind spline is not the C5 lateral cut.
+See [reproduction and remaining hazards](capabilities/recipe-hex.md#reproduction-and-remaining-hazards).
+Owner input before production: quality/size budgets, degree and export policy.
+
+**Historical checkpoints · 2026-12-19 · pre-recipe investigations.**
+Priorities below describe that checkpoint, not a change to the current plan.
+
 **[H0 assignment and propagation](results/hex-coordination.md) — count-only closure fails.**
 Claim freezes `4f5943da`, `a55cb346`, code `c5cced71`, `d4bdd06f`.
 On the full proven subset, 253 conflicts → 101 at +25% children, 51 at
@@ -1314,6 +1524,8 @@ their narrower admitted classes and qualification limits recorded above.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
+| Offline analysis rails | Oriented, protected, regular sketch cycles; no volume or solver status | [S0](capabilities/analysis-rails.md) |
+| Offline annular sweep | Through opening in convex affine stock, strict rational map and quality proof; no field | [S1–2](capabilities/analysis-annulus.md) |
 | Curved hex analysis copy | Local proofs and bounded H0 assignments; no conforming mesher or fitted qualification. | [H0–H6](capabilities/curved-hex-analysis.md) |
 | Triangular corner sectors | Exact single longitudinal fillet or bevel from convex polygon and frame. Positive closed triangular maps, C⁰ fan. | [Sector](capabilities/triangular-edge.md) |
 | Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
@@ -1414,4 +1626,6 @@ Four items still need work. No owner decision is pending for this triage.
 | D8 — treatment supports first | The section planner reserves the supports needed by edge treatments before partitioning the rest; automatic constructions may be reorganised; capacity comes before the block count. See [decision](decisions/2026-12-05-planner-treatment-supports.md). |
 | D9 — native feature storage | Flat immutable sidecar revisions `native-<uuid>-<sha256>.json`, identity claims in the companion folder, binding on first edit and controlled duplication; uniqueness per companion folder only; no clock or random permission; orphan cleanup deferred, never automatic while a revision may be referenced. See [decision](decisions/2026-12-07-native-history-storage.md). |
 | D10 — S4 fallback and clearance | A feature after treatments that cannot be built locally may fall back to a section rebuild reported `section_rebuild` (never `native_parent_edit`), only when every earlier operation is kept and replayed, the result is certified, selections stay coherent and geometric independence from the treated surfaces is proven (cuts meeting a fillet surface are excluded); a failed replay refuses atomically. No fixed clearance width: a certified positive separation between the new feature (with quantization and approximation uncertainty) and the supports that must be preserved. |
+| U0 — one compiled volume (owner-approved) | [Single geometric authority per revision](decisions/2026-12-20-single-compiled-volume.md); amends D6 for migrated constructors. The design recipe defines one native body; mechanical limits never select the partition. |
+| U1 — shared straight sweeps | [Explicit compiler](capabilities/canonical-sweeps.md) on the U0 branch. One multispan native parent per certified section chart, job-independent geometry. No host migration. |
 | D6 — persistent NURBS parents | Preserve the useful knot-placement strategy. Knot refinement and Bezier extraction must not split logical volumes. Make NURBS parents authoritative; compare differently refined faces through temporary common refinement. A persistent split requires an explicit geometric/topological reason and lineage. See [decision](decisions/2026-12-01-native-nurbs-parents.md) and [migration contract](capabilities/native-nurbs-volumes.md). |

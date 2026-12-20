@@ -1054,11 +1054,15 @@ fn apply(
 impl NativeHistory {
     /// A history on a base body (validated structurally).
     pub fn new(base: NurbsBody) -> Result<Self> {
+        Self::shared(base.into())
+    }
+
+    pub(super) fn shared(base: std::sync::Arc<NurbsBody>) -> Result<Self> {
         base.validate_structure()?;
         Ok(Self {
             crossing_policy: CrossingPolicy::Compact,
             edits: Vec::new(),
-            states: vec![Some(base.into())],
+            states: vec![Some(base)],
         })
     }
 

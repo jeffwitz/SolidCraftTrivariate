@@ -1,0 +1,712 @@
+{
+  "named": {
+    "results": {
+      "reference": {
+        "blank": 192982.45716284847,
+        "through_area": 299.0530002593994,
+        "floor": 343.68925700187685,
+        "overlap": 2646.7041700758477,
+        "before": 166928.94103987928,
+        "after": 166926.14509398097,
+        "wedge": 2.795945898305278
+      },
+      "before": {
+        "hexes": 6574,
+        "paired_faces": 18354,
+        "boundary": {
+          "base": 452,
+          "end": 288,
+          "round": 148,
+          "front": 304,
+          "top": 304,
+          "back": 368,
+          "through": 396,
+          "lateral": 412,
+          "floor": 64
+        },
+        "seam_loops": [
+          48
+        ],
+        "degrees": {
+          "2x2x2": 3054,
+          "2x3x2": 148,
+          "3x2x2": 184,
+          "8x2x2": 3100,
+          "24x8x2": 88
+        },
+        "lower_det": 0.023182504962018635,
+        "upper_kappa": 49.988466015450975,
+        "limiting_cell": [
+          "rim-x",
+          1,
+          13,
+          0
+        ],
+        "sampled_kappa": 45.59267440036014,
+        "sampled_scaled_min": 0.25048753354567105,
+        "proof_leaves": 6989,
+        "volume": 166928.9414964477,
+        "floor_area": 343.6892567131513,
+        "alternative": {
+          "parent": [
+            "grid",
+            7,
+            7,
+            6
+          ],
+          "added": 6,
+          "internal_pairs": 18,
+          "child_bound": 48.48545807159218,
+          "child_sampled": 11.29718821372635,
+          "det_lower": 0.043827159776212675
+        },
+        "sha256": "35edaa734ba078aa44e571f2717c53c93b95cf2119622074119fa6ce6ae5f0db"
+      },
+      "after": {
+        "hexes": 6574,
+        "paired_faces": 18354,
+        "boundary": {
+          "base": 452,
+          "end": 288,
+          "round": 148,
+          "front": 304,
+          "top": 304,
+          "back": 368,
+          "through": 396,
+          "bevel": 34,
+          "lateral": 378,
+          "floor": 64
+        },
+        "seam_loops": [
+          48
+        ],
+        "degrees": {
+          "2x2x2": 3054,
+          "2x3x2": 148,
+          "3x2x2": 176,
+          "6x2x2": 8,
+          "8x2x2": 3100,
+          "24x8x2": 88
+        },
+        "lower_det": 0.023182504962018635,
+        "upper_kappa": 49.988466015450975,
+        "limiting_cell": [
+          "rim-x",
+          1,
+          13,
+          0
+        ],
+        "sampled_kappa": 45.59267440036014,
+        "sampled_scaled_min": 0.25048753354567105,
+        "proof_leaves": 7003,
+        "volume": 166926.1455505586,
+        "floor_area": 343.6892567131513,
+        "alternative": {
+          "parent": [
+            "grid",
+            7,
+            7,
+            6
+          ],
+          "added": 6,
+          "internal_pairs": 18,
+          "child_bound": 48.48545807159218,
+          "child_sampled": 11.29718821372635,
+          "det_lower": 0.043827159776212675
+        },
+        "sha256": "a28ec0f337f32592f09862934e68c6a9da48777cf3692d910dcff208439dcbe8"
+      },
+      "removed": 2.7959458890836686,
+      "winner": "direct"
+    },
+    "stream": {
+      "before": {
+        "topology": "a4f11fc8c6b71f7d2a640daf6ab6cd8edbe16164f26b3cc056ff4a1fdce652b1",
+        "vertices": 7992,
+        "checked": {
+          "through": 396,
+          "lateral": 412
+        },
+        "turn_box_gap_mm": 2.3189723665736057
+      },
+      "after": {
+        "topology": "92ffbe27188695482c80144e5e5f20403cc7e1157a31b1ddf30d1282ce0f87a5",
+        "vertices": 7992,
+        "checked": {
+          "through": 396,
+          "bevel": 34,
+          "lateral": 378
+        },
+        "turn_box_gap_mm": 2.3189723665736057
+      }
+    }
+  },
+  "depth": {
+    "results": {
+      "reference": {
+        "blank": 192982.45716284847,
+        "through_area": 299.0530002593994,
+        "floor": 343.68925700187685,
+        "overlap": 2646.7041700758477,
+        "before": 166241.56252587552,
+        "after": 166238.7665799772,
+        "wedge": 2.795945898305278
+      },
+      "before": {
+        "hexes": 6574,
+        "paired_faces": 18354,
+        "boundary": {
+          "base": 452,
+          "end": 288,
+          "round": 148,
+          "front": 304,
+          "top": 304,
+          "back": 368,
+          "through": 396,
+          "lateral": 412,
+          "floor": 64
+        },
+        "seam_loops": [
+          48
+        ],
+        "degrees": {
+          "2x2x2": 3054,
+          "2x3x2": 148,
+          "3x2x2": 184,
+          "8x2x2": 3100,
+          "24x8x2": 88
+        },
+        "lower_det": 0.023182504962018635,
+        "upper_kappa": 49.9738714776101,
+        "limiting_cell": [
+          "rim-x",
+          0,
+          2,
+          0
+        ],
+        "sampled_kappa": 45.59267440036014,
+        "sampled_scaled_min": 0.25048753354567105,
+        "proof_leaves": 6979,
+        "volume": 166241.56298302137,
+        "floor_area": 343.6892567131513,
+        "alternative": {
+          "parent": [
+            "grid",
+            7,
+            7,
+            6
+          ],
+          "added": 6,
+          "internal_pairs": 18,
+          "child_bound": 48.48545807159218,
+          "child_sampled": 11.29718821372635,
+          "det_lower": 0.043827159776212675
+        },
+        "sha256": "4510bbe0e9e739485a2fbd9a31cfdbc3f25916d7e71c1a1e609f01ea6f1a532d"
+      },
+      "after": {
+        "hexes": 6574,
+        "paired_faces": 18354,
+        "boundary": {
+          "base": 452,
+          "end": 288,
+          "round": 148,
+          "front": 304,
+          "top": 304,
+          "back": 368,
+          "through": 396,
+          "bevel": 34,
+          "lateral": 378,
+          "floor": 64
+        },
+        "seam_loops": [
+          48
+        ],
+        "degrees": {
+          "2x2x2": 3054,
+          "2x3x2": 148,
+          "3x2x2": 176,
+          "6x2x2": 8,
+          "8x2x2": 3100,
+          "24x8x2": 88
+        },
+        "lower_det": 0.023182504962018635,
+        "upper_kappa": 49.9738714776101,
+        "limiting_cell": [
+          "rim-x",
+          0,
+          2,
+          0
+        ],
+        "sampled_kappa": 45.59267440036014,
+        "sampled_scaled_min": 0.25048753354567105,
+        "proof_leaves": 6993,
+        "volume": 166238.76703713232,
+        "floor_area": 343.6892567131513,
+        "alternative": {
+          "parent": [
+            "grid",
+            7,
+            7,
+            6
+          ],
+          "added": 6,
+          "internal_pairs": 18,
+          "child_bound": 48.48545807159218,
+          "child_sampled": 11.29718821372635,
+          "det_lower": 0.043827159776212675
+        },
+        "sha256": "9c1f952cf29d26e20ac922e026d23eb438eb060c817d974adc92eae2d88edb99"
+      },
+      "removed": 2.7959458890545648,
+      "winner": "direct"
+    },
+    "stream": {
+      "before": {
+        "topology": "a4f11fc8c6b71f7d2a640daf6ab6cd8edbe16164f26b3cc056ff4a1fdce652b1",
+        "vertices": 7992,
+        "checked": {
+          "through": 396,
+          "lateral": 412
+        },
+        "turn_box_gap_mm": 2.3189723665736057
+      },
+      "after": {
+        "topology": "92ffbe27188695482c80144e5e5f20403cc7e1157a31b1ddf30d1282ce0f87a5",
+        "vertices": 7992,
+        "checked": {
+          "through": 396,
+          "bevel": 34,
+          "lateral": 378
+        },
+        "turn_box_gap_mm": 2.3189723665736057
+      }
+    }
+  },
+  "motion": {
+    "results": {
+      "reference": {
+        "blank": 24122.80714535606,
+        "through_area": 74.76325006484986,
+        "floor": 85.92231425046921,
+        "overlap": 330.83802125948097,
+        "before": 20866.11762998491,
+        "after": 20865.76813674762,
+        "wedge": 0.34949323728815973
+      },
+      "before": {
+        "hexes": 6574,
+        "paired_faces": 18354,
+        "boundary": {
+          "base": 452,
+          "end": 288,
+          "round": 148,
+          "front": 304,
+          "top": 304,
+          "back": 368,
+          "through": 396,
+          "lateral": 412,
+          "floor": 64
+        },
+        "seam_loops": [
+          48
+        ],
+        "degrees": {
+          "2x2x2": 3054,
+          "2x3x2": 148,
+          "3x2x2": 184,
+          "8x2x2": 3100,
+          "24x8x2": 88
+        },
+        "lower_det": 0.0028978131202523293,
+        "upper_kappa": 49.988466015450975,
+        "limiting_cell": [
+          "rim-x",
+          1,
+          13,
+          0
+        ],
+        "sampled_kappa": 45.59267440035977,
+        "sampled_scaled_min": 0.25048753354565084,
+        "proof_leaves": 6987,
+        "volume": 20866.11768705596,
+        "floor_area": 85.9223141782878,
+        "alternative": {
+          "parent": [
+            "grid",
+            7,
+            7,
+            6
+          ],
+          "added": 6,
+          "internal_pairs": 18,
+          "child_bound": 48.48545807159218,
+          "child_sampled": 11.29718821372635,
+          "det_lower": 0.005478394972026584
+        },
+        "sha256": "fee59731493c748f911df8b0882703d54faa7a097b94b63a18a590b45a976967"
+      },
+      "after": {
+        "hexes": 6574,
+        "paired_faces": 18354,
+        "boundary": {
+          "base": 452,
+          "end": 288,
+          "round": 148,
+          "front": 304,
+          "top": 304,
+          "back": 368,
+          "through": 396,
+          "bevel": 34,
+          "lateral": 378,
+          "floor": 64
+        },
+        "seam_loops": [
+          48
+        ],
+        "degrees": {
+          "2x2x2": 3054,
+          "2x3x2": 148,
+          "3x2x2": 176,
+          "6x2x2": 8,
+          "8x2x2": 3100,
+          "24x8x2": 88
+        },
+        "lower_det": 0.0028978131202523293,
+        "upper_kappa": 49.988466015450975,
+        "limiting_cell": [
+          "rim-x",
+          1,
+          13,
+          0
+        ],
+        "sampled_kappa": 45.59267440035977,
+        "sampled_scaled_min": 0.25048753354565084,
+        "proof_leaves": 7001,
+        "volume": 20865.768193819826,
+        "floor_area": 85.9223141782878,
+        "alternative": {
+          "parent": [
+            "grid",
+            7,
+            7,
+            6
+          ],
+          "added": 6,
+          "internal_pairs": 18,
+          "child_bound": 48.48545807159218,
+          "child_sampled": 11.29718821372635,
+          "det_lower": 0.005478394972026584
+        },
+        "sha256": "e60ef2aca4d75b9a4db5db9de6195f9dd6c184763f16665909c9dc4c48369764"
+      },
+      "removed": 0.3494932361354586,
+      "winner": "direct"
+    },
+    "stream": {
+      "before": {
+        "topology": "a4f11fc8c6b71f7d2a640daf6ab6cd8edbe16164f26b3cc056ff4a1fdce652b1",
+        "vertices": 7992,
+        "checked": {
+          "through": 396,
+          "lateral": 412
+        },
+        "turn_box_gap_mm": 1.1594861832868029
+      },
+      "after": {
+        "topology": "92ffbe27188695482c80144e5e5f20403cc7e1157a31b1ddf30d1282ce0f87a5",
+        "vertices": 7992,
+        "checked": {
+          "through": 396,
+          "bevel": 34,
+          "lateral": 378
+        },
+        "turn_box_gap_mm": 1.1594861832868029
+      }
+    }
+  },
+  "longer": {
+    "results": {
+      "reference": {
+        "blank": 192982.45716284847,
+        "through_area": 299.0530002593994,
+        "floor": 343.68925700187685,
+        "overlap": 2646.7041700758477,
+        "before": 165897.87326887366,
+        "after": 165895.07732297535,
+        "wedge": 2.795945898305278
+      },
+      "before": {
+        "hexes": 6574,
+        "paired_faces": 18354,
+        "boundary": {
+          "base": 452,
+          "end": 288,
+          "round": 148,
+          "front": 304,
+          "top": 304,
+          "back": 368,
+          "through": 396,
+          "lateral": 412,
+          "floor": 64
+        },
+        "seam_loops": [
+          48
+        ],
+        "degrees": {
+          "2x2x2": 3054,
+          "2x3x2": 148,
+          "3x2x2": 184,
+          "8x2x2": 3100,
+          "24x8x2": 88
+        },
+        "lower_det": 0.023182504962018635,
+        "upper_kappa": 49.9738714776101,
+        "limiting_cell": [
+          "rim-x",
+          0,
+          2,
+          0
+        ],
+        "sampled_kappa": 45.59267440036014,
+        "sampled_scaled_min": 0.25048753354567105,
+        "proof_leaves": 6987,
+        "volume": 165897.87372630823,
+        "floor_area": 343.6892567131513,
+        "alternative": {
+          "parent": [
+            "grid",
+            7,
+            7,
+            6
+          ],
+          "added": 6,
+          "internal_pairs": 18,
+          "child_bound": 48.48545807159218,
+          "child_sampled": 11.29718821372635,
+          "det_lower": 0.043827159776212675
+        },
+        "sha256": "c397bbe93feff42f32d6a36c477cd28e30799fe064ae63e608f41892a34a67fd"
+      },
+      "after": {
+        "hexes": 6574,
+        "paired_faces": 18354,
+        "boundary": {
+          "base": 452,
+          "end": 288,
+          "round": 148,
+          "front": 304,
+          "top": 304,
+          "back": 368,
+          "through": 396,
+          "bevel": 34,
+          "lateral": 378,
+          "floor": 64
+        },
+        "seam_loops": [
+          48
+        ],
+        "degrees": {
+          "2x2x2": 3054,
+          "2x3x2": 148,
+          "3x2x2": 176,
+          "6x2x2": 8,
+          "8x2x2": 3100,
+          "24x8x2": 88
+        },
+        "lower_det": 0.023182504962018635,
+        "upper_kappa": 49.9738714776101,
+        "limiting_cell": [
+          "rim-x",
+          0,
+          2,
+          0
+        ],
+        "sampled_kappa": 45.59267440036014,
+        "sampled_scaled_min": 0.25048753354567105,
+        "proof_leaves": 7001,
+        "volume": 165895.07778041915,
+        "floor_area": 343.6892567131513,
+        "alternative": {
+          "parent": [
+            "grid",
+            7,
+            7,
+            6
+          ],
+          "added": 6,
+          "internal_pairs": 18,
+          "child_bound": 48.48545807159218,
+          "child_sampled": 11.29718821372635,
+          "det_lower": 0.043827159776212675
+        },
+        "sha256": "6d9562ccc807d1da06d0eb3167c8015db712e7d6db543406bac6cdc909a5722f"
+      },
+      "removed": 2.7959458890836686,
+      "winner": "direct"
+    },
+    "stream": {
+      "before": {
+        "topology": "a4f11fc8c6b71f7d2a640daf6ab6cd8edbe16164f26b3cc056ff4a1fdce652b1",
+        "vertices": 7992,
+        "checked": {
+          "through": 396,
+          "lateral": 412
+        },
+        "turn_box_gap_mm": 2.3189723665736057
+      },
+      "after": {
+        "topology": "92ffbe27188695482c80144e5e5f20403cc7e1157a31b1ddf30d1282ce0f87a5",
+        "vertices": 7992,
+        "checked": {
+          "through": 396,
+          "bevel": 34,
+          "lateral": 378
+        },
+        "turn_box_gap_mm": 2.3189723665736057
+      }
+    }
+  },
+  "shorter": {
+    "results": {
+      "reference": {
+        "blank": 192982.45716284847,
+        "through_area": 299.0530002593994,
+        "floor": 343.68925700187685,
+        "overlap": 2646.7041700758477,
+        "before": 167272.63029688117,
+        "after": 167269.83435098286,
+        "wedge": 2.795945898305278
+      },
+      "before": {
+        "hexes": 6574,
+        "paired_faces": 18354,
+        "boundary": {
+          "base": 452,
+          "end": 288,
+          "round": 148,
+          "front": 304,
+          "top": 304,
+          "back": 368,
+          "through": 396,
+          "lateral": 412,
+          "floor": 64
+        },
+        "seam_loops": [
+          48
+        ],
+        "degrees": {
+          "2x2x2": 3054,
+          "2x3x2": 148,
+          "3x2x2": 184,
+          "8x2x2": 3100,
+          "24x8x2": 88
+        },
+        "lower_det": 0.023182504962018635,
+        "upper_kappa": 49.9738714776101,
+        "limiting_cell": [
+          "rim-x",
+          0,
+          2,
+          0
+        ],
+        "sampled_kappa": 45.59267440036014,
+        "sampled_scaled_min": 0.25048753354567105,
+        "proof_leaves": 6994,
+        "volume": 167272.63075316083,
+        "floor_area": 343.6892567131513,
+        "alternative": {
+          "parent": [
+            "grid",
+            7,
+            7,
+            6
+          ],
+          "added": 6,
+          "internal_pairs": 18,
+          "child_bound": 48.48545807159218,
+          "child_sampled": 11.29718821372635,
+          "det_lower": 0.043827159776212675
+        },
+        "sha256": "b14e4570a11bfc4b37d20f3d97606dad6412522b85e18a582ea4ec69e4826e4a"
+      },
+      "after": {
+        "hexes": 6574,
+        "paired_faces": 18354,
+        "boundary": {
+          "base": 452,
+          "end": 288,
+          "round": 148,
+          "front": 304,
+          "top": 304,
+          "back": 368,
+          "through": 396,
+          "bevel": 34,
+          "lateral": 378,
+          "floor": 64
+        },
+        "seam_loops": [
+          48
+        ],
+        "degrees": {
+          "2x2x2": 3054,
+          "2x3x2": 148,
+          "3x2x2": 176,
+          "6x2x2": 8,
+          "8x2x2": 3100,
+          "24x8x2": 88
+        },
+        "lower_det": 0.023182504962018635,
+        "upper_kappa": 49.9738714776101,
+        "limiting_cell": [
+          "rim-x",
+          0,
+          2,
+          0
+        ],
+        "sampled_kappa": 45.59267440036014,
+        "sampled_scaled_min": 0.25048753354567105,
+        "proof_leaves": 7008,
+        "volume": 167269.83480727175,
+        "floor_area": 343.6892567131513,
+        "alternative": {
+          "parent": [
+            "grid",
+            7,
+            7,
+            6
+          ],
+          "added": 6,
+          "internal_pairs": 18,
+          "child_bound": 48.48545807159218,
+          "child_sampled": 11.29718821372635,
+          "det_lower": 0.043827159776212675
+        },
+        "sha256": "b9daadb99e1915c63fa8e1da48221cfb6917da7b6497d527c985edbfdee18ef2"
+      },
+      "removed": 2.7959458890836686,
+      "winner": "direct"
+    },
+    "stream": {
+      "before": {
+        "topology": "a4f11fc8c6b71f7d2a640daf6ab6cd8edbe16164f26b3cc056ff4a1fdce652b1",
+        "vertices": 7992,
+        "checked": {
+          "through": 396,
+          "lateral": 412
+        },
+        "turn_box_gap_mm": 2.3189723665736057
+      },
+      "after": {
+        "topology": "92ffbe27188695482c80144e5e5f20403cc7e1157a31b1ddf30d1282ce0f87a5",
+        "vertices": 7992,
+        "checked": {
+          "through": 396,
+          "bevel": 34,
+          "lateral": 378
+        },
+        "turn_box_gap_mm": 2.3189723665736057
+      }
+    }
+  }
+}

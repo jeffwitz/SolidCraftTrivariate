@@ -9,6 +9,11 @@ curved-edge, full builder and host migration remain incomplete; see the
 Integration base: `main`, `300e68466ef76283363688890370446d31a38464`.
 Policy: [preserve logical NURBS parents](../decisions/2026-12-01-native-nurbs-parents.md).
 
+The [single-volume decision](../decisions/2026-12-20-single-compiled-volume.md)
+amends D6 for migrated constructors. The [explicit compiled sweep](canonical-sweeps.md)
+plans the parents from the complete definition and replaces that definition
+atomically. The incremental editing rules below apply to unmigrated features.
+
 ## Intended behavior
 
 A native body owns persistent rational tensor-product volume parents. An

@@ -7,6 +7,15 @@ pub(crate) fn split_axis_half(
     coefficients: &[BigRational],
     axis: usize,
 ) -> Result<(Vec<BigRational>, Vec<BigRational>), &'static str> {
+    split(degrees, coefficients, axis, split_bernstein_half)
+}
+
+fn split<T: Clone>(
+    degrees: [usize; 3],
+    coefficients: &[T],
+    axis: usize,
+    half: impl Fn(&[T]) -> Result<(Vec<T>, Vec<T>), &'static str>,
+) -> Result<(Vec<T>, Vec<T>), &'static str> {
     if axis >= 3 {
         return Err("invalid Bernstein split axis");
     }
@@ -28,7 +37,7 @@ pub(crate) fn split_axis_half(
             let row = (0..shape[axis])
                 .map(|i| coefficients[at(i)].clone())
                 .collect::<Vec<_>>();
-            let (l, r) = split_bernstein_half(&row)?;
+            let (l, r) = half(&row)?;
             for (i, (lo, hi)) in l.into_iter().zip(r).enumerate() {
                 left[at(i)] = lo;
                 right[at(i)] = hi;
@@ -36,4 +45,76 @@ pub(crate) fn split_axis_half(
         }
     }
     Ok((left, right))
+}
+
+use num_bigint::BigInt;
+use num_integer::Integer;
+use num_traits::One;
+
+/// Exact dyadic subdivisions with one denominator per net. This avoids
+/// reducing every intermediate value of every de Casteljau triangle.
+pub(crate) struct IntegerNet {
+    degrees: [usize; 3],
+    pub coeff: Vec<BigInt>,
+    pub scale: BigInt,
+}
+impl IntegerNet {
+    pub fn from((degrees, c): ([usize; 3], Vec<BigRational>)) -> Self {
+        let scale = c.iter().fold(BigInt::one(), |a, b| a.lcm(b.denom()));
+        let coeff = c.iter().map(|x| x.numer() * (&scale / x.denom())).collect();
+        Self {
+            degrees,
+            coeff,
+            scale,
+        }
+    }
+    pub fn half(&self, axis: usize) -> Result<(Self, Self), &'static str> {
+        let (l, r) = split(self.degrees, &self.coeff, axis, |row| {
+            let n = row.len() - 1;
+            let mut work = row.to_vec();
+            let mut left = Vec::with_capacity(n + 1);
+            let mut right = Vec::with_capacity(n + 1);
+            for k in (0..=n).rev() {
+                left.push(&work[0] << k);
+                right.push(&work[k] << k);
+                for j in 0..k {
+                    work[j] = &work[j] + &work[j + 1];
+                }
+            }
+            right.reverse();
+            Ok((left, right))
+        })?;
+        let wrap = |coeff| Self {
+            degrees: self.degrees,
+            coeff,
+            scale: &self.scale << self.degrees[axis],
+        };
+        Ok((wrap(l), wrap(r)))
+    }
+}
+
+#[cfg(test)]
+mod integer_checks {
+    use super::*;
+    #[test]
+    fn dyadic_matches_rational_on_each_axis() {
+        let d = [1, 3, 2];
+        let v: Vec<_> = (0..24)
+            .map(|i| BigRational::new((i - 12).into(), (i + 1).into()))
+            .collect();
+        let original = IntegerNet::from((d, v.clone()));
+        for axis in 0..3 {
+            let (a, b) = original.half(axis).unwrap();
+            let values = |x: IntegerNet| {
+                x.coeff
+                    .into_iter()
+                    .map(|c| BigRational::new(c, x.scale.clone()))
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(
+                (values(a), values(b)),
+                split_axis_half(d, &v, axis).unwrap()
+            );
+        }
+    }
 }

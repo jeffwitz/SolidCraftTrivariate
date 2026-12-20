@@ -1,4 +1,4 @@
-"""Write native polynomial Q2 solutions to ParaView VTU."""
+"""Write native fitted or immersed solutions to ParaView VTU."""
 import hashlib
 import json
 from pathlib import Path
@@ -26,11 +26,17 @@ def export_result(run_dir, feature_path, job_path, engine, *, output_path=None, 
         raise ValueError("use the extended field evaluator for this trial")
     if extended_sampler is not None:
         evaluate = extended_sampler
-    body = _read(feature_path)["body"] if engine == "rust" else _read(run_dir / "analysis-body.json")
-    parents = {p["id"]: p for p in body["parents"]}
-    order = {} if engine == "rust" else {
-        p["gismo_id"]: p["native_parent_id"]
-        for p in _read(run_dir / "geometry-map.json")["parents"]}
+    if result.get("field_basis") in ("recipe_rational_axial_c1", "recipe_rational_volume_c0"):
+        from native_analysis.recipe_driver import view
+        # All maps are regular up to their closed sides; no display offset.
+        charts, evaluate = view(result, feature_path, job_path)
+    else:
+        body = _read(feature_path)["body"] if engine == "rust" else _read(run_dir / "analysis-body.json")
+        parents = {p["id"]: p for p in body["parents"]}
+        order = {} if engine == "rust" else {
+            p["gismo_id"]: p["native_parent_id"]
+            for p in _read(run_dir / "geometry-map.json")["parents"]}
+        charts = cells(result, parents, order)
     material = _read(job_path)["material"]
     grid = vtk.vtkUnstructuredGrid()
     points = vtk.vtkPoints()
@@ -49,7 +55,7 @@ def export_result(run_dir, feature_path, job_path, engine, *, output_path=None, 
     subdivisions = 2 if factor > 4 else (3 if factor >= 4 else 6)
     x = np.linspace(0, 1, subdivisions + 1)
     offsets = [(0,0,0), (1,0,0), (1,1,0), (0,1,0), (0,0,1), (1,0,1), (1,1,1), (0,1,1)]
-    for parent, cell in cells(result, parents, order):
+    for parent, cell in charts:
         samples = np.stack(np.meshgrid(x, x, x, indexing="ij"), axis=-1).reshape(-1, 3)
         # Clip only display samples on certified singular edges or vertices. Samples
         # and coordinates move together, so no stress is assigned to the rail.

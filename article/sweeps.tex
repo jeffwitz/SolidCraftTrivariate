@@ -1,0 +1,66 @@
+\section{Where should the field be smoother?}
+\lead{A test before solving.}Let two regular cells with maps $X^\pm$ share a face after orienting their parameters. Equal geometric traces put us at the same physical point. Identifying the traces of the displacement $u_h$ makes the tangential derivatives agree. For each assembled scalar shape $N_i$, test the remaining derivative against a \emph{common} unit normal $n$:
+\[
+ n^T\!\left[(DX)^{-T}\nabla_\xi\widehat N_i\right]=0.
+\]
+Here brackets denote the difference of the two limits, not the sum of outward fluxes. If the identity holds for all $i$ on the entire face, every discrete displacement has the same physical gradient on both sides. For a single homogeneous elastic law this also identifies strain, stress and $W=\tfrac12\sigma:\varepsilon$. It does not show that either stress is accurate. Equality of the scalar $W$ alone would not even identify the strain tensor.
+
+\subsection{Mixed topology on the intersecting part}
+\lead{Keep the round hexahedral.}Replacing the rim by swept triangular sectors, or adding trace-completed tetrahedra at its miters, preserves global response but fails a local test. On straight strips under pressure the graded FEM pair differs by 2.999\% in tensor norm. Relative to the finer field, the hex, prism, prism--tetrahedron and split-prism results differ by 4.763, 14.782, 14.791 and 11.477\%, respectively. Other local groups remain unresolved. The tetrahedra extend prescribed face traces; they are not ten-node elements. See the \study{mixed-bezier}{rim comparison}.
+
+\lead{Change the blind turns instead.}In the \study{blind-floor-prisms}{backing} behind the floor, layout A replaces 48 end hexes by 16 hexes and 16 prisms. It preserves the footprint and every external interface. There are now 6,542 hexes and 16 prisms. The three internal layer joins in that backing share identical extruded sections (168 quads and 12 triangles). Nowhere else do we require $C^1$. The independent graded tetrahedral pair N0/N1 targets the lip, not the original wall lines. These are whole-part solutions without THB.
+
+\begin{minipage}{\linewidth}\small
+\captionof{table}{Layout A, \study{cubic-axial}{axial experiment}. Relative tensor differences (\%) to N1 on new sites in the central backing and across its mantle. The letter gives the archived field. Counts are free components under pressure.}\label{tab:axial}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}\toprule
+Axial base and join & Free P & Inside P & Inside U & Outside P & Outside U\\\midrule
+0: quadratic $C^0$ &168,117&6.563&4.519&15.075&14.698\\
+1: quadratic $C^1$ &165,714&6.666&4.561&15.061&14.736\\
+c: cubic $C^0$ &171,321&3.014&2.050&13.164&12.464\\
+s: cubic $C^1$ &168,918&3.252&2.250&13.399&12.746\\\bottomrule
+\end{tabular*}\end{minipage}
+
+The matched affine correction for 1, c and s has its own quadratic $C^0$ control, indistinguishable from 0 here at the displayed precision. Cubic enrichment roughly halves the inner differences. Smooth joins save 2,403 free components relative to c but do not establish greater accuracy. Imposing all first traces on the original space would leave at most 2,116 scalar modes before supports (\study{physical-trace-budget}{rank bound}).
+
+A \study{transverse-mantle}{separate two-sided enrichment} adds 1,326 components to s. On a \emph{different} panel the outer differences fall from 11.629 to 9.449\% (P) and 11.061 to 9.487\% (U). Neither earlier panel passes there, the gains do not clear reference spread and mantle traction jumps increase. We do not adopt this enrichment.
+\clearpage
+\section{An automatic construction for straight sweeps}
+\lead{Scope.}The preceding solid is a demanding research case. We now ask what can be selected automatically from \emph{other} complete design histories. In a straight extrusion, a single sketch with no removal, one through cut or one planar-bottom cut supplies the entire material domain. A later blend or transverse cut invalidates this premise. We do not solve the simpler prefix of such a history.
+
+\plate{11-sweeps}{sweeps}{Actual section charts above schematic axial sections. A: the core is filled by finite quads, not a collapsed polar axis. B: the void goes through. C: below the floor the continued wall is internal; the shaded core closes the recess. The orange join is not smoothed. The slices below show axial continuity only.}
+
+\subsection{What is certified before assembly?}
+\lead{Material.}Retain the source identities and knot intervals. Exact rational restrictions and changes of clock preserve the quantized curves. A strict single turn about an interior station certifies the radial order. For a cut, certify a matching annulus in the convex stock. To fill a disk, connect a collar to an inset polygon; pair its half-sides to make core quads. Positive oriented patches meeting on identical edges have positive local degree, including at the internal vertex fans. The simple outer loop has degree one inside and zero outside. Thus interiors cannot overlap or leave gaps: two preimages on the skeleton would also imply two nearby off it. Extrude the disk only through material. The floor must be on an exact layer. See the \contract{analysis-pocket}{disk proof}.
+
+\lead{Coordinates.}Independently require positive weights, $\det DX>0$ and $\kappa_2(DX)\leq 50$ by rational bounds over every closed cube. A volume integral alone could hide a fold. A failed bound declines this analysis construction; it does not invalidate the CAD model.
+
+\subsection{Which functions can be shared?}
+Elevate the rational section in homogeneous coordinates to common degree at least four (five with a removal). Its weights reproduce affine physical coordinates. Tensor with cubic Bernstein polynomials along the affine axis. For successive intervals $h,k$, write $c,d$ for the last two ordinates and $a',b'$ for the next two. Set
+\[
+ d=a'=\frac{k c+h b'}{h+k},\qquad \frac{3(d-c)}h=\frac{3(b'-d)}k .
+\]
+The unchanged transverse chart makes these \emph{physical} slopes. In this automatic class $h=k$. Four intervals need ten rather than thirteen scalar coefficients per uninterrupted line. On vertical faces and across a floor station share values only. This is a different section space from the corrected quadratic sections in Table~\ref{tab:axial}.
+\clearpage
+\section{Reproduction, approximation and loaded area}
+The \study{sweep-oracles-protocol}{frozen checks} use three primary designs and three reserved variants, each with orders 8 and 12. The linear solves use the same maps and spaces at both orders. The relative tensor difference divides the Euclidean norm of all sampled component differences by that of the reference. Take the 27 products of $\{0.17,0.5,0.83\}$ per cell; do not weight by volume or smooth stress across faces.
+
+\begin{minipage}{\linewidth}\small
+\captionof{table}{\study{sweep-oracles}{Six automatic partitions}, order 12. Lengths in mm. $C^0$ counts an otherwise identical cubic stack; it is not an additional solve. A star denotes a reserved geometry. The last column changes units with the test.}\label{tab:sweep}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrl@{}}\toprule
+Case & Hexes & Free & $C^0$ count & Energy (N mm) & Independent check\\\midrule
+Shaft $R5,H36$ &48&5,643&7,524&0.01767146&$1.82\times10^{-13}$ tensor\\
+Shaft $R7,H23^*$ &48&5,643&7,524&0.04337204&$4.62\times10^{-14}$ tensor\\
+Kirsch $R4$ &64&8,797&11,437&76.61884190&0.12533\% tensor\\
+Kirsch $R3.5^*$ &64&8,797&11,437&75.69774212&0.13249\% tensor\\
+Floor $z=4$ &88&17,415&20,898&0.02745826&538.300888 N\\
+Floor $z=2^*$ &76&15,729&18,369&0.02638702&513.168147 N\\\bottomrule
+\end{tabular*}\end{minipage}
+
+\lead{Torsion.}For shear modulus $G=1$ MPa and twist rate $\alpha=10^{-3}$ rad/mm, clamp the base and apply $G\alpha(-y,x,0)$ on top, relative to the shaft axis. The space contains $u=\alpha z(-y,x,0)$ even on the rational collar. The exact energy is $G\pi\alpha^2R^4H/4$. Agreement tests reproduction, not approximation of a singular field.
+
+\lead{Circular opening.}The Kirsch solution is not a polynomial patch test. Apply its exact tractions for remote tension 100 MPa to all four sides of a $20\times20$ square, thickness 8, with a traction-free bore. Set all axial components to zero for plane strain, suppress three rigid modes, and use $E=210{,}000$ MPa, $\nu=0.3$. At $(0,R)$ the circumferential stress equals $\sigma_{xx}=300$ MPa. Both traces at all layer midpoints are within 0.044\% at order 12. This tests a known station rather than the location of the numerical maximum.
+
+\plate{12-kirsch}{kirsch}{A: 144 of the 1,728 physical sites, one axial slice of the primary plate. The ring marks the extra boundary station. B: one-sided stresses at that station. The two values on each plate agree closely with theory but not with each other. Four layers coincide at this scale.}
+
+\lead{Blind pocket.}A downward traction of 1 MPa on the upper land, not the floor, gives an upward reaction $576-\pi ab$ N for semi-axes $(4,3)$ or $(5,4)$ mm in a 24 mm square. Both checks pass; neither validates local lip stress. Across twelve systems the largest relative change in energy between orders is below $8\times10^{-10}$. Only the constant end load with a full base clamp is an automatic job here; the analytical loads are verification drivers. See the \contract{recipe-sweep}{admission rules}.
+\clearpage

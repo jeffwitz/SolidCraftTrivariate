@@ -203,6 +203,9 @@ impl NativeFeature {
     }
 
     fn from_sweep(uuid: String, section: SectionHistory) -> Result<Self> {
+        if uuid.trim().is_empty() {
+            return Err("empty compiled feature identity");
+        }
         let compiled = section.sweep.as_ref().ok_or("not a compiled sweep")?;
         let history = NativeHistory::shared(compiled.body.clone())?;
         Ok(Self {

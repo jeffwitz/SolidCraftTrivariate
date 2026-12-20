@@ -64,7 +64,7 @@ fn append_disk(out: &mut View, d: Disk, wall: Vec<Trace>) {
     }
 }
 
-fn solid(req: &Request<'_>, view: &mut View) -> Result<()> {
+fn solid(req: &Request<'_>, view: &mut View, accept: ring::Accept) -> Result<()> {
     let c = rails::plan(req.stock, req.outer, &req.speed_ratio, req.chart_budget)?;
     let count: usize = c.rails.iter().map(|r| r.charts.len()).sum();
     let h = &req.height / q(req.layers);
@@ -84,6 +84,9 @@ fn solid(req: &Request<'_>, view: &mut View) -> Result<()> {
             })
             .collect::<Result<Vec<_>>>()?;
         if let Ok(d) = pocket::fill(wall, &h, req.layers, &req.max_kappa, None) {
+            if d.validate_columns(accept).is_err() {
+                continue;
+            }
             append_disk(
                 view,
                 d,
@@ -97,11 +100,14 @@ fn solid(req: &Request<'_>, view: &mut View) -> Result<()> {
     Err("no certified solid disk within budget")
 }
 
-fn opening(req: &Request<'_>, view: &mut View, floor: &Q) -> Result<()> {
+fn opening(req: &Request<'_>, view: &mut View, floor: &Q, accept: ring::Accept) -> Result<()> {
     let (a, d) = if floor.is_zero() {
-        (ring::plan(req)?, None)
+        (
+            ring::search(req, |_| true, |s| ring::check_columns(s, accept))?.0,
+            None,
+        )
     } else {
-        let m = pocket::plan_at(req, floor, view.floor_layer.ok_or("missing floor")?)?;
+        let m = pocket::plan_at(req, floor, view.floor_layer.ok_or("missing floor")?, accept)?;
         (m.annulus, Some(m.disk))
     };
     for s in a.sectors {
@@ -202,14 +208,14 @@ fn curves(row: &Json, cut: bool) -> Result<Vec<Curve<'_>>> {
 /// Plan one sketch frame. Input is the complete, untreated exact-mm
 /// sketch_layers_v2 recipe, not a cropped base from a later edit.
 pub fn prepare(base: &Json, budget: usize) -> Result<View> {
-    let v = plan(base, false)?;
+    let v = plan(base, None)?;
     if v.columns.iter().map(|c| c.elements.len()).sum::<usize>() > budget {
         return Err("recipe cell budget");
     }
     Ok(v)
 }
 
-pub(crate) fn plan(base: &Json, split_runs: bool) -> Result<View> {
+pub(crate) fn plan(base: &Json, native: Option<ring::Accept>) -> Result<View> {
     base.keys(&[
         "family",
         "base_operation_id",
@@ -249,7 +255,7 @@ pub(crate) fn plan(base: &Json, split_runs: bool) -> Result<View> {
     let (layers, floor_layer) =
         if let Some(n) = (4..=16).find(|n| (q(*n) * &floor / &height).is_integer()) {
             (n, (1..n).find(|i| q(*i) * &height == &floor * q(n)))
-        } else if split_runs {
+        } else if native.is_some() {
             // Choose the closest *index*, never round the physical station.
             let n = 4;
             let i = (1..n).min_by_key(|i| (q(*i) * &height - q(n) * &floor).pow(2));
@@ -277,10 +283,11 @@ pub(crate) fn plan(base: &Json, split_runs: bool) -> Result<View> {
         layers,
         floor_layer,
     };
+    let accept = native.unwrap_or(|_| Ok(()));
     if op.is_none() {
-        solid(&req, &mut v)?;
+        solid(&req, &mut v, accept)?;
     } else {
-        opening(&req, &mut v, &floor)?;
+        opening(&req, &mut v, &floor, accept)?;
     }
     Ok(v)
 }

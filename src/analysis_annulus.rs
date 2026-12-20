@@ -1,4 +1,4 @@
-//! One through opening in convex stock. Disposable sketch-frame analysis view.
+//! One through opening in convex stock. Certified sketch-frame construction.
 pub use crate::exact::sweep::Proof;
 use crate::{
     analysis_rails::{self as rails, Cycle, Entity},
@@ -357,6 +357,17 @@ pub(crate) fn search<T>(
     finish: impl Fn(&[Sector]) -> Result<T>,
 ) -> Result<(Mesh, T)> {
     search_at(req, None, admissible, finish)
+}
+
+/// Optional acceptance test on each complete axial control lattice, after
+/// geometric certification but before committing to a correspondence.
+pub(crate) type Accept = fn(&[Element]) -> Result<()>;
+
+pub(crate) fn check_columns(sectors: &[Sector], accept: Accept) -> Result<()> {
+    for c in sectors.iter().flat_map(|s| &s.elements) {
+        accept(c)?;
+    }
+    Ok(())
 }
 
 pub(crate) fn search_at<T>(

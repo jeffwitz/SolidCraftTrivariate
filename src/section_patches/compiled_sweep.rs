@@ -39,8 +39,7 @@ pub(super) struct Compiled {
 // Each span has degree two in z. Store each shared endpoint once, with
 // multiplicity two at the exact fractional height. Do not assign a parent
 // identity to a proof cell. Short disk columns end at the physical floor.
-fn parent(i: usize, column: &Column) -> Result<NurbsVolume> {
-    let elements = &column.elements;
+fn parent(i: usize, elements: &[Element]) -> Result<NurbsVolume> {
     let degrees = elements[0].degree;
     let mut shape = degrees.map(|d| d + 1);
     shape[2] = 2 * elements.len() + 1;
@@ -229,12 +228,15 @@ fn incidence(parents: &[NurbsVolume], plan: &View) -> Result<Vec<VolumeInterface
 
 impl Compiled {
     pub fn new(recipe: &Json) -> Result<Self> {
-        let v = plan(recipe, true)?;
+        // A ray-derived spoke can introduce a large denominator. Keep
+        // searching certified correspondences when its whole parent would
+        // overflow, never round the spoke or the design geometry.
+        let v = plan(recipe, Some(|elements| parent(0, elements).map(drop)))?;
         let mut parents = Vec::new();
         let mut boundary_regions = Vec::new();
         let mut certificates = Vec::new();
         for (i, c) in v.columns.iter().enumerate() {
-            let p = parent(i, c)?;
+            let p = parent(i, &c.elements)?;
             let cert = Certificate {
                 bounds: c.elements.iter().map(|e| e.proof.clone()).collect(),
                 wall: c.wall.clone(),

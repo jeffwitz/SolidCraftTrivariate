@@ -3,6 +3,7 @@
 from copy import deepcopy
 from fractions import Fraction as Q
 import json
+from importlib.util import find_spec
 from math import pi
 import os
 from pathlib import Path
@@ -12,6 +13,8 @@ import tempfile
 import unittest
 import numpy as np
 import test_recipe_sweep as geo
+
+from rails import evaluate as binomial  # noqa: E402
 
 EXE = geo.EXE.with_name("compiled_sweep")
 OCCT = os.getenv("SCT_SWEEP_OCCT")
@@ -56,7 +59,7 @@ def verify_parents(f, rows):
         bounds = [Q(*x) / height for x in net[0, 0, ::2, 2:]]
         assert knots == [0] + [x for x in bounds for _ in range(2)] + [1]
         for j, r in enumerate(c):
-            assert r["layer"] == j
+            assert r["native_parent_id"] == p["id"] and r["layer"] == j
             raw = net[:, :, 2 * j : 2 * j + 3].reshape(-1, 4)
             assert len(raw) == len(r["controls"])
             gauge = raw[0, 3]
@@ -105,6 +108,76 @@ class Canonical(unittest.TestCase):
                     [dict(r, cell=r["column"]) for r in other],
                     2,
                 )
+
+    def test_named(self):
+        # Includes a design whose ray-intersection spokes exceed i64. Its
+        # alternate correspondence must still recover the complete sketch.
+        for name, p, ellipse in [*geo.ref.known(), *geo.pocket.known()]:
+            with self.subTest(case=name):
+                h = p["height_mm"]
+                op = p["operations"][0]
+                floor = op["z_interval_mm"][0]
+                cut = 16 * pi if ellipse else float(geo.ref.area(op))
+                v = float(geo.ref.area(p["outer"])) * h - (h - floor) * cut
+                before = []
+                for src in (p, geo.moved(p)):
+                    k = 1 if src is p else 2
+                    f = compile_native(src)
+                    rows = geo.decode(f)
+                    verify_parents(f, rows)
+                    geo.verify(src, rows, k**3 * v)
+                    before.append([dict(r, cell=r["column"]) for r in rows])
+                    if OCCT:
+                        step = run([EXE, "step"], f)
+                        with tempfile.TemporaryDirectory() as d:
+                            path = Path(d) / "shape.step"
+                            path.write_bytes(step)
+                            mass = np.fromstring(
+                                subprocess.check_output([OCCT, path], text=True),
+                                sep=" ",
+                            )
+                        np.testing.assert_allclose(mass[0], k**3 * v, rtol=1.0e-8)
+                geo.check_records(*before, 2)
+
+    def test_reversed_and_reclocked_source(self):
+        p = geo.ref.plate(3, 4, 0, 0)
+        p["operations"] = []
+        curves = p["outer"]["nurbs_entities"]
+        curves.reverse()
+        for c in curves:
+            c["controls"] = [
+                [a * 4**j for a in v] for j, v in enumerate(reversed(c["controls"]))
+            ]
+        for src in (p, geo.moved(p)):
+            f = compile_native(src)
+            rows = geo.decode(f)
+            verify_parents(f, rows)
+            original = {c["id"]: c["controls"] for c in src["outer"]["nurbs_entities"]}
+            count = 0
+            for face in f["body"]["boundary_regions"]:
+                if face["lineage"]["role"] != "lateral":
+                    continue
+                count += 1
+                clock = face["metadata"]["sketch_clock"]
+                a, b = map(Q, clock["endpoints"])
+                lam = Q(clock["ratio"])
+                self.assertGreater(a, b)
+                self.assertNotEqual(lam, 1)
+                wall = next(
+                    r for r in rows if r["native_parent_id"] == face["region"]["parent"]
+                )
+                line = original[face["lineage"]["sketch_entity_id"]]
+                net = np.array(wall["controls"]).reshape(
+                    *(d + 1 for d in wall["degree"]), 4
+                )[-1, :, 0]
+                edge = [[Q(x), Q(y), Q(w)] for x, y, z, w in net]
+                # Compare the original clock to the final physical wall.
+                for t in (Q(0), Q(2, 7), Q(3, 5), Q(1)):
+                    r = a + (b - a) * lam * t / (1 - t + lam * t)
+                    x, y, w = binomial(line, r)
+                    u, v, k = binomial(edge, t)
+                    self.assertEqual((x * k, y * k), (u * w, v * w))
+            self.assertGreater(count, 0)
 
     def test_invalid_revision(self):
         f = compile_native(offset())
@@ -254,9 +327,13 @@ class Canonical(unittest.TestCase):
             self.assertEqual(r["field_basis"], BASIS)
             self.assertAlmostEqual(r["reaction_force_n"][2], 576 - 12 * pi)
             self.assertAlmostEqual(r["volume_mm3"], 576 * 17 - 12 * pi * 16)
-            verify_parents(json.loads(raw), r["recipe_columns"])
+            self.assertNotIn("recipe_columns", r)
+            self.assertNotIn("controls", (out / "result.json").read_text())
             rows, evaluate = view(r, model, job)
-            for i, row in rows:
+            extracted = [row for i, row in rows]
+            self.assertEqual(len(extracted), r["native_sweep_spans"])
+            verify_parents(json.loads(raw), extracted)
+            for i, row in enumerate(extracted):
                 xyz, _ = evaluate(
                     i,
                     row,
@@ -266,3 +343,15 @@ class Canonical(unittest.TestCase):
                     point_cloud=False,
                 )
                 self.assertAlmostEqual(xyz[0, 2], 1 + 16 * (row["layer"]) / 3)
+
+            if find_spec("vtk"):
+                from native_result_view import export_result
+
+                self.assertTrue(export_result(out, model, job, "rust").exists())
+            with self.assertRaisesRegex(ValueError, "second sweep geometry"):
+                view(dict(r, recipe_columns=extracted), model, job)
+            with self.assertRaisesRegex(ValueError, "chart archive"):
+                view(dict(r, recipe_sha256="corrupt"), model, job)
+            model.write_bytes(run([EXE, "compile", "solve"], offset(2)))
+            with self.assertRaisesRegex(ValueError, "changed"):
+                view(r, model, job)

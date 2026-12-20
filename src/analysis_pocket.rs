@@ -219,12 +219,17 @@ pub fn plan(req: &Request<'_>, floor: &Q) -> Result<Mesh> {
         .to_integer()
         .to_usize()
         .ok_or("floor index overflow")?;
-    plan_at(req, floor, layers)
+    plan_at(req, floor, layers, |_| Ok(()))
 }
 
 /// Keep a common station on all adjoining columns, but permit different
 /// uniform steps above and below this geometric discontinuity.
-pub(crate) fn plan_at(req: &Request<'_>, floor: &Q, layers: usize) -> Result<Mesh> {
+pub(crate) fn plan_at(
+    req: &Request<'_>,
+    floor: &Q,
+    layers: usize,
+    accept: annulus::Accept,
+) -> Result<Mesh> {
     if layers == 0 || layers >= req.layers {
         return Err("invalid floor station");
     }
@@ -233,11 +238,23 @@ pub(crate) fn plan_at(req: &Request<'_>, floor: &Q, layers: usize) -> Result<Mes
         n >= 6 && n % 2 == 0 && n / 2 <= (req.max_elements - 2 * n * req.layers) / layers / 3
     };
     let (annulus, disk) = annulus::search_at(req, Some((layers, floor)), admissible, |s| {
-        finish(s, &h, layers, &req.max_kappa)
+        annulus::check_columns(s, accept)?;
+        let d = finish(s, &h, layers, &req.max_kappa)?;
+        d.validate_columns(accept)?;
+        Ok(d)
     })?;
     Ok(Mesh {
         annulus,
         floor: floor.clone(),
         disk,
     })
+}
+
+impl Disk {
+    pub(crate) fn validate_columns(&self, accept: annulus::Accept) -> Result<()> {
+        for c in self.collar.iter().chain(&self.core) {
+            accept(c)?;
+        }
+        Ok(())
+    }
 }

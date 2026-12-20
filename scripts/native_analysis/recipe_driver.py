@@ -52,10 +52,15 @@ def run(space, problem, inputs, out, feature, job):
         independent_scalar_dofs=space.size,
         target_relative_residual=1.0e-8,
         inputs=inputs,
-        recipe_columns=space.rows,
         recipe_sha256=checksum(space.rows),
         displacement_coefficients=u.tolist(),
     )
+    # A migrated revision owns the only lattice. Archive the field and the
+    # fingerprint of its exact extraction, not a second geometry in result.json.
+    if "native_parent_id" in space.rows[0]:
+        result["native_sweep_spans"] = len(space.rows)
+    else:
+        result["recipe_columns"] = space.rows
     encoded = json.dumps(result, allow_nan=False)
     if inputs != input_hashes(feature, job):
         raise ValueError("Geometry or job changed during the sweep solve.")
@@ -65,7 +70,19 @@ def run(space, problem, inputs, out, feature, job):
 def view(result, feature, job):
     if result["inputs"] != input_hashes(feature, job):
         raise ValueError("Geometry or job changed after the sweep solve.")
-    rows = result["recipe_columns"]
+    if "native_sweep_spans" in result:
+        if "recipe_columns" in result:
+            raise ValueError("unexpected second sweep geometry")
+        certifier = (
+            Path(__file__).resolve().parents[2]
+            / "target/release/examples/physical-grid-cells"
+        )
+        n = result["native_sweep_spans"]
+        rows = columns(certifier, Path(feature).read_bytes(), n)
+        if len(rows) != n or not all("native_parent_id" in r for r in rows):
+            raise ValueError("wrong native sweep revision")
+    else:
+        rows = result["recipe_columns"]
     if result["recipe_sha256"] != checksum(rows):
         raise ValueError("sweep chart archive changed")
     s = Space(rows)

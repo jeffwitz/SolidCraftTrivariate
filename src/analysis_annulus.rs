@@ -88,14 +88,14 @@ fn stock_polygon(stock: &Cycle) -> Result<Vec<Point>> {
     Ok(p)
 }
 
-struct Arc {
-    rail: usize,
-    chart: usize,
-    interval: [Q; 2],
-    net: Net,
+pub(crate) struct Arc {
+    pub(crate) rail: usize,
+    pub(crate) chart: usize,
+    pub(crate) interval: [Q; 2],
+    pub(crate) net: Net,
 }
 
-fn arcs(hole: &Cycle, count: usize) -> Result<Vec<Arc>> {
+pub(crate) fn arcs(hole: &Cycle, count: usize) -> Result<Vec<Arc>> {
     let mut arcs = Vec::new();
     for (rail, r) in hole.rails.iter().enumerate() {
         for (chart, c) in r.charts.iter().enumerate() {
@@ -125,7 +125,8 @@ fn arcs(hole: &Cycle, count: usize) -> Result<Vec<Arc>> {
 /// polar ordering of every pair of controls implies strictly increasing
 /// angle (pair terms i<j in X × X' have factor j-i). One upward crossing
 /// of the positive horizontal ray excludes multiply wound cycles.
-fn fan(arcs: &[Arc], p: &[Point]) -> Result<Point> {
+/// An empty enclosing polygon checks just the polar cycle (solid fill).
+pub(crate) fn fan(arcs: &[Arc], p: &[Point]) -> Result<Point> {
     let center: Point = std::array::from_fn(|k| {
         arcs.iter().map(|a| xy(&a.net[0])[k].clone()).sum::<Q>() / q(arcs.len())
     });

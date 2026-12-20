@@ -114,12 +114,13 @@ fn edge(e: &Element, axis: usize, high: bool, reverse: bool) -> Vec<&[Q; 4]> {
     trace
 }
 
-fn verify(disk: &Disk, sectors: &[Sector]) -> Result<()> {
-    let n = sectors.len();
+fn verify(disk: &Disk, sectors: Option<&[Sector]>) -> Result<()> {
+    let n = disk.collar.len();
     for (i, column) in disk.collar.iter().enumerate() {
         for (z, e) in column.iter().enumerate() {
-            if edge(e, 0, true, false) != edge(&sectors[i].elements[0][z], 0, false, false)
-                || edge(e, 1, true, false) != edge(&disk.collar[(i + 1) % n][z], 1, false, false)
+            if sectors.is_some_and(|s| {
+                edge(e, 0, true, false) != edge(&s[i].elements[0][z], 0, false, false)
+            }) || edge(e, 1, true, false) != edge(&disk.collar[(i + 1) % n][z], 1, false, false)
             {
                 return Err("collar trace mismatch");
             }
@@ -166,6 +167,21 @@ fn finish(sectors: &[Sector], h: &Q, layers: usize, cap: &Q) -> Result<Disk> {
             })
             .collect();
         wall.push(row);
+    }
+    fill(wall, h, layers, cap, Some(sectors))
+}
+
+/// The caller proves polar order and one turn of this very wall, about
+/// the mean of its stations. No enclosing annulus for an uncut extrusion.
+pub(crate) fn fill(
+    wall: Vec<Net>,
+    h: &Q,
+    layers: usize,
+    cap: &Q,
+    sectors: Option<&[Sector]>,
+) -> Result<Disk> {
+    if wall.len() < 6 || wall.len() % 2 != 0 || wall.iter().any(|a| a.len() < 3) {
+        return Err("invalid disk boundary");
     }
     let center = std::array::from_fn(|k| {
         wall.iter().map(|w| xy(&w[0])[k].clone()).sum::<Q>() / q(wall.len())

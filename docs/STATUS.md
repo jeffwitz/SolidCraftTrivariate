@@ -6,7 +6,7 @@ sketch cycles; do not inherit fitted station cuts. Immersed THB remains the cont
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
-| [S4 crossed C5](results/recipe-cross.md) | Both openings, stock fillet and lateral bevel, offline only | `a49e35cc` C5 and half-scale motion passed; extended depth **refused**. No J4 or field yet. |
+| [S4 crossed C5](results/recipe-cross.md) | Both openings, stock fillet and lateral bevel, offline only | First depth hold-out **failed**. [J3-R](results/recipe-cross-web.md) passed both stages on C5, motion, regression and two fresh depths; 6,574 conforming curved hexes. `make check`, `make check-published-geometry` (255/255) and four vetoes passed. No field yet. |
 | [S0 rails](capabilities/analysis-rails.md) | Source cycles before intersections; one rational clock change on six original cubics | [J0 passed](results/recipe-rails.md), PR #243 |
 | [S3 spline entrance](capabilities/analysis-bevel.md) | Whole equal-setback collar only | [J2a passed](results/recipe-bevel.md), PR #247 |
 | [S1–2 through annulus](capabilities/analysis-annulus.md) | Single through opening in convex affine stock; complete C1 and **first operation only** of C5 | [J1 passed](results/recipe-annulus.md), 64 and 72 hexes, 12 reserved ellipses, PR #244 |
@@ -21,7 +21,7 @@ named/reserved motions, unchanged J1 nets, `make check` and
 
 **J2 complete for the isolated templates.** J2c `d0fa088f` and J2a `30793256`
 passed separately (nine Rust tests on J2c, `make check`, 255/255 published
-recipes; J2a adds offline Python only). Next: resolve the held-out rear-web refusal without changing the J3 quality budget. Preserve the through
+recipes; J2a adds offline Python only). Next: J4 extraction on the final J3-R nets, then fitted pressure and THB studies. No change to production. Preserve the through
 and blind results separately: the blind spline is not the C5 lateral cut.
 See [reproduction and remaining hazards](capabilities/recipe-hex.md#reproduction-and-remaining-hazards).
 Owner input before production: quality/size budgets, degree and export policy.

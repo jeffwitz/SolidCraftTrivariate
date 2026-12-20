@@ -65,10 +65,10 @@ def affine_control(space):
     for e, (ids, t) in enumerate(space.maps):
         c = interpolant(space.mesh.nets[e])
         coeff = []
-        for l in range(space.levels[e] + 1):
-            if l:
-                c = refine(l - 1) @ c
-            coeff.append(c[space.entity[e, groups(l)[0]] == l])
+        for lev in range(space.levels[e] + 1):
+            if lev:
+                c = refine(lev - 1) @ c
+            coeff.append(c[space.entity[e, groups(lev)[0]] == lev])
         q = np.vstack(coeff)
         assert np.max(abs(t @ q - c)) < 1e-10
         prev = a[ids]

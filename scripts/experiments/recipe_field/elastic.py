@@ -80,7 +80,6 @@ def components(k, s):
     # Expand only free upper blocks to upper CSR, no full symmetric copy.
     ii = k.indices
     start = k.indptr
-    n = s.n
     renum = np.cumsum(s.free, dtype=np.int32) - 1
     cols = np.where(s.free[ii], renum[ii], -1)
     idx = np.flatnonzero(s.free)

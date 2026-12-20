@@ -62,3 +62,15 @@ CAD approximation, immersed stiffness, tetrahedra or old fitted parents.
   primary lines at no higher free DOF. Report accuracy and cost separately.
   No matched-time or general convergence claim. A miss remains a miss. U,
   J4 transitions/export, qualified J5, J6 and production stay separate.
+
+## Explicit repair before re-solving
+
+`aba09c46` stopped at assembly, L0 q4: max affine error 0.00081419372,
+no pressure solution. The tangential fit at base vertices recovers only
+two derivatives. The plane has D_z=0, but its adjacent hexes need not.
+Retain this failed check; additionally recover the normal row on incident
+off-plane edges by least squares **after subtracting** tangential predictions.
+No off-plane value can influence the clamp. The strengthened curved pair
+perturbs the normal middle row with nonuniform weights. Same thresholds,
+levels, resource ceilings and controls; no solution, indicator or profile
+was read before this change.

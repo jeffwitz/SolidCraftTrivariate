@@ -16,6 +16,7 @@ def pair(curve, scale=1.0):
         w = np.ones((3, 3, 3, 1))
         if curve:
             w[:, 1] *= 1.5
+            p[:, 1, 1, 2] += 0.06
             p[1:, 1, 1, 0] += 0.09
             p[0, 1, 1, 0] += 0.09 * i
         h = np.concatenate((scale * p * w, w), axis=3)

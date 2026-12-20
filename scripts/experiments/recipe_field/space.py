@@ -96,6 +96,17 @@ class Mesh:
         if clamp:
             assert not np.any(u[:, 2])
         a = np.linalg.pinv(u) / h
+        if clamp:
+            # Recover normal variation *after* fixing the tangential fit.
+            # Transverse neighbours cannot affect a trace where D_z is zero.
+            other = sorted(self.neighbours[v] - self.fixed)
+            b = self.x[other] - self.x[v]
+            z = b[:, 2]
+            assert z @ z > 0
+            normal = z / (z @ z)
+            a[2] = -normal @ b[:, :2] @ a[:2]
+            a = np.column_stack((a, np.outer([0.0, 0.0, 1.0], normal)))
+            rows += other
         return [v] + rows, np.column_stack((-a.sum(1), a))
 
 
@@ -117,8 +128,8 @@ def masks(level):
 
 
 @lru_cache(None)
-def groups(l):
-    n = 2**l + 1
+def groups(lev):
+    n = 2**lev + 1
     p = np.array(list(product(range(n + 1), repeat=3)))
     m = np.where(CORNERS[None], p[:, None], n - p[:, None]).prod(-1)
     j = np.where(p == 0, 0, np.where(p == n, 2, 1)) @ [9, 3, 1]
@@ -195,14 +206,14 @@ class Space:
         vertices = self.mesh.corners[e].ravel()
         ids = []
         t = None
-        for l in range(self.levels[e] + 1):
-            group, corner, weights = groups(l)
+        for lev in range(self.levels[e] + 1):
+            group, corner, weights = groups(lev)
             d = self.entity[e, group]
-            new = np.flatnonzero(d == l)
-            if l:
-                t = refine(l - 1) @ t
-                self.truncated += int(np.count_nonzero(t[d >= l]))
-                t[d >= l] = 0
+            new = np.flatnonzero(d == lev)
+            if lev:
+                t = refine(lev - 1) @ t
+                self.truncated += int(np.count_nonzero(t[d >= lev]))
+                t[d >= lev] = 0
             else:
                 t = np.zeros((len(d), 0))
             t = np.hstack((t, np.eye(len(d))[:, new]))
@@ -223,11 +234,11 @@ class Space:
         self.counts[int(self.levels[e])] += 1
         return ids, t
 
-    def trace(self, e, s, l, k=0):
+    def trace(self, e, s, lev, k=0):
         ids, t = self.maps[e]
-        for i in range(self.levels[e], l):
+        for i in range(self.levels[e], lev):
             t = refine(i) @ t
-        r = t.reshape(*([2**l + 2] * 3), -1)
+        r = t.reshape(*([2**lev + 2] * 3), -1)
         a = orient(face(r, s), k)
         ix = np.flatnonzero(a.any(axis=(0, 1)))
         ix = ix[ids[ix].argsort()]
@@ -235,9 +246,9 @@ class Space:
 
     def check_traces(self):
         for e, s, f, t, k in self.mesh.pairs:
-            l = max(self.levels[e], self.levels[f])
-            left = self.trace(e, s, l)
-            right = self.trace(f, t, l, k)
+            lev = max(self.levels[e], self.levels[f])
+            left = self.trace(e, s, lev)
+            right = self.trace(f, t, lev, k)
             assert all(np.array_equal(a, b) for a, b in zip(left, right)), (e, f)
 
     def spans_of(self, e):

@@ -78,3 +78,17 @@ is a restriction, not a reason to round a user's requested depth.
   Test both rim loops, the wall termination and the removed region, not
   just the total volume. Include transformed and reserved challenges.
 * **C5: [first refusal](../results/recipe-cross.md), [J3-R passed](../results/recipe-cross-web.md)** for this frozen split only. Use `recipe-cross-web/after.jsonl.gz`, not the previous failed family. Its geometry is high degree (up to 24 by 8 by 2); never silently replace it by the Q2 field interpolant. Pressure P uses base clamp and planar top only, not the round. Track physical-gradient jumps, affine reproduction and total cost separately from the geometry tests. Keep earlier immersive controls; no assumption of a smoother fitted solution.
+
+### Pressure pilot on J3-R (bounded J4 / J5 diagnostic)
+
+[Protocol](../results/recipe-field-protocol.md) · [results](../results/recipe-field.md) · [replay](../../scripts/experiments/recipe_field/README.md).
+Use the full audited after stream, never the first failed spacing rule.
+Keep the same curved geometry while extracting the quadratic field with
+local simple knots. Test the lifted field, not just its nonnegative THB
+part. Keep corner values, clamp and trace equality under transfer. Report
+patch tests, raw tensors, jumps on common fine tiles, quadrature changes,
+free components and total work. The P pilot passes its own gate **but fails**
+the superior-or-equal immersed comparison. Reference fields and previously
+seen lines must never select refinement. New variants must declare those
+lines exposed, reserve new controls and retain the original failure. No
+C1 claim across macros, mesh export, generic hierarchy or U qualification.

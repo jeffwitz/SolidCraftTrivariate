@@ -43,7 +43,7 @@ def pick(title):
     return Path(run("zenity", "--file-selection", "--title", title).strip()).resolve()
 
 
-def resolve(path):
+def resolve(path, *, companion=None):
     if path.suffix.lower() not in (".sc", ".solidcraft"):
         return path, None
     with zipfile.ZipFile(path) as z:
@@ -69,6 +69,11 @@ def resolve(path):
     if not re.fullmatch("[a-f0-9-]+", uid) or not re.fullmatch("[a-f0-9]{64}", rev):
         raise ValueError("Invalid reference")
     name = f"native-{uid}-{rev}.json"
+    if companion is not None:
+        native = companion / name
+        if native.is_symlink() or not native.is_file() or sha256(native) != rev or read_json(native)["uuid"] != uid:
+            raise ValueError("The document revision is not present in the selected profile.")
+        return native, step
     dirs = [
         path.parent / "profil/companion",
         path.parent / "profile/companion",
@@ -152,8 +157,8 @@ def design_rows(source):
     ]
 
 
-def new_study(path, *, tree=False, fitted=False):
-    native, step = resolve(path)
+def new_study(path, *, tree=False, fitted=False, companion=None):
+    native, step = resolve(path, companion=companion)
     STORE.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(dir=STORE, prefix="study-"))
     source = folder / "source.json"
@@ -422,7 +427,14 @@ def execute(folder, data, mode):
 
 if __name__ == "__main__":
     try:
-        if sys.argv[1:2] == ["--open-fitted"]:
+        if sys.argv[1:2] == ["--open-current"]:
+            from fitted_study import open_current
+
+            if len(sys.argv) != 4:
+                raise ValueError("--open-current PROFILE SAVED_DOCUMENT")
+            proc = open_current(Path(sys.argv[2]), Path(sys.argv[3]), FC / "fieldcraft", BIN / "solidcraft-trivariate")
+            print(proc.pid)
+        elif sys.argv[1:2] == ["--open-fitted"]:
             from fitted_study import reopen
 
             if len(sys.argv) not in (3, 4):

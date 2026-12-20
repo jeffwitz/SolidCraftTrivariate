@@ -328,9 +328,12 @@ class Companion:
         if bool(self.tools.get("fitted-only")) != fitted:
             raise ValueError("Le profil de calcul a changé.")
         if fitted:
-            from fitted_study import verify
+            from fitted_study import check_selection, verify
 
-            run = Path(last["folder"])
+            run = Path(last["folder"]).resolve(strict=True)
+            if run.parent != self.results.resolve():
+                raise ValueError("Expected the fitted study in this profile")
+            check_selection(self.folder, wanted)
             archive = verify(last, run / "feature.json", run / "job.json", last["fitted_level"], wanted["study_id"])
             source = self.folder / f"native-{wanted['uuid']}-{wanted['revision'][7:]}.json"
             if source.is_symlink() or source.read_bytes() != (run / "feature.json").read_bytes():
@@ -402,7 +405,12 @@ class Companion:
             try:
                 if processing.is_symlink() or not processing.is_file():
                     raise ValueError("Fichier de demande invalide.")
-                request = read_json(processing)
+                payload = processing.read_bytes()
+                request = json.loads(payload)
+                if name == REQUEST and self.tools.get("fitted-only"):
+                    from fitted_study import check_request
+
+                    check_request(payload, identity(request)["study_id"])
                 handler(request)
             except Exception as error:
                 try:

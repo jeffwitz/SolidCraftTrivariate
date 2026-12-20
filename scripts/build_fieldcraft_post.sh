@@ -23,6 +23,9 @@ git apply "$display"
 indicator="$root/tools/fieldcraft/stress-indicator.patch"
 git apply --check "$indicator"
 git apply "$indicator"
+fitted="$root/tools/fieldcraft/fitted-thb.patch"
+git apply --check "$fitted"
+git apply "$fitted"
 cargo build --release --locked --target-dir "$root/target" --manifest-path "$root/Cargo.toml" --bin solidcraft-trivariate --example solve_polynomial_native --example physical-grid-cells --example fieldcraft_variant
 export CARGO_TARGET_DIR="$base/fieldcraft-build" CARGO_PROFILE_DEV_DEBUG=0
 cargo build --locked --bin fieldcraft --bin fieldcraft-cli
@@ -36,7 +39,7 @@ for bin in fieldcraft fieldcraft-cli; do
     mv "$dest/bin/$bin.new" "$dest/bin/$bin"
 done
 echo "$rev" > "$dest/revision"
-sha256sum "$patch" "$study" "$display" "$indicator" >> "$dest/revision"
+sha256sum "$patch" "$study" "$display" "$indicator" "$fitted" >> "$dest/revision"
 echo "Installed $dest/bin from $src"
 mkdir -p "$dest/scripts/native_analysis" "$dest/target/release/examples"
 install -m755 "$root/target/release/solidcraft-trivariate" "$dest/target/release/"
@@ -45,3 +48,9 @@ install -m644 "$root"/scripts/{physical_desktop,native_fieldcraft_archive,fieldc
 install -m644 "$root"/scripts/native_analysis/*.py "$dest/scripts/native_analysis/"
 mkdir -p "$dest/scripts/experiments"
 install -m644 "$root"/scripts/experiments/{physical_grid,physical_thb,physical_hierarchy,physical_adapt,physical_indicator,physical_thb_integration,physical_thb_space,physical_action,physical_prisms,physical_multigrid,sparse_spd,affine_space,trace_kernel,trace_lift,trace_jets,network_field}.py "$dest/scripts/experiments/"
+# Fitted workers use only the replayed inputs, not the research data directory.
+install -m644 "$root"/scripts/{fitted_study,solidcraft_compact_desktop,solidcraft_compact_profile}.py "$dest/scripts/"
+mkdir -p "$dest"/scripts/experiments/{recipe_field,recipe_hex} "$dest/src/exact"
+install -m644 "$root"/src/exact/{bernstein,box_bounds}.py "$dest/src/exact/"
+install -m644 "$root"/scripts/experiments/recipe_hex/{annulus,bevel,cross_archive,crossing,crossing_readback,envelope,facecheck,layout,oracle,profiles,rails,rim,shell}.py "$dest/scripts/experiments/recipe_hex/"
+install -m644 "$root"/scripts/experiments/recipe_field/{compare,elastic,fitted_rebuild,fitted_solve,fitted_view,graded,jumps,live_thb,maps,nesting,readout,space}.py "$dest/scripts/experiments/recipe_field/"

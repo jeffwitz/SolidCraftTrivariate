@@ -19,10 +19,30 @@ EXP = ROOT / "scripts/experiments"
 WORKER = EXP / "recipe_field/live_thb.py"
 
 
+def check_request(payload, study_id):
+    """Check the plugin's exact serde_json bytes, keeping even exponent spellings."""
+    # The plugin hashes the sorted compact object *before* inserting study_id.
+    # Its string-valued key is after revision and before uuid. Do not normalize
+    # the material, traction or quadrature by reserializing floats in Python.
+    token = b',"study_id":' + json.dumps(study_id).encode("ascii")
+    if (
+        payload.count(token) != 1
+        or study_id
+        != "sha256:" + hashlib.sha256(payload.replace(token, b"", 1)).hexdigest()
+    ):
+        raise ValueError("The queued THB study changed after submission")
+
+
 def verify(receipt, feature, job, level, study_id):
     root = feature.parent
     model = read_json(feature)
     audit = read_json(root / "geometry.json")
+    saved = read_json(root / "fitted.json")
+    if any(
+        receipt.get(k) != saved.get(k)
+        for k in ("archive_sha256", "fieldcraft_archive", "vtu")
+    ):
+        raise ValueError("The saved THB output paths or archive have changed")
     with gzip.open(root / "hex.jsonl.gz", "rb") as stream:
         nets = hashlib.file_digest(stream, "sha256").hexdigest()
     if audit["sha256"] != nets or audit["body_digest"] != model["body_digest"]:
@@ -50,9 +70,23 @@ def verify(receipt, feature, job, level, study_id):
         raise ValueError("Modified FieldCraft archive")
     with zipfile.ZipFile(archive) as project:
         actual = json.loads(project.comment)
-    for key in ("energy_n_mm", "reactions_n", "free_dofs", "thb_spans", "hexes"):
+    for key in (
+        "energy_n_mm",
+        "reactions_n",
+        "free_dofs",
+        "thb_spans",
+        "hexes",
+        "jump_rms_mpa",
+        "relative_residual",
+        "continuity",
+        "field",
+    ):
         expected[key] = receipt[key]
-    if any(receipt.get(k) != v or actual.get(k) != v for k, v in expected.items()):
+    if any(
+        item.get(k) != v
+        for k, v in expected.items()
+        for item in (receipt, saved, actual)
+    ):
         raise ValueError("The fitted result no longer matches the study")
     return archive
 
@@ -105,34 +139,38 @@ def calculate(folder, level, study_id, cli):
 
 def study_result(folder, level, cli):
     result = calculate(folder, level, folder.name, cli)
-    return dict(
-        path=result["fieldcraft_archive"],
-        summary=(
-            f"IGA THB · L{level} · {result['hexes']} hex · {result['free_dofs']} DOF\n"
-            f"U = {result['energy_n_mm']:.9g} N·mm · Rz = {result['reactions_n'][2]:.9g} N\n"
-            f"RMS Δt = {result['jump_rms_mpa']:.5g} MPa · "
-            + (
-                "peaks unverified"
-                if os.getenv("SCT_STUDY_LANGUAGE") == "en"
-                else "pics non vérifiés"
-            )
-        ),
+    return dict(path=result["fieldcraft_archive"], summary=summary(result))
+
+
+def summary(result):
+    warning = (
+        "peaks unverified"
+        if os.getenv("SCT_STUDY_LANGUAGE") == "en"
+        else "pics non vérifiés"
+    )
+    return (
+        f"IGA THB · L{result['fitted_level']} · {result['hexes']} hex · {result['free_dofs']} DOF\n"
+        f"U = {result['energy_n_mm']:.9g} N·mm · Rz = {result['reactions_n'][2]:.9g} N\n"
+        f"RMS Δt = {result['jump_rms_mpa']:.5g} MPa · {warning}"
     )
 
 
-def open_editor(run, archive, app, cli):
+def open_editor(run, archive, app, cli, *, document=None, companion=None):
     """Give FieldCraft a fresh detached study for the *actual* solved input."""
     import fieldcraft_study as editor
     from native_simulation_bridge import write_json
 
     editor.BIN = Path(cli).resolve().parent
-    folder = editor.new_study(run / "feature.json", tree=True, fitted=True)
+    folder = editor.new_study(
+        document or run / "feature.json", tree=True, fitted=True, companion=companion
+    )
     job = read_json(run / "job.json")
     saved = read_json(run / "fitted.json")
     settings = folder / "settings.json"
     data = read_json(settings)
     data.update(
         fitted_level=saved["fitted_level"],
+        opened_result=summary(saved),
         order=job["order"],
         young=job["material"]["young_mpa"],
         nu=job["material"]["poisson"],
@@ -181,3 +219,47 @@ def reopen(run, app, cli, native=None):
         saved, model, run / "job.json", saved["fitted_level"], saved["study_id"]
     )
     return open_editor(run, archive, app, cli)
+
+
+def check_selection(companion, requested):
+    """The active study can change after the host queues the open command."""
+    selection = companion / f"simulation-selection-{requested['uuid']}.json"
+    if selection.is_symlink() or not selection.is_file():
+        raise ValueError("Missing fitted study selection")
+    selected = read_json(selection)
+    if any(selected.get(k) != requested[k] for k in ("study_id", "revision")):
+        raise ValueError("The selected study changed. Solve again from SolidCraft.")
+
+
+def open_current(profile, document, app, cli):
+    """Use the saved CAD document AND its current plugin selection; no manual file search."""
+    from native_simulation_bridge import identity
+
+    profile = profile.resolve(strict=True)
+    results = profile / "simulation-results"
+    companion = profile / "companion"
+    if document.suffix.lower() not in (".sc", ".solidcraft"):
+        raise ValueError("A saved SolidCraft document is required")
+    last = read_json(results / "latest.json")
+    if last.get("state") != "complete" or last.get("engine") != "fitted-thb":
+        raise ValueError("No completed fitted study in this profile")
+    requested = identity(last)
+    run = Path(last["folder"]).resolve(strict=True)
+    if run.parent != results:
+        raise ValueError("Expected the fitted study in this profile")
+    check_selection(companion, requested)
+    archive = verify(
+        last,
+        run / "feature.json",
+        run / "job.json",
+        last["fitted_level"],
+        requested["study_id"],
+    )
+    return open_editor(
+        run,
+        archive,
+        app,
+        cli,
+        document=document.resolve(strict=True),
+        companion=companion,
+    )

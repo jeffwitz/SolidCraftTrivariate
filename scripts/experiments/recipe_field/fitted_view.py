@@ -20,7 +20,6 @@ from fieldcraft_iga_bridge import run as invoke
 from native_result_view import write_grid
 from readout import sample, vm
 from space import DATA, ROOT, load
-from turn_audit import probes
 
 RESULTS = ROOT / "docs/results/recipe-turn-thb"
 FIELD = "820e6e81479b606f65c1c3889b32220446a62e2edd738b941a2fbe3be5a51e01"
@@ -29,6 +28,8 @@ STRESS = "8f4135755290b0b6416f9ced7f0baff11a02d85b81cfbc617193de92831bcf47"
 
 
 def checked_field():
+    from turn_audit import probes
+
     if not __debug__:
         raise ValueError("enable assertions for the J3-R mesh audit")
     if data(DATA / "report.json")["after"]["sha256"] != HEX_SHA:

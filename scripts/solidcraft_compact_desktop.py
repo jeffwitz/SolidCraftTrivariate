@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import hashlib
+from zipfile import ZipFile
 
 import native_simulation_bridge as simulation
 from solidcraft_compact_profile import seed
@@ -197,6 +198,18 @@ def parse_args(argv=None, *, parser=None):
     return args
 
 
+def check_solver_profile(package, fitted):
+    """A different form must not silently submit the other solver's defaults."""
+    with ZipFile(package) as archive:
+        manifest = json.loads(archive.read("plugin.json"))
+    forms = [e["input_schema"]["properties"] for e in manifest["runtime"]["entries"]
+             if e["name"] == "simulation-solve"]
+    if len(forms) > 1 or (fitted and (not forms or set(forms[0]) != {"target_body", "order", "fitted_level"})):
+        raise ValueError("Use a dedicated --fitted-thb plugin package for the THB profile")
+    if not fitted and forms and "fitted_level" in forms[0]:
+        raise ValueError("The fitted plugin must be launched with --fitted-thb")
+
+
 def main():
     parser = argument_parser()
     args = parse_args(parser=parser)
@@ -205,6 +218,10 @@ def main():
     if not args.new_document:
         document = (args.document or ROOT / "plugins/solidcraft-trivariate/tests/ribbon-bracket.sc").resolve(strict=True)
     package = args.package.resolve(strict=True)
+    try:
+        check_solver_profile(package, args.fitted_thb)
+    except ValueError as exc:
+        parser.error(str(exc))
     settings = profile / "settings"
     limits_path = args.plugin_limits.resolve(strict=True) if args.plugin_limits else None
     limits = json.loads(limits_path.read_text()) if limits_path else {}

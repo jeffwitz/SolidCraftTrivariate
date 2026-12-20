@@ -152,3 +152,29 @@ The Rust API accepts a whole replacement with ``recompile_sweep`` and
 leaves the old revision untouched on refusal. Redirect command output to a
 **new** file, never over the input. This is not a switch for the SolidCraft
 plug-in, incremental treatments, host undo or general selection migration.
+
+Treat the upper lip without cutting a neighbouring cell
+-------------------------------------------------------
+
+Use a circular opening, not the ellipse above. The identifier following
+``rim`` belongs to the design operation. It is not a patch index. Supply
+an exact size in mm as numerator and denominator. For equal chamfer
+setbacks use ``chamfer`` instead of ``fillet``. With the tools built as
+above, run from the project root:
+
+.. code-block:: bash
+
+   d=build/local-opening
+   tool=target/release/examples/compiled_sweep
+   PYTHONPATH=scripts/experiments/recipe_hex python3 scripts/manual_atlas/local_rim.py "$d"
+   "$tool" rim bore fillet 1 1 < "$d/base.json" > "$d/round.json"
+   "$tool" step < "$d/round.json" > "$d/round.step"
+   "$tool" unrim bore < "$d/round.json" > "$d/restored.json"
+   cmp "$d/base.json" "$d/restored.json"
+
+The script also creates ``chamfer.json``, ``fillet.json`` and the cutaways
+in ``local-rim.png``. The original, bevelled and rounded bodies are separate
+**revisions**. Each has one native lattice per parent. Removal restores
+the original revision. If the size cannot be certified, the command fails;
+never redirect it over a working revision. This operation is not enabled
+for general spline offsets or partial edge selections.

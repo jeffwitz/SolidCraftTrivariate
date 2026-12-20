@@ -7,6 +7,7 @@ pub mod nurbs;
 pub mod planar;
 pub(crate) mod polynomial;
 pub(crate) mod projective;
+pub(crate) mod regular;
 pub mod ruled_plane;
 pub mod ruled_strip;
 pub(crate) mod speed;

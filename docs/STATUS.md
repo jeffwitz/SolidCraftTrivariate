@@ -1,5 +1,12 @@
 # Project status
 
+**Capability · U1R · 2026-12-20** — [local circular lip](capabilities/local-rim-surgery.md),
+stacked on U1. Opt-in `set_sweep_rim`: replace only the upper opening spans,
+not the floor, lateral neighbour or lower clocks. Exact two-hex bevel or
+five-hex round per sector, no solver-driven geometry. Reject the old product
+field on treated revisions. Native snapshot and semantic ID checks are not
+SolidCraft picking or host undo. No default, plug-in, paper or format change.
+
 **Capability · U0/U1 · 2026-12-20** — [Owner decision](decisions/2026-12-20-single-compiled-volume.md),
 [contract](capabilities/canonical-sweeps.md), [guide](rtd/how-to/prepare-sweep.rst),
 [PR #264](https://github.com/jeffwitz/SolidCraftTrivariate/pull/264) (opt-in).

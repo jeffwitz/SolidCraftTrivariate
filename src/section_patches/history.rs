@@ -128,6 +128,32 @@ impl SectionHistory {
         })
     }
 
+    pub(super) fn replace_rim(&self, cap: Option<&CapTreatment>) -> Result<Self> {
+        if self.sweep.is_none() {
+            return Err("not a compiled sweep");
+        }
+        let mut next = if self.caps.is_empty() {
+            self.clone()
+        } else {
+            Self::compile(self.base.clone())?
+        };
+        let base = next.sweep.as_ref().ok_or("not a compiled sweep")?;
+        if let Some(cap) = cap {
+            let cut = next
+                .base
+                .field("operations")?
+                .items()?
+                .first()
+                .ok_or("missing rim operation")?;
+            if cut.field("id")?.text()? != cap.contour {
+                return Err("unknown compiled rim");
+            }
+            next.sweep = Some(std::sync::Arc::new(base.with_rim(cap)?));
+            next.caps.push(cap.clone());
+        }
+        Ok(next)
+    }
+
     pub(super) fn set_profile_cut(&mut self, contour: &str, operation: Json) -> Result<()> {
         if self.sweep.is_some() {
             return Err("replace the complete sweep definition");
@@ -284,10 +310,10 @@ impl SectionHistory {
     /// rebuilt boundary still applies); every edit is certified.
     fn built(&self) -> Result<(NurbsBody, usize, bool)> {
         if let Some(sweep) = &self.sweep {
-            if !self.steps.is_empty() || !self.caps.is_empty() {
-                return Err("compiled sweep does not admit treatments");
+            if !self.steps.is_empty() || self.caps.as_slice() != sweep.cap.as_slice() {
+                return Err("compiled sweep treatment mismatch");
             }
-            return Ok(((*sweep.body).clone(), 0, true));
+            return Ok(((*sweep.body).clone(), 0, self.caps.is_empty()));
         }
         let state = (self.base.clone(), self.steps.clone(), self.caps.clone());
         if let Ok(guard) = self.built.0.lock() {
@@ -419,13 +445,6 @@ impl SectionHistory {
         if !is_history(value) {
             return Err("section_history_unknown_schema");
         }
-        if value.field("replay")?.field("context").and_then(Json::text) == Ok(CONTEXT) {
-            let section = Self::compile(value.field("base")?.clone())?;
-            if &section.to_json() != value {
-                return Err("compiled sweep section mismatch");
-            }
-            return Ok(section);
-        }
         let steps = value
             .field("treatments")?
             .items()?
@@ -449,6 +468,13 @@ impl SectionHistory {
                 })
             })
             .collect::<Result<Vec<_>>>()?;
+        if value.field("replay")?.field("context").and_then(Json::text) == Ok(CONTEXT) {
+            let section = Self::compile(value.field("base")?.clone())?.replace_rim(caps.first())?;
+            if &section.to_json() != value {
+                return Err("compiled sweep section mismatch");
+            }
+            return Ok(section);
+        }
         let history = Self {
             base: value.field("base")?.clone(),
             sweep: None,

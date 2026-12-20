@@ -220,8 +220,58 @@ impl NativeFeature {
         if self.section.sweep.is_none() {
             return Err("not a compiled sweep");
         }
-        *self = Self::compile_sweep(self.uuid.clone(), recipe)?;
+        let next = SectionHistory::compile(recipe)?;
+        let cap = self.section.caps().first();
+        if cap.is_some() {
+            let op = |s: &SectionHistory| -> Result<_> {
+                Ok(s.base_recipe()
+                    .field("operations")?
+                    .items()?
+                    .first()
+                    .ok_or("missing rim operation")?
+                    .field("operation_id")?
+                    .clone())
+            };
+            if op(&next)? != op(&self.section)? {
+                return Err("replaced rim operation identity");
+            }
+        }
+        *self = Self::from_sweep(self.uuid.clone(), next.replace_rim(cap)?)?;
         Ok(())
+    }
+
+    /// Treat the complete top opening; replace or remove the same operation.
+    pub fn set_sweep_rim(&mut self, contour: &str, op: Option<EdgeOperation>) -> Result<()> {
+        if self
+            .section
+            .caps()
+            .first()
+            .is_some_and(|c| c.contour != contour)
+            || (op.is_none() && self.section.caps().is_empty())
+        {
+            return Err("unknown compiled rim");
+        }
+        let cap = op.map(|operation| super::CapTreatment {
+            contour: contour.into(),
+            upper: true,
+            operation,
+        });
+        *self = Self::from_sweep(self.uuid.clone(), self.section.replace_rim(cap.as_ref())?)?;
+        Ok(())
+    }
+
+    /// In parent order, without the product assumptions of `sweep_view`.
+    pub fn rim_spans(
+        &self,
+        budget: usize,
+    ) -> Option<Result<Vec<Vec<crate::analysis_annulus::Element>>>> {
+        let compiled = self.section.sweep.as_ref()?;
+        compiled.cap.as_ref()?;
+        Some(
+            compiled
+                .spans(budget)
+                .map(|cs| cs.into_iter().map(|c| c.elements).collect()),
+        )
     }
 
     /// None denotes an unmigrated constructor, not a failed extraction.
@@ -865,7 +915,9 @@ impl NativeFeature {
     /// the stored state.
     pub fn definition_body(&self) -> Result<NurbsBody> {
         if self.section.sweep.is_some() {
-            return SectionHistory::compile(self.section.base_recipe().clone())?.body();
+            return SectionHistory::compile(self.section.base_recipe().clone())?
+                .replace_rim(self.section.caps().first())?
+                .body();
         }
         Ok(
             replayed(&self.section, self.edits(), self.history.crossing_policy)?

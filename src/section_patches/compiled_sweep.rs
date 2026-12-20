@@ -1,6 +1,8 @@
 //! U1: one multispan native parent per certified section chart. The plan is
 //! consumed during compilation. Only certificates and lineage survive next
 //! to the immutable body; there is no second lattice for the solver.
+mod collar;
+mod surgery;
 use super::native::{lineage, ratio};
 use crate::{
     analysis_annulus::Element,
@@ -20,7 +22,7 @@ use std::{collections::BTreeMap, sync::Arc};
 
 pub(super) const CONTEXT: &str = "compiled-straight-sweep:exact-closed-50";
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct Certificate {
     bounds: Vec<Proof>,
     wall: Option<(usize, usize, Trace)>,
@@ -30,6 +32,7 @@ struct Certificate {
 pub(super) struct Compiled {
     pub body: Arc<NurbsBody>,
     certificates: Vec<Certificate>,
+    pub cap: Option<super::CapTreatment>,
     stock: String,
     opening: Option<String>,
     layers: usize,
@@ -262,6 +265,7 @@ impl Compiled {
         Ok(Self {
             body: Arc::new(body),
             certificates,
+            cap: None,
             stock: v.stock,
             opening: v.opening,
             layers: v.layers,
@@ -269,7 +273,7 @@ impl Compiled {
         })
     }
 
-    pub fn view(&self, budget: usize) -> Result<View> {
+    pub fn spans(&self, budget: usize) -> Result<Vec<Column>> {
         if self
             .certificates
             .iter()
@@ -279,13 +283,19 @@ impl Compiled {
         {
             return Err("compiled sweep cell budget");
         }
-        let columns = self
-            .body
+        self.body
             .parents
             .iter()
             .zip(&self.certificates)
             .map(|(p, c)| extract(p, c))
-            .collect::<Result<_>>()?;
+            .collect::<Result<_>>()
+    }
+
+    pub fn view(&self, budget: usize) -> Result<View> {
+        if self.cap.is_some() {
+            return Err("treated sweep needs a volumetric field");
+        }
+        let columns = self.spans(budget)?;
         Ok(View {
             columns,
             stock: self.stock.clone(),

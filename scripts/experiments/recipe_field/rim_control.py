@@ -10,7 +10,7 @@ import numpy as np
 import gmsh as gm
 import ngsolve as n
 from netgen.read_gmsh import ReadGmsh
-from mesh import repair
+from mesh import repair, opening_size
 from fem import stress
 from elevate import gradient
 from direct import solve
@@ -18,7 +18,7 @@ from reserve import checked, RESULTS
 from rim_fem import strict_sites
 
 
-def rebuild(step, file, h):
+def rebuild(step, file, h, openings):
     checked(step)
     gm.initialize()
     model = gm.model
@@ -67,7 +67,8 @@ def rebuild(step, file, h):
             a = max(low[0] - x, x - high[0])
             b = max(low[1] - y, y - high[1])
             d = math.hypot(max(0, a), max(0, b), min(0, max(a, b)), z - high[2])
-            return min(3.6, h + 0.32 * d, 2 * h + 0.35 * max(0, d - 2))
+            background = opening_size(0.38, 3.55, x, y, z) if openings else 3.6
+            return min(background, h + 0.32 * d, 2 * h + 0.35 * max(0, d - 2))
 
         model.mesh.setSizeCallback(size)
         model.mesh.generate(3)
@@ -210,9 +211,9 @@ if __name__ == "__main__":
         raise ValueError("enable assertions")
     root = Path(sys.argv[1])
     tag = sys.argv[2]
-    h = {"F0": 0.36, "F1": 0.23}[tag]
+    h = {"F0": 0.36, "F1": 0.23, "G0": 0.36, "G1": 0.23}[tag]
     if len(sys.argv) > 3:
-        rebuild(Path(sys.argv[3]), root / (tag + ".msh"), h)
+        rebuild(Path(sys.argv[3]), root / (tag + ".msh"), h, tag.startswith("G"))
     else:
         n.SetNumThreads(4)
         with n.TaskManager():

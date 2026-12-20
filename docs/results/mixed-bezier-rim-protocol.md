@@ -28,3 +28,14 @@ stress spread exceeds 5%, unresolved. Otherwise flag absolute differences
 No continuum bound, use for interpreting local differences only, never for
 claiming the original failed gates pass. Do not rank cost or use these
 solutions to edit the manuscript.
+
+## Additional freeze G (after the F0/F1 geometric refusals)
+
+F0/F1 both refused before factorization on domain area and volume. Do not
+relax those gates or treat these controls as solved. Their size function
+ignored the spline profiles. G0 and G1 use respectively the minimum of F0
+and F1 sizing with the historical `crossed_localization/mesh.py` L4 field
+(h=0.38, remote=3.55) in **both** arms. Only meshing changes, not enrichment.
+The same 1.1M, 15 GiB, positive factorization and accuracy gates apply. If
+this second sizing strategy fails, stop this reference extension. All four
+load/group controls and earlier failures remain visible. No new field design.

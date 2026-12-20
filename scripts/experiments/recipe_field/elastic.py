@@ -31,18 +31,19 @@ def structure(s):
     return np.unique(np.concatenate(rows))
 
 
-def element(g, w):
+def element(g, w, lame=(LAM, MU)):
+    lam, mu = lame
     n = g.shape[1]
     r = g.reshape(len(w), 3 * n) * np.sqrt(w)[:, None]
     a = (r.T @ r).reshape(n, 3, n, 3).transpose(0, 2, 1, 3)
     i, j = upper(n)
     b = a[i, j]
-    return LAM * b + MU * (
+    return lam * b + mu * (
         b.swapaxes(-1, -2) + np.trace(b, axis1=-2, axis2=-1)[:, None, None] * np.eye(3)
     )
 
 
-def assemble(s, q):
+def assemble(s, q, *, lame=(LAM, MU), traction=None):
     xy = affine_control(s)
     keys0 = structure(s)
     print("scalar upper blocks", len(keys0), flush=True)
@@ -61,11 +62,14 @@ def assemble(s, q):
             grad_err = max(grad_err, np.max(abs(xy[ids].T @ g - np.eye(3))))
             volume += w.sum()
             row = np.searchsorted(keys0, keys(ids, s.n))
-            data[row] += element(g, w)
+            data[row] += element(g, w, lame)
             for side in top:
                 if sub[side[0]] == side[1] * (n - 1):
                     b, a = tabulate(net, c, n, sub, q, t, side)
-                    rhs[ids, 2] -= a @ b
+                    if traction is None:
+                        rhs[ids, 2] -= a @ b
+                    else:
+                        rhs[ids] += np.outer(a @ b, traction)
                     area += a.sum()
     if grad_err >= 1e-8:
         raise ArithmeticError(("affine modes", grad_err))
@@ -117,11 +121,11 @@ def apply(k, u):
     return (k @ z + k.T @ z).reshape(-1, 3) - np.einsum("nji,nj->ni", d, u)
 
 
-def solve(s, q):
+def solve(s, q, *, lame=(LAM, MU), traction=None):
     if s.nfree > 450000:
         raise ValueError("DOF budget")
     start = perf_counter()
-    k, rhs, result = assemble(s, q)
+    k, rhs, result = assemble(s, q, lame=lame, traction=traction)
     a = components(k, s)
     f = rhs[s.free].ravel()
     fac = Cholesky()

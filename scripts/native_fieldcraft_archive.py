@@ -73,7 +73,7 @@ def _add_components(fields, association_prefix, count):
 
 
 def export_archive(vtu, receipt, fieldcraft_cli, destination, *,
-                   quantity="von_mises_mpa", amplification=1.0):
+                   quantity="von_mises_mpa", amplification=1.0, raw_stress=False):
     """Save embedded external frames, units and study receipt in a portable project.
 
     No native solver or FieldCraft analysis step is invoked. Starting a new CLI
@@ -91,6 +91,11 @@ def export_archive(vtu, receipt, fieldcraft_cli, destination, *,
     for key in ("equilibrium_indicator", "grid", "physical_grid_unavailable", "auto_continuity", "simulation_seconds", "relative_residual", "target_relative_residual", "analysis_subdivisions", "continuity", "field_basis", "c1_faces", "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs", "analysis_h_level", "parent_jump_rms_mpa", "jump_sample_order"):
         if key in receipt:
             provenance[key] = receipt[key]
+    if receipt.get("engine") == "fitted-thb":
+        for key in ("geometry_sha256", "coefficients_sha256", "fitted_level", "hexes", "thb_spans", "jump_rms_mpa"):
+            provenance[key] = receipt[key]
+    if raw_stress:
+        provenance["display"] = "Raw one-sided von Mises; peaks unverified"
     provenance["source_vtu_sha256"] = sha256(source)
     provenance["units"] = {"length": "mm", "stress": "MPa", "strain": "1",
                            "energy": "N mm", "reaction": "N"}
@@ -101,7 +106,7 @@ def export_archive(vtu, receipt, fieldcraft_cli, destination, *,
         script = stage / "commands.json"
         indicator = receipt.get("equilibrium_indicator")
         points, cells, point_stress = _write_display_copy(source, display, indicator)
-        if indicator is None:
+        if indicator is None and not raw_stress:
             # Fitted fields and older studies have no residual diagnostic.
             # Keep their raw stresses accessible by explicit field selection.
             quantity = "displacement_norm_mm"

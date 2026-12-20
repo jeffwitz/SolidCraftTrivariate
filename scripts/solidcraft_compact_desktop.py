@@ -176,6 +176,8 @@ def argument_parser():
     parser.add_argument("--fieldcraft-cli", help="FieldCraft CLI executable (auto-detected when omitted)")
     parser.add_argument("--trivariate-cli", help="SolidCraft Trivariate CLI used by the analysis bridge")
     parser.add_argument("--archive-helper", help="Prebuilt FieldCraft archive codec helper")
+    parser.add_argument("--fitted-thb", action="store_true",
+                        help="Only accept fitted crossed-sketch THB requests, never immersion")
     parser.add_argument("--process-once", action="store_true",
                         help="Process one queued FieldCraft analysis without opening SolidCraft")
     parser.add_argument("--external-consumer", action="store_true",
@@ -226,7 +228,9 @@ def main():
             if archive_helper:
                 break
     bridge = ROOT / "scripts/fieldcraft_iga_bridge.py"
-    bridge_ready = bool(fieldcraft["available"] and trivariate_cli and archive_helper
+    if args.fitted_thb and not (fieldcraft["available"] and trivariate_cli):
+        parser.error("The fitted profile requires the native CLI and both FieldCraft executables")
+    bridge_ready = bool(not args.fitted_thb and fieldcraft["available"] and trivariate_cli and archive_helper
                          and bridge.is_file() and demo_inputs_ready)
     consumer_active = not args.prepare_only or args.process_once or args.external_consumer
     state = {
@@ -243,6 +247,8 @@ def main():
     tools = simulation.installed(trivariate_cli, executable)
     tools.update({"fieldcraft": fieldcraft["app"], "fieldcraft-cli": fieldcraft["cli"],
                   "paraview": executable("paraview")})
+    if args.fitted_thb:
+        tools["fitted-only"] = True
     simulation_worker = simulation.Companion(companion, tools)
     if consumer_active:
         simulation_worker.start()

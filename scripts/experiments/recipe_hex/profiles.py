@@ -65,7 +65,11 @@ class Input:
 
 def read(path):
     with ZipFile(path) as z:
-        x = json.loads(z.read("feature.json"))
+        return from_feature(json.loads(z.read("feature.json")))
+
+
+def from_feature(x):
+    """Read both sketch operands and all operations from a replayed revision."""
     b = x["section"]["base"]
     cut, fillet, bevel = x["edits"]
     (through,) = b["operations"]

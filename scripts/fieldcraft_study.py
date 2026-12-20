@@ -296,6 +296,8 @@ def execute(folder, data, mode):
         if result.get("field_basis") == "physical_q2_c1":
             from physical_desktop import evaluator
             kwargs["evaluator"] = evaluator(result, feature, job)
+        if result.get("field_basis") in ("recipe_rational_axial_c1", "recipe_rational_volume_c0"):
+            raise ValueError("recipe trace diagnostic requires an extracted field evaluator")
         diagnostic = measure(f["body"], result, read_json(job)["material"], **kwargs)
     except (ValueError, ArithmeticError) as error:
         diagnostic = {"unavailable": str(error)}
@@ -328,13 +330,19 @@ def execute(folder, data, mode):
         receipt["analysis_h_level"] = result["analysis_h_level"]
         refinement = f"h{receipt['analysis_h_level']}"
     detail = ""
-    if auto:
+    if result.get("field_basis") in ("recipe_rational_axial_c1", "recipe_rational_volume_c0"):
+        for key in ("continuity", "field_basis", "degree", "c1_faces", "c0_only_faces", "independent_scalar_dofs"):
+            receipt[key] = result[key]
+        detail = f"\n{result['field_basis']} · C¹ {result['c1_faces']} · C⁰ {result['c0_only_faces']}"
+    elif auto:
         for key in ("continuity", "field_basis", "c1_faces", "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs"):
             receipt[key] = result[key]
         detail = f"\nC¹ {result['c1_faces']} · " + label("interparents", "between parents") + f" {result['c1_interparent_faces']} · C⁰ {result['c0_only_faces']}"
     if result.get("field_basis") == "physical_q2_c1":
         receipt["grid"] = result["frame"]["n"]
         detail += "\nC¹ · Rust + SciPy · " + " × ".join(map(str, result["frame"]["n"]))
+    if result.get("recipe_unavailable"):
+        receipt["recipe_unavailable"] = result["recipe_unavailable"]
     if result.get("physical_grid_unavailable"):
         receipt["physical_grid_unavailable"] = result["physical_grid_unavailable"]
         detail += "\nQ2 fitted · " + result["physical_grid_unavailable"]

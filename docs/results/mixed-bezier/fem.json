@@ -1,0 +1,15 @@
+{
+  "L4": {
+    "max_inverse_mm": 3.6230712748823524e-14,
+    "min_barycentric": 1.450479092318479e-05,
+    "reassigned": 1
+  },
+  "P4": 0.0,
+  "L5": {
+    "max_inverse_mm": 4.1583447479068616e-14,
+    "min_barycentric": 9.199627434262846e-06,
+    "reassigned": 2
+  },
+  "P5": 0.0,
+  "U5": 0.0
+}

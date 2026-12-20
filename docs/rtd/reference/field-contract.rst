@@ -1,10 +1,12 @@
 Why the displacement field moved off the CAD patches
 ====================================================
 
-**The automatic native calculation uses an immersed C¹ spline field
-when the problem is eligible.** The material still occupies the union
-of the certified trivariate NURBS volumes. Their maps place integration
-points and carry loads. A separate Cartesian grid carries displacement.
+**For the intersecting cuts studied here, the automatic native calculation
+uses an immersed C¹ spline field when eligible.** A complete untreated
+:doc:`straight sweep <certified-sweeps>` now has a more specific fitted
+route. In immersion the material still occupies the union of certified
+trivariate NURBS volumes. Their maps place integration points and carry
+loads. A separate Cartesian grid carries displacement.
 Calling this result *isoparametric NURBS IGA* would misidentify the
 unknowns, the continuity and the source of the discretization error.
 
@@ -63,6 +65,11 @@ The same elastic energy can be minimized over very different spaces.
      - Physical affine motion is representable locally. Assembly still
        needs compatible traces and admissible functions near collapses.
        The general high-degree case remains open.
+   * - Fitted straight sweep
+     - One rational section times cubic axial functions. Match the oriented
+       traces on every face and the physical slopes on selected axial joins.
+     - The section and the layer height must support the same derivative
+       transfer. No general C¹ claim across vertical seams or a blind floor.
    * - Fitted polynomial Q2
      - A tensor quadratic on each temporary parameter cell, pulled
        into the solid through its map.
@@ -89,8 +96,9 @@ the same material, including partial interfaces. Neither needs a surface
 Boolean to reconstruct the interior.
 
 **Which route runs?** The common native Rust driver at its initial
-resolution tries the physical field for automatic continuity on an
-eligible complete history. Its current contract requires an empty
+resolution first considers :doc:`certified-sweeps` for an untreated
+extrusion, full start clamp and constant end load. When the sweep is
+unavailable, the physical profile on a native history requires an empty
 refinement plan, one homogeneous material, a full three-component clamp
 on a complete exterior supporting plane, one constant traction on a
 different whole feature and quadrature order at least four. The uniform

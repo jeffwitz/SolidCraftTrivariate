@@ -11,6 +11,28 @@ fn text(x: impl ToString) -> Json {
 fn number(x: usize) -> Json {
     Json::Number(x.to_string())
 }
+fn certified(mut row: Json, e: solidcraft_trivariate::analysis_annulus::Element) {
+    if let (Json::Object(fields), Json::Object(proof)) = (
+        &mut row,
+        object([
+            ("degree", Json::Array(e.degree.map(number).to_vec())),
+            ("det_lower", text(e.proof.det_lower)),
+            ("kappa_squared_upper", text(e.proof.kappa2_squared_upper)),
+            (
+                "controls",
+                Json::Array(
+                    e.net
+                        .iter()
+                        .map(|p| Json::Array(p.iter().map(text).collect()))
+                        .collect(),
+                ),
+            ),
+        ]),
+    ) {
+        fields.extend(proof);
+    }
+    println!("{row}");
+}
 fn stream(v: View, source: Option<&NativeFeature>) {
     for (i, c) in v.columns.into_iter().enumerate() {
         for (z, e) in c.elements.into_iter().enumerate() {
@@ -41,18 +63,6 @@ fn stream(v: View, source: Option<&NativeFeature>) {
                     v.opening.as_ref().map(text).unwrap_or(Json::Null),
                 ),
                 ("wall", wall),
-                ("degree", Json::Array(e.degree.map(number).to_vec())),
-                ("det_lower", text(e.proof.det_lower)),
-                ("kappa_squared_upper", text(e.proof.kappa2_squared_upper)),
-                (
-                    "controls",
-                    Json::Array(
-                        e.net
-                            .iter()
-                            .map(|p| Json::Array(p.iter().map(text).collect()))
-                            .collect(),
-                    ),
-                ),
             ]);
             if let (Some(feature), Json::Object(fields)) = (source, &mut row) {
                 fields.insert(
@@ -60,7 +70,7 @@ fn stream(v: View, source: Option<&NativeFeature>) {
                     text(&feature.body().parents[i].id),
                 );
             }
-            println!("{row}");
+            certified(row, e);
         }
     }
 }
@@ -79,6 +89,22 @@ pub(super) fn run() -> Result<(), &'static str> {
         .map_err(|_| "bad recipe budget")?;
     let base = if input.field("schema").is_ok() {
         let feature = NativeFeature::from_json(&input)?;
+        if let Some(view) = feature.rim_spans(budget) {
+            let columns = match view {
+                Ok(v) => v,
+                Err("compiled sweep cell budget") => unsupported("compiled sweep cell budget"),
+                Err(e) => return Err(e),
+            };
+            for (p, spans) in feature.body().parents.iter().zip(columns) {
+                for (j, e) in spans.into_iter().enumerate() {
+                    certified(
+                        object([("native_parent_id", text(&p.id)), ("span", number(j))]),
+                        e,
+                    );
+                }
+            }
+            return Ok(());
+        }
         if let Some(view) = feature.sweep_view(budget) {
             // Compiled revisions have already passed full replay. Extract
             // the stored atlas, never plan an independent mechanical copy.

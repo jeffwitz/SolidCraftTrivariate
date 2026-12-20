@@ -178,3 +178,18 @@ in ``local-rim.png``. The original, bevelled and rounded bodies are separate
 the original revision. If the size cannot be certified, the command fails;
 never redirect it over a working revision. This operation is not enabled
 for general spline offsets or partial edge selections.
+
+Use the updated release helpers to run the treated revision:
+
+.. code-block:: bash
+
+   d=build/local-opening
+   python3 scripts/solve_native.py --engine rust --model "$d/round.json" \
+     --job docs/results/tutorial-pocket/job.json --preparation recipe --output "$d/field"
+
+For this R1 example expect ``recipe_rational_volume_c0``, 96 extracted cells
+and a vertical reaction of about 497.460 N. This is the area of a 24 mm
+square minus a disk of radius 5 mm under 1 MPa. Neither the round nor the
+wall is loaded. On the treated body **all** displacement joins are C⁰;
+only the geometry edit is local. The solve does not preserve the bare
+sweep's axial C¹ space, or certify the peak stress on the round.

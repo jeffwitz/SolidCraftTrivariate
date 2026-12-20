@@ -26,7 +26,7 @@ def export_result(run_dir, feature_path, job_path, engine, *, output_path=None, 
         raise ValueError("use the extended field evaluator for this trial")
     if extended_sampler is not None:
         evaluate = extended_sampler
-    if result.get("field_basis") == "recipe_rational_axial_c1":
+    if result.get("field_basis") in ("recipe_rational_axial_c1", "recipe_rational_volume_c0"):
         from native_analysis.recipe_driver import view
         # All maps are regular up to their closed sides; no display offset.
         charts, evaluate = view(result, feature_path, job_path)

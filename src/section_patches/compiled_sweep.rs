@@ -1,6 +1,7 @@
 //! U1: one multispan native parent per certified section chart. The plan is
 //! consumed during compilation. Only certificates and lineage survive next
 //! to the immutable body; there is no second lattice for the solver.
+mod cavity;
 mod collar;
 mod surgery;
 use super::native::{lineage, ratio};
@@ -22,6 +23,8 @@ use std::{collections::BTreeMap, sync::Arc};
 
 pub(super) const CONTEXT: &str = "compiled-straight-sweep:exact-closed-50";
 
+pub(super) const LOCAL: &str = "compiled-core-insert:exact-closed-50";
+
 #[derive(Clone, Debug)]
 struct Certificate {
     bounds: Vec<Proof>,
@@ -32,6 +35,7 @@ struct Certificate {
 pub(super) struct Compiled {
     pub body: Arc<NurbsBody>,
     certificates: Vec<Certificate>,
+    pub local: bool,
     pub cap: Option<super::CapTreatment>,
     stock: String,
     opening: Option<String>,
@@ -43,6 +47,10 @@ pub(super) struct Compiled {
 // multiplicity two at the exact fractional height. Do not assign a parent
 // identity to a proof cell. Short disk columns end at the physical floor.
 fn parent(i: usize, elements: &[Element]) -> Result<NurbsVolume> {
+    pack(format!("sweep_{i}"), elements, false)
+}
+
+fn pack(id: String, elements: &[Element], uniform_clock: bool) -> Result<NurbsVolume> {
     let degrees = elements[0].degree;
     let mut shape = degrees.map(|d| d + 1);
     shape[2] = 2 * elements.len() + 1;
@@ -51,8 +59,13 @@ fn parent(i: usize, elements: &[Element]) -> Result<NurbsVolume> {
     let top = |e: &Element| &e.net[2][2] / &e.net[2][3];
     let height = top(&elements[elements.len() - 1]);
     let mut z = vec![Ratio::zero(); 3];
-    for e in elements {
-        z.extend([ratio(&(top(e) / &height))?; 2]);
+    for (i, e) in elements.iter().enumerate() {
+        let t = if uniform_clock {
+            Q::new((i + 1).into(), elements.len().into())
+        } else {
+            top(e) / &height
+        };
+        z.extend([ratio(&t)?; 2]);
     }
     z.push(Ratio::one());
     knots[2] = z;
@@ -63,7 +76,7 @@ fn parent(i: usize, elements: &[Element]) -> Result<NurbsVolume> {
             controls.extend_from_slice(&e.net[3 * k + 1..3 * k + 3]);
         }
     }
-    NurbsVolume::from_exact(format!("sweep_{i}"), degrees, knots, shape, &controls)
+    NurbsVolume::from_exact(id, degrees, knots, shape, &controls)
         .map_err(|_| "sweep parent outside exact native storage")
 }
 
@@ -181,8 +194,16 @@ fn boundary(
 // Every vertical join preserves the height direction. Identify the section
 // trace by *all* its oriented homogeneous coefficients. The native comparator
 // then certifies the complete two-dimensional restricted traces.
-fn incidence(parents: &[NurbsVolume], plan: &View) -> Result<Vec<VolumeInterface>> {
+fn incidence(parents: &[NurbsVolume], plan: &View, local: bool) -> Result<Vec<VolumeInterface>> {
     let mut edges = BTreeMap::<_, Vec<_>>::new();
+    // Elevate keys only, never the neighbouring native controls. The
+    // subsequent native audit checks the full vertical traces as well.
+    let degree = parents
+        .iter()
+        .flat_map(|p| &p.degrees[..2])
+        .max()
+        .copied()
+        .ok_or("empty body")?;
     for (p, column) in parents.iter().zip(&plan.columns) {
         let e = &column.elements[0];
         for axis in 0..2 {
@@ -200,10 +221,15 @@ fn incidence(parents: &[NurbsVolume], plan: &View) -> Result<Vec<VolumeInterface
                 let key: Vec<_> = (0..=e.degree[1 - axis])
                     .map(|j| {
                         let (u, v) = if axis == 0 { (at, j) } else { (j, at) };
-                        &e.net[3 * (u * (e.degree[1] + 1) + v)]
+                        e.net[3 * (u * (e.degree[1] + 1) + v)].clone()
                     })
                     .collect();
-                let rev: Vec<_> = key.iter().rev().copied().collect();
+                let key = if local {
+                    crate::exact::bezier::elevate(&key, degree)?
+                } else {
+                    key
+                };
+                let rev: Vec<_> = key.iter().rev().cloned().collect();
                 let reversed = rev < key;
                 edges
                     .entry(key.min(rev))
@@ -235,11 +261,30 @@ impl Compiled {
         // searching certified correspondences when its whole parent would
         // overflow, never round the spoke or the design geometry.
         let v = plan(recipe, Some(|elements| parent(0, elements).map(drop)))?;
+        Self::assemble(recipe, v, &[])
+    }
+
+    pub fn context(&self) -> &'static str {
+        if self.local {
+            LOCAL
+        } else {
+            CONTEXT
+        }
+    }
+
+    fn assemble(recipe: &Json, v: View, kept: &[NurbsVolume]) -> Result<Self> {
+        let local = !kept.is_empty();
         let mut parents = Vec::new();
         let mut boundary_regions = Vec::new();
         let mut certificates = Vec::new();
         for (i, c) in v.columns.iter().enumerate() {
-            let p = parent(i, &c.elements)?;
+            let p = if let Some(old) = kept.get(i) {
+                old.clone()
+            } else if local {
+                pack(format!("cavity_{}", i - kept.len()), &c.elements, true)?
+            } else {
+                parent(i, &c.elements)?
+            };
             let cert = Certificate {
                 bounds: c.elements.iter().map(|e| e.proof.clone()).collect(),
                 wall: c.wall.clone(),
@@ -253,7 +298,7 @@ impl Compiled {
             parents.push(p);
             certificates.push(cert);
         }
-        let interfaces = incidence(&parents, &v)?;
+        let interfaces = incidence(&parents, &v, local)?;
         let body = NurbsBody {
             parents,
             interfaces,
@@ -265,6 +310,7 @@ impl Compiled {
         Ok(Self {
             body: Arc::new(body),
             certificates,
+            local,
             cap: None,
             stock: v.stock,
             opening: v.opening,
@@ -292,8 +338,8 @@ impl Compiled {
     }
 
     pub fn view(&self, budget: usize) -> Result<View> {
-        if self.cap.is_some() {
-            return Err("treated sweep needs a volumetric field");
+        if self.cap.is_some() || self.local {
+            return Err("nonproduct sweep needs a volumetric field");
         }
         let columns = self.spans(budget)?;
         Ok(View {

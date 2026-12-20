@@ -21,7 +21,7 @@
 //! addressed by their digest, so an older host state (undo) still finds its
 //! revision.
 
-use super::compiled_sweep::CONTEXT;
+use super::compiled_sweep::{CONTEXT, LOCAL};
 use super::history::{PickResolver, SectionHistory, TreatmentStep};
 use super::native_cap::NativeCapSelection;
 use super::native_edit_json::{edit_from_json, edit_json};
@@ -215,12 +215,59 @@ impl NativeFeature {
         })
     }
 
+    /// Insert one top cut without replanning the stock or its collar.
+    pub fn insert_sweep_cavity(&mut self, cut: Json) -> Result<()> {
+        *self = Self::from_sweep(self.uuid.clone(), self.section.with_cavity(cut)?)?;
+        Ok(())
+    }
+
+    /// Remove the named local cut only after clearing its dependents.
+    pub fn remove_sweep_cavity(&mut self, contour: &str) -> Result<()> {
+        if !self
+            .section
+            .sweep
+            .as_ref()
+            .is_some_and(|s| s.local && s.cap.is_none())
+        {
+            return Err("need an untreated local cavity");
+        }
+        let base = self.section.base_recipe();
+        if base.field("operations")?.items()?[0].field("id")?.text()? != contour {
+            return Err("unknown local cut");
+        }
+        let Json::Object(mut fields) = base.clone() else {
+            return Err("invalid cavity stock");
+        };
+        fields.insert("operations".into(), Json::Array(vec![]));
+        *self = Self::compile_sweep(self.uuid.clone(), Json::Object(fields))?;
+        Ok(())
+    }
+
     /// Publish a replacement only after complete certification. No prefix edits.
     pub fn recompile_sweep(&mut self, recipe: Json) -> Result<()> {
         if self.section.sweep.is_none() {
             return Err("not a compiled sweep");
         }
-        let next = SectionHistory::compile(recipe)?;
+        let next = if self.section.sweep.as_ref().is_some_and(|s| s.local) {
+            let before = self.section.base_recipe();
+            for k in ["base_operation_id", "outer", "height_mm"] {
+                if before.field(k)? != recipe.field(k)? {
+                    return Err("local edit changed protected stock");
+                }
+            }
+            let [op] = recipe.field("operations")?.items()? else {
+                return Err("one removal required");
+            };
+            let old = &before.field("operations")?.items()?[0];
+            for k in ["id", "operation_id"] {
+                if old.field(k)? != op.field(k)? {
+                    return Err("local edit changed cut identity");
+                }
+            }
+            SectionHistory::replay_cavity(recipe)?
+        } else {
+            SectionHistory::compile(recipe)?
+        };
         let cap = self.section.caps().first();
         if cap.is_some() {
             let op = |s: &SectionHistory| -> Result<_> {
@@ -266,7 +313,9 @@ impl NativeFeature {
         budget: usize,
     ) -> Option<Result<Vec<Vec<crate::analysis_annulus::Element>>>> {
         let compiled = self.section.sweep.as_ref()?;
-        compiled.cap.as_ref()?;
+        if !compiled.local {
+            compiled.cap.as_ref()?;
+        }
         Some(
             compiled
                 .spans(budget)
@@ -822,8 +871,8 @@ impl NativeFeature {
             ("body_digest", Json::String(digest(self.body()))),
             (
                 "context",
-                Json::String(if self.section.sweep.is_some() {
-                    CONTEXT.into()
+                Json::String(if let Some(s) = &self.section.sweep {
+                    s.context().into()
                 } else {
                     validation_context(self.edits(), self.history.crossing_policy)
                 }),
@@ -857,7 +906,7 @@ impl NativeFeature {
             return Err("native_feature_unknown_schema");
         }
         let section = SectionHistory::parse(value.field("section")?)?;
-        if section.sweep.is_some() || value.field("context")?.text()? == CONTEXT {
+        if section.sweep.is_some() || matches!(value.field("context")?.text()?, CONTEXT | LOCAL) {
             // Recompute the certificate once at the trust boundary. Equality
             // includes every parent, interface, face, edit, context and digest.
             let feature = Self::from_sweep(value.field("uuid")?.text()?.into(), section)?;

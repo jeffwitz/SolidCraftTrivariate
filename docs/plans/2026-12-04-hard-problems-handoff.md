@@ -8,6 +8,12 @@ a session with no prior context can resume.
 
 ## 0. Where things are
 
+2026-12-20: [U2a](../capabilities/local-cavity.md) protects the existing
+outer parents during insertion of a single opening. U1R can then replace
+the terminal spans even when their lower faces slope from the original
+clock to the wall's clock. A treatment that reaches the frozen join is a
+refusal, not permission to propagate. No change to crossed-opening CAD.
+
 - 2026-12-20: [material-side prism](../capabilities/prism-insert.md) on
   the same circular support is **offline**. Keep the two original faces
   entire. Certify the 3D sweep, not just its cross section. Retain the

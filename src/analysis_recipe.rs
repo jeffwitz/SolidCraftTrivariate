@@ -38,7 +38,7 @@ pub struct View {
     pub floor_layer: Option<usize>,
 }
 
-fn trace(c: &Cycle, r: usize, i: usize, interval: [Q; 2]) -> Trace {
+pub(crate) fn trace(c: &Cycle, r: usize, i: usize, interval: [Q; 2]) -> Trace {
     let rail = &c.rails[r];
     let chart = &rail.charts[i];
     let [a, b] = &chart.source;
@@ -54,7 +54,7 @@ fn trace(c: &Cycle, r: usize, i: usize, interval: [Q; 2]) -> Trace {
     }
 }
 
-fn append_disk(out: &mut View, d: Disk, wall: Vec<Trace>) {
+pub(crate) fn append_disk(out: &mut View, d: Disk, wall: Vec<Trace>) {
     let mut traces = wall.into_iter();
     for elements in d.collar.into_iter().chain(d.core) {
         out.columns.push(Column {
@@ -205,6 +205,46 @@ fn curves(row: &Json, cut: bool) -> Result<Vec<Curve<'_>>> {
         .collect()
 }
 
+fn removal<'a>(
+    cut: &'a Json,
+    stock: &str,
+    outline: &Json,
+    height: &Q,
+) -> Result<(Vec<Curve<'a>>, &'a str, Q)> {
+    let op = cut.field("operation_id")?.text()?;
+    let [lo, hi] = cut.field("z_interval_mm")?.items()? else {
+        return Err("expected height interval");
+    };
+    if cut.field("operation")?.text()? != "remove"
+        || &decimal(hi)? != height
+        || stock == op
+        || outline.field("id")? == cut.field("id")?
+    {
+        return Err("expected distinct top removal");
+    }
+    Ok((curves(cut, true)?, op, decimal(lo)?))
+}
+
+/// The stock is already compiled. Parse only the new operation, not a
+/// second analysis partition or an independently subdivided outer curve.
+pub(crate) fn cavity_input(recipe: &Json) -> Result<(Cycle, Q, Q)> {
+    let [cut] = recipe.field("operations")?.items()? else {
+        return Err("one removal required");
+    };
+    let h = decimal(recipe.field("height_mm")?)?;
+    let (inner, op, floor) = removal(
+        cut,
+        recipe.field("base_operation_id")?.text()?,
+        recipe.field("outer")?,
+        &h,
+    )?;
+    if floor < Q::zero() || floor >= h {
+        return Err("invalid cavity floor");
+    }
+    let entities: Vec<_> = inner.iter().map(Curve::entity).collect();
+    Ok((rails::plan(op, &entities, &q(4), 32)?, floor, h))
+}
+
 /// Plan one sketch frame. Input is the complete, untreated exact-mm
 /// sketch_layers_v2 recipe, not a cropped base from a later edit.
 pub fn prepare(base: &Json, budget: usize) -> Result<View> {
@@ -233,18 +273,8 @@ pub(crate) fn plan(base: &Json, native: Option<ring::Accept>) -> Result<View> {
     let (inner, op, floor) = match base.field("operations")?.items()? {
         [] => (vec![], None, Q::zero()),
         [cut] => {
-            let op = cut.field("operation_id")?.text()?;
-            let [lo, hi] = cut.field("z_interval_mm")?.items()? else {
-                return Err("expected height interval");
-            };
-            if cut.field("operation")?.text()? != "remove"
-                || decimal(hi)? != height
-                || stock == op
-                || outline.field("id")? == cut.field("id")?
-            {
-                return Err("expected distinct top removal");
-            }
-            (curves(cut, true)?, Some(op), decimal(lo)?)
+            let (inner, op, floor) = removal(cut, stock, outline, &height)?;
+            (inner, Some(op), floor)
         }
         _ => return Err("multiple edits require another template"),
     };

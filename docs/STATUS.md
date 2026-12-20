@@ -1,5 +1,16 @@
 # Project status
 
+**Capability · U2a · 2026-12-20** — [protected-core insertion](capabilities/local-cavity.md).
+Merged #239–242 (historical studies) and #264–267 (native sweep, rim,
+mechanics and transient prism) into `main` through `bdef0579`. The new
+opt-in `insert_sweep_cavity` on an untreated U1 solid freezes the outside
+parents and inserts one certified top through or blind removal inside the
+existing convex core. Axial stations may slope only in the new annulus.
+The U1R round/bevel can follow a round opening if it fits there. Atomic
+removal, edit and replay. Use the actual volumetric C0 space. No claim of
+minimum size, host availability, stress accuracy or persistent mixed maps.
+The original crossed C5 host study uses a **different**, immersed route.
+
 **Capability · U1T · 2026-12-20** — [transient triangular insert](capabilities/prism-insert.md)
 above [U1R field #266](https://github.com/jeffwitz/SolidCraftTrivariate/pull/266).
 In the terminal opening spans only, retain two full protected joining faces

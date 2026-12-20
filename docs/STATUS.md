@@ -1,11 +1,40 @@
 # Project status
 
+**Capability · U1T · 2026-12-20** — [transient triangular insert](capabilities/prism-insert.md)
+above [U1R field #266](https://github.com/jeffwitz/SolidCraftTrivariate/pull/266).
+In the terminal opening spans only, retain two full protected joining faces
+with two transition hexes and one material-side prism. Rational cubic quarter
+disk, affine legs, positive determinant on the closed triangle. Certify the
+angular sweep and both hexes separately. Retain the deep and historical
+small-round refusals, plus the two seeded outer-hex proof refusals. The
+mixed branch does **not** create an editable mixed body. No CAD fallback,
+new schema, peak accuracy or minimality claim. No new default or paper edits.
+Next: compare locally certified options with the same protected traces;
+resolve native mixed storage by owner decision before persistence. Opening
+insertion itself, general rails, host undo/redo and incremental cost are open.
+
+[U1T #267](https://github.com/jeffwitz/SolidCraftTrivariate/pull/267), `41549aa0`:
+`PYTHONPATH=scripts:scripts/experiments SCT_RIM_FULL=1 SCT_THB_DIRECT=mkl
+python3 -m unittest discover -s tests -p test_prism_insert.py -v` passed
+all five checks including the full generated controls with transformations,
+symbolic identities, negative cases and 12 q8/q12 full-body solves. Both
+manual figures reproduced byte-for-byte; `make docs-html` verified 52
+Sphinx and 1,908 Rustdoc pages. The [native guide](rtd/how-to/prepare-sweep.rst)
+replayed through STEP/OCCT, removal, round-trip byte equality and a solve.
+
+Checks on the `1adf84dc` worktree sources before the offline-only extension:
+full `SCT_RIM_FULL=1` local geometry and field suites, 8 q8/q12 solves and
+reopen, `SCT_SWEEP_FULL=1` U1 and recipe suites (7 and 14), 47 physical tests,
+`make check` and `make check-published-geometry` (255/255 replay controls).
+The first two commits in this stack share the same tested Rust kernel.
+See the [guide](rtd/how-to/prepare-sweep.rst) to reproduce the figures.
+
 **Capability · U1R mechanics · 2026-12-20** — [geometry #265](https://github.com/jeffwitz/SolidCraftTrivariate/pull/265)
 (`dd126efe`): two Rust edits plus canonical replay, dyadic half test, four
 full geometry tests (56 generated cases with transforms, named and refusal
 controls including 16 OCCT readbacks). The native [treated field](capabilities/local-rim-surgery.md#volumetric-field-on-the-edited-native-body)
 now uses the true 3D charts and a complete C0 space. No claim of preserving
-axial C1 or local stress quality. Next investigate the owner's proposed
+axial C1 or local stress quality. See U1T for the owner’s proposed
 triangular insert as a transient map, not a change to native storage.
 
 **Capability · U1R · 2026-12-20** — [local circular lip](capabilities/local-rim-surgery.md),

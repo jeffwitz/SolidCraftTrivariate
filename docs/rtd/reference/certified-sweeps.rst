@@ -280,3 +280,36 @@ have 56 + 8 × 2 = 72 and 56 + 8 × 5 = 96 cells.
 These are two constructive choices, not a proof of minimum size. The
 method requires a common exact circle, clearance and certified regular
 maps. A failed local bound means **stop**, not “propagate the cut further”.
+
+7. Which side of the arc is the triangle?
+------------------------------------------
+
+.. figure:: images/prism-meridian.png
+   :class: atlas
+   :alt: All-hex and mixed meridians. The orange triangle is material. Its apex is inside the solid, opposite the old sharp edge.
+
+   The two blue transitions keep the teal joins intact. Sweep the orange
+   region along the bore to make a curved prism. The middle column is a
+   transient experiment, not an editable mixed native body.
+
+Putting the third vertex at the **old sharp corner** fails for a round.
+The arc and each of the two straight cutaway edges are tangent where they
+meet. Two independent reference directions would map to the same tangent
+line there. Instead put P at the **centre of the arc**. PA and PC are now
+radii, normal to the arc at A and C. The quarter disk is retained material.
+An exact rational cubic triangle maps its two legs affinely onto PA and PC,
+with positive determinant even at P. For the bevel an affine triangle works.
+
+This distinction matters in three dimensions. Around a circular bore the
+angular derivative is orthogonal to both directions of the section, with
+length equal to radius times angular speed. The constructor bounds that
+length away from zero and checks both transition cells separately. Even
+when the prism is regular a transition can still fail its certificate.
+A triangle is not a guarantee for a twisted rail or an arbitrary offset.
+
+On the example, the mixed option uses 56 unchanged cells, 16 new hexes and
+8 prisms. The round needs fewer charts this way, but the native bevel
+already takes just two hexes per sector. Count all the connecting cells,
+not just the one carrying the new surface. Neither topology is a universal
+choice. Both field checks use C⁰ displacement joins and the full volume;
+force balance alone cannot certify stress accuracy at the lip.

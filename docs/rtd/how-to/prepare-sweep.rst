@@ -193,3 +193,13 @@ square minus a disk of radius 5 mm under 1 MPa. Neither the round nor the
 wall is loaded. On the treated body **all** displacement joins are C⁰;
 only the geometry edit is local. The solve does not preserve the bare
 sweep's axial C¹ space, or certify the peak stress on the round.
+
+To reproduce the **offline** mixed meridian in the reference chapter,
+keep the three native revisions from the previous example and run:
+
+.. code-block:: bash
+
+   PYTHONPATH=.:scripts/experiments/recipe_hex python3 scripts/manual_atlas/prism_meridian.py build/local-opening
+
+The output is ``prism-meridian.png``. The mixed calculation is an experiment,
+not a file conversion: ``round.json`` is still the all-hex native body.

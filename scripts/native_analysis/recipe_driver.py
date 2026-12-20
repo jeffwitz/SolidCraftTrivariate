@@ -1,0 +1,90 @@
+"""Selection, solution and readback for the certified straight-sweep profile."""
+
+import hashlib
+from importlib.util import find_spec
+import json
+from pathlib import Path
+import numpy as np
+
+from .recipe_elastic import solve
+from .recipe_space import OutsideRecipe, Space, columns, response
+
+BASIS = "recipe_rational_axial_c1"
+
+
+def prepare(raw, problem, certifier):
+    if (
+        problem["formulation"] != "displacement"
+        or problem["order"] < 8
+        or problem["supports"]
+        != [{"select": {"feature": "start"}, "components": [0, 1, 2]}]
+        or problem["loads"][0]["select"] != {"feature": "end"}
+    ):
+        raise OutsideRecipe(
+            "Sweep requires displacement, q >= 8, start clamp and end traction."
+        )
+    if any(type(x) is not int for x in problem["supports"][0]["components"]):
+        raise ValueError("invalid support components")
+    if find_spec("gmpy2") is None:
+        raise OutsideRecipe("Exact section elevation needs gmpy2.")
+    return Space(columns(certifier, raw, problem["plan"]["max_cells"]))
+
+
+def checksum(rows):
+    return hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+
+
+def input_hashes(feature, job):
+    return {
+        key: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+        for key, p in (("feature", feature), ("job", job))
+    }
+
+
+def run(space, problem, inputs, out, feature, job):
+    traction = np.array(problem["loads"][0]["vector_mpa"], float)
+    u, result = solve(space, problem["material"], problem["order"], lambda xy: traction)
+    result.update(
+        field_basis=BASIS,
+        continuity="auto",
+        analysis_subdivisions=1,
+        analysis_h_level=0,
+        independent_scalar_dofs=space.size,
+        target_relative_residual=1.0e-8,
+        inputs=inputs,
+        recipe_columns=space.rows,
+        recipe_sha256=checksum(space.rows),
+        displacement_coefficients=u.tolist(),
+    )
+    encoded = json.dumps(result, allow_nan=False)
+    if inputs != input_hashes(feature, job):
+        raise ValueError("Geometry or job changed during the sweep solve.")
+    (out / "result.json").write_text(encoded)
+
+
+def view(result, feature, job):
+    if result["inputs"] != input_hashes(feature, job):
+        raise ValueError("Geometry or job changed after the sweep solve.")
+    rows = result["recipe_columns"]
+    if result["recipe_sha256"] != checksum(rows):
+        raise ValueError("sweep chart archive changed")
+    s = Space(rows)
+    u = np.asarray(result["displacement_coefficients"])
+    if u.shape != (s.size, 3) or [s.p, s.p, 3] != result["degree"]:
+        raise ValueError("invalid sweep field")
+
+    def evaluate(i, r, points, material, *, stresses, point_cloud):
+        xyz, d, eps, sig = response(
+            s.charts[r["column"]],
+            s.h * r["layer"],
+            s.h,
+            s.coefficients(u, i),
+            points,
+            material,
+        )
+        if not stresses:
+            return xyz, d
+        dev = sig - np.trace(sig, axis1=-1, axis2=-2)[:, None, None] * np.eye(3) / 3
+        return eps, sig, np.sqrt(1.5 * np.sum(dev**2, axis=(1, 2)))
+
+    return enumerate(rows), evaluate

@@ -74,3 +74,35 @@ section degree. Require a finite relative free residual ≤ 1e-8. Read back
 the derivative on the requested side; no nodal averaging. Run the same
 unittest command with `-p test_recipe_space.py` to check arbitrary fields,
 affine reproduction and failures; Python dependencies: NumPy, SciPy, gmpy2.
+
+## Automatic preparation policy
+
+At automatic Rust h0 the common driver tries this construction first, also
+for the certified desktop with automatic continuity. Keep the existing
+unrefined v1 displacement job: no plan steps, one full `start` clamp,
+one constant `end` traction on the upper land, q8–32, finite isotropic
+material. Not the floor or an internal continuation. Check whole native
+history and body before accepting a new integration atlas. Inputs are
+hashed before construction, checked again before saving and at export.
+
+For native input, unsupported geometry, absent gmpy2, field budget or
+unsupported load class before assembly leaves the existing physical and
+fitted preflight decisions intact. `--preparation recipe` or
+`--preparation immersed` requires one profile; an unedited **raw** sketch
+requires the former even with `auto`. Invalid native replay, mismatched
+interfaces, a solver failure or changed input never triggers another solve.
+Explicit THB, h refinement, custom subdivisions, tensor mode, matrix export,
+non-automatic fields and other engines keep their existing meaning. No
+host edit, storage change, new schema or fallback to a tessellated solid.
+
+Check `field_basis=recipe_rational_axial_c1`, `degree`, `recipe_columns`,
+`c1_faces`, `c0_only_faces` and `relative_residual` in `result.json`.
+The counts are for analysis faces, not parent faces. A parent jump or
+an immersed local residual is not defined on this view. The archive and
+VTU reader keep one-sided stress. An immersed result can carry a
+`recipe_unavailable` reason. See [analytical checks](../results/sweep-oracles.md).
+
+Build `physical-grid-cells`, `native_mechanics_witness` and
+`solve_polynomial_native` as release examples; use `python -m unittest
+discover -s tests -p test_recipe_default.py` for automatic, forced,
+unsupported and failed routes, including VTU export when VTK is present.

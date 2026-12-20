@@ -13,10 +13,10 @@ See :doc:`check-field-contract` to identify the displacement basis and
 Choose a calculation
 --------------------
 
-* **Preview.** Leave refinement flags unset. On an eligible native job the
-  Rust route uses a uniform physical grid. Check that ``field_basis`` is
-  ``physical_q2_c1``. If ``physical_grid_unavailable`` records a preflight
-  refusal, the fitted result uses a different approximation space.
+* **Preview.** Use ``--preparation immersed`` without refinement flags
+  to require a uniform physical grid. Check for ``physical_q2_c1``.
+  Without this option :doc:`prepare-sweep` takes precedence on an
+  eligible extrusion. Do not mix the option with explicit THB.
 * **Refine.** Use ``--adaptive-thb --max-dofs N`` with a free displacement
   component budget. Start here to investigate a concentration. The driver
   can stop at the budget before the location or magnitude stabilizes.

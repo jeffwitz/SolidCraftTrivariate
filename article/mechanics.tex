@@ -131,6 +131,7 @@ D / 0.75 &0.40192&0.56756&0.55418&0.87328&0.41394\\\bottomrule
 L3 reduces every difference from L2, including all four reserved lines. Six differences are lower than both immersed values. On A at 0.5 mm the native difference is smaller by just 0.00013 percentage points. The stated comparison still fails. The FEM spread can be as large as the differences being ranked. Full stress-tensor differences on the two primary lines are 0.9162 and 0.8820\%, not the equivalent-stress differences in Table~\ref{tab:norms}.
 \clearpage
 \input{travel}
+\input{sweeps}
 \section{Discussion and conclusions}
 \subsection{What failed despite good profile norms}
 The \report{turn-thb-protocol}{frozen local criterion} required both primary peak positions within 0.15 mm of P5. The A and B peaks at 0.5 mm are 0.106 and 0.204 mm away respectively. B fails even though its amplitude is 6.4789 MPa versus 6.4749 MPa. D at 0.75 mm has the lowest L3 profile difference and the most striking counterexample. Its global maximum is 41.536 mm from the P5 one. A post-hoc split at midrange $x$ gives left/right peaks of 5.39714/5.35836 MPa for P5 and 5.39876/5.41936 MPa for L3. Both lobes are present within 0.106 mm of their P5 locations, but the higher lobe changes sides. A fatigue inference from this comparison would be unjustified.
@@ -140,12 +141,12 @@ The design history lets us place the blind bottom, the bevel and the cylinder co
 
 Under imposed travel the primary maxima coincide with the reference stations, but this different boundary condition does not repair the pressure result. Neither test establishes a pointwise stress limit at the boundary of the actuator.
 
-The test does not cover multiple simultaneous turns, changing operation order, contact, material jumps, arbitrary clamps or general CAD imports. It establishes neither a convergence rate nor a universal meshing guarantee. To compare approximation efficiency, a next experiment would have to start with fewer functions or impose genuinely matched budgets. Multi-hex supports or U-splines \cite{uspline} are possible research directions, not results here. A claim of physical $C^1$ would require equality of transformed gradients across each face, not just smoothness of basis functions in unrelated parameters \cite{smooth}.
+The test does not cover multiple simultaneous turns, changing operation order, contact, material jumps, arbitrary clamps or general CAD imports. It establishes neither a convergence rate nor a universal meshing guarantee. To compare approximation efficiency, a next experiment would have to start with fewer functions or impose genuinely matched budgets. Multi-hex supports or U-splines \cite{uspline} are possible research directions, not results here. Selective physical $C^1$ on a common sweep does not imply equality of transformed gradients across unrelated charts \cite{smooth}.
 
-\keypoint{\textbf{Conclusion.} For these intersecting spline cuts the principal obstacle was to retain a regular volume coordinate system through a projection reversal. Lifting a planar fan through the other sweep produced a conforming all-hex solid, including the round and bevel. Local THB refinement then improved the interior stress profiles without remeshing. It did not meet the pressure peak or equal-dimension comparison. Strong normal displacement can be restricted to part of the plateau without constraining the remaining top surface.}
+\keypoint{\textbf{Conclusion.} For these intersecting spline cuts the principal obstacle was to retain a regular volume coordinate system through a projection reversal. Lifting a planar fan through the other sweep produced a conforming all-hex solid, including the round and bevel. Local THB refinement then improved the interior stress profiles without remeshing. It did not meet the pressure peak or equal-dimension comparison. For straight sweeps, the same history also determines where cubic runs can share derivatives. Outside that class the choice needs its own evidence.}
 
 \subsection{Evidence and reproducibility}
-The geometry and pressure results use the archived data revision. The additional displacement test is a separate, predeclared experiment. Repository links are distinct from literature DOIs. The source bundle contains all figure drivers, the bibliography and instructions for independent checks.
+The geometry and pressure results use the archived data revision. The travel, mixed and straight-sweep studies have distinct protocols, linked at their respective tables. Repository links are distinct from literature DOIs. The source bundle contains all figure drivers, the bibliography and instructions for independent checks.
 
 \small
 \begin{tabularx}{\linewidth}{@{}lX@{}}\toprule

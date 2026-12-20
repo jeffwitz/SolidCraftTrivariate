@@ -44,6 +44,23 @@ The full plateau slides freely in its plane. The subset is a separate L0
 boundary-selection check with no FEM ranking. White denotes absent surface,
 not a displacement value. No pressure is retained in the travel solves.
 
+## From the mixed controls to the automatic straight sweep
+
+The [new sections](sweeps.tex) compare a [mixed round](../docs/results/mixed-bezier.md),
+[axial degree and continuity](../docs/results/cubic-axial.md) and
+[transverse modes](../docs/results/transverse-mantle.md) on the same
+intersecting part. The automatic path is **narrower**, not a blanket
+extension of the crossed construction to untested operations.
+
+[![Solid, through and blind sections and axial runs](Figure/11-sweeps.png)](Figure/11-sweeps.pdf)
+[![Kirsch sites and both one-sided stresses at the bore](Figure/12-kirsch.png)](Figure/12-kirsch.pdf)
+
+[Figure driver](script/sweeps.py) · [Automatic admission](../docs/capabilities/recipe-sweep.md) ·
+[Analytical qualification and replay](../docs/results/sweep-oracles.md) ·
+[Manual chapter](../docs/rtd/reference/certified-sweeps.rst).
+The first figure reconstructs sections from source sketches rather than a
+rendering mesh. The second uses archived tensor samples and both traces.
+
 ## Reproduction
 
 Run in `article/` in the **full repository**. The first command needs just
@@ -63,8 +80,10 @@ or absolute. Separate commands allow redrawing without another pressure solve:
 make diagrams              # Figs. 2–6 and 8
 make surfaces              # Figs. 1 and 7; VTK requires working OpenGL
 make travel                # Figs. 9 and 10, including PNG previews
+(cd .. && cargo build --locked --offline --release --example physical-grid-cells)
+make sweeps                # Figs. 11 and 12; includes the PNGs used by the manual
 make previews              # two PNG contact sheets from Figs. 1–8
-# or: make figures         # all four steps, in dependency order
+# or: make figures         # all five steps, in dependency order
 make paper                 # include any changes in the manuscript
 ```
 

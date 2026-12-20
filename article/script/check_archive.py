@@ -119,6 +119,68 @@ def check_travel():
         raise ValueError("not a partial selection")
 
 
+def check_sweeps():
+    text = (PAPER / "sweeps.tex").read_text()
+    run = data("cubic-axial/scores.json")
+    rows = []
+    for key in ("A0", "A1", "Ac", "As"):
+        fields = [f"{run['P']['whole'][key]['free']:,}"]
+        for group in ("band-layers", "band-adjacent"):
+            for load in "PU":
+                v = run[load]["fresh"][group]["results"][key]["N1"]["tensor"]
+                fields.append(f"{100 * v:.3f}")
+        rows.append(fields)
+    check_rows(text, "axial", rows)
+    for kind, group, variants, digits in [
+        ("mixed-bezier", "straight", "HWMR", 3),
+        ("transverse-mantle", "band-adjacent", ["As", "Ae"], 3),
+    ]:
+        scores = data(f"{kind}/scores.json")
+        for load in "P" if kind == "mixed-bezier" else "PU":
+            for k in variants:
+                if kind == "mixed-bezier":
+                    s = scores[load]["groups"][group]["graded"]["relative_to_fine"][k]
+                else:
+                    s = scores[load]["reserve"][group]["results"][k]["N1"]
+                expected = f"{100 * s['tensor']:.{digits}f}"
+                if expected not in text:
+                    raise ValueError(f"{kind}/{load}/{k}: expected {expected}")
+    rows = []
+    for name in ("cylinder", "plate", "pocket"):
+        for stage in ("primary", "reserve"):
+            case = data(f"sweep-oracles/{name}-{stage}.json")
+            if not (
+                case["passed"]
+                and case["energy_change"] <= 1.0e-4
+                and all(all(case[q]["gates"].values()) for q in ["8", "12"])
+            ):
+                raise ValueError(f"Unqualified sweep {name}-{stage}")
+            r = case["12"]
+            if name == "cylinder":
+                v, exp = f"{r['tensor_error']:.2e}".split("e")
+                metric = rf"${v}\times10^{{{int(exp)}}}$ tensor"
+            elif name == "plate":
+                metric = rf"{100 * r['tensor_error']:.5f}\% tensor"
+            else:
+                metric = f"{r['reaction_force_n'][2]:.6f} N"
+            rows.append(
+                [
+                    str(r["analysis_cells"]),
+                    f"{r['free_dofs']:,}",
+                    f"{r['cubic_c0_free']:,}",
+                    f"{r['strain_energy_n_mm']:.8f}",
+                    metric,
+                ]
+            )
+    check_rows(text, "sweep", rows)
+    archive = RESULTS / "sweep-oracles"
+    with (archive / "SHA256SUMS").open() as manifest:
+        for row in manifest:
+            expected, path = row.split()
+            if sha256((archive / path).read_bytes()).hexdigest() != expected:
+                raise ValueError(f"Changed data: {path}")
+
+
 def check_links():
     sources = "\n".join(p.read_text() for p in PAPER.glob("*.tex"))
     names = re.findall(r"\\plate\{([^}]+)\}", sources)
@@ -138,4 +200,5 @@ def check_links():
 if __name__ == "__main__":
     check_scores()
     check_travel()
+    check_sweeps()
     check_links()

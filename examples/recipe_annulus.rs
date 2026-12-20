@@ -1,12 +1,14 @@
 //! Offline readback, not a persistent body or exchange schema. Input is a
-//! base sketch_layers_v2 recipe with integral height, not a feature history.
+//! base sketch_layers_v2 recipe with integral heights, not a feature history.
+//! Default is through-only. --blind requires one partial-depth cut from above.
 mod recipe_input;
 use recipe_input::{curve, vecq};
 use solidcraft_trivariate::{
-    analysis_annulus::{self, Request},
+    analysis_annulus::{self, Element, Request},
+    analysis_pocket,
     analysis_rails::Entity,
     exact::bezier::Q,
-    json::{self, object, Json},
+    json::{self, Json},
     nurbs_cross::NurbsCurve2,
 };
 use std::io::Read;
@@ -66,16 +68,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let [lo, hi] = cut.field("z_interval_mm")?.items()? else {
         return Err("invalid removal interval".into());
     };
+    let blind = match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
+        [] => false,
+        [arg] if arg == "--blind" => true,
+        _ => return Err("expected no argument or --blind".into()),
+    };
+    let floor = lo.number::<i64>()?;
     let height = input.field("height_mm")?.number::<i64>()?;
     if cut.field("operation")?.text()? != "remove"
-        || lo.number::<i64>()? != 0
+        || (!blind && floor != 0)
         || hi.number::<i64>()? != height
     {
-        return Err("not a through removal".into());
+        return Err("unsupported removal interval".into());
     }
     let a = read(stock)?;
     let b = read(cut)?;
-    let mesh = analysis_annulus::plan(&Request {
+    let request = Request {
         stock: input.field("base_operation_id")?.text()?,
         removal: cut.field("operation_id")?.text()?,
         outer: &entities(stock, &a)?,
@@ -87,42 +95,80 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         max_kappa: q(50),
         speed_ratio: q(4),
         chart_budget: 32,
-    })?;
+    };
+    if blind {
+        let mesh = analysis_pocket::plan(&request, &q(floor))?;
+        annular(&mesh.annulus);
+        for (r, group) in [(2, &mesh.disk.collar), (3, &mesh.disk.core)] {
+            for (i, column) in group.iter().enumerate() {
+                for (j, e) in column.iter().enumerate() {
+                    emit(
+                        e,
+                        [r, i, j],
+                        &mesh.annulus,
+                        vec![
+                            ("floor", txt(&mesh.floor.to_string())),
+                            ("phase", Json::Number(mesh.disk.phase.to_string())),
+                            ("inset", txt(&mesh.disk.inset.to_string())),
+                        ],
+                    );
+                }
+            }
+        }
+    } else {
+        annular(&analysis_annulus::plan(&request)?);
+    }
+    Ok(())
+}
+
+fn txt(s: &str) -> Json {
+    Json::String(s.to_owned())
+}
+fn emit(e: &Element, cell: [usize; 3], mesh: &analysis_annulus::Mesh, extra: Vec<(&str, Json)>) {
+    let triple = |v: [usize; 3]| Json::Array(v.map(|n| Json::Number(n.to_string())).into());
+    let mut fields = vec![
+        ("cell", triple(cell)),
+        ("degree", triple(e.degree)),
+        (
+            "controls",
+            Json::Array(e.net.iter().map(|h| vecq(h)).collect()),
+        ),
+        ("stock", txt(&mesh.stock.operation)),
+        ("removal", txt(&mesh.hole.operation)),
+        ("det_lower", txt(&e.proof.det_lower.to_string())),
+        (
+            "kappa_squared_upper",
+            txt(&e.proof.kappa2_squared_upper.to_string()),
+        ),
+        ("leaves", Json::Number(e.proof.leaves.to_string())),
+    ];
+    fields.extend(extra);
+    println!(
+        "{}",
+        Json::Object(fields.into_iter().map(|(k, v)| (k.to_owned(), v)).collect())
+    );
+}
+
+fn annular(mesh: &analysis_annulus::Mesh) {
     for (i, s) in mesh.sectors.iter().enumerate() {
         let rail = &mesh.hole.rails[s.rail];
         let chart = &rail.charts[s.chart];
         for (r, ring) in s.elements.iter().enumerate() {
             for (j, e) in ring.iter().enumerate() {
-                let txt = |s: &str| Json::String(s.to_owned());
-                let triple =
-                    |v: [usize; 3]| Json::Array(v.map(|n| Json::Number(n.to_string())).into());
-                println!(
-                    "{}",
-                    object([
-                        ("cell", triple([r, i, j])),
-                        ("degree", triple(e.degree)),
-                        (
-                            "controls",
-                            Json::Array(e.net.iter().map(|h| vecq(h)).collect())
-                        ),
-                        ("stock", txt(&mesh.stock.operation)),
-                        ("removal", txt(&mesh.hole.operation)),
+                emit(
+                    e,
+                    [r, i, j],
+                    mesh,
+                    vec![
                         ("outer", txt(&mesh.stock.rails[s.outer_rail].entity)),
                         ("inner", txt(&rail.entity)),
                         ("outer_interval", vecq(&s.outer_interval)),
                         ("inner_chart", vecq(&chart.source)),
                         ("lambda", txt(&chart.lambda.to_string())),
                         ("inner_interval", vecq(&s.interval)),
-                        ("det_lower", txt(&e.proof.det_lower.to_string())),
-                        (
-                            "kappa_squared_upper",
-                            txt(&e.proof.kappa2_squared_upper.to_string())
-                        ),
-                        ("leaves", Json::Number(e.proof.leaves.to_string()))
-                    ])
+                    ],
                 );
             }
         }
     }
-    Ok(())
 }

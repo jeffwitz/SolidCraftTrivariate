@@ -1,0 +1,73 @@
+% Research synthesis. All numerical results are from the pinned archive in the paper.
+\documentclass[11pt,a4paper]{article}
+\usepackage[english]{babel}
+\usepackage[margin=23mm,top=23mm,bottom=23mm,headheight=15pt,headsep=6mm,footskip=11mm]{geometry}
+\usepackage{amsmath,amssymb,libertinus,microtype,graphicx,booktabs,tabularx,array}
+\usepackage[table]{xcolor}
+\usepackage{caption,fancyhdr,titlesec,enumitem}
+\usepackage[backend=biber,style=numeric-comp,sorting=none,maxbibnames=10,giveninits=true,doi=true,isbn=false,url=false]{biblatex}
+\addbibresource{references.bib}
+\usepackage{hyperref}
+\definecolor{Ink}{HTML}{143449}
+\definecolor{Teal}{HTML}{00766C}
+\definecolor{Muted}{HTML}{456278}
+\definecolor{Pale}{HTML}{E9F5F3}
+\definecolor{Link}{HTML}{165789}
+\hypersetup{colorlinks,linkcolor=Teal,urlcolor=Link,citecolor=Teal,
+ pdftitle={From CAD sketches to conforming curved hexahedra for simulation},
+ pdfsubject={Intersecting spline sweeps, geometric certification and locally refined elasticity},
+ pdfkeywords={all-hex meshing, CAD kernel, Bezier volumes, truncated hierarchical B-splines}}
+\urlstyle{same}
+\DeclareFieldFormat{doi}{\href{https://doi.org/#1}{\nolinkurl{doi.org/#1}}}
+\renewcommand*{\bibfont}{\small}
+\setlength\bibitemsep{4pt plus 1pt}
+\setlength\biblabelsep{.7em}
+\setlength\parindent{0pt}
+\setlength\parskip{4pt plus .6pt}
+\setlength\emergencystretch{1.3em}
+\setlength\abovedisplayskip{5pt}
+\setlength\belowdisplayskip{5pt}
+\setlist{nosep,leftmargin=1.6em,labelsep=.6em,itemsep=3pt}
+\renewcommand{\arraystretch}{1.13}
+\renewcommand{\headrulewidth}{.35pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{Teal}\bfseries SolidCraftTrivariate\quad\color{Muted}\mdseries Computational geometry}
+\fancyhead[R]{\sffamily\small\color{Muted}Sketch-driven hexahedral meshing}
+\fancyfoot[L]{\sffamily\small\color{Muted}Research manuscript\enspace /\enspace \href{https://github.com/jeffwitz/SolidCraftTrivariate/tree/f85b48d3}{data revision f85b48d3}}
+\fancyfoot[R]{\sffamily\bfseries\color{Ink}\thepage}
+\titleformat{\section}{\sffamily\bfseries\color{Ink}\LARGE}{\color{Teal}\thesection}{.65em}{}
+\titleformat{\subsection}{\sffamily\bfseries\color{Ink}\large}{\color{Teal}\thesubsection}{.7em}{}
+\titlespacing*{\section}{0pt}{4pt}{7pt}
+\titlespacing*{\subsection}{0pt}{7pt}{3pt}
+\captionsetup{font={small,sf,color=Muted},labelfont={bf,color=Teal},singlelinecheck=false,labelsep=period,skip=5pt}
+\newcommand{\plate}[3]{\par\medskip\noindent\begin{minipage}{\linewidth}
+ \centering\includegraphics[width=\linewidth]{Figure/#1.pdf}\par
+ \captionof{figure}{#3}\label{fig:#2}\end{minipage}\par\smallskip}
+\newcommand{\lead}[1]{\textsf{\textbf{\color{Ink}#1}}\enspace}
+\newcommand{\keypoint}[1]{\par\medskip\begingroup\setlength{\fboxsep}{9pt}\noindent\colorbox{Pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\sffamily\color{Ink}#1}}\endgroup\par}
+\newcommand{\trace}{\operatorname{tr}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\crossref}[2]{\href{https://github.com/jeffwitz/SolidCraftTrivariate/blob/f85b48d313715ca4f4f2a53b8b7d4523cdb7d3a4/docs/results/#1}{#2}}
+\newcommand{\report}[2]{\crossref{recipe-#1.md}{#2}}
+\newcommand{\source}[2]{\href{https://github.com/jeffwitz/SolidCraftTrivariate/blob/f85b48d313715ca4f4f2a53b8b7d4523cdb7d3a4/#1}{#2}}
+\raggedbottom
+\begin{document}
+\pdfbookmark[1]{Abstract}{abstract}
+{\sffamily\bfseries\color{Ink}\fontsize{27}{30}\selectfont
+From CAD sketches to conforming\\curved hexahedra for simulation\par}
+{\sffamily\large\color{Teal}Intersecting spline sweeps, geometric certificates and local field refinement\par}
+\medskip
+\lead{Abstract.}A designer can describe a through opening and a blind side cut with two sketches and two extrusion directions. At their intersection, neither sketch alone supplies regular coordinates for a volume mesh. We investigate a CAD kernel that uses the construction history to generate a separate, fitted mesh made entirely of curved hexahedra. Where both profiles are graphs, their common coordinate defines a sweep. Near an extremum we keep the turning profile in its sketch plane, tile the surrounding material with quadrilaterals and lift them between the other profile's sheets. This avoids inverting a vertical tangent.
+
+The test part combines intersecting cubic spline openings, a mitered perimeter fillet and an entrance bevel. The construction yields 6,574 rational Bézier hexahedra with 18,354 matching interior face pairs. Rational bounds establish positive Jacobians and condition numbers below 50 on the closed cells. Boundary fidelity and material coverage require separate arguments. A pressure solve on these maps tests their usefulness for mechanics. Local truncated hierarchical B-spline refinement reduces all eight sampled stress-profile differences relative to the preceding level. It does not match the immersed methods' dimension or meet the prescribed peak-location target. The result is a constructive case study, not a mesher for arbitrary solids.
+
+\plate{01-solid}{solid}{The geometric deliverable. A: the complete stock; dark lines are element edges. B: the same boundary with outer stock faces hidden. Red marks the single intersection loop. The fine orange line is a physical bevel, not a display outline. Views are independently scaled.}
+
+{\small\sffamily\color{Muted}\textbf{Keywords}\quad CAD history · swept volumes · all-hex meshing · rational Bézier maps · THB-splines\par}
+\clearpage
+\input{construction}
+\input{mechanics}
+\clearpage
+\printbibliography[heading=bibintoc,title={References}]
+\end{document}

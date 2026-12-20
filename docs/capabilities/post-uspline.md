@@ -7,6 +7,10 @@ Bernstein cells in world coordinates, weights and material incidences are
 used. No control from the previous physical C² basis, solver, boundary
 representation, host entity or file format is involved. No change to CAD.
 
+The [curved hex workstream](curved-hex-analysis.md) first requires a qualified
+conforming C⁰ space. This extractor is a geometry reference, not a blanket
+admission of extraordinary stars or a displacement solver.
+
 ## Which U-splines?
 
 We implement a restricted layout of the polynomial construction of

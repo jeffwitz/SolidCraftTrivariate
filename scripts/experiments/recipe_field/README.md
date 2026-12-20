@@ -47,3 +47,66 @@ scientific pass. `L2q6.npz` stores the actual final coefficient array `u`
 and one integer level per input hex, usable with `jumps.recover(load(), path)`.
 The tensor index order is `[line A/B, offset 0.5/1 mm, station, i, j]`.
 Raw FEM positions and tensor references live in `opening-bevel-fit/stresses.npz`.
+
+## Additional face-graded level T (Gauss 4 and 6)
+
+[Protocol](../../../docs/results/recipe-turn-thb-protocol.md). Keep the same
+Python setup as above. The first run's exposed A/B lines cannot be used
+for marking. This experiment takes the exact archived L2 levels. Neither
+new FEM data nor the control solutions enter `graded.py`:
+the same pressure law and isotropic constants are used by `elastic.py`.
+The two archives of **stresses**, the plan and all scoring inputs are in
+the checkout, so no access to the original FEM solver is needed to audit
+the score. `--verify` uses the recorded numerical environment (including
+NumPy and SciPy versions above); it compares the score structure exactly.
+
+```bash
+export T=$PWD/docs/results/recipe-turn-thb
+python -m unittest -v test_field test_transfer test_graded test_turn_score
+python "$D/turn_score.py" "$T" --verify
+# Optional plots. The wall rendering uses VTK 9.1, Pillow, a usable OpenGL
+# display and DejaVu Sans. No display is needed for either mechanical solve.
+python "$D/turn_plot.py" "$T"
+python "$D/turn_view.py" "$T"
+```
+
+Full recomputation (fresh directory, monitor peak RSS and abort at 15 GiB per
+process; one solve at a time). The q4 process writes the plan; q6 must obtain
+the same plan, and the audit also compares it to the archived mask. `jumps`
+uses both sides of all original macro faces, with 3×3 Gauss per finest tile.
+
+```bash
+export B=$PWD/build/c5-turn-replay
+mkdir "$B"
+for q in 4 6; do python "$D/graded.py" "$B" "$q"; done
+python "$D/jumps.py" "$B" Tq4 Tq6
+cp "$T"/control.{json,npz} "$B"/
+python "$D/turn_audit.py" "$B" Tq4 Tq6
+python "$D/turn_score.py" "$B"
+python "$D/turn_plot.py" "$B"
+python "$D/turn_view.py" "$B"
+```
+
+For **independent reference regeneration**, substitute the following for
+the `cp` line. It needs the external `opening-fit` directory (`P4.npy`,
+`P5.npy`, `L4.msh`, `L5.msh`, `probes.npz`, `q8.json`) and `solidcore-replay`
+(`0.001.sol`, `stresses.npz` from the direct 1 µm arm). Point `FIT`, `HOST`
+and `NGPY` at those directories and the NGSolve 6.2.2608 Python interpreter
+(NumPy 2.5.5) respectively. These original solver dumps are not part of this
+checkout. The reader verifies their digests, including the original probe
+positions needed to restore the enriched FEM space. It checks all four
+original fields **before** evaluating the reserved ones. It does not
+interpolate any tensor or solve a different FEM problem.
+
+```bash
+PYTHONPATH=$PYTHONPATH:$PWD/scripts:$PWD/tests/references:$PWD/scripts/experiments/crossed_localization \
+  "$NGPY" "$D/reserve.py" "$B" "$FIT" "$HOST"
+```
+
+`control.npz` contains `xyz`, `P4`, `P5`, `q8`, `host` on C and D only.
+`stresses.npz` contains `L2q6`, `Tq4`, `Tq6`, in A/B/C/D order. Axis 1 is
+0.5/1 mm for A/B, 0.5/0.75 mm for C/D. Remaining axes are station, i, j.
+`Tq6.npz` holds the final displacement coefficients and all local levels.
+`turn_plot.py` also writes the descriptive, post-hoc two-end split on D;
+it never selects or changes a station in the scoring code. Changing FEM
+resolution, ROI, quadrature or topology requires a new protocol.

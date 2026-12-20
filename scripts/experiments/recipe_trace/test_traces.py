@@ -129,6 +129,86 @@ class TraceTests(unittest.TestCase):
             self.assertEqual(len(w), independent(a, p).sum())
             self.assertTrue(independent(a[np.ix_(*w.T)], p).all())
 
+    def test_nodal_blind_spot(self):
+        # Two regular charts, (-1+t,u,v) and ((1+u)t,u,v). The same
+        # interface value and zero vertex data do not imply equal jets.
+        parts = list(
+            boxes([[Q(1)] * 2, [Q(1)], [Q(1)]], np.eye(3, dtype=int), [-1, 0, 0])
+        )
+        parts[1][1][1, 1, :, 0] = Q(2)
+        m = Mesh(parts)
+        make(m, 0)
+        check(m.internal[0])
+        w = np.zeros(m.n)
+        t, u, _ = reference(False)[2].T
+        w[m.cells[0].ids] = 2 / 3 * (t - 1) * 4 * u * (1 - u)
+        w[m.cells[1].ids] = t * 4 * u * (1 - u)
+        self.assertFalse(w[m.vertex].any())
+        for q, jump in [(0, 0), (0.5, 0), (1, 0), (0.25, 0.1)]:
+            slopes = []
+            for i, c in enumerate(m.cells):
+                _, _, b, g, *_ = evaluate(
+                    c, np.array([[1.0 - i, q, v] for v in (0.0, 0.5, 1.0)])
+                )
+                np.testing.assert_array_equal(b @ w[c.cols], 0)
+                slopes.append(w[c.cols] @ g)
+            np.testing.assert_allclose(
+                slopes[1] - slopes[0], np.tile([jump, 0, 0], (3, 1)), atol=1e-14
+            )
+
+    def test_reference_tables(self):
+        # Independent exact nodal Lagrange formulas on every dyadic site
+        # used by the rank code. Include all partials and Q1/P1 hats.
+        from physical import tab
+
+        for wedge in (False, True):
+            grid = np.array(
+                [v for v in product(range(5), repeat=3) if not wedge or sum(v[:2]) <= 4]
+            )
+            pts = grid.astype(float) / 4
+            _, b, h = tab(wedge, (1, 1, 1), P, pts.shape, pts.tobytes())
+            x, y, z = grid.astype(object).T * Q(1, 4)
+            for degree, expected in [(2, b), (1, h)]:
+                vals = []
+                for node in reference(wedge)[2 if degree == 2 else 0]:
+                    # Product of 1D cardinal factors, or triangle
+                    # barycentric factors, with a separate axial factor.
+                    factors = []
+                    keys = np.eye(3, dtype=int)
+                    if wedge:
+                        for t, d, r in zip(
+                            (1 - x - y, x, y),
+                            ([-1, -1, 0], *keys[:2]),
+                            (1 - node[:2].sum(), *node[:2]),
+                        ):
+                            for i in range(int(r * degree)):
+                                factors.append(
+                                    (
+                                        (degree * t - i) / (i + 1),
+                                        np.array(d) * Q(degree, i + 1),
+                                    )
+                                )
+                    for k in [2] if wedge else range(3):
+                        t = (x, y, z)[k]
+                        index = int(node[k] * degree)
+                        for i in range(degree + 1):
+                            if i != index:
+                                factors.append(
+                                    (
+                                        (degree * t - i) / (index - i),
+                                        keys[k] * Q(degree, index - i),
+                                    )
+                                )
+                    a = np.full((4, len(grid)), Q(0), object)
+                    a[0] = Q(1)
+                    for v, d in factors:
+                        a[1:] = a[1:] * v + d[:, None] * a[0]
+                        a[0] *= v
+                    vals.append(a)
+                np.testing.assert_array_equal(
+                    image(np.stack(vals, axis=2), P), expected
+                )
+
     def test_refusals(self):
         parts = list(boxes([[Q(1)] * 2, [Q(1)], [Q(1)]], np.eye(3, dtype=int), 0))
         m = Mesh(parts)

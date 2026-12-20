@@ -77,7 +77,4 @@ is a restriction, not a reason to round a user's requested depth.
   substitute a homothetic guide or drop an unproved short end interval.
   Test both rim loops, the wall termination and the removed region, not
   just the total volume. Include transformed and reserved challenges.
-* **C5, still closed.** Freeze two distinct crossing complexes, neighbours,
-  interface gauges, budgets and an independent material oracle before any
-  measurement. The blind floor experiment uses the first spline only and
-  does not count as one of them. Preserve every failed gate.
+* **C5: [first refusal](../results/recipe-cross.md), [J3-R passed](../results/recipe-cross-web.md)** for this frozen split only. Use `recipe-cross-web/after.jsonl.gz`, not the previous failed family. Its geometry is high degree (up to 24 by 8 by 2); never silently replace it by the Q2 field interpolant. Pressure P uses base clamp and planar top only, not the round. Track physical-gradient jumps, affine reproduction and total cost separately from the geometry tests. Keep earlier immersive controls; no assumption of a smoother fitted solution.

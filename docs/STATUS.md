@@ -4,6 +4,17 @@
 No production or owner decision changed. Start from the original quantized
 sketch cycles; do not inherit fitted station cuts. Immersed THB remains the control.
 
+**[Research manuscript and illustrated gallery](../article/README.md)** ·
+[PDF](../article/article.pdf) — Claim synthesis of the existing sketch-to-hex
+and pressure studies at `f85b48d3`, no new measurements. Eight figures and their drivers
+are indexed in the gallery; [rebuild and checks](../article/README.md#reproduction).
+All 33 cited DOI records matched Crossref metadata and resolved via doi.org.
+Offline checks cover the PDF targets, source mesh digest, reported jump,
+energy and profile rows. The original 42 mm refusal and failures on peak
+location and DOF parity stand. Research draft only; authorship, affiliations
+and release venue for the owner before external submission. No decision or
+production change. The next solver choice below remains open.
+
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
 | [C5-P face-graded THB](results/recipe-turn-thb.md) | 6,574 hexes, T q6, 375,660 free components; four new lines on the same part | [Freeze](results/recipe-turn-thb-protocol.md) `8810e4be`. Numerical and transfer pass, **local peak and strong comparison fail**. All eight VM differences lower than L2, six lower than both immersed controls. B peak off 0.204 mm; D 0.75 mm switches lobes. RMS / worst sampled traction jump 0.0574 / 8.213 MPa. No U-spline, U loading or production change. |

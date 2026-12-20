@@ -19,6 +19,7 @@ measuring each. Capability tests alone do not open the next gate.
   prior to cuts against another sweep. Keep incidence events explicit.
 * **J1 / S1–2**: conforming rational swept O-grid around one opening, starting
   with C1 (perforated plate); prove the full 3D maps, traces and cover.
+  [Through-annulus specification](analysis-annulus.md) · [J1 readback](../results/recipe-annulus.md).
 * **J2 / S3**: bounded opening treatment, pocket bottom and round templates
   (C2–4); retain all protected interfaces and tiny physical design features.
 * **J3 / S4**: two distinct crossing topologies with fixed neighboring faces

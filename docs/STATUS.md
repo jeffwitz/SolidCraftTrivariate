@@ -1,14 +1,20 @@
 # Project status
 
-**J1** — [single-opening sweep freeze](results/recipe-annulus-protocol.md), no results yet.
+**Active offline recipe-to-hex research · 2026-12-20** — [ordered contract](capabilities/recipe-hex.md).
+No production or owner decision changed. Start from the original quantized
+sketch cycles; do not inherit fitted station cuts. Immersed THB remains the control.
 
-**Active offline recipe-to-hex research** — [ordered contract](capabilities/recipe-hex.md).
-[J0 source rails](results/recipe-rails.md) passes before intersection events:
-freeze `7c3c68ea`, code `78db731f`, oracle `26e6a565`. Six original cubic
-entities, one exact clock change; 16 reserved loops. Seeded and refusal
-suite passed. Next: J1 single-opening O-grid, not the C5 crossing. Keep
-CAD, default analysis, thresholds and owner decisions unchanged. Owner
-input still required for production metric, resource and export policy.
+| Capability | Verified scope | Status and entry point |
+|---|---|---|
+| [S0 rails](capabilities/analysis-rails.md) | Source cycles before intersections; one rational clock change on six original cubics | [J0 passed](results/recipe-rails.md), PR #243 |
+| [S1–2 through annulus](capabilities/analysis-annulus.md) | Single through opening in convex affine stock; complete C1 and **first operation only** of C5 | [J1 passed](results/recipe-annulus.md), 64 and 72 hexes, 12 reserved ellipses, PR #244 |
+
+J1 freeze `2c77d968`, builder `7b19ffb2`, oracle `f65fd711`. Geometry and
+maps proved in scope, no field qualification. Five targeted Rust tests,
+named/reserved motions, `make check`, `make check-published-geometry` passed
+(255/255 replayed; see report for revisions). Next: J2 opening treatments,
+blind bottoms (even ring cardinality) and stock rounds before attempting J3.
+Owner input before production: quality/size budgets, degree and export policy.
 
 **[Matched THB on native physical boundaries](results/native-offset-thb.md)** — 2026-12-19.
 Claim, freezes `d7d88cd6` and `943d3295` (the latter only for the subsequent

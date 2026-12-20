@@ -32,5 +32,5 @@ by its parameter scale. Adjacent strip intervals are analytic restrictions;
 other joins use C⁰ only pending a higher-order audit. The rim strips
 2*nz and 2*nz+1 carry the round on radial high; lower odd strips carry the
 stock wall there. Bottom faces are on the two lowest strips and core; top
-on the upper arc's high angular side and core. `Location` references the
+on the core only (the arc meets its perimeter). `Location` references the
 ordered input IDs. See [freeze](../results/recipe-round-protocol.md).

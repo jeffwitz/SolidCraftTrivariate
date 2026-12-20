@@ -130,7 +130,6 @@ def readback(data, dims, other):
                             and (k < 2 * nz and k % 2 or k in (2 * nz, 2 * nz + 1))
                         )
                         or (axis == 1 and not hi and k in [0, 1])
-                        or (axis == 1 and hi and k == 2 * nz + 1)
                     )
                 )
                 if key in incidence:

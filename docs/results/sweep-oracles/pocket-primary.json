@@ -1,0 +1,325 @@
+{
+  "recipe": {
+    "base_operation_id": "plate",
+    "family": "sketch_layers_v2",
+    "height_mm": 8,
+    "operations": [
+      {
+        "id": "bore",
+        "nurbs_entities": [
+          {
+            "id": "bore-0",
+            "degree": 2,
+            "knots": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "controls": [
+              [
+                5,
+                -1,
+                1
+              ],
+              [
+                5,
+                2,
+                1
+              ],
+              [
+                2,
+                4,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "bore-1",
+            "degree": 2,
+            "knots": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "controls": [
+              [
+                1,
+                2,
+                1
+              ],
+              [
+                -3,
+                2,
+                1
+              ],
+              [
+                -6,
+                -2,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "bore-2",
+            "degree": 2,
+            "knots": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "controls": [
+              [
+                -3,
+                -1,
+                1
+              ],
+              [
+                -3,
+                -4,
+                1
+              ],
+              [
+                2,
+                -8,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "bore-3",
+            "degree": 2,
+            "knots": [
+              0,
+              0,
+              0,
+              1,
+              1,
+              1
+            ],
+            "controls": [
+              [
+                1,
+                -4,
+                1
+              ],
+              [
+                5,
+                -4,
+                1
+              ],
+              [
+                10,
+                -2,
+                2
+              ]
+            ]
+          }
+        ],
+        "operation": "remove",
+        "operation_id": "through",
+        "z_interval_mm": [
+          4,
+          8
+        ]
+      }
+    ],
+    "outer": {
+      "id": "rim",
+      "nurbs_entities": [
+        {
+          "id": "rim-0",
+          "degree": 1,
+          "knots": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "controls": [
+            [
+              -12,
+              -12,
+              1
+            ],
+            [
+              12,
+              -12,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "rim-1",
+          "degree": 1,
+          "knots": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "controls": [
+            [
+              12,
+              -12,
+              1
+            ],
+            [
+              12,
+              12,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "rim-2",
+          "degree": 1,
+          "knots": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "controls": [
+            [
+              12,
+              12,
+              1
+            ],
+            [
+              -12,
+              12,
+              1
+            ]
+          ]
+        },
+        {
+          "id": "rim-3",
+          "degree": 1,
+          "knots": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "controls": [
+            [
+              -12,
+              12,
+              1
+            ],
+            [
+              -12,
+              -12,
+              1
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "reference": {
+    "volume": 4457.2035526276895,
+    "scale": 538.3008881569225
+  },
+  "det_min": "3",
+  "kappa2_squared_max": "9699670257521/30651499200",
+  "8": {
+    "engine": "Rust certification + SciPy",
+    "linear_solver": "mkl",
+    "analysis_cells": 88,
+    "free_dofs": 17415,
+    "relative_residual": 5.1708582385117746e-15,
+    "volume_mm3": 4457.203552627679,
+    "loaded_area_mm2": 538.3008881569209,
+    "reaction_force_n": [
+      1.9226373965119947e-14,
+      2.9650761013133575e-14,
+      538.3008881569208
+    ],
+    "applied_force_n": [
+      0.0,
+      0.0,
+      -538.3008881569207
+    ],
+    "strain_energy_n_mm": 0.02745825550539301,
+    "external_work_n_mm": 0.054916511010786054,
+    "c1_faces": 44,
+    "c0_only_faces": 168,
+    "degree": [
+      5,
+      5,
+      3
+    ],
+    "quadrature_order": 8,
+    "cubic_c0_free": 20898,
+    "sites": 2376,
+    "volume_error": 2.4424906541753444e-15,
+    "work_error": 6.661338147750939e-16,
+    "balance": 2.2116364340683152e-16,
+    "force_error": 3.1686157728192707e-15,
+    "gates": {
+      "positive": true,
+      "residual": true,
+      "volume": true,
+      "work": true,
+      "force": true,
+      "dimension": true,
+      "reaction": true
+    }
+  },
+  "12": {
+    "engine": "Rust certification + SciPy",
+    "linear_solver": "mkl",
+    "analysis_cells": 88,
+    "free_dofs": 17415,
+    "relative_residual": 5.2235093097061695e-15,
+    "volume_mm3": 4457.2035526276895,
+    "loaded_area_mm2": 538.3008881569224,
+    "reaction_force_n": [
+      -6.608992866863339e-14,
+      3.178967505901298e-14,
+      538.3008881569255
+    ],
+    "applied_force_n": [
+      0.0,
+      0.0,
+      -538.3008881569227
+    ],
+    "strain_energy_n_mm": 0.027458255503490896,
+    "external_work_n_mm": 0.054916511006981764,
+    "c1_faces": 44,
+    "c0_only_faces": 168,
+    "degree": [
+      5,
+      5,
+      3
+    ],
+    "quadrature_order": 12,
+    "cubic_c0_free": 20898,
+    "sites": 2376,
+    "volume_error": 0.0,
+    "work_error": 5.551115123125783e-16,
+    "balance": 5.070527656598308e-15,
+    "force_error": 5.492778301160596e-15,
+    "gates": {
+      "positive": true,
+      "residual": true,
+      "volume": true,
+      "work": true,
+      "force": true,
+      "dimension": true,
+      "reaction": true
+    }
+  },
+  "energy_change": 6.927303175530142e-11,
+  "passed": true
+}

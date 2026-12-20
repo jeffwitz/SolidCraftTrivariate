@@ -132,3 +132,4 @@ converged tractions; there is no C¹ cancellation like that in immersion.
 Six mechanical tests and Ruff passed on `ccc7ea11`. `make check` passed on
 that code in an isolated validation checkout. The read-only plot and report
 were added after the scoring run.
+`make check-published-geometry` on `ccc7ea11` also passed (255/255 replays).

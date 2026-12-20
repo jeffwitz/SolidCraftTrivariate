@@ -25,7 +25,7 @@ passed separately (nine Rust tests on J2c, `make check`, 255/255 published
 recipes; J2a adds offline Python only). C5-P tests the J4/J5 extraction and pressure subset only; [replay](../scripts/experiments/recipe_field/README.md).
 `af545198` freeze, `ebbeb597` repairs the initial affine refusal; `ccc7ea11`
 includes six targeted tests, full hierarchy audit and archived coefficient and
-stress readback. Next: isolate high-turn sectors and grade support, verify on
+stress readback. `make check` and `make check-published-geometry` (255/255) passed there, PR #249. Next: isolate high-turn sectors and grade support, verify on
 new probes. Still open: transition catalog, matched budgets, U loading and
 J6. No change to production. Preserve the through
 and blind results separately: the blind spline is not the C5 lateral cut.

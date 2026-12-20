@@ -29,7 +29,13 @@ def cases():
     xy = []
     for i, e in enumerate(edges):
         (x, y, w), p = e["controls"]
-        assert e["degree"] == 1 and p == edges[(i + 1) % len(edges)]["controls"][0]
+        q = edges[(i + 1) % len(edges)]["controls"][0]
+        assert (
+            e["degree"] == 1
+            and p[2] > 0
+            and q[2] > 0
+            and all(p[k] * q[2] == q[k] * p[2] for k in (0, 1))
+        )
         xy.append((Q(x, w), Q(y, w)))
     (x, y), (u, v), (s, t), (m, n) = xy
     assert x == m < s == u and y == v < n == t

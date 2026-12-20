@@ -18,7 +18,10 @@ proved in scope; no field qualification. Seven targeted Rust tests,
 named/reserved motions, unchanged J1 nets, `make check` and
 `make check-published-geometry` passed on the J2b code (255/255 replayed).
 
-**J2 is not complete.** Next: integrate the independent opening bevel protocol. No crossing trials until both pass. Preserve the through
+**J2 complete for the isolated templates.** J2c `d0fa088f` and J2a `30793256`
+passed separately (nine Rust tests on J2c, `make check`, 255/255 published
+recipes; J2a adds offline Python only). Next: J3 before/after bevel on the
+whole crossed body with two topologies. Preserve the through
 and blind results separately: the blind spline is not the C5 lateral cut.
 See [reproduction and remaining hazards](capabilities/recipe-hex.md#reproduction-and-remaining-hazards).
 Owner input before production: quality/size budgets, degree and export policy.

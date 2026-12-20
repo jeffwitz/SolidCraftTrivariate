@@ -266,9 +266,25 @@ fn construct(
     sides: Vec<Side>,
     p: &[Point],
     req: &Request<'_>,
+    station: Option<(usize, &Q)>,
 ) -> Result<Vec<Sector>> {
-    let h = &req.height / q(req.layers);
-    let layer = |a: &Net, b: &Net| ruled(a, b, &h, req.layers, &req.max_kappa);
+    let (n, z) = station.unwrap_or((req.layers, &req.height));
+    let h = z / q(n);
+    let layer = |a: &Net, b: &Net| -> Result<_> {
+        let mut elements = ruled(a, b, &h, n, &req.max_kappa)?;
+        if n < req.layers {
+            // Same planar map. Certify the upper run at its actual step;
+            // axial translation preserves derivatives and all bounds.
+            let count = req.layers - n;
+            let step = (&req.height - z) / q(count);
+            let mut upper = ruled(a, b, &step, count, &req.max_kappa)?;
+            for [_, _, wz, w] in upper.iter_mut().flat_map(|e| &mut e.net) {
+                *wz += z * &*w;
+            }
+            elements.extend(upper);
+        }
+        Ok(elements)
+    };
     let mut sectors = Vec::new();
     for (a, side) in arcs.iter().zip(sides) {
         let i = side.edge;
@@ -340,7 +356,18 @@ pub(crate) fn search<T>(
     admissible: impl Fn(usize) -> bool,
     finish: impl Fn(&[Sector]) -> Result<T>,
 ) -> Result<(Mesh, T)> {
-    if req.height <= Q::zero()
+    search_at(req, None, admissible, finish)
+}
+
+pub(crate) fn search_at<T>(
+    req: &Request<'_>,
+    station: Option<(usize, &Q)>,
+    admissible: impl Fn(usize) -> bool,
+    finish: impl Fn(&[Sector]) -> Result<T>,
+) -> Result<(Mesh, T)> {
+    if station
+        .is_some_and(|(n, z)| n == 0 || n >= req.layers || z <= &Q::zero() || z >= &req.height)
+        || req.height <= Q::zero()
         || req.layers == 0
         || req.radial_break <= Q::zero()
         || req.radial_break >= Q::one()
@@ -367,7 +394,7 @@ pub(crate) fn search<T>(
             let Ok(sides) = match_sides(&arcs, &polygon, &center, uniform) else {
                 continue;
             };
-            if let Ok(sectors) = construct(&arcs, sides, &polygon, req) {
+            if let Ok(sectors) = construct(&arcs, sides, &polygon, req, station) {
                 let Ok(extra) = finish(&sectors) else {
                     continue;
                 };

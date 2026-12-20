@@ -219,11 +219,22 @@ pub fn plan(req: &Request<'_>, floor: &Q) -> Result<Mesh> {
         .to_integer()
         .to_usize()
         .ok_or("floor index overflow")?;
+    plan_at(req, floor, layers)
+}
+
+/// Keep a common station on all adjoining columns, but permit different
+/// uniform steps above and below this geometric discontinuity.
+pub(crate) fn plan_at(req: &Request<'_>, floor: &Q, layers: usize) -> Result<Mesh> {
+    if layers == 0 || layers >= req.layers {
+        return Err("invalid floor station");
+    }
+    let h = floor / q(layers);
     let admissible = |n: usize| {
         n >= 6 && n % 2 == 0 && n / 2 <= (req.max_elements - 2 * n * req.layers) / layers / 3
     };
-    let (annulus, disk) =
-        annulus::search(req, admissible, |s| finish(s, &h, layers, &req.max_kappa))?;
+    let (annulus, disk) = annulus::search_at(req, Some((layers, floor)), admissible, |s| {
+        finish(s, &h, layers, &req.max_kappa)
+    })?;
     Ok(Mesh {
         annulus,
         floor: floor.clone(),

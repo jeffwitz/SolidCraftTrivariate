@@ -39,7 +39,6 @@ def assemble(space, mat, q, traction, side=None):
     if not space.p < q <= 32:
         raise ValueError("insufficient or unsupported integration order")
     x, w = rule(q)
-    h = space.h
     n = space.size
     b = basis(3, x)
     rhs = np.zeros((n, 3))
@@ -51,7 +50,9 @@ def assemble(space, mat, q, traction, side=None):
 
     pattern = np.unique(np.concatenate([keys(row) for row in ids]))
     blocks = np.zeros((len(pattern), 3, 3))
-    for r, row, t in zip(space.rows, ids, space.transforms, strict=True):
+    for r, row, t, (_, h) in zip(
+        space.rows, ids, space.transforms, space.spans, strict=True
+    ):
         if not r["layer"]:
             chart = space.charts[r["column"]]
             xy, v, f, da = plane(chart, x, w)

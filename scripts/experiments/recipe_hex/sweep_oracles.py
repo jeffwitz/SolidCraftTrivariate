@@ -127,9 +127,7 @@ def evaluate(s, u, mat):
         chart = s.charts[r["column"]]
 
         def at(coords):
-            return response(
-                chart, s.h * r["layer"], s.h, s.coefficients(u, i), coords, mat
-            )
+            return response(chart, *s.spans[i], s.coefficients(u, i), coords, mat)
 
         fields.append(at(pts))
         if r["floor"] is None and r["wall"] and r["wall"]["side"] == 0:

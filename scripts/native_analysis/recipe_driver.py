@@ -76,8 +76,7 @@ def view(result, feature, job):
     def evaluate(i, r, points, material, *, stresses, point_cloud):
         xyz, d, eps, sig = response(
             s.charts[r["column"]],
-            s.h * r["layer"],
-            s.h,
+            *s.spans[i],
             s.coefficients(u, i),
             points,
             material,

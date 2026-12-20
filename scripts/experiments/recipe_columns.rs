@@ -73,6 +73,15 @@ pub(super) fn run() -> Result<(), &'static str> {
         .map_err(|_| "bad recipe budget")?;
     let base = if input.field("schema").is_ok() {
         let feature = NativeFeature::from_json(&input)?;
+        if let Some(view) = feature.sweep_view(budget) {
+            // Compiled revisions have already passed full replay. Extract
+            // the stored atlas, never plan an independent mechanical copy.
+            return match view {
+                Ok(v) => Ok(stream(v)),
+                Err("compiled sweep cell budget") => unsupported("compiled sweep cell budget"),
+                Err(e) => Err(e),
+            };
+        }
         if feature.definition_body()?.to_json() != *input.field("body")? {
             return Err("native mechanical definition does not reproduce the stored body");
         }

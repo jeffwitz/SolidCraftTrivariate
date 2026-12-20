@@ -37,14 +37,16 @@ def diagnostics(g, n):
     ), error
 
 
-def jumps(root, key):
+def jumps(root, key, factory=Trial, kinds=("0", "b", "1")):
     body = Body(key)
     m = body.m
-    trial = [Trial(body, k) for k in ("0", "b", "1")]
+    trial = [factory(body, k) for k in kinds]
+    if not trial[-1].smooth:
+        raise ValueError("last trial must be smooth")
     tags = [s.key + load + "6" for s in trial for load in "PU"]
     sol = [
         np.column_stack([np.load(root / (t + ".npz"))["u"] for t in tags[i : i + 2]])
-        for i in range(0, 6, 2)
+        for i in range(0, len(tags), 2)
     ]
     out = defaultdict(list)
     err = gap = jet = 0.0
@@ -55,15 +57,17 @@ def jumps(root, key):
         for c, _, p in pair:
             h = []
             k = []
+            tables = []
             for i, s in enumerate(trial):
                 if i == 0 or c.affected:
                     x, w, u, g, n = surface(s, c, p, 5)
+                tables.append((u, g, s.cols(c)))
                 data = sol[i][s.cols(c)]
                 h.append(u @ data)
                 k.append(data.T @ g)
-            pieces.append((x, w, n, u, g, trial[2].cols(c)))
-            values.append(np.hstack(h).reshape(len(x), 6, 3))
-            grads.append(np.concatenate(k, axis=1).reshape(len(x), 6, 3, 3))
+            pieces.append((x, w, n, tables))
+            values.append(np.hstack(h).reshape(len(x), len(tags), 3))
+            grads.append(np.concatenate(k, axis=1).reshape(len(x), len(tags), 3, 3))
         x, w, n, *_ = pieces[0]
         if (
             max(
@@ -74,16 +78,18 @@ def jumps(root, key):
             > 1e-8
         ):
             raise ValueError("map or orientation")
-        cols = np.union1d(pieces[0][-1], pieces[1][-1])
-        d0 = np.zeros((len(x), len(cols)))
-        d1 = np.zeros((*d0.shape, 3))
-        for i, (_, _, _, b, g, idx) in enumerate(pieces):
-            ix = np.searchsorted(cols, idx)
-            d0[:, ix] += (1 - 2 * i) * b
-            if tag == "axial":
-                d1[:, ix] += (1 - 2 * i) * g
-        gap = max(gap, abs(d0).max())
-        jet = max(jet, abs(d1).max())
+        for j in range(len(trial)):
+            cols = np.union1d(*(p[-1][j][2] for p in pieces))
+            d0 = np.zeros((len(x), len(cols)))
+            d1 = np.zeros((*d0.shape, 3))
+            for i, p in enumerate(pieces):
+                b, g, idx = p[-1][j]
+                ix = np.searchsorted(cols, idx)
+                d0[:, ix] += (1 - 2 * i) * b
+                if tag == "axial" and trial[j].smooth:
+                    d1[:, ix] += (1 - 2 * i) * g
+            gap = max(gap, abs(d0).max())
+            jet = max(jet, abs(d1).max())
         terms, e = diagnostics(np.stack(grads), n)
         err = max(err, e)
         peak = terms[:, :, 1].argmax(0)

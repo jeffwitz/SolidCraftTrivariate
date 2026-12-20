@@ -74,7 +74,7 @@ def locate(m, pts):
     )
 
 
-def read(root, key):
+def read(root, key, *, additional=(), source=None):
     body = Body(key)
     m = body.m
     sites = np.load(root / "sites.npz")
@@ -92,10 +92,12 @@ def read(root, key):
     ):
         raise ValueError(("unexpected plug ownership", np.where(inside)))
     print(key, report, flush=True)
-    for kind in ("0", "b", "1"):
-        s = Trial(body, kind)
+    for factory, kind, folder in [(Trial, k, source or root) for k in "0b1"] + list(
+        additional
+    ):
+        s = factory(body, kind)
         tags = [s.key + load + str(q) for q in (6, 4) for load in "PU"]
-        sol = np.hstack([np.load(root / (t + ".npz"))["u"] for t in tags])
+        sol = np.hstack([np.load(folder / (t + ".npz"))["u"] for t in tags])
         data = np.zeros((len(pts), sol.shape[1]))
         grad = np.zeros((*data.shape, 3))
         for i in np.unique(owners):
@@ -122,7 +124,7 @@ def read(root, key):
                 rim=sigma[b:].reshape(*rim.shape, 3),
             )
             if t in ("H0P6", "H0U6"):
-                before = np.load(root / ("bern-" + t[2] + ".npy"))
+                before = np.load(folder / ("bern-" + t[2] + ".npy"))
                 nodal = np.stack([sol[c.ids, y] for c in m.cells])
                 report[t] = float(abs(nodal - before).max())
     print(report)

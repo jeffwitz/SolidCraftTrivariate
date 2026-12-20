@@ -181,13 +181,13 @@ def trace(s, u, load):
     )
 
 
-def run(key, q, root):
+def run(key, q, root, factory=Trial, kinds=("0", "b", "1")):
     start = perf_counter()
     body = Body(key)
     cache = {}
     print("mesh", key, body.lines, perf_counter() - start, flush=True)
-    for kind in ("0", "b", "1"):
-        s = Trial(body, kind)
+    for kind in kinds:
+        s = factory(body, kind)
         begin = perf_counter()
         k, f, geo = assemble(s, q, cache)
         elapsed = perf_counter() - begin

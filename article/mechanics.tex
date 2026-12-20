@@ -13,7 +13,7 @@ Find $u\in V$ such that, for every $v\in V$,
  a(u,v)=\int_\Omega \varepsilon(v):\sigma(u)\dd V
  =-\int_{\Gamma_p} p\,v\cdot n\dd S=\ell(v).
 \end{equation}
-Equivalently, minimize $\tfrac12a(v,v)-\ell(v)$. The reported \emph{strain energy} is $U_h=\tfrac12a(u_h,u_h)=\tfrac12\ell(u_h)$ at discrete equilibrium, not the minimized potential. An imposed top travel would be another problem. We use pressure throughout.
+Equivalently, minimize $\tfrac12a(v,v)-\ell(v)$. The reported \emph{strain energy} is $U_h=\tfrac12a(u_h,u_h)=\tfrac12\ell(u_h)$ at discrete equilibrium, not the minimized potential. We call this loading P. The displacement tests in Sec.~\ref{sec:travel} have their own load law and comparator.
 
 \subsection{What changes between methods}
 \lead{Tetrahedral reference.}Two meshes, P4 and P5, use an earlier STEP representation and a conforming quadratic displacement field with local cubic enrichment. These labels denote resolutions, not polynomial degrees. Gmsh \cite{gmsh} initially reported 7 and 10 inverted curved elements. The reference workflow moved 77 and 115 mid-edge nodes respectively before its numerical orientation screen passed. P5 has 180,346 tetrahedra. This independent discretization is a reference, not ground truth.
@@ -63,6 +63,7 @@ At each vertex fit one matrix $G_a$ to incident edge differences. Away from the 
 
 Reassemble and solve globally. Neither station coordinates nor reference stresses choose the knots. Normal turning and neighbor grading are one intervention; this trial cannot isolate their effects.
 \clearpage
+\input{essential}
 \section{Pressure test on the complete part}
 \subsection{Transfer, equilibrium and interface diagnostics}
 The final mesh retains its 6,574 macros: 5,442 remain unrefined, 896 reach local level one, 188 reach two and 48 reach three. The field has 49,218 integration spans. For the last transfer, stacked extraction matrices at common resolution satisfy $B_3P=B_2$ with zero observed discrepancies over 292,886 coefficient rows. The clamp and all 7,992 vertex values are preserved, so the correction in Eq.~\eqref{eq:lift} transfers unchanged. The reported counts refer to free scalar displacement components, not control points.
@@ -129,6 +130,7 @@ D / 0.75 &0.40192&0.56756&0.55418&0.87328&0.41394\\\bottomrule
 
 L3 reduces every difference from L2, including all four reserved lines. Six differences are lower than both immersed values. On A at 0.5 mm the native difference is smaller by just 0.00013 percentage points. The stated comparison still fails. The FEM spread can be as large as the differences being ranked. Full stress-tensor differences on the two primary lines are 0.9162 and 0.8820\%, not the equivalent-stress differences in Table~\ref{tab:norms}.
 \clearpage
+\input{travel}
 \section{Discussion and conclusions}
 \subsection{What failed despite good profile norms}
 The \report{turn-thb-protocol}{frozen local criterion} required both primary peak positions within 0.15 mm of P5. The A and B peaks at 0.5 mm are 0.106 and 0.204 mm away respectively. B fails even though its amplitude is 6.4789 MPa versus 6.4749 MPa. D at 0.75 mm has the lowest L3 profile difference and the most striking counterexample. Its global maximum is 41.536 mm from the P5 one. A post-hoc split at midrange $x$ gives left/right peaks of 5.39714/5.35836 MPa for P5 and 5.39876/5.41936 MPa for L3. Both lobes are present within 0.106 mm of their P5 locations, but the higher lobe changes sides. A fatigue inference from this comparison would be unjustified.
@@ -136,12 +138,14 @@ The \report{turn-thb-protocol}{frozen local criterion} required both primary pea
 \subsection{What the geometry buys, and what it costs}
 The design history lets us place the blind bottom, the bevel and the cylinder contacts explicitly. The construction provides orientation, neighbors and boundary provenance for a fitted calculation. Its cost is visible in the long-range spacing repair, 88 high-degree maps and a large starting field. The mesh remains useful even though the approximation space is not competitive in dimension. Conversely, an immersed solution can use the same CAD intent without needing to reproduce these internal charts.
 
+Under imposed travel the primary maxima coincide with the reference stations, but this different boundary condition does not repair the pressure result. Neither test establishes a pointwise stress limit at the boundary of the actuator.
+
 The test does not cover multiple simultaneous turns, changing operation order, contact, material jumps, arbitrary clamps or general CAD imports. It establishes neither a convergence rate nor a universal meshing guarantee. To compare approximation efficiency, a next experiment would have to start with fewer functions or impose genuinely matched budgets. Multi-hex supports or U-splines \cite{uspline} are possible research directions, not results here. A claim of physical $C^1$ would require equality of transformed gradients across each face, not just smoothness of basis functions in unrelated parameters \cite{smooth}.
 
-\keypoint{\textbf{Conclusion.} For these intersecting spline cuts the principal obstacle was to retain a regular volume coordinate system through a projection reversal. Lifting a planar fan through the other sweep produced a conforming all-hex solid, including the round and bevel. Local THB refinement then improved the interior stress profiles without remeshing. It did not meet the peak or equal-dimension comparison.}
+\keypoint{\textbf{Conclusion.} For these intersecting spline cuts the principal obstacle was to retain a regular volume coordinate system through a projection reversal. Lifting a planar fan through the other sweep produced a conforming all-hex solid, including the round and bevel. Local THB refinement then improved the interior stress profiles without remeshing. It did not meet the pressure peak or equal-dimension comparison. Strong normal displacement can be restricted to part of the plateau without constraining the remaining top surface.}
 
 \subsection{Evidence and reproducibility}
-This manuscript synthesizes existing experiments; it introduces no new solver campaign. Links point to the fixed repository revision, distinct from the literature DOIs. The source bundle contains all figure drivers, the bibliography and instructions for independent checks.
+The geometry and pressure results use the archived data revision. The additional displacement test is a separate, predeclared experiment. Repository links are distinct from literature DOIs. The source bundle contains all figure drivers, the bibliography and instructions for independent checks.
 
 \small
 \begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
@@ -149,6 +153,7 @@ Evidence & Permanent paths at the data revision\\\midrule
 Controls & \report{rails}{Sketch clocks}, \report{annulus}{annulus}, \report{pocket}{pocket}, \report{round}{mitered round}, \report{bevel}{entry collar}.\\
 Construction & \report{cross}{First refusal}, \report{cross-web}{revised study}, \crossref{recipe-cross-web/report.json}{checks}, \crossref{recipe-cross-web/after.jsonl.gz}{rational nets}, \source{scripts/experiments/recipe_hex/crossing.py}{builder}.\\
 Pressure & \report{field-protocol}{First protocol}, \report{field}{L0--L2}, \report{turn-thb-protocol}{extension protocol}, \report{turn-thb}{L3}, \source{scripts/experiments/recipe_field/README.md}{solver replay}.\\
+Travel & \traveldata{recipe-dirichlet-protocol.md}{U protocol}, \traveldata{recipe-dirichlet.md}{readback}, \traveldata{recipe-dirichlet/metrics.json}{scores}, \traveldata{recipe-dirichlet/audit.json}{trace audit}, \traveldata{recipe-dirichlet/U6.npz}{U solution}, \traveldata{recipe-dirichlet/local.npz}{partial solution}.\\
 Comparators & \crossref{opening-bevel-fit.md}{FEM and native immersion}, \crossref{recipe-field/solidcore.json}{B-rep record}, \crossref{recipe-turn-thb/control.npz}{reserved tensors}, \crossref{recipe-turn-thb/metrics.json}{scores}.\\\bottomrule
 \end{tabularx}
 \normalsize

@@ -5,18 +5,18 @@ No production or owner decision changed. Start from the original quantized
 sketch cycles; do not inherit fitted station cuts. Immersed THB remains the control.
 
 **[Research manuscript and illustrated gallery](../article/README.md)** ·
-[PDF](../article/article.pdf) — Claim synthesis of the existing sketch-to-hex
-and pressure studies at `f85b48d3`, no new measurements. Eight figures and their drivers
-are indexed in the gallery; [rebuild and checks](../article/README.md#reproduction).
-All 33 cited DOI records matched Crossref metadata and resolved via doi.org.
-Offline checks cover the PDF targets, source mesh digest, reported jump,
-energy and profile rows. The original 42 mm refusal and failures on peak
-location and DOF parity stand. Research draft only; authorship, affiliations
-and release venue for the owner before external submission. No decision or
-production change. The next solver choice below remains open.
+[PDF](../article/article.pdf) — 22 pages, ten figures and their drivers;
+[rebuild and checks](../article/README.md#reproduction). Geometry and P
+synthesis at `f85b48d3` (#251), plus a new displacement experiment at
+`0c5c81d0` (#252). All 35 DOI records matched Crossref metadata and resolved
+via doi.org. Offline checks cover PDF targets, source mesh digest, jump,
+energy, profile and U tables. Research draft only; authorship, affiliations
+and release venue for the owner before external submission. No production
+or decision change. The pressure and original 42 mm failures stand.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
+| [C5-U local normal travel](results/recipe-dirichlet.md) | Same 6,574 hexes. Full L3 top at the FEM pressure mean with free sliding; separate L0 subset (146 of 304 faces) | [Freeze](results/recipe-dirichlet-protocol.md) `a5e7ed10`. Uniform q6 passes: 373,945 free, 0.0580% reaction and 0.5825–0.6634% VM differences to U FEM. Both primary peak stations match. **No** partial-mask FEM, curved support, contact or matched-resource claim. |
 | [C5-P face-graded THB](results/recipe-turn-thb.md) | 6,574 hexes, T q6, 375,660 free components; four new lines on the same part | [Freeze](results/recipe-turn-thb-protocol.md) `8810e4be`. Numerical and transfer pass, **local peak and strong comparison fail**. All eight VM differences lower than L2, six lower than both immersed controls. B peak off 0.204 mm; D 0.75 mm switches lobes. RMS / worst sampled traction jump 0.0574 / 8.213 MPa. No U-spline, U loading or production change. |
 | [C5-P fitted THB](results/recipe-field.md) | Pressure on the complete J3-R hexes. Affine-complete lift, C0 macro traces, two nested local refinements | [Pilot](results/recipe-field-protocol.md) passes, **strong comparison fails**: L2 q6 258,411 free, 0.00761% energy, 0.658/0.660% primary VM to P5. Larger than both immersed controls and worse on both lines. Peak jump 8.637 MPa. No U-spline or production change. |
 | [S4 crossed C5](results/recipe-cross.md) | Both openings, stock fillet and lateral bevel, offline only | First depth hold-out **failed**. [J3-R](results/recipe-cross-web.md) passed both stages on C5, motion, regression and two fresh depths; 6,574 conforming curved hexes. `make check`, `make check-published-geometry` (255/255) and four vetoes passed. See the separate C5-P field pilot. |
@@ -38,6 +38,21 @@ recipes; J2a adds offline Python only). C5-P tests the J4/J5 extraction and pres
 `af545198` freeze, `ebbeb597` repairs the initial affine refusal; `ccc7ea11`
 includes six targeted tests, full hierarchy audit and archived coefficient and
 stress readback. `make check` and `make check-published-geometry` (255/255) passed there, PR #249.
+
+**Dirichlet extension (#252).** [Contract](capabilities/recipe-hex.md#c5-displacement-follow-up-bounded-j5-test-not-a-new-product-bc)
+· [Replay](../scripts/experiments/recipe_field/README.md#strong-displacement-controls-on-the-fitted-c5-mesh).
+The uniform displacement is prescribed pointwise on the selected trace,
+not on its average. The partial mask leaves the other 158 top faces free.
+No pressure in either U solve. Geometry unchanged, neither a U-spline nor
+an unrestricted J5 sign-off. Solver `955b4784`, gate scoring `ce860bf7`;
+17 targeted tests, archived tensor replay and the numerical trace checks
+pass. `make check` passed and `make check-published-geometry` reported
+41 geometry parity checks and 255/255 recipe replays (replay revision
+`97d78179`). `make -C article check` and `make -C article dois` passed;
+regenerating Figs. 9–10 from the archived fields reproduced both PDFs and
+both PNGs byte-for-byte in the documented environment.
+The next solver choice below remains open. For new U studies treat
+all lines and both masks as exposed. No new owner input required for replay.
 
 **Turn extension (PR #250).** `2c0bed7a` marker, `57de2233` mask and reference
 readers, `fe8cf374` scoring. Eleven targeted tests, Ruff, `make check`,

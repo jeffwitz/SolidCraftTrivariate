@@ -108,3 +108,18 @@ reduced, affine-complete conforming base with room for local refinement, or
 freeze genuinely matched resource budgets. A Schur complement alone is not
 a smaller approximation space. J4 general transitions, J5 qualification
 including U, and J6 remain open. No change to native geometry or defaults.
+
+### C5 displacement follow-up (bounded J5 test, not a new product BC)
+
+[Freeze](../results/recipe-dirichlet-protocol.md) · [Results](../results/recipe-dirichlet.md)
+· [Replay](../../scripts/experiments/recipe_field/README.md#strong-displacement-controls-on-the-fitted-c5-mesh).
+Retain J3-R and the pressure-selected L3 hierarchy. Prescribe only the
+vertical trace over a union of complete horizontal top faces, base fixed;
+the other components slide. No residual pressure. Use the independent
+pointwise `Uref` FEM, not a mean constraint or pressure stresses. Distinguish
+the common FEM travel from scaling a solution to each model's own mean.
+Check the corrected trace on the selected faces and nonconstant motion on
+unselected ones. Reject unproved selections; never turn a cut through a
+face into a whole-face selection silently. The partial-mask test is L0,
+not an accuracy comparison. This does not open J6 or qualify arbitrary
+boundary conditions or contact. Earlier cost and peak failures stand.

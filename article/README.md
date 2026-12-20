@@ -4,9 +4,12 @@
 
 Research draft, not peer reviewed. The primary result is a fitted **all-hex**
 construction from the generating operations of two intersecting spline cuts.
-The pressure solve tests the resulting maps; it does not demonstrate an
-equal-cost advantage over immersion. This is a synthesis of the archived
-studies at [f85b48d3](https://github.com/jeffwitz/SolidCraftTrivariate/tree/f85b48d313715ca4f4f2a53b8b7d4523cdb7d3a4), not a new experiment.
+The pressure and displacement cases test the resulting maps. They do not
+establish an equal-cost advantage over immersion. The geometric and pressure
+studies use [f85b48d3](https://github.com/jeffwitz/SolidCraftTrivariate/tree/f85b48d313715ca4f4f2a53b8b7d4523cdb7d3a4).
+The [additional experiment](../docs/results/recipe-dirichlet-protocol.md)
+uses full and partial normal travel, free tangential slip and zero applied pressure.
+[Archived U fields and scores at 0c5c81d0](https://github.com/jeffwitz/SolidCraftTrivariate/tree/0c5c81d0efa9a8320443d258c1507561427dbcae/docs/results/recipe-dirichlet).
 
 ## Construction
 
@@ -30,6 +33,17 @@ studies at [f85b48d3](https://github.com/jeffwitz/SolidCraftTrivariate/tree/f85b
 | [7 · Pressure field](Figure/07-walls.pdf) | Archived displacement field, one-sided stresses, color clipped at 8 MPa | [volumes.py](script/volumes.py) |
 | [8 · Accuracy](Figure/08-comparison.pdf) | Eight sampled profile differences, two local peaks on a single line | [refinement.py](script/refinement.py) |
 
+## Essential boundary conditions
+
+[![Pointwise normal displacement on all or part of the plateau](Figure/09-travel.png)](Figure/09-travel.pdf)
+[![Same-travel stress profiles and the competing controls](Figure/10-travel-profiles.png)](Figure/10-travel-profiles.pdf)
+
+[Figures 9 and 10: driver](script/travel_views.py) · [Trial/test spaces and lifting](essential.tex) ·
+[Travel study and limitations](../docs/results/recipe-dirichlet.md).
+The full plateau slides freely in its plane. The subset is a separate L0
+boundary-selection check with no FEM ranking. White denotes absent surface,
+not a displacement value. No pressure is retained in the travel solves.
+
 ## Reproduction
 
 Run in `article/` in the **full repository**. The first command needs just
@@ -48,13 +62,15 @@ or absolute. Separate commands allow redrawing without another pressure solve:
 ```sh
 make diagrams              # Figs. 2–6 and 8
 make surfaces              # Figs. 1 and 7; VTK requires working OpenGL
-make previews              # two PNG contact sheets from the eight PDFs
-# or: make figures         # all three steps, in dependency order
+make travel                # Figs. 9 and 10, including PNG previews
+make previews              # two PNG contact sheets from Figs. 1–8
+# or: make figures         # all four steps, in dependency order
 make paper                 # include any changes in the manuscript
 ```
 
 Drawing environment: Python 3.12, NumPy 2.4.4, SciPy 1.17.1, Matplotlib 3.10.9,
-gmpy2 2.3.2 and DejaVu Sans. For the surfaces add VTK 9.1, Pillow and an
+gmpy2 2.3.2 and DejaVu Sans. The travel script uses Poppler (`pdftoppm`)
+and the archived fitted fields, not another factorization. For the surfaces add VTK 9.1, Pillow and an
 OpenGL display. For the sheets install Pillow and Poppler (`pdftoppm`). The
 drivers in `script/` import existing geometry, extraction, evaluation and
 rendering utilities from `../scripts/experiments/` and `../src/exact/`.

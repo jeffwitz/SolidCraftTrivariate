@@ -60,6 +60,26 @@ def pressure_mean(s, patch, u, r):
     return trace
 
 
+def free_samples(field, patch):
+    """One extra L0 sign check at the order-eight face samples, not a bound."""
+    from maps import nodes
+
+    s = field.space
+    assert max(s.levels) == 0
+    q, _ = nodes(8, 2)
+    values = []
+    for e, side in select(s.mesh, False):
+        if (e, side) not in patch:
+            x, _, u, _ = field.evaluate(
+                e, np.insert(q, side[0], float(side[1]), axis=1)
+            )
+            values.append(np.column_stack((x, 1000 * u[:, 2])))
+    z = np.vstack(values)
+    return dict(
+        xyz_mm_uz_microns=[z[z[:, 3].argmin()].tolist(), z[z[:, 3].argmax()].tolist()]
+    )
+
+
 def audit(root):
     s, patch = setup(False)
     rank = trace_rank(s, patch)
@@ -80,7 +100,10 @@ def audit(root):
             rank = trace_rank(s, patch)
             result["partial"] = rank
         r = data(root / (tag + ".json"))
-        u = imposed_field(root, tag, s, patch).u
+        field = imposed_field(root, tag, s, patch)
+        u = field.u
+        if tag == "local":
+            result["free_samples"] = free_samples(field, patch)
         assert rank["columns"] == r["imposed"] and s.nfree == r["free"] + r["imposed"]
         obs = top_readback(s, u, patch, target()["d"])
         result[tag] = obs

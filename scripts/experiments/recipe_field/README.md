@@ -110,3 +110,49 @@ PYTHONPATH=$PYTHONPATH:$PWD/scripts:$PWD/tests/references:$PWD/scripts/experimen
 `turn_plot.py` also writes the descriptive, post-hoc two-end split on D;
 it never selects or changes a station in the scoring code. Changing FEM
 resolution, ROI, quadrature or topology requires a new protocol.
+
+## Strong displacement controls on the fitted C5 mesh
+
+[Protocol](../../../docs/results/recipe-dirichlet-protocol.md) ·
+[Results](../../../docs/results/recipe-dirichlet.md). Use the same `D`,
+`PYTHONPATH`, MKL LP64 setup and single BLAS thread as for pressure above.
+No solver or host change. Run the jobs **serially** (about 10 GiB each for
+L3). NGSolve is not needed to read the independent U FEM archive.
+
+```bash
+python -m unittest -v test_field test_transfer test_graded test_turn_score test_imposed test_travel_score
+export U=$PWD/docs/results/recipe-dirichlet
+# Reconstruct the U traces and recover the physical stress tensors at 8,896
+# locations from the two archived displacement vectors, without re-solving:
+python "$D/travel_score.py" "$U" --verify
+# New solves, in a different directory:
+export A=$PWD/build/c5-travel-replay
+mkdir -p "$A"
+python "$D/travel.py" U4 "$A"   # full L3 q4; re-factor P4 on the identical adapted basis
+python "$D/travel.py" U6 "$A"   # full L3 q6
+python "$D/travel.py" local "$A"  # held-out L0 q4 subset
+python "$D/travel_score.py" "$A"
+python "$D/travel_audit.py" "$A"
+```
+
+`travel.py` calls `assemble` for the elastic operator and its pressure load,
+**discards that load** for each U and local solve and applies the prescribed
+trace by lifting. Only the separate `P4` cross-check uses the pressure RHS.
+This `P4` means *fitted pressure at quadrature order four*, not the historical
+coarse tetrahedral mesh. The `faces` entries store `(macro,axis,end)`.
+The full mask uses all faces tagged `top`. The subset accepts only complete
+faces whose control hull is in the left half, in the local sketch frame.
+`imposed.adapted` returns a mesh view with a new vertex stencil. Use this same
+view for all field evaluations; `jumps.recover(load(), ...)` would silently
+use the **wrong** stencil. The normals to these faces are parallel to +z.
+Tangential displacement is free. The platen is bilateral, not contact.
+
+Each NPZ contains full displacement components, levels and selected faces.
+`metrics.json` compares against `Uref` only; read the separate gates even if
+the program exits successfully. `travel_audit.py` adds diagnostic trace rank,
+order-eight top readback and rescaling of the U field to the fitted pressure
+mean. `audit.json` uses a centered second pass for standard deviations; the
+one-pass `stdev` of a constant trace in solve logs suffers cancellation.
+Trace acceptance uses errors about the **prescribed** constant directly.
+The main `--verify` replays the numerical environment quoted above; timings
+and memory are not compared across fresh executions.

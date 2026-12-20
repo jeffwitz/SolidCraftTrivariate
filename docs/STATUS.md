@@ -13,7 +13,14 @@ prisms and tetrahedra remain separate studies, not generic defaults.
 
 Validation: full 60-seed geometry and field checks plus named examples
 `c5344569`; twelve analytical runs `3705f05f`; seven route and 47 physical
-tests at `87b031f6`. Keep all historical adverse results below.
+tests at `87b031f6`. Integration at `648282cf`: `make check`,
+`make check-published-geometry` (42 parity checks and 255/255 recipe
+replays), `SCT_SWEEP_FULL=1 python -m unittest discover -s tests -p
+'test_recipe_*.py'` (14 tests including all eight route checks) and
+`test_physical_default.py` (8 tests) passed. Keep the adverse results below.
+The SciPy replay of both torsion and both Kirsch controls at the same
+revision also passes q8 and q12. Plan for sparse factorization storage
+on the larger blind cases; counts of free components are not timings.
 
 **[Research manuscript and illustrated gallery](../article/README.md)** ·
 [PDF](../article/article.pdf) — 25 pages, twelve figures, six tables and
@@ -24,7 +31,9 @@ P and U studies, mixed controls, failed local gates and the six independent
 sweep cases. The manual uses the same article images, including the two
 one-sided Kirsch traces. Rebuild with `make -C article sweeps paper check`
 after the [prerequisites](../article/README.md#reproduction); `make docs-preview`
-checks the packaged manual on a clean revision. No external submission.
+checks the packaged manual on a clean revision. Both `make -C article check`
+and `make docs-preview` passed at `5565ef1f`. Rebuilding the two sweep figures
+reproduced their PDF and PNG bytes. No external submission.
 
 **Open:** broaden certified construction beyond straight sweeps without
 solving prefixes of edited bodies. C5's mixed backing and enriched section

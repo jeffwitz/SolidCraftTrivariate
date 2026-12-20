@@ -1,0 +1,25 @@
+{
+  "L4": {
+    "max_inverse_mm": 3.499017183300205e-14,
+    "min_barycentric": 6.368257952693579e-06,
+    "reassigned": 3
+  },
+  "P4": 0.0,
+  "L5": {
+    "max_inverse_mm": 3.972054645195637e-14,
+    "min_barycentric": 3.2870305574639325e-05,
+    "reassigned": 4
+  },
+  "P5": 0.0,
+  "U5": 0.0,
+  "N0": {
+    "reassigned": 1,
+    "max_inverse_mm": 2.9724135207732e-14,
+    "min_barycentric": 2.3525541720692544e-05
+  },
+  "N1": {
+    "reassigned": 3,
+    "max_inverse_mm": 2.5121479338940402e-14,
+    "min_barycentric": 1.5505523050515326e-05
+  }
+}

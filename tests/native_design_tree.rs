@@ -6,6 +6,9 @@ use solidcraft_trivariate::{
     tolerance::QUANTUM,
 };
 
+#[path = "../examples/fieldcraft_variant/tree.rs"]
+mod detached;
+
 const MM: i128 = QUANTUM.denominator;
 
 fn mm(n: i128) -> RationalMeasure {
@@ -157,4 +160,54 @@ fn vertical_corner_keeps_its_incident_sketch_entities() {
         }
     );
     assert_eq!(&edited.definition_body().unwrap(), edited.body());
+}
+
+#[test]
+fn detached_replacements_keep_design_addresses_and_match_fresh_controls() {
+    use solidcraft_trivariate::json::{object, Json};
+    let mut seed = 0xfe8341_u64;
+    for _ in 0..52 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let n = (seed >> 32) as i64;
+        for (x, y, rot, s) in [(0, 0, false, 1), (n % 103 - 50, n % 61 - 30, true, 2)] {
+            let h = 8 + n % 31;
+            let half = s * MM / 2;
+            let build = |h: i64, r, w| plate(x, y, rot, s, h as f64 * s as f64, r, w);
+            let source = build(h, half, [half, half]);
+            let old = source.revision();
+            let first = (200_000 + i128::from(n % 127_000)) * s;
+            let tick = |t: i128| Json::Number(t.to_string());
+            let updates = object([
+                ("tree.0.0", tick((h as i128 + 1) * MM * s)),
+                ("tree.1.0", tick(first)),
+                ("tree.2.0", tick(first)),
+                ("tree.2.1", tick(half)),
+            ]);
+            let edited = detached::replace(source.clone(), updates).unwrap();
+            let fresh = build(h + 1, first, [first, half]);
+            assert_eq!(edited.body(), fresh.body());
+            assert_eq!(
+                detached::controls(&edited).unwrap(),
+                detached::controls(&fresh).unwrap()
+            );
+            assert_eq!(source.revision(), old);
+        }
+    }
+}
+
+#[test]
+fn detached_refuses_partial_or_invalid_requests() {
+    use solidcraft_trivariate::json::parse;
+    let f = plate(0, 0, false, 1, 8., MM, [MM, MM]);
+    let bytes = f.revision();
+    for message in [
+        r#"{"tree.0.0":12000000,"tree.9.9":1}"#,
+        r#"{"tree.2.0":0}"#,
+        r#"{"tree.1.0":95000000}"#,
+        r#"{"tree.1.0":0.01}"#,
+        "[]",
+    ] {
+        assert!(detached::replace(f.clone(), parse(message).unwrap()).is_err());
+        assert_eq!(f.revision(), bytes);
+    }
 }

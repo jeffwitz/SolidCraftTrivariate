@@ -8,7 +8,23 @@ def _read(path):
     return json.loads(Path(path).read_bytes())
 
 
-def export_result(run_dir, feature_path, job_path, engine, *, output_path=None, extended_sampler=None):
+def fieldcraft_resolution(count, requested):
+    """Budget the display copy only. Never merge sides or discard a chart."""
+    # FieldCraft 0.10.1 reserves 128 MiB for extracting a surface. Even a
+    # compressed VTU can exceed this in the GUI. Bound both the scratch
+    # topology and the six exposed sides of each disjoint chart lattice.
+    cell_limit = 60_000
+    face_limit = 60_000
+    for n in range(requested, 0, -1):
+        if count * n**3 <= cell_limit and count * 6 * n**2 <= face_limit:
+            return n
+    raise ValueError("Too many charts for the FieldCraft desktop display budget")
+
+
+def export_result(
+    run_dir, feature_path, job_path, engine, *, output_path=None,
+    extended_sampler=None, fieldcraft=False,
+):
     import numpy as np
     import vtk
     from vtk.util.numpy_support import numpy_to_vtk
@@ -53,6 +69,9 @@ def export_result(run_dir, feature_path, job_path, engine, *, output_path=None, 
         grid.GetFieldData().AddArray(eta)
     factor = result.get("analysis_subdivisions", 2 ** result.get("analysis_h_level", 0))
     subdivisions = 2 if factor > 4 else (3 if factor >= 4 else 6)
+    if fieldcraft:
+        charts = list(charts)
+        subdivisions = fieldcraft_resolution(len(charts), subdivisions)
     x = np.linspace(0, 1, subdivisions + 1)
     offsets = [(0,0,0), (1,0,0), (1,1,0), (0,1,0), (0,0,1), (1,0,1), (1,1,1), (0,1,1)]
     for parent, cell in charts:

@@ -134,7 +134,25 @@ def faces(f):
     return sorted({b["feature"] for b in f["body"]["boundary_regions"]})
 
 
-def new_study(path):
+def design_rows(source):
+    """Use the guarded native editor, never infer operations from STEP."""
+    names = {
+        "height": ("Hauteur", "Height"),
+        "depth": ("Profondeur", "Depth"),
+        "lateral": ("Coupe latérale", "Side depth"),
+        "radius": ("Rayon", "Radius"),
+        "fillet": ("Rayon du congé", "Fillet radius"),
+        "first": ("Chanfrein · 1", "Chamfer · 1"),
+        "second": ("Chanfrein · 2", "Chamfer · 2"),
+    }
+    rows = json.loads(run(BIN / "examples/fieldcraft_variant", "--tree", source))
+    return [
+        dict(key=d["key"], label=f"{d['row']} · {label(*names[d['name']])}", value=d["value"])
+        for d in rows
+    ]
+
+
+def new_study(path, *, tree=False):
     native, step = resolve(path)
     STORE.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(dir=STORE, prefix="study-"))
@@ -174,6 +192,10 @@ def new_study(path):
         )
         if inputs is not None:
             initial.update(dimensions=inputs, design_digest=sha256(document))
+    if tree:
+        if "design_digest" in initial:
+            raise ValueError("Use linked dimensions instead of direct tree edits.")
+        initial.update(tree=True, dimensions=design_rows(source))
     write_json(folder / "settings.json", initial)
     return folder
 
@@ -220,7 +242,17 @@ def execute(folder, data, mode):
     if sha256(source) != data["digest"]:
         raise ValueError("La révision source a changé.")
     original = read_json(source)
-    before = dimensions(original)
+    tree = data.get("tree", False)
+    if type(tree) is not bool or (tree and "design_digest" in data):
+        raise ValueError("Invalid study mode")
+    saved = read_json(folder / "settings.json")
+    if (
+        saved["digest"] != data["digest"]
+        or saved.get("tree", False) != tree
+        or saved.get("design_digest") != data.get("design_digest")
+    ):
+        raise ValueError("Study source mode changed")
+    before = design_rows(source) if tree else dimensions(original)
     changes = {}
     requested = data["dimensions"]
     if "design_digest" in data:
@@ -242,6 +274,8 @@ def execute(folder, data, mode):
         if k != new["key"]:
             raise ValueError("Unknown dimension")
         v = new["value"]
+        if type(v) not in (int, float) or not math.isfinite(v):
+            raise ValueError("Invalid dimension")
         if v == old["value"]:
             continue
         n = Fraction(str(v)) * 1000000
@@ -251,7 +285,8 @@ def execute(folder, data, mode):
     out = Path(tempfile.mkdtemp(dir=folder, prefix=mode + "-"))
     feature = out / "feature.json"
     if changes:
-        run(BIN / "examples/fieldcraft_variant", source, feature, json.dumps(changes))
+        flags = ["--tree"] if tree else []
+        run(BIN / "examples/fieldcraft_variant", *flags, source, feature, json.dumps(changes))
     else:
         shutil.copyfile(source, feature)
     f = read_json(feature)
@@ -305,7 +340,7 @@ def execute(folder, data, mode):
     rms = diagnostic.get("parent_mpa")
     jump = label("Saut interparents", "Parent traction jump")
     status = label("indisponible", "unavailable") if rms is None else f"{rms:.4g} MPa"
-    vtu = export_result(solution, feature, job, "rust")
+    vtu = export_result(solution, feature, job, "rust", fieldcraft=True)
     receipt = dict(
         engine=result.get("engine", "rust"),
         field=result.get("field_basis", field),
@@ -377,15 +412,18 @@ if __name__ == "__main__":
                 )
             )
         else:
+            tree = sys.argv[1:2] == ["--tree"]
+            args = sys.argv[2:] if tree else sys.argv[1:]
             folder = new_study(
-                Path(sys.argv[1]).resolve()
-                if len(sys.argv) > 1
+                Path(args[0]).resolve()
+                if args
                 else pick(
                     label(
                         "Pièce SolidCraft ou historique natif",
                         "SolidCraft part or native history",
                     )
-                )
+                ),
+                tree=tree,
             )
             os.environ.update(
                 SCT_STUDY_INPUT=str(folder / "settings.json"),

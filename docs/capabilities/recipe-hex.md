@@ -184,3 +184,14 @@ panel, **not** the central wall in either load. Preserve the old FEM pair
 and all previous failures. No peak or fatigue inference. The companion
 [degree comparison](../results/cubic-axial-protocol.md) was fixed before
 this readback; it is not permission to tune faces or start a hierarchy.
+
+### Axial degree vs smoothness at the blind floor
+
+[Locked protocol](../results/cubic-axial-protocol.md) · [full comparison](../results/cubic-axial.md).
+Retain both c and s as offline comparators on verified product sweeps.
+Cubic s passes the central pressure comparison at <1% change in global
+free dimension versus quadratic 0; c is at least as important a control.
+Both worsen mantle RMS and miss the outer band and wall ends. The N pair
+cannot rank c vs s or Hs vs As. No automatic selection, general physical
+p-completeness, hierarchical nesting, production or paper change.
+[Stop](../blockers/2026-12-20-cubic-axial.md) pending a new owner choice.

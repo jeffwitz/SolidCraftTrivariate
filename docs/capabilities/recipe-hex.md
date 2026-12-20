@@ -195,3 +195,15 @@ Both worsen mantle RMS and miss the outer band and wall ends. The N pair
 cannot rank c vs s or Hs vs As. No automatic selection, general physical
 p-completeness, hierarchical nesting, production or paper change.
 [Stop](../blockers/2026-12-20-cubic-axial.md) pending a new owner choice.
+
+### Two-sided transverse modes at the blind lip
+
+[Locked protocol](../results/transverse-mantle-protocol.md) · [comparison](../results/transverse-mantle.md).
+The owner selected the transverse experiment. The same 442 scalar modes
+extend c → d and s → e, with C⁰ across the mantle and no change to the
+axial joins. Retain the graded and original FEM pairs, the two regression
+panels and the separate new panel. Do **not** make d/e the default: both
+miss the earlier outer lip checks, increase mantle RMS, and fail to
+separate target gains from FEM spread. Wall band unresolved; opening
+profiles still fail. [Stop](../blockers/2026-12-20-transverse-mantle.md)
+for a reference vs subdivision decision. No hierarchy or article change.

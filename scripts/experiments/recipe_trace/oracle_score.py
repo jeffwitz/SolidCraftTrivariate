@@ -21,9 +21,9 @@ GROUPS = (
 )
 
 
-def groups(sites, panel):
+def groups(sites, panel, panels=PANELS):
     g, t = sites["group"], sites["panel"]
-    if len(g) != 3264 or set(t) != set(PANELS) or set(g) != set(GROUPS):
+    if len(g) != 1632 * len(panels) or set(t) != set(panels) or set(g) != set(GROUPS):
         raise ValueError("incomplete panel")
     for key in GROUPS:
         m = (g == key) & (t == panel)
@@ -33,7 +33,7 @@ def groups(sites, panel):
         yield key, m
 
 
-def controls(root, load):
+def controls(root, load, size=3264):
     old = np.load(root / "fem.npz")
     f = {f"L{k}": (old[load + k], old[load + k + "u"]) for k in "45"}
     for label in ("N0", "N1"):
@@ -42,8 +42,8 @@ def controls(root, load):
         f[label] = v["near"], v["u"]
     for a, b in f.values():
         if (
-            a.shape != (3264, 3, 3)
-            or b.shape != (3264, 3)
+            a.shape != (size, 3, 3)
+            or b.shape != (size, 3)
             or not np.isfinite(a).all()
             or not np.isfinite(b).all()
         ):

@@ -46,7 +46,11 @@ def load(folder, key):
 def export_vtk(dst, key, ranks, peaks):
     """One cell-data record per small facet at the Q2 trace nodes."""
     import vtk
-    from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
+    from vtk.util.numpy_support import (
+        numpy_to_vtk,
+        numpy_to_vtkIdTypeArray,
+        vtk_to_numpy,
+    )
     from domain import Mesh
     from physical import group
     from clocks import trace_nodes
@@ -103,6 +107,8 @@ def export_vtk(dst, key, ranks, peaks):
     surface.GetCellData().SetActiveScalars("extra")
     out = dst / f"{key}-physical-traces.vtp"
     w = vtk.vtkXMLPolyDataWriter()
+    # Appended base64 fails to round-trip with the local VTK XML reader.
+    w.SetDataModeToBinary()
     w.SetFileName(str(out))
     w.SetInputData(surface)
     if w.Write() != 1:
@@ -112,6 +118,10 @@ def export_vtk(dst, key, ranks, peaks):
     t.Update()
     if t.GetOutput().GetNumberOfCells() != 4 * len(ids):
         raise ValueError("VTK readback")
+    for name, v in values.items():
+        saved = vtk_to_numpy(t.GetOutput().GetCellData().GetArray(name))
+        if not np.array_equal(saved, np.repeat(v, 4, axis=0)):
+            raise ValueError(("VTK field mismatch", name))
 
 
 def render(folder, dst):

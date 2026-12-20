@@ -24,6 +24,7 @@ struct Collar {
     radius: Q,
     z: Q,
     h: Q,
+    back_h: Q,
     a: Q,
     b: Q,
 }
@@ -63,7 +64,8 @@ impl Collar {
             outer,
             center,
             radius,
-            z,
+            z: z.clone(),
+            back_h: &z - height(e.net.len() - 3),
             h,
             a,
             b,
@@ -95,7 +97,7 @@ impl Collar {
         let z = Q::zero();
         let r = &self.a;
         let d = self.ring(&z, &self.h);
-        let e = self.back(&self.h);
+        let e = self.back(&self.back_h);
         let f = self.back(&z);
         let a = self.ring(&z, &self.b);
         let c = self.ring(r, &z);

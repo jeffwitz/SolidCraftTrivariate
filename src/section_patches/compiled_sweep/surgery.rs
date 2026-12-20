@@ -223,6 +223,7 @@ impl Compiled {
         Ok(Self {
             body: Arc::new(body),
             certificates,
+            local: self.local,
             cap: Some(cap.clone()),
             stock: self.stock.clone(),
             opening: self.opening.clone(),

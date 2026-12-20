@@ -8,6 +8,12 @@ a session with no prior context can resume.
 
 ## 0. Where things are
 
+2026-12-20: [U2a](../capabilities/local-cavity.md) protects the existing
+outer parents during insertion of a single opening. U1R can then replace
+the terminal spans even when their lower faces slope from the original
+clock to the wall's clock. A treatment that reaches the frozen join is a
+refusal, not permission to propagate. No change to crossed-opening CAD.
+
 - 2026-12-20: [material-side prism](../capabilities/prism-insert.md) on
   the same circular support is **offline**. Keep the two original faces
   entire. Certify the 3D sweep, not just its cross section. Retain the
@@ -298,3 +304,10 @@ common Git directory. See [validation cadence](../validation.md).
   it is now linear and exact.
 - A full sweep was first reported for the supports before its final
   version; results are now tied to revisions (section 6).
+
+U2a qualification (`99f10e9f`, PR #269): the independent definition-body
+audit must replay the local stock policy as well as the cut and rim. Keep
+`protected_core_is_transactional_across_floor_and_rim_replay` and the
+wall/floor/through cycle. The example in `docs/rtd/how-to/prepare-sweep.rst`
+shows which joins remain unchanged. The crossed J3-R fitted L3 field viewer
+(#270) is a separate immutable readback, not automatic native regeneration.

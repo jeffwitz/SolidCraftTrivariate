@@ -12,7 +12,7 @@ mod floor_pick;
 pub use floor_pick::PocketFloorPick;
 
 use super::caps::CapTreatment;
-use super::compiled_sweep::{Compiled, CONTEXT};
+use super::compiled_sweep::{Compiled, CONTEXT, LOCAL};
 use super::treatments::{treat_vertex, VertexTreatment};
 use crate::edge_ops::{EdgeOperation, RationalMeasure};
 use crate::json::{object, Json};
@@ -63,11 +63,11 @@ fn body_digest(body: &NurbsBody) -> String {
     crate::digest::sha256_hex(body.to_json().to_string().as_bytes())
 }
 
-/// The value of a history is its base, steps and caps (the cache and the
+/// The value includes the compilation policy, base, steps and caps (the cache and the
 /// replay hint are not part of it).
 impl PartialEq for SectionHistory {
     fn eq(&self, other: &Self) -> bool {
-        self.sweep.is_some() == other.sweep.is_some()
+        self.sweep.as_ref().map(|s| s.local) == other.sweep.as_ref().map(|s| s.local)
             && self.base == other.base
             && self.steps == other.steps
             && self.caps == other.caps
@@ -128,6 +128,43 @@ impl SectionHistory {
         })
     }
 
+    pub(super) fn with_cavity(&self, cut: Json) -> Result<Self> {
+        let compiled = self.sweep.as_ref().ok_or("not a compiled sweep")?;
+        let Json::Object(mut fields) = self.base.clone() else {
+            return Err("invalid cavity stock");
+        };
+        if !self.base.field("operations")?.items()?.is_empty() {
+            return Err("cannot insert a second cavity");
+        }
+        fields.insert("operations".into(), Json::Array(vec![cut]));
+        let base = Json::Object(fields);
+        let sweep = Some(std::sync::Arc::new(compiled.cavity(&base)?));
+        Ok(Self {
+            base,
+            sweep,
+            ..self.clone()
+        })
+    }
+
+    /// Rebuild with the original policy, not the global removal planner.
+    /// A replay for a body audit follows exactly the same path as a reload.
+    pub(super) fn rebuild_sweep(base: Json, local: bool) -> Result<Self> {
+        if !local {
+            return Self::compile(base);
+        }
+        let Json::Object(mut fields) = base else {
+            return Err("invalid cavity recipe");
+        };
+        let Some(Json::Array(mut cuts)) = fields.insert("operations".into(), Json::Array(vec![]))
+        else {
+            return Err("invalid cavity operations");
+        };
+        if cuts.len() != 1 {
+            return Err("one removal required");
+        }
+        Self::compile(Json::Object(fields))?.with_cavity(cuts.remove(0))
+    }
+
     pub(super) fn replace_rim(&self, cap: Option<&CapTreatment>) -> Result<Self> {
         if self.sweep.is_none() {
             return Err("not a compiled sweep");
@@ -135,7 +172,10 @@ impl SectionHistory {
         let mut next = if self.caps.is_empty() {
             self.clone()
         } else {
-            Self::compile(self.base.clone())?
+            Self::rebuild_sweep(
+                self.base.clone(),
+                self.sweep.as_ref().is_some_and(|s| s.local),
+            )?
         };
         let base = next.sweep.as_ref().ok_or("not a compiled sweep")?;
         if let Some(cap) = cap {
@@ -399,8 +439,8 @@ impl SectionHistory {
                 ("body_digest", Json::String(body_digest(&body))),
                 (
                     "context",
-                    Json::String(if self.sweep.is_some() {
-                        CONTEXT.into()
+                    Json::String(if let Some(s) = &self.sweep {
+                        s.context().into()
                     } else {
                         super::jacobian3::context()
                     }),
@@ -468,8 +508,12 @@ impl SectionHistory {
                 })
             })
             .collect::<Result<Vec<_>>>()?;
-        if value.field("replay")?.field("context").and_then(Json::text) == Ok(CONTEXT) {
-            let section = Self::compile(value.field("base")?.clone())?.replace_rim(caps.first())?;
+        if let Ok(context @ (CONTEXT | LOCAL)) =
+            value.field("replay")?.field("context").and_then(Json::text)
+        {
+            let base = value.field("base")?.clone();
+            let bare = Self::rebuild_sweep(base, context == LOCAL)?;
+            let section = bare.replace_rim(caps.first())?;
             if &section.to_json() != value {
                 return Err("compiled sweep section mismatch");
             }

@@ -58,7 +58,7 @@ near misses with atomic refusals, independent oracles and integration tests.
 Keep arithmetic in the shared exact module. Quantitative comparisons are
 separate claims with a committed freeze and reserved cases. Stop per AGENTS §7.
 
-### H0 — next task: coordinated split planner on regular components
+### H0 — coordinated split planner on regular components
 
 1. Consume the certified temporary span view. Use `(parent, exact bounds)`
    plus oriented declared incidences, **not** JSONL line numbers or floating
@@ -160,3 +160,14 @@ If a future independent construction is authorized:
   between individual planar section distances reflects obliquity too; only
   comparable axis-combined estimates form a discretization diagnostic,
   never an error bound. See the [deferred layout gates](../results/voxel-medial-screen-protocol.md#later-m3-decision-not-measured-here).
+
+## H0 assignment checkpoint
+
+[Two bounded optimizations](../results/hex-coordination.md) establish the cost
+of coordinating the **proven subset**, not delivery of H0 or a component mesh.
+No fully compatible assignment in these menus. Keep all unresolved neighbours
+explicit. The next capability should isolate a protected cavity and support
+local changes of count with trace-preserving transition templates. Check
+whole rational restrictions, size, propagation and refusal before applying
+to the crossing. Do not silently relax the cap, presume every mismatched pair
+needs a local repair, or turn the cheapest incumbent into a solver mesh.

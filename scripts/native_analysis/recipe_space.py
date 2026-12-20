@@ -88,7 +88,7 @@ def topology(rows, n):
     return inv.reshape(ids.shape), smooth, rough
 
 
-def elevation(net, p):
+def elevated_net(net, p):
     # Exact shared degree elevation, no change to physical coordinates. The
     # geometry is already certified; floats enter only after elevation.
     from gmpy2 import mpq
@@ -99,7 +99,13 @@ def elevation(net, p):
     finally:
         sys.path.pop(0)
     a = np.vectorize(mpq, otypes=[object])(net)
-    return np.asarray(tensor_degree(tensor_degree(a, 0, p), 1, p), float)
+    for axis in range(a.ndim - 1):
+        a = tensor_degree(a, axis, p)
+    return a
+
+
+def elevation(net, p):
+    return np.asarray(elevated_net(net, p), float)
 
 
 class Space:
@@ -108,6 +114,7 @@ class Space:
         self.p = max(
             5 if rows[0]["opening"] else 4, max(max(r["degree"]) for r in rows)
         )
+        self.degree = [self.p, self.p, 3]
         if self.p > 6 or len(rows) * (self.p + 1) ** 2 > 7000:
             raise OutsideRecipe("section degree or block storage budget")
         self.ids, self.smooth, self.rough = topology(rows, self.p + 1)

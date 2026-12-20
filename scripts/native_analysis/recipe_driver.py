@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from .recipe_elastic import solve
+from . import rim_space
 from .recipe_space import OutsideRecipe, Space, columns, response
 
 BASIS = "recipe_rational_axial_c1"
@@ -18,6 +19,7 @@ def prepare(raw, problem, certifier):
         or problem["order"] < 8
         or problem["supports"]
         != [{"select": {"feature": "start"}, "components": [0, 1, 2]}]
+        or len(problem["loads"]) != 1
         or problem["loads"][0]["select"] != {"feature": "end"}
     ):
         raise OutsideRecipe(
@@ -27,7 +29,11 @@ def prepare(raw, problem, certifier):
         raise ValueError("invalid support components")
     if find_spec("gmpy2") is None:
         raise OutsideRecipe("Exact section elevation needs gmpy2.")
-    return Space(columns(certifier, raw, problem["plan"]["max_cells"]))
+    return field(columns(certifier, raw, problem["plan"]["max_cells"]), raw)
+
+
+def field(rows, raw):
+    return rim_space.Volume(rows, raw) if "span" in rows[0] else Space(rows)
 
 
 def checksum(rows):
@@ -45,7 +51,7 @@ def run(space, problem, inputs, out, feature, job):
     traction = np.array(problem["loads"][0]["vector_mpa"], float)
     u, result = solve(space, problem["material"], problem["order"], lambda xy: traction)
     result.update(
-        field_basis=BASIS,
+        field_basis=rim_space.BASIS if isinstance(space, rim_space.Volume) else BASIS,
         continuity="auto",
         analysis_subdivisions=1,
         analysis_h_level=0,
@@ -85,18 +91,25 @@ def view(result, feature, job):
         rows = result["recipe_columns"]
     if result["recipe_sha256"] != checksum(rows):
         raise ValueError("sweep chart archive changed")
-    s = Space(rows)
+    s = field(rows, Path(feature).read_bytes())
+    full = isinstance(s, rim_space.Volume)
+    if result["field_basis"] != (rim_space.BASIS if full else BASIS):
+        raise ValueError("field basis mismatch")
     u = np.asarray(result["displacement_coefficients"])
-    if u.shape != (s.size, 3) or [s.p, s.p, 3] != result["degree"]:
+    if u.shape != (s.size, 3) or s.degree != result["degree"]:
         raise ValueError("invalid sweep field")
 
     def evaluate(i, r, points, material, *, stresses, point_cloud):
-        xyz, d, eps, sig = response(
-            s.charts[r["column"]],
-            *s.spans[i],
-            s.coefficients(u, i),
-            points,
-            material,
+        xyz, d, eps, sig = (
+            s.response(i, u, points, material)
+            if full
+            else response(
+                s.charts[r["column"]],
+                *s.spans[i],
+                s.coefficients(u, i),
+                points,
+                material,
+            )
         )
         if not stresses:
             return xyz, d

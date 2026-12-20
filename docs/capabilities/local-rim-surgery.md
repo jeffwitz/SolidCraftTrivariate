@@ -98,3 +98,27 @@ proofs: R0.25 on all four, R0.5 on the deep and historical parts, and the
 0.25 × 0.25 historical bevel. The other tested sizes are not a guarantee
 for arbitrary dimensions. No local insertion of the opening itself, outer
 stock edge, partial chain, corner blend or spline offset is qualified.
+
+## Volumetric field on the edited native body
+
+A treated opening is no longer a product sweep. For the existing h0 recipe
+problem (one full start clamp and one constant end traction), extract the
+actual spans of every parent. Use the same homogeneous controls elevated
+exactly to the maximum chart degree, at least three, in all three directions.
+Refuse above degree five or 4,000,000 scalar element matrix entries in total.
+Apply the job budget to the extracted span count, never to the geometry.
+Canonicalise face orientation by the four distinct corners. Then require
+**all** oriented homogeneous trace coefficients to agree and every non-design
+face to have exactly one partner. Exact coefficient agreement gives identical
+rational traces. Failure is not a new free surface. Assemble full spatial
+Jacobians and gradients and integrate only the `end` regions for loading.
+Archive the field, its basis tag and the digest of the extraction, not geometry.
+
+This qualification uses C0 throughout, **not** the axial C1 space of a bare
+sweep. It checks affine displacement and stress reproduction, opposite force
+and reaction, independent removed volumes, 2U = external work, quadrature
+orders 8 and 12, refusal of a damaged join and result readback. It is not
+a local accuracy, stress continuity or efficiency comparison. Run with
+`PYTHONPATH=scripts:scripts/experiments SCT_RIM_FULL=1 OPENBLAS_NUM_THREADS=1
+python3 -m unittest discover -s tests -p test_rim_field.py` after building
+the helpers above. The full qualification used `SCT_THB_DIRECT=mkl`.

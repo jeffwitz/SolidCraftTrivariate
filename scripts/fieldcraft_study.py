@@ -296,8 +296,8 @@ def execute(folder, data, mode):
         if result.get("field_basis") == "physical_q2_c1":
             from physical_desktop import evaluator
             kwargs["evaluator"] = evaluator(result, feature, job)
-        if result.get("field_basis") == "recipe_rational_axial_c1":
-            raise ValueError("analysis columns do not have CAD-parent interfaces")
+        if result.get("field_basis") in ("recipe_rational_axial_c1", "recipe_rational_volume_c0"):
+            raise ValueError("recipe trace diagnostic requires an extracted field evaluator")
         diagnostic = measure(f["body"], result, read_json(job)["material"], **kwargs)
     except (ValueError, ArithmeticError) as error:
         diagnostic = {"unavailable": str(error)}
@@ -330,7 +330,7 @@ def execute(folder, data, mode):
         receipt["analysis_h_level"] = result["analysis_h_level"]
         refinement = f"h{receipt['analysis_h_level']}"
     detail = ""
-    if result.get("field_basis") == "recipe_rational_axial_c1":
+    if result.get("field_basis") in ("recipe_rational_axial_c1", "recipe_rational_volume_c0"):
         for key in ("continuity", "field_basis", "degree", "c1_faces", "c0_only_faces", "independent_scalar_dofs"):
             receipt[key] = result[key]
         detail = f"\n{result['field_basis']} · C¹ {result['c1_faces']} · C⁰ {result['c0_only_faces']}"

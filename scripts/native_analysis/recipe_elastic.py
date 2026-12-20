@@ -1,9 +1,10 @@
-"""Linear elasticity on the certified product charts, without stress fitting."""
+"""Linear elasticity on certified product or local volume charts, without stress fitting."""
 
 import os
 import numpy as np
 from scipy import sparse
 from .recipe_space import basis, section, lame
+from .rim_space import Volume, integrate
 
 
 def rule(q):
@@ -50,24 +51,37 @@ def assemble(space, mat, q, traction, side=None):
 
     pattern = np.unique(np.concatenate([keys(row) for row in ids]))
     blocks = np.zeros((len(pattern), 3, 3))
-    for r, row, t, (_, h) in zip(
-        space.rows, ids, space.transforms, space.spans, strict=True
-    ):
-        if not r["layer"]:
-            chart = space.charts[r["column"]]
-            xy, v, f, da = plane(chart, x, w)
-        ke = stiffness(f, da, b, t, w, h, *lame(mat))
-        blocks[np.searchsorted(pattern, keys(row))] += ke.reshape(-1, 3, 3)
-        volume += h * da.sum()
-        if r["layer"] == r["layers"] - 1:
-            area += da.sum()
-            if traction is not None:
-                rhs[row[3::4]] += v.T @ (da[:, None] * traction(xy))
-        if side and r["wall"] and r["wall"]["side"] == 1:
-            a, u, _, j = section(chart, np.column_stack([np.ones_like(x), x]))
-            normal = j[:, [1, 0], 1] * [1, -1]
-            line = u.T @ (w[:, None] * side(a, normal))
-            rhs[row] += np.einsum("ic,k->ikc", line, h * w @ b[0] @ t).reshape(-1, 3)
+    if isinstance(space, Volume):
+        if side or traction is None:
+            raise ValueError("volumetric solver requires cap traction")
+        for row, (ke, vol, da, tload) in zip(
+            ids, integrate(space, mat, x, w, traction), strict=True
+        ):
+            blocks[np.searchsorted(pattern, keys(row))] += ke.reshape(-1, 3, 3)
+            volume += vol
+            area += da
+            rhs[row] += tload
+    else:
+        for r, row, t, (_, h) in zip(
+            space.rows, ids, space.transforms, space.spans, strict=True
+        ):
+            if not r["layer"]:
+                chart = space.charts[r["column"]]
+                xy, v, f, da = plane(chart, x, w)
+            ke = stiffness(f, da, b, t, w, h, *lame(mat))
+            blocks[np.searchsorted(pattern, keys(row))] += ke.reshape(-1, 3, 3)
+            volume += h * da.sum()
+            if r["layer"] == r["layers"] - 1:
+                area += da.sum()
+                if traction is not None:
+                    rhs[row[3::4]] += v.T @ (da[:, None] * traction(xy))
+            if side and r["wall"] and r["wall"]["side"] == 1:
+                a, u, _, j = section(chart, np.column_stack([np.ones_like(x), x]))
+                normal = j[:, [1, 0], 1] * [1, -1]
+                line = u.T @ (w[:, None] * side(a, normal))
+                rhs[row] += np.einsum("ic,k->ikc", line, h * w @ b[0] @ t).reshape(
+                    -1, 3
+                )
     i, j = np.divmod(pattern, n)
     starts = np.r_[0, np.bincount(i, minlength=n).cumsum()]
     k = sparse.bsr_matrix((blocks, j, starts), shape=(3 * n, 3 * n)).tocsr()
@@ -85,7 +99,7 @@ def clamp(space):
 def solve(space, mat, q, traction, *, side=None, fixed=None):
     k, rhs, volume, area = assemble(space, mat, q, traction, side)
     if fixed is None:
-        fixed = clamp(space)
+        fixed = space.fixed if isinstance(space, Volume) else clamp(space)
     free = ~fixed.ravel()
     a = k[free, :][:, free].tocsr()
     b = rhs.ravel()[free]
@@ -122,7 +136,7 @@ def solve(space, mat, q, traction, *, side=None, fixed=None):
         external_work_n_mm=float(u @ rhs.ravel()),
         c1_faces=space.smooth,
         c0_only_faces=space.rough,
-        degree=[space.p, space.p, 3],
+        degree=space.degree,
         quadrature_order=q,
     )
     return u.reshape(-1, 3), metrics

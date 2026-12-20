@@ -223,3 +223,44 @@ Run the score again after regenerating the reference. The Gmsh messages
 about initial negative distortion precede the common L4/L5 curvature repair
 and the numerical Bernstein screen. The repaired STEP discretization is not
 the rational CAD domain. No file in this study is a new application format.
+
+## Inspect the archived fitted C5 pressure field in FieldCraft
+
+This reads **J3-R / Tq6**. It does not open a `.sc`, run a desktop preview,
+or use a Cartesian stiffness matrix. The archive is a postprocessing view,
+not a CAD-bound solve button. It is not valid on an edited model. Keep the
+source nets and displacement archive for direct physical evaluation.
+
+Use the above scientific environment with `vtk` and a compatible external
+result reader (tested with the FieldCraft 0.10.1 study build). From the root:
+
+```bash
+export D=$PWD/scripts/experiments/recipe_field
+export PYTHONPATH=$PWD:$PWD/scripts:$D:$PWD/scripts/experiments/recipe_hex:$PWD/scripts/experiments
+export OPENBLAS_NUM_THREADS=1
+python3 -m unittest -v test_fitted_view
+# Set FC to the directory containing fieldcraft and fieldcraft-cli.
+A=build/c5-fitted-view
+python3 "$D/fitted_view.py" "$A" --cli "$FC/fieldcraft-cli" --stress
+python3 "$D/fitted_view.py" "$A" --cli "$FC/fieldcraft-cli" --stress --skin
+env -u SCT_STUDY_INPUT -u SCT_STUDY_WORKER "$FC/fieldcraft" "$A/C5-P-IGA-L3-volume-VM.fieldcraft"
+```
+
+Without `--cli`, omit `--stress` and open the VTU in ParaView. With `--cli`,
+the project opens on displacement. `--stress` explicitly adds a second
+project starting on the pointwise von Mises field. A colour maximum is
+**not a qualified peak**. The writer never invents an equilibrium indicator.
+See the [original failed gates](../../../docs/results/recipe-turn-thb.md).
+
+The volume draws one straight-sided display hex per field span (49,218).
+The skin draws only the 2,736 physical faces with 4 × 4 display tiles per
+face, independent of the interior hierarchy. Both use the same curved maps,
+affine-corrected THB coefficients and their physical gradients at vertices
+and parametric centres. They retain separate traces at every macro join.
+The linear display may show facets or nonmatching intermediate edges;
+the viewer interpolates samples, not the underlying rational maps. For a
+localization check use the direct physical probes, not a cursor maximum.
+Every export repeats the unique inverse and all eight archived tensor
+profiles (17,792 locations) before writing. The ZIP receipt identifies the
+stream digest, coefficient snapshot and `.problem.json`, **not** a plug-in
+UUID or a mutable study. Do not attach an h0 worker to this archive.

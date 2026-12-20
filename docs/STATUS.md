@@ -37,6 +37,17 @@ now uses the true 3D charts and a complete C0 space. No claim of preserving
 axial C1 or local stress quality. See U1T for the owner’s proposed
 triangular insert as a transient map, not a change to native storage.
 
+**Capability · fitted pressure readback · 2026-12-20** —
+[Inspector](../scripts/experiments/recipe_field/README.md#inspect-the-archived-fitted-c5-pressure-field-in-fieldcraft),
+[scope](capabilities/recipe-hex.md#fitted-fieldcraft-readback).
+For the owner's C5-P localization review use J3-R / Tq6, 375,660 free
+components, not the default h0 immersed desktop study. Readback checks
+17,792 physical sites before displaying the 49,218 THB spans or a separate
+sampled skin. The 0.15 mm B criterion still fails. No new solve, CAD
+rebinding or automated edited-part claim. Next: use the actual compiled
+revision and refuse unsupported automatic fitted recomputation; do not
+substitute the immersed control. No owner decision is needed for readback.
+
 **Capability · U1R · 2026-12-20** — [local circular lip](capabilities/local-rim-surgery.md),
 stacked on U1. Opt-in `set_sweep_rim`: replace only the upper opening spans,
 not the floor, lateral neighbour or lower clocks. Exact two-hex bevel or

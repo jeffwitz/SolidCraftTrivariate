@@ -211,3 +211,24 @@ miss the earlier outer lip checks, increase mantle RMS, and fail to
 separate target gains from FEM spread. Wall band unresolved; opening
 profiles still fail. [Stop](../blockers/2026-12-20-transverse-mantle.md)
 for a reference vs subdivision decision. No hierarchy or article change.
+
+### Fitted FieldCraft readback
+
+Capability: **offline archive adapter**, not a new constructor, job format,
+active CAD binding, convergence result or solver. This is postprocessing of
+only the fixed [C5-P](../results/recipe-turn-thb.md) THB study. Reuse the
+existing software, assertions enabled, and audited J3-R nets. Verify mesh,
+field, stress and summary digests, clamp, dimension and numerical inverses.
+Reject missing, ambiguous or nonreproducing samples by the original physical
+probe checks before publishing. Retain one-sided gradients evaluated with
+the affine correction and actual rational Jacobian. No geometric or analysis
+approval follows from VTU polygons, display interpolation or reported peaks.
+Linear subcells are just for display and are not a mesh for reanalysis.
+
+Use the [inspector commands](../../scripts/experiments/recipe_field/README.md#inspect-the-archived-fitted-c5-pressure-field-in-fieldcraft)
+for volume and boundary. The generic display lattice tests include 52 seeded
+scale/rotation/translation cases, winding, centre sampling, opposite traces,
+nonfinite values and altered archive identities. Integration reopens the two
+exports through the external FieldCraft reader; the extra stress view is opt-in.
+A changed design requires new maps and a new solution; never use the archive
+as a fallback, and never identify an immersed variant as the fitted field.

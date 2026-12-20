@@ -13,7 +13,10 @@ field affects the result.
 Choose a route
 --------------
 
-* **Construct the volume and the field.** :doc:`reference/atlas-protocol`
+* **From a sketch to a certified sweep.** :doc:`reference/certified-sweeps`
+  connects coverage, regularity and a compatible mechanical space using
+  the article's figures. :doc:`how-to/prepare-sweep` runs the example.
+* **Intersecting cuts.** :doc:`reference/atlas-protocol`
   follows the sketch, fork transition, immersed THB and checks against FEM.
 * **Understand the mathematics.** :doc:`reference/cad-to-iga` traces the
   geometric contract, singular maps, continuity and integration from the weak form.

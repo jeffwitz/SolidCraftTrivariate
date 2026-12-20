@@ -13,6 +13,12 @@ The engine name, model hash and ``continuity = auto`` alone are
 insufficient. Compare the archived feature and mechanical job, including
 loads, clamp, order, support extension and refinement limits.
 
+* ``recipe_rational_axial_c1`` is a :doc:`certified straight sweep
+  <prepare-sweep>`. ``degree`` describes the section and axial field;
+  ``c1_faces`` and ``c0_only_faces`` count analysis interfaces, not
+  permanent CAD parents. The parent jump measurement below does not
+  apply to this result. An immersed result can carry a
+  ``recipe_unavailable`` reason if the sweep was declined.
 * ``physical_q2_c1`` is the immersed field. Look for ``thb`` and
   ``thb_adaptivity`` to distinguish a hierarchy and its selection method.
   An h level of zero is compatible with local THB. The face counts

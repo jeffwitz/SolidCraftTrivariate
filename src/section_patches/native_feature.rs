@@ -21,6 +21,7 @@
 //! addressed by their digest, so an older host state (undo) still finds its
 //! revision.
 
+use super::compiled_sweep::CONTEXT;
 use super::history::{PickResolver, SectionHistory, TreatmentStep};
 use super::native_cap::NativeCapSelection;
 use super::native_edit_json::{edit_from_json, edit_json};
@@ -196,6 +197,95 @@ impl NativeFeature {
         })
     }
 
+    /// Explicit straight-sweep construction. No solver job, fallback or ring plan.
+    pub fn compile_sweep(uuid: String, recipe: Json) -> Result<Self> {
+        Self::from_sweep(uuid, SectionHistory::compile(recipe)?)
+    }
+
+    fn from_sweep(uuid: String, section: SectionHistory) -> Result<Self> {
+        if uuid.trim().is_empty() {
+            return Err("empty compiled feature identity");
+        }
+        let compiled = section.sweep.as_ref().ok_or("not a compiled sweep")?;
+        let history = NativeHistory::shared(compiled.body.clone())?;
+        Ok(Self {
+            uuid,
+            section,
+            history,
+        })
+    }
+
+    /// Publish a replacement only after complete certification. No prefix edits.
+    pub fn recompile_sweep(&mut self, recipe: Json) -> Result<()> {
+        if self.section.sweep.is_none() {
+            return Err("not a compiled sweep");
+        }
+        let next = SectionHistory::compile(recipe)?;
+        let cap = self.section.caps().first();
+        if cap.is_some() {
+            let op = |s: &SectionHistory| -> Result<_> {
+                Ok(s.base_recipe()
+                    .field("operations")?
+                    .items()?
+                    .first()
+                    .ok_or("missing rim operation")?
+                    .field("operation_id")?
+                    .clone())
+            };
+            if op(&next)? != op(&self.section)? {
+                return Err("replaced rim operation identity");
+            }
+        }
+        *self = Self::from_sweep(self.uuid.clone(), next.replace_rim(cap)?)?;
+        Ok(())
+    }
+
+    /// Treat the complete top opening; replace or remove the same operation.
+    pub fn set_sweep_rim(&mut self, contour: &str, op: Option<EdgeOperation>) -> Result<()> {
+        if self
+            .section
+            .caps()
+            .first()
+            .is_some_and(|c| c.contour != contour)
+            || (op.is_none() && self.section.caps().is_empty())
+        {
+            return Err("unknown compiled rim");
+        }
+        let cap = op.map(|operation| super::CapTreatment {
+            contour: contour.into(),
+            upper: true,
+            operation,
+        });
+        *self = Self::from_sweep(self.uuid.clone(), self.section.replace_rim(cap.as_ref())?)?;
+        Ok(())
+    }
+
+    /// In parent order, without the product assumptions of `sweep_view`.
+    pub fn rim_spans(
+        &self,
+        budget: usize,
+    ) -> Option<Result<Vec<Vec<crate::analysis_annulus::Element>>>> {
+        let compiled = self.section.sweep.as_ref()?;
+        compiled.cap.as_ref()?;
+        Some(
+            compiled
+                .spans(budget)
+                .map(|cs| cs.into_iter().map(|c| c.elements).collect()),
+        )
+    }
+
+    /// None denotes an unmigrated constructor, not a failed extraction.
+    pub fn sweep_view(&self, budget: usize) -> Option<Result<crate::analysis_recipe::View>> {
+        self.section.sweep.as_ref().map(|s| s.view(budget))
+    }
+
+    fn edit_state(&self) -> Result<NativeHistory> {
+        if self.section.sweep.is_some() {
+            return Err("replace the complete sweep definition");
+        }
+        Ok(self.history.clone())
+    }
+
     pub fn uuid(&self) -> &str {
         &self.uuid
     }
@@ -336,7 +426,7 @@ impl NativeFeature {
         }) {
             return Err("transverse_profile_attachment_mismatch");
         }
-        let mut next = self.history.clone();
+        let mut next = self.edit_state()?;
         let source = SectionSource(&self.section);
         // A replacement of the first crossing creates a fresh revision. Earlier
         // saved crossings retain their construction context on read and audit.
@@ -385,7 +475,7 @@ impl NativeFeature {
             return Err("native_feature_duplicate_contour");
         }
         let source = SectionSource(&self.section);
-        let mut next = self.history.clone();
+        let mut next = self.edit_state()?;
         next.push_operation(NativeOperation::ThroughCut { request }, Some(&source))?;
         let index = next.edits().len() - 1;
         let edit = next.edits()[index].clone();
@@ -406,7 +496,7 @@ impl NativeFeature {
             return Err("native_feature_duplicate_contour");
         }
         let source = SectionSource(&self.section);
-        let mut next = self.history.clone();
+        let mut next = self.edit_state()?;
         let construction = next
             .push_operation_report(NativeOperation::BlindPocket { request }, Some(&source))?
             .ok_or("blind_pocket_construction_diagnostic_missing")?;
@@ -460,7 +550,7 @@ impl NativeFeature {
             return Err("native_feature_duplicate_contour");
         }
         let source = SectionSource(&self.section);
-        let mut next = self.history.clone();
+        let mut next = self.edit_state()?;
         let construction = next
             .replace_operation_report(
                 index,
@@ -532,7 +622,7 @@ impl NativeFeature {
         key: [String; 3],
         operation: EdgeOperation,
     ) -> Result<CapReport> {
-        let mut next = self.history.clone();
+        let mut next = self.edit_state()?;
         let index = self.edits().len();
         next.push_operation(
             NativeOperation::PassageRound { key, operation },
@@ -565,7 +655,7 @@ impl NativeFeature {
             operation,
             with_cap: cap.is_some(),
         };
-        let mut next = self.history.clone();
+        let mut next = self.edit_state()?;
         let index = self.edits().len();
         next.push_operation(request, Some(&SectionSource(&self.section)))?;
         let edit = next.edits()[index].clone();
@@ -586,7 +676,7 @@ impl NativeFeature {
         mut entities: Vec<String>,
     ) -> Result<CapReport> {
         let source = SectionSource(&self.section);
-        let mut next = self.history.clone();
+        let mut next = self.edit_state()?;
         entities.sort();
         entities.dedup();
         let request = NativeOperation::CapTreatment {
@@ -622,7 +712,7 @@ impl NativeFeature {
             .cap_index(contour, upper)
             .ok_or("native_feature_unknown_cap_edit")?;
         let source = SectionSource(&self.section);
-        let mut next = self.history.clone();
+        let mut next = self.edit_state()?;
         next.remove_with(k, Some(&source))?;
         self.history = next;
         Ok(())
@@ -671,7 +761,7 @@ impl NativeFeature {
     ) -> Result<()> {
         let mut section = self.section.clone();
         change(&mut section)?;
-        let mut history = self.history.clone();
+        let mut history = self.edit_state()?;
         history.rebase(section.body()?, Some(&SectionSource(&section)))?;
         self.section = section;
         self.history = history;
@@ -732,10 +822,11 @@ impl NativeFeature {
             ("body_digest", Json::String(digest(self.body()))),
             (
                 "context",
-                Json::String(validation_context(
-                    self.edits(),
-                    self.history.crossing_policy,
-                )),
+                Json::String(if self.section.sweep.is_some() {
+                    CONTEXT.into()
+                } else {
+                    validation_context(self.edits(), self.history.crossing_policy)
+                }),
             ),
         ])
     }
@@ -766,6 +857,15 @@ impl NativeFeature {
             return Err("native_feature_unknown_schema");
         }
         let section = SectionHistory::parse(value.field("section")?)?;
+        if section.sweep.is_some() || value.field("context")?.text()? == CONTEXT {
+            // Recompute the certificate once at the trust boundary. Equality
+            // includes every parent, interface, face, edit, context and digest.
+            let feature = Self::from_sweep(value.field("uuid")?.text()?.into(), section)?;
+            if &feature.to_json() != value {
+                return Err("compiled sweep revision mismatch");
+            }
+            return Ok(feature);
+        }
         if !section.caps().is_empty() {
             return Err("native_feature_section_has_caps");
         }
@@ -814,6 +914,11 @@ impl NativeFeature {
     /// then every native edit with the same fallback rules), for audits of
     /// the stored state.
     pub fn definition_body(&self) -> Result<NurbsBody> {
+        if self.section.sweep.is_some() {
+            return SectionHistory::compile(self.section.base_recipe().clone())?
+                .replace_rim(self.section.caps().first())?
+                .body();
+        }
         Ok(
             replayed(&self.section, self.edits(), self.history.crossing_policy)?
                 .body()

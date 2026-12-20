@@ -9,6 +9,10 @@ curved-edge and host migration remain open. See the
 Date: 2026-12-01.
 Inspected source baseline: `300e68466ef76283363688890370446d31a38464`.
 
+Amended for migrated constructors by [U0](2026-12-20-single-compiled-volume.md).
+The complete design may determine the parent layout; extraction still does
+not create new persistent volumes.
+
 ## Owner direction
 
 The owner requires a native trivariate kernel. A substantial part of the

@@ -28,7 +28,9 @@ def main():
     parser.add_argument("--mfem-adapter", type=Path, default=Path(__file__).resolve().parents[1]/"tools/mfem/common_job.py")
     parser.add_argument("--quadrature", choices=("auto", "tensor"),
                         help="certified-cell integration; default auto")
-    parser.add_argument("--auto-continuity", action=argparse.BooleanOptionalAction, help="physical C1 for eligible native defaults and desktop h0, selective fitted joins otherwise")
+    parser.add_argument("--preparation", choices=("auto", "recipe", "immersed"), default="auto",
+                        help="prefer a certified sweep, or require one specific unrefined Rust route")
+    parser.add_argument("--auto-continuity", action=argparse.BooleanOptionalAction, help="select compatible sweep or physical splines for eligible automatic Rust jobs")
     parser.add_argument("--subdivisions", type=int, help="uniform pieces per certified cell axis, instead of --h-level")
     parser.add_argument("--h-level", type=int,
                         help="uniform exact h refinement for certified Rust Q2 C0")
@@ -56,11 +58,14 @@ def main():
     if args.rust_polynomial is None:
         fitted = Path(__file__).resolve().parents[1] / "target/release/examples/solve_polynomial_native"
         args.rust_polynomial = fitted if fitted.is_file() else fitted.name
+    sketch = model.get("family") == "sketch_layers_v2"
+    if sketch and (args.engine != "rust" or args.field is not None or args.preparation == "immersed"):
+        parser.error("a raw sketch requires the implicit Rust certified-sweep profile")
     native_default = args.field is None and args.engine == "rust" and model.get("schema") == "native_feature_v1"
     if args.field is None:
-        args.field = "certified-polynomial-q2-c0" if native_default or args.desktop else "rational-q2"
+        args.field = "certified-polynomial-q2-c0" if native_default or sketch or args.desktop else "rational-q2"
     if args.auto_continuity is None:
-        args.auto_continuity = args.desktop or native_default
+        args.auto_continuity = args.desktop or native_default or sketch
     certified = args.field == "certified-polynomial-q2-c0"
     if args.thb_levels is not None and (
             not native_default or not args.auto_continuity or args.stiffness or args.quadrature == "tensor"
@@ -86,6 +91,13 @@ def main():
         parser.error("this field selection requires G+Smo")
     if job["schema"] != "solidcraft_mechanical_job_v1":
         parser.error("this driver takes a v1 mechanical job")
+    automatic = ((args.desktop or native_default or sketch) and args.auto_continuity and not h_level
+                 and not args.stiffness and args.quadrature != "tensor" and args.subdivisions is None
+                 and os.environ.get("SCT_PHYSICAL_GRID", "auto") != "off")
+    if sketch:
+        args.preparation = "recipe"
+    if args.preparation != "auto" and (not automatic or args.thb_levels is not None):
+        parser.error("explicit preparation needs the unrefined automatic Rust route")
     out = args.output
     out.mkdir(parents=True, exist_ok=False)
     commands = []
@@ -96,12 +108,14 @@ def main():
             from physical_desktop import physical_environment
             try:
                 env, choice = physical_environment(env)
+                env["SCT_PREPARATION"] = args.preparation
             except ValueError as error:
                 raise SystemExit(str(error)) from error
         proc = subprocess.run(command, capture_output=True, text=True, env=env)
         commands.append({"argv":command,"exit_code":proc.returncode,"stdout":proc.stdout,"stderr":proc.stderr})
         if physical:
             commands[-1]["linear_backend"] = choice
+            commands[-1]["preparation"] = args.preparation
         (out/"commands.json").write_text(json.dumps(commands, indent=2))
         if unavailable is not None and proc.returncode == unavailable:
             return False
@@ -118,9 +132,7 @@ def main():
                 result = json.loads(path.read_bytes())
                 result["physical_grid_unavailable"] = reason
                 path.write_text(json.dumps(result, allow_nan=False))
-        if ((args.desktop or native_default) and args.auto_continuity and not h_level
-                and not args.stiffness and args.quadrature != "tensor" and args.subdivisions is None
-                and os.environ.get("SCT_PHYSICAL_GRID", "auto") != "off"):
+        if automatic:
             driver = Path(__file__).resolve().with_name("physical_desktop.py")
             certifier = driver.parents[1] / "target/release/examples/physical-grid-cells"
             command = [sys.executable, driver, args.model, args.job, out, certifier]
@@ -133,7 +145,7 @@ def main():
             if run(command, unavailable=3, physical=True):
                 return
             reason = commands[-1]["stdout"].strip()
-            if args.thb_levels is not None:
+            if args.thb_levels is not None or args.preparation != "auto":
                 raise SystemExit(reason)
             print(f"Fitted Q2 selected: {reason}", file=sys.stderr)
         worker = Path(__file__).resolve().parents[1] / "target/release/rail-worker"

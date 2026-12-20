@@ -197,6 +197,12 @@ def main() -> None:
         check_bevel_replay(cli, bevel, work, feature)
         covered.update((atlas, bevel))
         checks += 2
+        # Frozen physical trace diagnostics, not editable solids. Verify both
+        # ParaView surfaces against the same bytes as the independent replay.
+        traces = results / "physical-trace-budget/maps.zip"
+        check_frozen_archive(traces, "8ae7bbd5cd3b08055110d3372a29871855da0a7ca2790592b2484701be831f3f")
+        covered.add(traces)
+        checks += 1
         shipped = {p for p in results.rglob("*") if p.is_file()
                    and p.name.endswith((".model.json", ".step", ".zip"))}
         if covered != shipped:

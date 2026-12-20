@@ -136,3 +136,12 @@ piecewise traces. Closure and global mechanical checks alone are not
 local qualification. The supplemental pressure test fails on the straight
 strips; three groups remain unresolved. Keep the existing H control and
 all failures. No opening of J6, production export or article change.
+
+### Blind-floor geometry screen before THB
+
+[Experiment](../results/blind-floor-prisms.md). On a disposable copy,
+A bridges the two four-arc turns into the original four-lane chain with
+two genuine triangles and two quads per end. Require a straight rear
+sweep, exact ordered boundary correspondence, identical layer planes,
+positive closed Jacobians and certified condition. Keep H in production;
+the fixed-mantle operator is not a loaded-solid or stress qualification.

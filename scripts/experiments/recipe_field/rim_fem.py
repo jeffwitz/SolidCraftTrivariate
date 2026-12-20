@@ -14,6 +14,71 @@ DIGESTS = {
 }
 
 
+def strict_sites(mesh, coords, sites, targets):
+    """NGSolve's point locator accepts small extrapolations. Search every
+    overlapping quadratic tetrahedron hull instead. Do not shift stations.
+    """
+    from scipy.spatial import cKDTree
+    from itertools import combinations
+
+    pair = list(combinations(range(4), 2))
+    mp = np.repeat(sites[:1], mesh.ne)
+    mp["nr"] = np.arange(mesh.ne)
+
+    def mapped(r):
+        for name, val in zip(("x", "y", "z"), r):
+            mp[name] = val
+        return coords(mp)
+
+    unit = np.eye(4)[:, :3]
+    vertices = np.stack([mapped(p) for p in unit], axis=1)
+    low = vertices.min(1)
+    high = vertices.max(1)
+    curves = []
+    for i, j in pair:
+        avg = (vertices[:, i] + vertices[:, j]) / 2
+        defect = mapped((unit[i] + unit[j]) / 2) - avg
+        curves.append(4 * defect)
+        low = np.minimum(low, avg + 2 * defect)
+        high = np.maximum(high, avg + 2 * defect)
+    ids = cKDTree(targets).query_ball_point(
+        (low + high) / 2, np.linalg.norm(high - low, axis=1) / 2 + 1.0e-9
+    )
+    e = np.repeat(np.arange(len(ids)), list(map(len, ids)))
+    k = np.concatenate(ids).astype(int)
+    keep = np.all(
+        (targets[k] >= low[e] - 1.0e-9) & (targets[k] <= high[e] + 1.0e-9), axis=1
+    )
+    e, k = e[keep], k[keep]
+    vert = vertices[e]
+    curve = np.stack(curves, axis=1)[e]
+    x = np.full((len(k), 3), 0.25)
+    i, j = np.array(pair).T
+    dl = np.vstack((np.eye(3), -np.ones(3)))
+    for _ in range(14):
+        lmb = np.column_stack((x, 1 - x.sum(1)))
+        val = np.einsum("pi,pij->pj", lmb, vert) + np.einsum(
+            "pi,pij->pj", lmb[:, i] * lmb[:, j], curve
+        )
+        grad = dl[i] * lmb[:, j, None] + dl[j] * lmb[:, i, None]
+        mat = vert[:, :3] - vert[:, 3:] + grad.transpose(0, 2, 1) @ curve
+        step = np.linalg.solve(mat.transpose(0, 2, 1), (val - targets[k])[..., None])[
+            ..., 0
+        ]
+        x = np.clip(x - step, -0.5, 1.5)
+    hits = (lmb.min(1) >= -1.0e-10) & (
+        np.linalg.norm(val - targets[k], axis=1) < 1.0e-9
+    )
+    if not (np.bincount(k[hits], minlength=len(sites)) == 1).all():
+        raise ValueError("missing or ambiguous near-rim FEM owner")
+    rows = np.flatnonzero(hits)[np.argsort(k[hits])]
+    changed = int((sites["nr"] != e[rows]).sum())
+    sites["nr"] = e[rows]
+    for name, value in zip(("x", "y", "z"), lmb[rows, :3].T):
+        sites[name] = value
+    return changed
+
+
 def read(root, fit, u4, u5):
     for name in ["L4.msh", "L5.msh", "probes.npz", "P4.npy", "P5.npy"]:
         checked(fit / name)
@@ -41,10 +106,15 @@ def read(root, fit, u4, u5):
         coords = fem.n.CF((fem.n.x, fem.n.y, fem.n.z))
         if (sites["nr"] < 0).any():
             raise ValueError("outside tetrahedral reference")
+        changed = strict_sites(
+            mesh, coords, sites[len(original) :], all_points[len(original) :]
+        )
         err = np.linalg.norm(coords(sites) - all_points, axis=1).max()
         ref = np.column_stack([sites[k][len(original) :] for k in ("x", "y", "z")])
         bary = min(ref.min(), (1 - ref.sum(1)).min())
-        check[f"L{order}"] = dict(max_inverse_mm=err, min_barycentric=bary)
+        check[f"L{order}"] = dict(
+            max_inverse_mm=err, min_barycentric=bary, reassigned=changed
+        )
         if err >= 1.0e-6 or bary <= 1.0e-10:
             raise ValueError(("imprecise inverse or tied rim probe", check))
         for load, vec in [("P", fit / (tag + ".npy")), ("U", path)]:

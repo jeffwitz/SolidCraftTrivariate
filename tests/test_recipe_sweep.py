@@ -188,6 +188,9 @@ class Sweep(unittest.TestCase):
             a[1]["id"] = a[0]["id"]
             decode(t, expect=False)
             a[1]["id"] = "repaired"
+            # Polygon helper shares a list at the common endpoint. Moving
+            # both copies leaves a valid closed loop, not an open cycle.
+            a[1]["controls"][0] = a[1]["controls"][0].copy()
             a[1]["controls"][0][0] += 1
             decode(t, expect=False)
         decode(

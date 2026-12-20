@@ -83,19 +83,26 @@ def rim_field(secs, mode, xyz, sol):
             raise ValueError("not strictly internal to prism")
         count = np.zeros(len(row), int)
         stress = np.empty((len(row), 3, 3))
-        for k in pieces(sec, mode):
+        for cell, k in (
+            [(child, None) for child in sec.children]
+            if mode == "R"
+            else [(sec, k) for k in pieces(sec, mode)]
+        ):
+            chart = cell.local(param) if mode == "R" else param
             if k is None:
-                select = np.ones(len(row), bool)
+                select = (chart[:, :2].min(1) > 1.0e-10) & (
+                    chart[:, :2].sum(1) < 1 - 1.0e-10
+                )
             else:
                 corners = tet_vertices(k)
-                b = (param - corners[0]) @ np.linalg.inv(corners[1:] - corners[0])
+                b = (chart - corners[0]) @ np.linalg.inv(corners[1:] - corners[0])
                 select = (b.min(1) > 1.0e-10) & (b.sum(1) < 1 - 1.0e-10)
             if not np.any(select):
                 continue
-            y, _, _, grad = evaluate(sec, param[select], k)
+            y, _, _, grad = evaluate(cell, chart[select], k)
             if abs(y - row[select]).max() > 1.0e-9:
                 raise ValueError("wrong material location")
-            stress[select] = constitutive(sol[sec.cols].T @ grad)
+            stress[select] = constitutive(sol[cell.cols].T @ grad)
             count[select] += 1
         if not (count == 1).all():
             raise ValueError("mixed probe missing or tied")
@@ -104,7 +111,8 @@ def rim_field(secs, mode, xyz, sol):
 
 
 def mixed(root, m, tags):
-    xyz, polar = stations(m.sectors)
+    parts = getattr(m, "parents", m.sectors)
+    xyz, polar = stations(parts)
     np.testing.assert_array_equal(xyz, np.load(root / "sites.npz")["xyz"])
     old = controls()["xyz"]
     other, y, info = locate(m.s.mesh, old)
@@ -116,7 +124,7 @@ def mixed(root, m, tags):
             raise ValueError("invalid solution")
         field = Field(m.s, m.matrix @ sol)
         far = sample(field, other, y, old)
-        near = rim_field(m.sectors, tag[0], xyz, sol)
+        near = rim_field(parts, tag[0], xyz, sol)
         np.savez_compressed(root / (tag + "-stress.npz"), near=near, far=far)
 
 
@@ -124,5 +132,9 @@ if __name__ == "__main__":
     root = Path(sys.argv[1])
     if len(sys.argv) == 2:
         baseline(root)
+    elif sys.argv[2].startswith("R"):
+        from rim_split import Split
+
+        mixed(root, Split(), sys.argv[2:])
     else:
         mixed(root, Mixed(), sys.argv[2:])

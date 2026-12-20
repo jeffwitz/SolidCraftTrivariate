@@ -1,0 +1,14 @@
+{
+  "near": {
+    "missing": 0,
+    "ties": 0,
+    "worst_mm": 6.724396410628124e-14,
+    "macros": 222
+  },
+  "far": {
+    "missing": 0,
+    "ties": 0,
+    "worst_mm": 8.126711203500657e-14,
+    "macros": 76
+  }
+}

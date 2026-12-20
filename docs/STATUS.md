@@ -16,6 +16,7 @@ or decision change. The pressure and original 42 mm failures stand.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
+| [C5 mixed C0 round](results/mixed-bezier.md) | 6,352 retained hexes, swept triangular sectors, optional 24 staircase tetrahedra, full P and U. Also a matched-leg four-prism control. | [Freeze](results/mixed-bezier-protocol.md) `038df7c2`. Numerical/global and A/B checks pass. **Local qualification fails:** original FEM comparison unresolved throughout; [additional G pair](results/mixed-bezier-rim-protocol.md) resolves straight P only, where all three substitutions miss the tensor gate. No U-spline or article change. |
 | [C5-U local normal travel](results/recipe-dirichlet.md) | Same 6,574 hexes. Full L3 top at the FEM pressure mean with free sliding; separate L0 subset (146 of 304 faces) | [Freeze](results/recipe-dirichlet-protocol.md) `a5e7ed10`. Uniform q6 passes: 373,945 free, 0.0580% reaction and 0.5825–0.6634% VM differences to U FEM. Both primary peak stations match. **No** partial-mask FEM, curved support, contact or matched-resource claim. |
 | [C5-P face-graded THB](results/recipe-turn-thb.md) | 6,574 hexes, T q6, 375,660 free components; four new lines on the same part | [Freeze](results/recipe-turn-thb-protocol.md) `8810e4be`. Numerical and transfer pass, **local peak and strong comparison fail**. All eight VM differences lower than L2, six lower than both immersed controls. B peak off 0.204 mm; D 0.75 mm switches lobes. RMS / worst sampled traction jump 0.0574 / 8.213 MPa. No U-spline, U loading or production change. |
 | [C5-P fitted THB](results/recipe-field.md) | Pressure on the complete J3-R hexes. Affine-complete lift, C0 macro traces, two nested local refinements | [Pilot](results/recipe-field-protocol.md) passes, **strong comparison fails**: L2 q6 258,411 free, 0.00761% energy, 0.658/0.660% primary VM to P5. Larger than both immersed controls and worse on both lines. Peak jump 8.637 MPa. No U-spline or production change. |
@@ -38,6 +39,18 @@ recipes; J2a adds offline Python only). C5-P tests the J4/J5 extraction and pres
 `af545198` freeze, `ebbeb597` repairs the initial affine refusal; `ccc7ea11`
 includes six targeted tests, full hierarchy audit and archived coefficient and
 stress readback. `make check` and `make check-published-geometry` (255/255) passed there, PR #249.
+
+**Mixed C0 readback — Claim, offline.** [Replay](../scripts/experiments/recipe_field/README.md#curved-triangles-before-smoothing-c5-experiment-only)
+· [blocker and owner choice](blockers/2026-12-20-mixed-rim-stress.md).
+`0cadc7d2` W/M, `166abe78` R. Twelve fitted solves, 2,220 new stations,
+four independent supplementary FEM solves. F0/F1 refused on geometric
+agreement; G0/G1 retained. Preserving both leg intervals improves the
+distance to the hex control in each group but still misses the straight-P
+criterion (11.48% tensor vs H 4.76%). Keep H; do not infer fatigue validity
+or rank tets at the miters. 23 focused tests, Ruff, both integration checks
+(255/255 recipes) and score replay passed. All probes exposed. Await owner
+review before changing the article or opening a new study. No change to
+production, J6 or the prior equal-cost and peak failures.
 
 **Dirichlet extension (#252).** [Contract](capabilities/recipe-hex.md#c5-displacement-follow-up-bounded-j5-test-not-a-new-product-bc)
 · [Replay](../scripts/experiments/recipe_field/README.md#strong-displacement-controls-on-the-fitted-c5-mesh).

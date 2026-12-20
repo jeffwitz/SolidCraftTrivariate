@@ -123,3 +123,16 @@ unselected ones. Reject unproved selections; never turn a cut through a
 face into a whole-face selection silently. The partial-mask test is L0,
 not an accuracy comparison. This does not open J6 or qualify arbitrary
 boundary conditions or contact. Earlier cost and peak failures stand.
+
+### C5 triangular round substitution (offline C0 diagnostic only)
+
+[Freeze](../results/mixed-bezier-protocol.md) · [results](../results/mixed-bezier.md)
+· [stop](../blockers/2026-12-20-mixed-rim-stress.md). Do not reinterpret
+J3-R as mixed or change its native output. On a disposable copy replace
+only the isolated three-quad round strips with unrefined retained leg
+traces. W/M require explicit common trace constraints; M also requires
+higher-degree dependent extensions, not plain P2. R keeps the original
+piecewise traces. Closure and global mechanical checks alone are not
+local qualification. The supplemental pressure test fails on the straight
+strips; three groups remain unresolved. Keep the existing H control and
+all failures. No opening of J6, production export or article change.

@@ -92,3 +92,19 @@ the superior-or-equal immersed comparison. Reference fields and previously
 seen lines must never select refinement. New variants must declare those
 lines exposed, reserve new controls and retain the original failure. No
 C1 claim across macros, mesh export, generic hierarchy or U qualification.
+
+### Graded pressure extension and next decision
+
+[Turn protocol](../results/recipe-turn-thb-protocol.md) · [results and data](../results/recipe-turn-thb.md).
+A face-graded T level reduces all eight VM differences versus L2, including
+the four reserved lines. The numerical and transfer gates pass; the local
+peak and strong comparison gates do **not**. Keep the same J3-R domain and
+coefficient-level trace audit as controls. A/B/C/D are now exposed. Do not
+use these stations or FEM values as refinement markers. Do not infer wall
+peak or fatigue validity from the internal lines. [Stop adding levels for
+DOF parity](../blockers/2026-12-20-fitted-thb-dimension.md): a nested space
+cannot be smaller than its base. Before another claim, either count a new
+reduced, affine-complete conforming base with room for local refinement, or
+freeze genuinely matched resource budgets. A Schur complement alone is not
+a smaller approximation space. J4 general transitions, J5 qualification
+including U, and J6 remain open. No change to native geometry or defaults.

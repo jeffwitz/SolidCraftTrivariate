@@ -1,0 +1,17 @@
+{
+  "rows": 292886,
+  "columns": 127270,
+  "prolongation_nnz": 434752,
+  "coefficients_identical": true,
+  "clamp_preserved": true,
+  "unchanged_vertices": 7992,
+  "pairs": 18354,
+  "uniform_free": 14599923,
+  "probes": {
+    "missing": 0,
+    "ties": 0,
+    "worst_mm": 8.126711203500657e-14,
+    "macros": 78
+  },
+  "L2_recovery_mpa": 3.135269821541442e-13
+}

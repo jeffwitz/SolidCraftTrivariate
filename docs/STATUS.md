@@ -6,6 +6,7 @@ sketch cycles; do not inherit fitted station cuts. Immersed THB remains the cont
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
+| [C5-P face-graded THB](results/recipe-turn-thb.md) | 6,574 hexes, T q6, 375,660 free components; four new lines on the same part | [Freeze](results/recipe-turn-thb-protocol.md) `8810e4be`. Numerical and transfer pass, **local peak and strong comparison fail**. All eight VM differences lower than L2, six lower than both immersed controls. B peak off 0.204 mm; D 0.75 mm switches lobes. RMS / worst sampled traction jump 0.0574 / 8.213 MPa. No U-spline, U loading or production change. |
 | [C5-P fitted THB](results/recipe-field.md) | Pressure on the complete J3-R hexes. Affine-complete lift, C0 macro traces, two nested local refinements | [Pilot](results/recipe-field-protocol.md) passes, **strong comparison fails**: L2 q6 258,411 free, 0.00761% energy, 0.658/0.660% primary VM to P5. Larger than both immersed controls and worse on both lines. Peak jump 8.637 MPa. No U-spline or production change. |
 | [S4 crossed C5](results/recipe-cross.md) | Both openings, stock fillet and lateral bevel, offline only | First depth hold-out **failed**. [J3-R](results/recipe-cross-web.md) passed both stages on C5, motion, regression and two fresh depths; 6,574 conforming curved hexes. `make check`, `make check-published-geometry` (255/255) and four vetoes passed. See the separate C5-P field pilot. |
 | [S0 rails](capabilities/analysis-rails.md) | Source cycles before intersections; one rational clock change on six original cubics | [J0 passed](results/recipe-rails.md), PR #243 |
@@ -25,8 +26,16 @@ passed separately (nine Rust tests on J2c, `make check`, 255/255 published
 recipes; J2a adds offline Python only). C5-P tests the J4/J5 extraction and pressure subset only; [replay](../scripts/experiments/recipe_field/README.md).
 `af545198` freeze, `ebbeb597` repairs the initial affine refusal; `ccc7ea11`
 includes six targeted tests, full hierarchy audit and archived coefficient and
-stress readback. `make check` and `make check-published-geometry` (255/255) passed there, PR #249. Next: isolate high-turn sectors and grade support, verify on
-new probes. Still open: transition catalog, matched budgets, U loading and
+stress readback. `make check` and `make check-published-geometry` (255/255) passed there, PR #249.
+
+**Turn extension (PR #250).** `2c0bed7a` marker, `57de2233` mask and reference
+readers, `fe8cf374` scoring. Eleven targeted tests, Ruff, `make check`,
+`make check-published-geometry` (255/255) and archived score replay passed.
+[Reproduction](../scripts/experiments/recipe_field/README.md#additional-face-graded-level-t-gauss-4-and-6).
+[Dimension blocker](blockers/2026-12-20-fitted-thb-dimension.md): even
+L0 exceeds both immersed budgets. No further nested levels for this target.
+Owner input: smaller starting space on the same hexes (recommended) or
+a new matched-resource benchmark. All eight lines now exposed. Still open: transition catalog, matched budgets, U loading and
 J6. No change to production. Preserve the through
 and blind results separately: the blind spline is not the C5 lateral cut.
 See [reproduction and remaining hazards](capabilities/recipe-hex.md#reproduction-and-remaining-hazards).

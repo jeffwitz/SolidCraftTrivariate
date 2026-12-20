@@ -1,12 +1,5 @@
 # Project status
 
-**Capability · detached design tree · 2026-12-20** — [study editor](capabilities/fieldcraft-native-study-editor.md#detached-operation-rows-opt-in).
-`--tree` uses the ordered native operation rows of an unlinked saved revision,
-including transverse depth and both chamfer lengths. Verify the SHA-256,
-targets, lengths and face names; no edits to the live CAD document. Limit
-only the external display lattice, not the solver. Not a host integration of
-compiled sweeps, a parameter publisher or a peak-stress qualification.
-
 **Capability · U1T · 2026-12-20** — [transient triangular insert](capabilities/prism-insert.md)
 above [U1R field #266](https://github.com/jeffwitz/SolidCraftTrivariate/pull/266).
 In the terminal opening spans only, retain two full protected joining faces
@@ -35,6 +28,29 @@ reopen, `SCT_SWEEP_FULL=1` U1 and recipe suites (7 and 14), 47 physical tests,
 `make check` and `make check-published-geometry` (255/255 replay controls).
 The first two commits in this stack share the same tested Rust kernel.
 See the [guide](rtd/how-to/prepare-sweep.rst) to reproduce the figures.
+
+**Capability · detached design tree · 2026-12-20** — [study editor](capabilities/fieldcraft-native-study-editor.md#detached-operation-rows-opt-in).
+`--tree` uses the ordered native operation rows of an unlinked saved revision,
+including transverse depth and both chamfer lengths. Verify the SHA-256,
+targets, lengths and face names; no edits to the live CAD document. Limit
+only the external display lattice, not the solver. Not a host integration of
+compiled sweeps, a parameter publisher or a peak-stress qualification.
+
+[PR #268](https://github.com/jeffwitz/SolidCraftTrivariate/pull/268), `f47ec733`:
+`make check`, five Rust tree tests, three study tests, default editor check
+(50 variants and six refusals), 47 physical and 14 recipe tests passed.
+On the isolated desktop, same feature SHA-256 from the plugin and the
+study for each of height 51, lateral depth 39, R1.75 and bevel 0.20/0.20.
+The 0.30/0.30 offset certificate failed; the stock plugin timeout was also
+too short for some edits. The longer guest deadline was profile-local.
+Recovered the original native revision and all four targets after a
+40→39→40 cycle and reopening. The source .sc SHA-256 is
+`f4b35263416561950778f6b70ab5a89421abcaf70784f7a9499477d9c702c56e`.
+**Do not use the unrefined 14,316-component immersed preview on this C5
+revision to assess stress localization.** It is not the conforming J3-R
+THB solution. A fitted field readback is separate from this editor.
+Next: require an explicit fitted-only request and a fresh certified
+rebuild for a changed design. No host routing change here.
 
 **Capability · U1R mechanics · 2026-12-20** — [geometry #265](https://github.com/jeffwitz/SolidCraftTrivariate/pull/265)
 (`dd126efe`): two Rust edits plus canonical replay, dyadic half test, four

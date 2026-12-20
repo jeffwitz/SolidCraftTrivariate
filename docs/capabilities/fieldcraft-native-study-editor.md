@@ -127,6 +127,13 @@ an intermediate replay fails, even when a different order might have
 worked. No writes to the source file, no live link or sketch editing.
 Reopen the saved document in a new study after editing it in SolidCraft.
 
+**This flag chooses which lengths to expose, not a mechanical basis.**
+In particular the crossed spline part with a bevel is outside the compiled
+sweep profile. Its automatic h0 displacement solve uses an immersed grid,
+not the archived fitted THB field. Neither the C¹ checkbox nor increasing the
+quadrature order loads that fitted field. Do not use this editor to infer
+where the peak of the refined fitted solution lies.
+
 For the FieldCraft 0.10.1 GUI only, lower display sampling uniformly if the
 external lattice would exceed 60,000 little hexes or 60,000 exposed chart
 quads. Keep both sides of interfaces. Refuse when even one cell per chart

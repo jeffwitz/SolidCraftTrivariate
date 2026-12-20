@@ -131,7 +131,12 @@ def render(data, inside, size):
                 actor(pts, np.arange(len(pts) * (N + 1)).reshape(-1, N + 1), col, w, th)
             )
     eye = np.array([0.50, -1, 0.58] if not inside else [0.65, -1, 0.51])
-    eye /= np.linalg.norm(eye)
+    return snapshot(ren, universe, size, eye)
+
+
+def snapshot(ren, universe, size, eye):
+    """Use a common orthographic frame for the geometry and pressure plots."""
+    eye = np.asarray(eye, float) / np.linalg.norm(eye)
     right = np.cross([0, 0, 1], eye)
     right /= np.linalg.norm(right)
     up = np.cross(eye, right)

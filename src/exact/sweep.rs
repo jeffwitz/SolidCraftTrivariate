@@ -1,0 +1,134 @@
+//! Exact closed-cell bounds for straight sweeps of ruled rational sectors.
+use super::{
+    bezier::{self, Q},
+    planar::{cross2, Point},
+    polynomial as p,
+    speed::Net,
+};
+use num_traits::{One, Zero};
+
+pub(crate) type Result<T> = std::result::Result<T, &'static str>;
+
+/// Inner A=X/W and linear outer B in one degree and weight function. Unit
+/// endpoint weights give identical, not only projectively equal, spokes.
+pub(crate) fn common(net: &[[Q; 3]], a: &Point, b: &Point) -> Result<[Net; 2]> {
+    let x = &net[0][2];
+    let y = &net[net.len() - 1][2];
+    let inner = if x == y {
+        net.iter().map(|h| h.clone().map(|v| v / x)).collect()
+    } else {
+        bezier::multiply_linear(net, &x.recip(), &y.recip())?
+    };
+    let degree = inner.len();
+    let w = power(&inner, 2);
+    let numerator =
+        |k: usize| p::power_to_bernstein(&p::mul(&w, &vec![a[k].clone(), &b[k] - &a[k]]), degree);
+    let (u, v) = (numerator(0)?, numerator(1)?);
+    let inner = bezier::elevate(&inner, degree)?;
+    let outer = inner
+        .iter()
+        .enumerate()
+        .map(|(i, h)| [u[i].clone(), v[i].clone(), h[2].clone()])
+        .collect();
+    Ok([inner, outer])
+}
+
+fn power(net: &[[Q; 3]], k: usize) -> p::Polynomial {
+    p::bernstein_to_power(&net.iter().map(|h| h[k].clone()).collect::<Vec<_>>())
+}
+
+/// R, U, V = radial derivative, angular derivative at radial 0 and 1,
+/// respectively, with a common strictly positive denominator W². Original
+/// element parameters are retained even on proof subdivisions.
+fn columns(a: &Net, b: &Net) -> Result<Vec<[Q; 7]>> {
+    let degree = 2 * (a.len() - 1);
+    let w = power(a, 2);
+    let dw = p::derivative(&w);
+    let coeff = |x| p::power_to_bernstein(&x, degree);
+    let deriv = |x: &p::Polynomial| coeff(p::sub(&p::mul(&w, &p::derivative(x)), &p::mul(&dw, x)));
+    let mut out = vec![std::array::from_fn(|_| Q::zero()); degree + 1];
+    for (h, d) in out.iter_mut().zip(coeff(p::mul(&w, &w))?) {
+        h[6] = d;
+    }
+    for k in 0..2 {
+        let (x, y) = (power(a, k), power(b, k));
+        let r = coeff(p::mul(&w, &p::sub(&y, &x)))?;
+        let (u, v) = (deriv(&x)?, deriv(&y)?);
+        for (i, h) in out.iter_mut().enumerate() {
+            h[k] = r[i].clone();
+            h[k + 2] = u[i].clone();
+            h[k + 4] = v[i].clone();
+        }
+    }
+    Ok(out)
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Proof {
+    pub det_lower: Q,
+    pub kappa2_squared_upper: Q,
+    pub leaves: usize,
+}
+
+fn norm2(x: &Point) -> Q {
+    &x[0] * &x[0] + &x[1] * &x[1]
+}
+
+/// The two planar columns lie in conv(R_i) and conv(U_i,V_i). The
+/// determinant is bilinear; the squared norm is convex. With planar block
+/// M, f=||M||²_F, d=det M and height h, the Frobenius product squared is
+/// (f+h²)(h⁻²+f/d²). Compare on the unit cube, not a rescaled proof leaf.
+fn enclosure(net: &[[Q; 7]], h: &Q) -> Option<Proof> {
+    let column = |row: &[Q; 7], k: usize| [&row[k] / &row[6], &row[k + 1] / &row[6]];
+    let r: Vec<_> = net.iter().map(|c| column(c, 0)).collect();
+    let t: Vec<_> = net
+        .iter()
+        .flat_map(|c| [column(c, 2), column(c, 4)])
+        .collect();
+    let f = r.iter().map(norm2).max()? + t.iter().map(norm2).max()?;
+    let d = r
+        .iter()
+        .flat_map(|a| t.iter().map(move |b| cross2(a, b)))
+        .min()?;
+    if d <= Q::zero() {
+        return None;
+    }
+    let h2 = h * h;
+    let k = (&f + &h2) * (Q::one() / &h2 + &f / (&d * &d));
+    Some(Proof {
+        det_lower: d * h,
+        kappa2_squared_upper: k,
+        leaves: 1,
+    })
+}
+
+fn prove(net: &[[Q; 7]], h: &Q, cap2: &Q, depth: usize) -> Option<Proof> {
+    if let Some(bound) = enclosure(net, h).filter(|p| p.kappa2_squared_upper <= *cap2) {
+        return Some(bound);
+    }
+    if depth == 0 {
+        return None;
+    }
+    let (left, right) = bezier::split(net, &Q::new(1.into(), 2.into()));
+    let a = prove(&left, h, cap2, depth - 1)?;
+    let b = prove(&right, h, cap2, depth - 1)?;
+    Some(Proof {
+        det_lower: a.det_lower.min(b.det_lower),
+        kappa2_squared_upper: a.kappa2_squared_upper.max(b.kappa2_squared_upper),
+        leaves: a.leaves + b.leaves,
+    })
+}
+
+pub(crate) fn certify(a: &Net, b: &Net, h: &Q, cap: &Q) -> Result<Proof> {
+    if h <= &Q::zero()
+        || cap < &Q::one()
+        || a.len() != b.len()
+        || a.len() < 2
+        || a.iter()
+            .zip(b)
+            .any(|(x, y)| x[2] <= Q::zero() || x[2] != y[2])
+    {
+        return Err("invalid ruled sweep");
+    }
+    prove(&columns(a, b)?, h, &(cap * cap), 8).ok_or("ruled cell orientation or quality not proved")
+}

@@ -5,6 +5,7 @@ Start with :doc:`cad-to-iga` for the mathematical path from a volume
 contract to displacement, stress and verification. Read :doc:`field-contract`
 for the choice of approximation space, stress maps and limits of the default.
 
+Start with :doc:`certified-sweeps` for the illustrated straight-sweep method.
 Follow :doc:`atlas-protocol` for the rounded two-cut example, from sketch
 rails to a direct comparison of fitted and immersed stresses against FEM.
 
@@ -158,6 +159,7 @@ design operations to persistent NURBS volumes.
    :maxdepth: 2
 
    cad-to-iga
+   certified-sweeps
    atlas-protocol
    field-contract
    singular-maps

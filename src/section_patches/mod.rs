@@ -16,6 +16,7 @@
 mod cap_parent;
 mod caps;
 mod circle_contact;
+mod compiled_sweep;
 mod conforming;
 mod connected_blind_pocket;
 mod coons;

@@ -128,7 +128,7 @@ impl NativeFeature {
             .zip(&list)
             .take_while(|(a, b)| a == b)
             .count();
-        let mut next = self.history.clone();
+        let mut next = self.edit_state()?;
         let source = SectionSource(&self.section);
         if start == previous.len() && list.len() == start + 1 {
             next.push_operation(list.pop().unwrap(), Some(&source))?;

@@ -7,6 +7,22 @@ import gmsh as g
 import numpy as np
 
 
+def opening_size(h, remote, x, y, z):
+    # Both ends of the side profile, both ends of the through profile,
+    # blind edge and a coarser background. Distances in mm.
+    tip = min(math.hypot(x - 31.84, z - 30.7), math.hypot(x + 9.49, z - 32.27))
+    through = min(math.hypot(x + 13, y + 3), math.hypot(x - 20.5, y - 9))
+    floor = math.hypot(y - 15, max(0, abs(z - 30.5) - 5.6, -9.6 - x, x - 32))
+    return min(
+        remote,
+        h + 0.36 * max(0, tip - 1.25, y - 15),
+        1.65 * h + 0.45 * through,
+        1.5 * h + 0.48 * floor,
+        1.3 + 0.55 * max(0, 47 - z),
+        2.1 + 0.5 * max(0, abs(z - 30) - 6),
+    )
+
+
 def mesh(name, h, remote):
     g.initialize()
     m = g.model
@@ -33,19 +49,7 @@ def mesh(name, h, remote):
     m.addPhysicalGroup(3, [solid[1]], name="solid")
 
     def size(dim, tag, x, y, z, lc):
-        # Both ends of the side profile, both ends of the through profile,
-        # blind edge and a coarser background. Distances in mm.
-        tip = min(math.hypot(x - 31.84, z - 30.7), math.hypot(x + 9.49, z - 32.27))
-        through = min(math.hypot(x + 13, y + 3), math.hypot(x - 20.5, y - 9))
-        floor = math.hypot(y - 15, max(0, abs(z - 30.5) - 5.6, -9.6 - x, x - 32))
-        return min(
-            remote,
-            h + 0.36 * max(0, tip - 1.25, y - 15),
-            1.65 * h + 0.45 * through,
-            1.5 * h + 0.48 * floor,
-            1.3 + 0.55 * max(0, 47 - z),
-            2.1 + 0.5 * max(0, abs(z - 30) - 6),
-        )
+        return opening_size(h, remote, x, y, z)
 
     m.mesh.setSizeCallback(size)
     m.mesh.generate(3)

@@ -7,6 +7,7 @@ sketch cycles; do not inherit fitted station cuts. Immersed THB remains the cont
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
 | [S0 rails](capabilities/analysis-rails.md) | Source cycles before intersections; one rational clock change on six original cubics | [J0 passed](results/recipe-rails.md), PR #243 |
+| [S3 spline entrance](capabilities/analysis-bevel.md) | Whole equal-setback collar only | [J2a passed](results/recipe-bevel.md), PR #247 |
 | [S1–2 through annulus](capabilities/analysis-annulus.md) | Single through opening in convex affine stock; complete C1 and **first operation only** of C5 | [J1 passed](results/recipe-annulus.md), 64 and 72 hexes, 12 reserved ellipses, PR #244 |
 | [S3 blind bottom](capabilities/analysis-pocket.md) | Single planar bottom on an exact axial layer, no edge treatment | [J2b passed](results/recipe-pocket.md), circular and blind spline variant, 12 reserved ellipses, PR #245 |
 

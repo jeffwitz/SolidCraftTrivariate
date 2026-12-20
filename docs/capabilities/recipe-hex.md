@@ -70,7 +70,7 @@ is a restriction, not a reason to round a user's requested depth.
   the varying length introduces a shear. Certify the full 3D derivative,
   face orientations, contact lines and miter coverage. Freeze the exact
   radius range, layer costs and an independent section-area integral first.
-* **C2, still open.** Use a genuinely non-conic spline, not a circular
+* **C2: [isolated collar](analysis-bevel.md) [passed](../results/recipe-bevel.md).** Use a genuinely non-conic spline, not a circular
   chamfer relabelled as a spline. Preserve the exact source wall. A metric
   bevel requires the offset normal, inside/outside choice, join policy and
   a cumulative deviation bound against the quantized sketch itself. Never

@@ -136,3 +136,27 @@ separate claims with a committed freeze and reserved cases. Stop per AGENTS §7.
 
 **Owner input:** none needed for the offline H0 prototype. Agree a production
 metric, budgets and policy for unresolved regions before any default change.
+
+## Medial initialization checkpoint
+
+The [disposable voxel screen](../results/voxel-medial-screen.md) failed its
+localization gate. **Do not insert M1–M3 ahead of H0** on this evidence.
+The approximate skeleton is not a protected interface or a refinement mask.
+Use spacing in the slice for bead paths; a 3D distance serves another purpose.
+If a future independent construction is authorized:
+
+* A candidate is a distinct constrained minimum on the material boundary,
+  including edge and vertex possibilities. A stationary normal alone need
+  not be a minimum. Permit two contacts on one feature and true wedge
+  bisectors between adjacent faces. Preserve native provenance through any
+  coarsening. Do not equate every region switch with a skeleton.
+* `d1/(d1+d2)` is a pair-specific initializer. At a positive-radius triple
+  event its pairwise value exists but the chosen pair and gradient need not
+  be unique. A harmonic replacement needs side conditions. The maximum
+  principle bounds the range, not strict monotonicity on all rays, a nonzero
+  gradient or a positive volume Jacobian. Certify the resulting map.
+* Thick cores may need no sheet (prefer a single regular block on a cube).
+  Keep topological events separate from display/sizing pruning. Dispersion
+  between individual planar section distances reflects obliquity too; only
+  comparable axis-combined estimates form a discretization diagnostic,
+  never an error bound. See the [deferred layout gates](../results/voxel-medial-screen-protocol.md#later-m3-decision-not-measured-here).

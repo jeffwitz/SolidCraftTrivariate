@@ -1,6 +1,7 @@
 """Fan turns opposite scalar graph sheets. All coordinates in the stock frame."""
 
 from dataclasses import dataclass
+from math import ceil
 import numpy as np
 from profiles import Q, Profile, Trace, snap, require
 from bevel import metric
@@ -148,6 +149,19 @@ class Sweep:
         r = src.radius
         d = src.depth
         self.limits = (Q(0), h - r) if axis else (y0 + r, src.floor)
+        # Every X slab must present the same subdivision to its neighbours.
+        # Size on the short end caps where those lanes reach the miter.
+        self.high_count = (
+            4
+            if axis
+            else max(
+                2,
+                ceil(
+                    (src.floor - min(t.high for t in self.ends.values()))
+                    / min(3 * r, 24 * d)
+                ),
+            )
+        )
         self.before = [] if axis else [(y0, y0 + d), (y0 + d, y0 + r)]
         self.after = (
             [(h - r, h - r / 2), (h - r / 2, h)]
@@ -200,7 +214,7 @@ class Sweep:
                 parts = [plain(turn.low, y, "flat"), plain(y, turn.high, "flat")]
         low_coord, h = self.limits
         low = linear(*align(flat(low_coord), lo), 6 if self.axis else 5)
-        high = linear(*align(hi, flat(h)), 4 if self.axis else 2)
+        high = linear(*align(hi, flat(h)), self.high_count)
         tiles = [plain(u, v, "rim0") for u, v in self.before]
         tiles.extend(ordinary(a, b, u, v, "low") for u, v in zip(low, low[1:]))
         tiles.extend(parts)

@@ -20,7 +20,7 @@ from profiles import Q, read
 from rails import ROOT
 from shell import option
 
-OUT = ROOT / "docs/results/recipe-cross"
+OUT = ROOT / "build/recipe-cross-web/named"
 SOURCE = ROOT / "docs/results/opening-bevel-fit/inputs.zip"
 
 
@@ -166,11 +166,14 @@ def run(label):
         == "e55c9026f881becd3771a49cc1960129182cbe252902bb19794a61227895dc68"
     )
     stock = read(SOURCE)
-    if label == "depth":
-        stock = replace(stock, floor=(3 * stock.floor + stock.bounds[3]) / 4)
+    edits = {"depth": Q(1, 4), "longer": Q(3, 8), "shorter": Q(-1, 8)}
+    if label in edits:
+        stock = replace(
+            stock, floor=stock.floor + edits[label] * (stock.bounds[3] - stock.floor)
+        )
     if label == "motion":
         stock = stock.moved(Q(1, 2))
-    out = OUT if label == "named" else ROOT / "build/recipe-cross" / label
+    out = OUT if label == "named" else ROOT / "build/recipe-cross-web" / label
     out.parent.mkdir(exist_ok=True, parents=True)
     ref = reference(stock)
     with TemporaryDirectory(dir=out.parent) as tmp:
@@ -194,5 +197,7 @@ def run(label):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=["named", "depth", "motion"])
+    parser.add_argument(
+        "case", choices=["named", "depth", "motion", "longer", "shorter"]
+    )
     run(parser.parse_args().case)

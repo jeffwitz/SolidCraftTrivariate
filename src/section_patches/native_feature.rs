@@ -245,10 +245,8 @@ impl NativeFeature {
 
     /// Publish a replacement only after complete certification. No prefix edits.
     pub fn recompile_sweep(&mut self, recipe: Json) -> Result<()> {
-        if self.section.sweep.is_none() {
-            return Err("not a compiled sweep");
-        }
-        let next = if self.section.sweep.as_ref().is_some_and(|s| s.local) {
+        let compiled = self.section.sweep.as_ref().ok_or("not a compiled sweep")?;
+        if compiled.local {
             let before = self.section.base_recipe();
             for k in ["base_operation_id", "outer", "height_mm"] {
                 if before.field(k)? != recipe.field(k)? {
@@ -264,10 +262,8 @@ impl NativeFeature {
                     return Err("local edit changed cut identity");
                 }
             }
-            SectionHistory::replay_cavity(recipe)?
-        } else {
-            SectionHistory::compile(recipe)?
-        };
+        }
+        let next = SectionHistory::rebuild_sweep(recipe, compiled.local)?;
         let cap = self.section.caps().first();
         if cap.is_some() {
             let op = |s: &SectionHistory| -> Result<_> {
@@ -963,10 +959,13 @@ impl NativeFeature {
     /// then every native edit with the same fallback rules), for audits of
     /// the stored state.
     pub fn definition_body(&self) -> Result<NurbsBody> {
-        if self.section.sweep.is_some() {
-            return SectionHistory::compile(self.section.base_recipe().clone())?
-                .replace_rim(self.section.caps().first())?
-                .body();
+        if let Some(compiled) = &self.section.sweep {
+            return SectionHistory::rebuild_sweep(
+                self.section.base_recipe().clone(),
+                compiled.local,
+            )?
+            .replace_rim(self.section.caps().first())?
+            .body();
         }
         Ok(
             replayed(&self.section, self.edits(), self.history.crossing_policy)?

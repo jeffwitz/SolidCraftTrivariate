@@ -63,11 +63,11 @@ fn body_digest(body: &NurbsBody) -> String {
     crate::digest::sha256_hex(body.to_json().to_string().as_bytes())
 }
 
-/// The value of a history is its base, steps and caps (the cache and the
+/// The value includes the compilation policy, base, steps and caps (the cache and the
 /// replay hint are not part of it).
 impl PartialEq for SectionHistory {
     fn eq(&self, other: &Self) -> bool {
-        self.sweep.is_some() == other.sweep.is_some()
+        self.sweep.as_ref().map(|s| s.local) == other.sweep.as_ref().map(|s| s.local)
             && self.base == other.base
             && self.steps == other.steps
             && self.caps == other.caps
@@ -146,7 +146,12 @@ impl SectionHistory {
         })
     }
 
-    pub(super) fn replay_cavity(base: Json) -> Result<Self> {
+    /// Rebuild with the original policy, not the global removal planner.
+    /// A replay for a body audit follows exactly the same path as a reload.
+    pub(super) fn rebuild_sweep(base: Json, local: bool) -> Result<Self> {
+        if !local {
+            return Self::compile(base);
+        }
         let Json::Object(mut fields) = base else {
             return Err("invalid cavity recipe");
         };
@@ -166,10 +171,11 @@ impl SectionHistory {
         }
         let mut next = if self.caps.is_empty() {
             self.clone()
-        } else if self.sweep.as_ref().is_some_and(|s| s.local) {
-            Self::replay_cavity(self.base.clone())?
         } else {
-            Self::compile(self.base.clone())?
+            Self::rebuild_sweep(
+                self.base.clone(),
+                self.sweep.as_ref().is_some_and(|s| s.local),
+            )?
         };
         let base = next.sweep.as_ref().ok_or("not a compiled sweep")?;
         if let Some(cap) = cap {
@@ -506,11 +512,7 @@ impl SectionHistory {
             value.field("replay")?.field("context").and_then(Json::text)
         {
             let base = value.field("base")?.clone();
-            let bare = if context == LOCAL {
-                Self::replay_cavity(base)?
-            } else {
-                Self::compile(base)?
-            };
+            let bare = Self::rebuild_sweep(base, context == LOCAL)?;
             let section = bare.replace_rim(caps.first())?;
             if &section.to_json() != value {
                 return Err("compiled sweep section mismatch");

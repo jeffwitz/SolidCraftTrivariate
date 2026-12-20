@@ -87,6 +87,8 @@ fn protected_core_is_transactional_across_floor_and_rim_replay() {
     assert_eq!(f.revision(), stock);
     f.insert_sweep_cavity(cut.clone()).unwrap();
     let through = f.revision();
+    let global = NativeFeature::compile_sweep("identity".into(), plate()).unwrap();
+    assert_ne!(f.section(), global.section());
     assert!(f.sweep_view(4096).unwrap().is_err());
     assert!(f.rim_spans(1).unwrap().is_err());
     assert!(f.insert_sweep_cavity(cut).is_err());

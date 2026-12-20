@@ -244,6 +244,8 @@ class Companion:
                     "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs"):
             if key in summary:
                 meta[key] = summary[key]
+        if summary.get("field_basis") == "recipe_rational_axial_c1":
+            meta.update(engine=summary["engine"], field=summary["field_basis"], degree=summary["degree"])
         if summary.get("field_basis") == "physical_q2_c1":
             meta.update(engine=summary["engine"], field=summary["field_basis"], grid=summary["frame"]["n"])
         if summary.get("physical_grid_unavailable"):

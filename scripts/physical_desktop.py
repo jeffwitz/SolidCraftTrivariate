@@ -1,4 +1,4 @@
-"""Automatic physical C1 for complete native, planar-clamp studies."""
+"""Select certified recipe or immersed splines before assembly."""
 
 import hashlib
 import json
@@ -108,10 +108,10 @@ def run(feature, job, out, certifier, levels=None, max_dofs=None, schedule="adap
 
     def read(path):
         data = path.read_bytes()
-        return json.loads(data), hashlib.sha256(data).hexdigest()
+        return json.loads(data), hashlib.sha256(data).hexdigest(), data
 
-    model, model_hash = read(feature)
-    problem, job_hash = read(job)
+    model, model_hash, raw = read(feature)
+    problem, job_hash, _ = read(job)
     if (
         set(problem)
         != {"schema", "material", "formulation", "order", "plan", "supports", "loads"}
@@ -155,6 +155,20 @@ def run(feature, job, out, certifier, levels=None, max_dofs=None, schedule="adap
         for x in (*mat.values(), *loads[0]["vector_mpa"])
     ):
         raise ValueError("Expected finite elastic constants and traction components.")
+    preference = os.environ.get("SCT_PREPARATION", "auto")
+    sweep_reason = None
+    if levels is None and preference != "immersed":
+        from native_analysis import recipe_driver
+        try:
+            space = recipe_driver.prepare(raw, problem, certifier)
+        except recipe_driver.OutsideRecipe as error:
+            if preference == "recipe" or "body" not in model:
+                return str(error)
+            sweep_reason = str(error)
+        else:
+            # Never reinterpret a solver or export error as a refusal.
+            inputs = dict(feature=model_hash, job=job_hash)
+            return recipe_driver.run(space, problem, inputs, out)
     grid = backend()
     plan = subprocess.check_output([certifier, feature, str(budget)], text=True)
     cells = [json.loads(line) for line in plan.splitlines()]
@@ -197,6 +211,8 @@ def run(feature, job, out, certifier, levels=None, max_dofs=None, schedule="adap
         target_relative_residual=1e-8,
         inputs=dict(feature=model_hash, job=job_hash),
     )
+    if sweep_reason:
+        result["recipe_unavailable"] = sweep_reason
     read_checked(result, feature, job)
     (out / "result.json").write_text(json.dumps(result, allow_nan=False))
     return None

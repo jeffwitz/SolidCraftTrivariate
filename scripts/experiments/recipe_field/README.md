@@ -1,5 +1,9 @@
 # C5-P fitted THB offline replay
 
+For **new calculations from an edited revision**, use the
+[linked fitted study](../../../docs/capabilities/linked-thb.md) instead.
+The commands below for the frozen reference do not read a live CAD document.
+
 [Scope and interpretation](../../../docs/results/recipe-field.md) ·
 [locked protocol](../../../docs/results/recipe-field-protocol.md). No desktop,
 STEP or native solver invocation. The immutable input is the audited **after**

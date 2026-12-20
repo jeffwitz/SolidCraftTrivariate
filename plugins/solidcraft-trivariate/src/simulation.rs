@@ -227,6 +227,47 @@ fn job(params: &Value, state: &Value) -> Result<Value, PluginError> {
        "loads":loads.iter().map(|f| json!({"select":{"feature":f},"vector_mpa":t})).collect::<Vec<_>>() }))
 }
 
+/// Explicit cap pair. Never replace a different or partial face selection.
+fn fitted_job(params: &Value, state: &Value) -> Result<(Value, u64), PluginError> {
+    if params.as_object().is_none_or(|o| {
+        o.keys()
+            .any(|k| !matches!(k.as_str(), "fitted_level" | "order" | "target_body"))
+    }) {
+        return Err(bad("THB", "Paramètres inconnus."));
+    }
+    let level = params
+        .get("fitted_level")
+        .map_or(Some(3), Value::as_u64)
+        .filter(|n| *n <= 3)
+        .ok_or_else(|| bad("THB", "Choisissez L0 à L3."))?;
+    let q = params
+        .get("order")
+        .map_or(Some(6), Value::as_u64)
+        .filter(|n| matches!(n, 4 | 6))
+        .ok_or_else(|| bad("THB", "Quadrature 4 ou 6 requise."))?;
+    let mut study = state.clone();
+    for (key, cap) in [("supports", "start"), ("loads", "end")] {
+        let expected = json!([cap]);
+        if study.get(key).is_some_and(|p| p != &expected) {
+            return Err(bad(
+                "THB",
+                "Encastrez la face de départ et chargez la face de fin en totalité.",
+            ));
+        }
+        study[key] = expected;
+    }
+    let mut job = job(&json!({"order":q}), &study)?;
+    job["plan"]["max_cells"] = json!(30_000);
+    Ok((job, level))
+}
+
+fn signed_request(mut request: Value) -> Value {
+    request["study_id"] = json!(solidcraft_trivariate::digest::sha256_hex(
+        request.to_string().as_bytes()
+    ));
+    request
+}
+
 fn request(params: &Value, import: &SectionImport, state: &Value) -> Result<Value, PluginError> {
     let engine = params
         .get("engine")
@@ -263,10 +304,7 @@ fn request(params: &Value, import: &SectionImport, state: &Value) -> Result<Valu
         };
         request["auto_continuity"] = json!(auto);
     }
-    request["study_id"] = json!(solidcraft_trivariate::digest::sha256_hex(
-        request.to_string().as_bytes()
-    ));
-    Ok(request)
+    Ok(signed_request(request))
 }
 
 fn same_result(status: &Value, import: &SectionImport, state: &Value) -> bool {
@@ -384,7 +422,18 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
                     "Compagnon indisponible ou calcul déjà en cours.",
                 ));
             }
-            let req = request(params, &import, &state)?;
+            let req = if status["engines"] == json!(["fitted-thb"]) {
+                let (job, level) = fitted_job(params, &state)?;
+                signed_request(
+                    json!({"uuid":import.reference.uuid,"revision":import.reference.revision,
+                    "engine":"fitted-thb", "field":"recipe_fitted_thb", "fitted_level":level, "job":job}),
+                )
+            } else {
+                if params.get("fitted_level").is_some() {
+                    return Err(bad("THB", "Ouvrez le profil de calcul IGA THB."));
+                }
+                request(params, &import, &state)?
+            };
             if !status["engines"]
                 .as_array()
                 .is_some_and(|engines| engines.contains(&req["engine"]))
@@ -408,6 +457,8 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
                 ("energy_n_mm", "Énergie (N·mm)"),
                 ("reactions_n", "Réaction (N)"),
                 ("analysis_h_level", "Niveau h"),
+                ("fitted_level", "Niveau THB"),
+                ("hexes", "Hexaèdres"),
                 ("free_dofs", "DDL libres"),
                 ("c1_faces", "Interfaces C¹"),
                 ("c0_only_faces", "Interfaces C⁰"),
@@ -463,6 +514,30 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fitted_caps_settings_and_identity() {
+        let state =
+            json!({"material":{"young_mpa":50000.,"poisson":0.28}, "traction":[0.25, 0., -1.]});
+        let (j, depth) = fitted_job(&json!({}), &state).unwrap();
+        assert_eq!(depth, 3);
+        assert_eq!(j["order"], 6);
+        assert_eq!(j["material"], state["material"]);
+        assert_eq!(j["supports"][0]["select"]["feature"], "start");
+        assert_eq!(j["loads"][0]["select"]["feature"], "end");
+        assert_eq!(j["loads"][0]["vector_mpa"], state["traction"]);
+        for p in [
+            json!({"order":5}),
+            json!({"fitted_level":4}),
+            json!({"engine":"rust"}),
+        ] {
+            assert!(fitted_job(&p, &state).is_err());
+        }
+        assert!(fitted_job(&json!({}), &json!({"loads":["end","wall"]})).is_err());
+        let digest = |d| signed_request(json!({"job":j,"fitted_level":d}))["study_id"].clone();
+        assert_ne!(digest(0), digest(1));
+    }
+
     #[test]
     fn exact_face_sets_across_fifty_permuted_presentations() {
         for seed in 0..50usize {

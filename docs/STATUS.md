@@ -1,5 +1,34 @@
 # Project status
 
+**Capability · linked fitted THB · 2026-12-21** — merged #268–270 into
+`main` through `f0b371fd`. The [fitted-only desktop](capabilities/linked-thb.md)
+now rebuilds a J3-R analysis partition from an audited native crossing,
+recomputes marks and solves on its curved maps. [Installation and use](rtd/how-to/solidcraft-fieldcraft.rst#recompute-a-crossed-opening-with-fitted-thb).
+The dedicated plugin has no immersed or archive fallback. SolidCraft owns
+the editable document. FieldCraft opens a verified snapshot for separate
+variants; it cannot save edits to the source. Still **not** U1-style
+extraction of these cells from the old editable parents. The stock desktop,
+U1 builder, independent immersed control and article are unchanged.
+
+At `6672736b`, `make check CHECK_PLUGIN=1` (including native plugin policy,
+63 active guest tests), the [two Python commands](capabilities/linked-thb.md#integration-checks)
+(45 + 14 active tests), and the standalone paired editor checks passed. The
+first reopening harness mocked all subprocess creation, including the native
+checker; reran with only window dispatch mocked. Installed CLI and Rust
+helpers enabled all nine initially skipped Python checks. Both saved documents
+passed `scripts/check_native_feature_document.py`. Reproduced the 17,792
+archived nominal tensors within 2.4e-12 MPa and solved the edited depth
+with fresh marks. Reopening with changed geometry or study is refused.
+The 0.15 mm peak-location failure on profile B still stands. No new accuracy
+claim. `make check-published-geometry` at `b515a3c3` (same geometry): 42
+parity checks and 255/255 replays, 187 positive, 68 intentional refusals.
+`make docs-html` checked 52 manual pages and 1,908 Rustdoc pages.
+
+Next: bring protected insertions to crossing histories and replace the old
+CAD parents there only after proving geometry and selection identity. Shared
+mixed storage and arbitrary cuts are not implied. No decision needed for
+this dedicated fitted profile.
+
 **Capability · U2a · 2026-12-20** — [protected-core insertion](capabilities/local-cavity.md).
 Merged #239–242 (historical studies) and #264–267 (native sweep, rim,
 mechanics and transient prism) into `main` through `bdef0579`. The new
@@ -9,7 +38,8 @@ existing convex core. Axial stations may slope only in the new annulus.
 The U1R round/bevel can follow a round opening if it fits there. Atomic
 removal, edit and replay. Use the actual volumetric C0 space. No claim of
 minimum size, host availability, stress accuracy or persistent mixed maps.
-The original crossed C5 host study uses a **different**, immersed route.
+The original crossed C5 host study uses a **different**, immersed route;
+see the dedicated fitted-only profile above for the conforming solve.
 
 [PR #269](https://github.com/jeffwitz/SolidCraftTrivariate/pull/269), `99f10e9f`:
 `make check` and `make check-published-geometry` (42 checks and 255/255
@@ -23,8 +53,7 @@ restored both original files byte-for-byte, opened the 108-cell fitted
 pocket in the FieldCraft archive reader and reproduced the figure. The
 manual build used the generated catalog/API inputs after an initial missing
 catalog and unregistered math fragment. `make docs-html` passed.
-Next: qualify more general neighbourhoods and a fitted-only solve after
-edits, not a relabelled immersed grid. No owner decision is needed for U2a.
+Next for U2a: qualify more general neighbourhoods. No owner decision is needed.
 
 **Capability · U1T · 2026-12-20** — [transient triangular insert](capabilities/prism-insert.md)
 above [U1R field #266](https://github.com/jeffwitz/SolidCraftTrivariate/pull/266).
@@ -75,8 +104,8 @@ Recovered the original native revision and all four targets after a
 **Do not use the unrefined 14,316-component immersed preview on this C5
 revision to assess stress localization.** It is not the conforming J3-R
 THB solution. A fitted field readback is separate from this editor.
-Next: require an explicit fitted-only request and a fresh certified
-rebuild for a changed design. No host routing change here.
+The later linked profile adds explicit fitted-only requests and a fresh
+certified rebuild for a changed design. `--tree` alone remains separate.
 
 **Capability · U1R mechanics · 2026-12-20** — [geometry #265](https://github.com/jeffwitz/SolidCraftTrivariate/pull/265)
 (`dd126efe`): two Rust edits plus canonical replay, dyadic half test, four

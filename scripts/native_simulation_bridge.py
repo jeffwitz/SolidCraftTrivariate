@@ -16,6 +16,7 @@ REQUEST = "simulation-request.json"
 OPEN = "simulation-open.json"
 STATUS = "simulation-status.json"
 FIELDS = {
+    "fitted-thb": {"recipe_fitted_thb"},
     "rust": {"certified-polynomial-q2-c0", "polynomial-q2-c0"},
     "gismo": {"polynomial-q2-c0"},
     "mfem": {"polynomial-q2-c0"},
@@ -66,6 +67,8 @@ def installed(cli, executable):
 
 
 def engines(tools):
+    if tools.get("fitted-only"):
+        return ["fitted-thb"] if tools.get("cli") and tools.get("fieldcraft-cli") else []
     available = ["rust"] if tools["rust-polynomial"] else []
     if tools["cli"] and tools["prepare-regular"]:
         available.extend(engine for engine in ("gismo", "mfem") if tools[engine])
@@ -171,6 +174,9 @@ class Companion:
     def _resume(self):
         if self.receipt.is_file():
             last = read_json(self.receipt)
+            if last.get("engine") == "fitted-thb" or self.tools.get("fitted-only"):
+                if last.get("engine") not in engines(self.tools):
+                    return self.status("ready", "Profil modifié. Nouveau calcul requis.")
             if last["state"] in ("complete", "failed"):
                 return self.status(
                     **{
@@ -223,6 +229,11 @@ class Companion:
             or feature.get("uuid") != meta["uuid"]
         ):
             raise ValueError("Le corps et la révision de l’étude ne correspondent pas.")
+        if engine == "fitted-thb":
+            expected = {*meta.keys() - {"analysis_h_level", "auto_continuity"}, "job", "fitted_level"}
+            if set(request) != expected or type(request["fitted_level"]) is not int or request["fitted_level"] not in range(4):
+                raise ValueError("Étude THB L0 à L3 requise, sans options de grille.")
+            meta["fitted_level"] = request["fitted_level"]
         run = Path(tempfile.mkdtemp(prefix="study-", dir=self.results))
         feature_path, job_path = run / "feature.json", run / "job.json"
         feature_path.write_bytes(data)
@@ -233,6 +244,19 @@ class Companion:
             folder=str(run),
         )
         self.record("running", "Assemblage et résolution en cours.", meta)
+        if engine == "fitted-thb":
+            from fitted_study import calculate
+
+            # Recheck the embedded body against its native recipe before using the sketches.
+            subprocess.run([self.tools["cli"], "audit-native-feature", feature_path, run / "source.step"],
+                           check=True, stdout=subprocess.DEVNULL)
+            result = calculate(run, meta["fitted_level"], meta["study_id"], self.tools["fieldcraft-cli"])
+            if any(result.get(key) != meta[key] for key in (*identity(meta), "job_sha256", "body_digest")):
+                raise ValueError("Le calcul THB ne correspond pas à la demande.")
+            meta.pop("analysis_h_level")
+            meta.pop("auto_continuity")
+            self.record("complete", f"IGA THB L{meta['fitted_level']} · {result['free_dofs']} DDL libres.", {**meta, **result})
+            return
         output = solve_native(
             run, feature_path, job_path, engine, field, self.tools, h_level, auto_continuity=auto, desktop=True
         )
@@ -300,6 +324,20 @@ class Companion:
             raise ValueError(
                 "Ce résultat ne correspond plus à la révision et à l’étude sélectionnées."
             )
+        fitted = last["engine"] == "fitted-thb"
+        if bool(self.tools.get("fitted-only")) != fitted:
+            raise ValueError("Le profil de calcul a changé.")
+        if fitted:
+            from fitted_study import check_selection, verify
+
+            run = Path(last["folder"]).resolve(strict=True)
+            if run.parent != self.results.resolve():
+                raise ValueError("Expected the fitted study in this profile")
+            check_selection(self.folder, wanted)
+            archive = verify(last, run / "feature.json", run / "job.json", last["fitted_level"], wanted["study_id"])
+            source = self.folder / f"native-{wanted['uuid']}-{wanted['revision'][7:]}.json"
+            if source.is_symlink() or source.read_bytes() != (run / "feature.json").read_bytes():
+                raise ValueError("La révision native a changé.")
         viewer = request.get("viewer", "fieldcraft")
         vtu = Path(last["vtu"]).resolve(strict=True)
         if viewer == "fieldcraft":
@@ -307,6 +345,12 @@ class Companion:
             if not (app and cli):
                 raise ValueError("FieldCraft et son CLI avec import VTU sont nécessaires. "
                                  "Le VTU reste disponible dans ParaView.")
+            if fitted:
+                from fitted_study import open_editor
+
+                open_editor(run, archive, app, self.tools["cli"])
+                self.status("complete", "Étude IGA THB ouverte dans FieldCraft.", **self.study_data(last))
+                return
             from native_fieldcraft_archive import export_archive
 
             if last.get("display_version") != 2:
@@ -361,7 +405,12 @@ class Companion:
             try:
                 if processing.is_symlink() or not processing.is_file():
                     raise ValueError("Fichier de demande invalide.")
-                request = read_json(processing)
+                payload = processing.read_bytes()
+                request = json.loads(payload)
+                if name == REQUEST and self.tools.get("fitted-only"):
+                    from fitted_study import check_request
+
+                    check_request(payload, identity(request)["study_id"])
                 handler(request)
             except Exception as error:
                 try:

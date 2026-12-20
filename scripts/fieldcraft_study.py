@@ -43,7 +43,7 @@ def pick(title):
     return Path(run("zenity", "--file-selection", "--title", title).strip()).resolve()
 
 
-def resolve(path):
+def resolve(path, *, companion=None):
     if path.suffix.lower() not in (".sc", ".solidcraft"):
         return path, None
     with zipfile.ZipFile(path) as z:
@@ -69,6 +69,11 @@ def resolve(path):
     if not re.fullmatch("[a-f0-9-]+", uid) or not re.fullmatch("[a-f0-9]{64}", rev):
         raise ValueError("Invalid reference")
     name = f"native-{uid}-{rev}.json"
+    if companion is not None:
+        native = companion / name
+        if native.is_symlink() or not native.is_file() or sha256(native) != rev or read_json(native)["uuid"] != uid:
+            raise ValueError("The document revision is not present in the selected profile.")
+        return native, step
     dirs = [
         path.parent / "profil/companion",
         path.parent / "profile/companion",
@@ -152,8 +157,8 @@ def design_rows(source):
     ]
 
 
-def new_study(path, *, tree=False):
-    native, step = resolve(path)
+def new_study(path, *, tree=False, fitted=False, companion=None):
+    native, step = resolve(path, companion=companion)
     STORE.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(dir=STORE, prefix="study-"))
     source = folder / "source.json"
@@ -196,6 +201,8 @@ def new_study(path, *, tree=False):
         if "design_digest" in initial:
             raise ValueError("Use linked dimensions instead of direct tree edits.")
         initial.update(tree=True, dimensions=design_rows(source))
+    if fitted:
+        initial.update(fitted_level=3, auto_continuity=False, order=6)
     write_json(folder / "settings.json", initial)
     return folder
 
@@ -228,6 +235,14 @@ def job_for(data, names):
     )
 
 
+def fitted_job(data, names):
+    result = job_for(data, names)
+    if (data["fixed"], data["loaded"]) != ("start", "end") or data["order"] not in (4, 6):
+        raise ValueError("THB: clamp start, load end and select Gauss 4/6")
+    result["plan"]["max_cells"] = 30000
+    return result
+
+
 def execute(folder, data, mode):
     auto = data.get("auto_continuity", False)
     if type(auto) is not bool:
@@ -252,6 +267,12 @@ def execute(folder, data, mode):
         or saved.get("design_digest") != data.get("design_digest")
     ):
         raise ValueError("Study source mode changed")
+    fitted = "fitted_level" in saved
+    if fitted != ("fitted_level" in data):
+        raise ValueError("Study solver changed")
+    if fitted and (type(data["fitted_level"]) is not int or data["fitted_level"] not in range(4)
+                   or data["order"] not in (4, 6) or level or steps != 1 or auto):
+        raise ValueError("IGA THB: L0–L3, Gauss 4/6, no uniform refinement or auto C¹")
     before = design_rows(source) if tree else dimensions(original)
     changes = {}
     requested = data["dimensions"]
@@ -302,6 +323,11 @@ def execute(folder, data, mode):
             + label("aperçu STEP", "STEP preview"),
         )
     job = out / "job.json"
+    if fitted:
+        from fitted_study import study_result
+
+        write_json(job, fitted_job(data, faces(f)))
+        return study_result(out, data["fitted_level"], FC / "fieldcraft-cli")
     inputs = job_for(data, faces(f))
     if steps > 4:
         inputs["plan"]["max_cells"] = 8192
@@ -401,7 +427,25 @@ def execute(folder, data, mode):
 
 if __name__ == "__main__":
     try:
-        if len(sys.argv) == 3 and sys.argv[1] in ("solve", "preview"):
+        if sys.argv[1:2] == ["--open-current"]:
+            from fitted_study import open_current
+
+            if len(sys.argv) != 4:
+                raise ValueError("--open-current PROFILE SAVED_DOCUMENT")
+            proc = open_current(Path(sys.argv[2]), Path(sys.argv[3]), FC / "fieldcraft", BIN / "solidcraft-trivariate")
+            print(proc.pid)
+        elif sys.argv[1:2] == ["--open-fitted"]:
+            from fitted_study import reopen
+
+            if len(sys.argv) not in (3, 4):
+                raise ValueError("--open-fitted RUN_FOLDER [CURRENT_DOCUMENT]")
+            native = None
+            if len(sys.argv) == 4:
+                current = new_study(Path(sys.argv[3]).resolve(), tree=True, fitted=True)
+                native = current / "source.json"
+            proc = reopen(sys.argv[2], FC / "fieldcraft", BIN / "solidcraft-trivariate", native)
+            print(proc.pid)
+        elif len(sys.argv) == 3 and sys.argv[1] in ("solve", "preview"):
             print(
                 json.dumps(
                     execute(
@@ -412,7 +456,10 @@ if __name__ == "__main__":
                 )
             )
         else:
-            tree = sys.argv[1:2] == ["--tree"]
+            if len(sys.argv) > 1 and sys.argv[1].startswith("--") and sys.argv[1] not in ("--fitted-thb", "--tree"):
+                raise ValueError("Unknown study option")
+            fitted = sys.argv[1:2] == ["--fitted-thb"]
+            tree = fitted or sys.argv[1:2] == ["--tree"]
             args = sys.argv[2:] if tree else sys.argv[1:]
             folder = new_study(
                 Path(args[0]).resolve()
@@ -423,10 +470,11 @@ if __name__ == "__main__":
                         "SolidCraft part or native history",
                     )
                 ),
-                tree=tree,
+                tree=tree, fitted=fitted,
             )
             os.environ.update(
                 SCT_STUDY_INPUT=str(folder / "settings.json"),
+                SCT_STUDY_PYTHON=sys.executable,
                 SCT_STUDY_WORKER=str(Path(__file__).resolve()),
             )
             os.execv(

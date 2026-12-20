@@ -78,8 +78,9 @@ def affine_control(space):
     return a
 
 
-def constitutive(g):
-    return MU * (g + g.swapaxes(-1, -2)) + LAM * np.trace(g, axis1=-2, axis2=-1)[
+def constitutive(g, lame=(LAM, MU)):
+    lam, mu = lame
+    return mu * (g + g.swapaxes(-1, -2)) + lam * np.trace(g, axis1=-2, axis2=-1)[
         ..., None, None
     ] * np.eye(3)
 
@@ -176,7 +177,8 @@ def tabulate(net, c, n, sub, q, t, side=None):
 
 
 class Field:
-    def __init__(self, space, u):
+    def __init__(self, space, u, lame=(LAM, MU)):
+        self.lame = lame
         self.space = space
         self.u = u
         mesh = space.mesh

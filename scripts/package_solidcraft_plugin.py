@@ -8,6 +8,9 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 ENGLISH = {
+    "Calculer · IGA THB": "Solve · fitted THB",
+    "Esquisses sécantes · sans immersion. Départ encastré, traction sur la face de fin (défaut : −1 MPa en Z). Matériau de l’étude. Les pics ne sont pas certifiés.": "Crossing sketches · no immersion. Clamp start, traction on end (default: −1 MPa in Z). Study material. Stress peaks not verified.",
+    "Niveau THB local (0 à 3)": "Local THB level (0 to 3)", "Gauss (4 ou 6)": "Gauss (4 or 6)",
     "Historique": "History", "Relire l’historique": "Reload history", "Modifier": "Edit",
     "Cotes (mm)": "Dimensions (mm)", "Opération": "Operation",
     "Hauteur (mm)": "Height (mm)", "Distance 1 (mm)": "Distance 1 (mm)", "Distance 2 (mm)": "Distance 2 (mm)",
@@ -128,7 +131,23 @@ def design_ribbon(manifest):
     manifest["runtime"]["entries"] = entries
 
 
-def package(staged, destination, guest_ms=None, fuel=None, design=False):
+def fitted_form(manifest):
+    """Keep the host's 32-entry ceiling and the embedded workspace declarations."""
+    entry = next(e for e in manifest["runtime"]["entries"] if e["name"] == "simulation-solve")
+    form = entry["input_schema"]
+    form.update(
+        title="Calculer · IGA THB",
+        description="Esquisses sécantes · sans immersion. Départ encastré, traction sur la face de fin (défaut : −1 MPa en Z). Matériau de l’étude. Les pics ne sont pas certifiés.",
+        properties=dict(
+            target_body=form["properties"]["target_body"],
+            fitted_level=dict(type="integer",title="Niveau THB local (0 à 3)",minimum=0,maximum=3,default=3),
+            order=dict(type="integer",title="Gauss (4 ou 6)",minimum=4,maximum=6,default=6),
+        ),
+    )
+    entry["slots"][0]["name"] = form["title"]
+
+
+def package(staged, destination, guest_ms=None, fuel=None, design=False, fitted=False):
     manifest_bytes = (staged / "plugin.json").read_bytes()
     manifest = json.loads(manifest_bytes)
     check_manifest(manifest)
@@ -142,7 +161,9 @@ def package(staged, destination, guest_ms=None, fuel=None, design=False):
         manifest["runtime"]["limits"]["fuel"] = fuel
     if design:
         design_ribbon(manifest)
-    if guest_ms is not None or fuel is not None or design:
+    if fitted:
+        fitted_form(manifest)
+    if guest_ms is not None or fuel is not None or design or fitted:
         manifest_bytes = (json.dumps(manifest, indent=2) + "\n").encode()
     module = manifest["runtime"]["module"]
     if Path(module).name != module:
@@ -176,5 +197,6 @@ if __name__ == "__main__":
     parser.add_argument("--guest-ms", type=int, help="override this package's requested guest budget")
     parser.add_argument("--fuel", type=int, help="override this package’s requested instruction budget")
     parser.add_argument("--design-ribbon", action="store_true", help="French native design ribbon and Simulation workspace")
+    parser.add_argument("--fitted-thb", action="store_true", help="Dedicated fitted-only simulation form")
     args = parser.parse_args()
-    print(package(args.staged, args.destination, args.guest_ms, args.fuel, args.design_ribbon))
+    print(package(args.staged, args.destination, args.guest_ms, args.fuel, args.design_ribbon, args.fitted_thb))

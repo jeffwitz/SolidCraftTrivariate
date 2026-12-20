@@ -93,19 +93,24 @@ class Mesh:
         h = np.linalg.norm(d, axis=1)
         u = d / h[:, None]
         assert np.linalg.matrix_rank(u) == (2 if clamp else 3)
-        if clamp:
-            assert not np.any(u[:, 2])
         a = np.linalg.pinv(u) / h
         if clamp:
             # Recover normal variation *after* fixing the tangential fit.
-            # Transverse neighbours cannot affect a trace where D_z is zero.
+            # The clamped plane may be normal to any coordinate axis. Its
+            # tangential fit uses clamped neighbours only. Never project an
+            # oblique plane onto a coordinate plane by a tolerance test.
+            axes = np.flatnonzero(~np.any(u, axis=0))
+            if len(axes) != 1:
+                raise ValueError("An axis-aligned clamp is required")
+            axis = axes[0]
+            tangent = np.arange(3) != axis
             other = sorted(self.neighbours[v] - self.fixed)
             b = self.x[other] - self.x[v]
-            z = b[:, 2]
+            z = b[:, axis]
             assert z @ z > 0
             normal = z / (z @ z)
-            a[2] = -normal @ b[:, :2] @ a[:2]
-            a = np.column_stack((a, np.outer([0.0, 0.0, 1.0], normal)))
+            a[axis] = -normal @ b[:, tangent] @ a[tangent]
+            a = np.column_stack((a, np.outer(np.eye(3)[axis], normal)))
             rows += other
         return [v] + rows, np.column_stack((-a.sum(1), a))
 

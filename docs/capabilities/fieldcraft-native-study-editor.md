@@ -105,6 +105,11 @@ The per-face addresses in solution/result.json use two consecutive triples
 of zero-based cell index, local normal axis and lower (0) or upper (1) side.
 The companion includes the selected mode and counts in the result provenance.
 
+For a crossed opening use the separate [fitted-only profile](linked-thb.md).
+`--tree` alone is **not** the fitted solver. `--open-current` checks the
+saved document and latest active study before opening a detached editor;
+subsequent changes in either application do not modify the other window.
+
 ## Detached operation rows (opt-in)
 
 ```sh

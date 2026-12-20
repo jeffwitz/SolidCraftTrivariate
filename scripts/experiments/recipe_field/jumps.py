@@ -37,7 +37,7 @@ def side_data(field, e, s, q, n):
     g = field.g[mesh.corners[e].ravel()].reshape(24, -1)
     d = shape @ field.coeff[e]
     u = d[0] + v @ g
-    stress = constitutive((d[1:].transpose(1, 2, 0) + g.T @ r) @ np.linalg.inv(j))
+    stress = constitutive((d[1:].transpose(1, 2, 0) + g.T @ r) @ np.linalg.inv(j), field.lame)
     a, i = s
     normal = (2 * i - 1) * np.cross(j[:, :, (a + 1) % 3], j[:, :, (a + 2) % 3])
     area = np.linalg.norm(normal, axis=1)

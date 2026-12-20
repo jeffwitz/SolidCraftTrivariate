@@ -14,13 +14,12 @@ from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
 
 from compare import HEX_SHA, data
 from jumps import recover
-from maps import constitutive
+from maps import constitutive, LAM, MU
 from native_fieldcraft_archive import export_archive
 from fieldcraft_iga_bridge import run as invoke
 from native_result_view import write_grid
 from readout import sample, vm
 from space import DATA, ROOT, load
-from turn_audit import probes
 
 RESULTS = ROOT / "docs/results/recipe-turn-thb"
 FIELD = "820e6e81479b606f65c1c3889b32220446a62e2edd738b941a2fbe3be5a51e01"
@@ -29,6 +28,8 @@ STRESS = "8f4135755290b0b6416f9ced7f0baff11a02d85b81cfbc617193de92831bcf47"
 
 
 def checked_field():
+    from turn_audit import probes
+
     if not __debug__:
         raise ValueError("enable assertions for the J3-R mesh audit")
     if data(DATA / "report.json")["after"]["sha256"] != HEX_SHA:
@@ -79,8 +80,8 @@ def lattice(n, face=None):
     return x, centers, cells
 
 
-def fields(grad):
-    stress = constitutive(grad)
+def fields(grad, lame):
+    stress = constitutive(grad, lame)
     return dict(
         strain=(grad + grad.swapaxes(-1, -2)) / 2,
         stress_mpa=stress,
@@ -88,14 +89,14 @@ def fields(grad):
     )
 
 
-def values(y, u, g, npnt, index, level):
+def values(y, u, g, npnt, index, level, lame=(LAM, MU)):
     if not all(np.isfinite(a).all() for a in (y, u, g)):
         raise ValueError("nonfinite display sample")
-    points = {"point_" + k: v for k, v in fields(g[:npnt]).items()}
+    points = {"point_" + k: v for k, v in fields(g[:npnt], lame).items()}
     points.update(
         displacement_mm=u[:npnt], displacement_norm_mm=np.linalg.norm(u[:npnt], axis=-1)
     )
-    cells = fields(g[npnt:])
+    cells = fields(g[npnt:], lame)
     cells.update(
         macro_id=np.full(len(y) - npnt, index), thb_level=np.full(len(y) - npnt, level)
     )
@@ -112,7 +113,7 @@ def grid(field, skin=False):
             y, j, u, g = field.evaluate(e, np.vstack([x, mid]))
             if not np.all(np.linalg.det(j) > 0):
                 raise ValueError("invalid display sample on curved map")
-            points, cells = values(y, u, g, len(x), e, level)
+            points, cells = values(y, u, g, len(x), e, level, field.lame)
             pd.append(points)
             cd.append(cells)
             xyz.append(y[: len(x)])

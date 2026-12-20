@@ -46,7 +46,12 @@ not on its average. The partial mask leaves the other 158 top faces free.
 No pressure in either U solve. Geometry unchanged, neither a U-spline nor
 an unrestricted J5 sign-off. Solver `955b4784`, gate scoring `ce860bf7`;
 17 targeted tests, archived tensor replay and the numerical trace checks
-pass. The next solver choice below remains open. For new U studies treat
+pass. `make check` passed and `make check-published-geometry` reported
+41 geometry parity checks and 255/255 recipe replays (replay revision
+`97d78179`). `make -C article check` and `make -C article dois` passed;
+regenerating Figs. 9–10 from the archived fields reproduced both PDFs and
+both PNGs byte-for-byte in the documented environment.
+The next solver choice below remains open. For new U studies treat
 all lines and both masks as exposed. No new owner input required for replay.
 
 **Turn extension (PR #250).** `2c0bed7a` marker, `57de2233` mask and reference

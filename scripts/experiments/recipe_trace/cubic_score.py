@@ -21,7 +21,9 @@ OLD = RESULTS / "axial-floor-fem"
 NAMES = tuple(k + f for k in "HA" for f in "0b1cs")
 
 
-def global_checks(root, load, y):
+def global_checks(
+    root, load, y, *, names=NAMES, folders=None, pairs=("bc", "1s", "sc")
+):
     geo = data(RESULTS / "recipe-dirichlet/P4.json")
     far = controls()
     prior = (
@@ -39,9 +41,9 @@ def global_checks(root, load, y):
     checks = {}
     table = {}
     energies = {}
-    for name in NAMES:
+    for name in names:
         k, kind = name
-        folder = root if kind in "cs" else OLD
+        folder = folders[kind] if folders else (root if kind in "cs" else OLD)
         records = {}
         for q in (4, 6):
             tag = name + load + str(q)
@@ -75,7 +77,7 @@ def global_checks(root, load, y):
             order_response=dq < 0.001,
             opening=max(map(max, opening["vm"])) < 0.03,
             c0=max(r["gap_mm"] for r in J.values()) < 1.0e-9,
-            axial=kind not in "1s" or J["axial"]["peak_mpa"] < 1.0e-7,
+            axial=kind not in "1se" or J["axial"]["peak_mpa"] < 1.0e-7,
         )
         table[name] = dict(
             free=row["free"],
@@ -95,7 +97,7 @@ def global_checks(root, load, y):
             abs(table[k + "s"]["free"] / table[k + "0"]["free"] - 1) <= 0.01
         )
         for q in "46":
-            for small, big in ("bc", "1s", "sc"):
+            for small, big in pairs:
                 left, right = (k + f + load + q for f in (small, big))
                 checks[right]["nested_" + small] = (
                     energies[left] - energies[right]
@@ -112,8 +114,7 @@ def signal(row, control, spread):
 def local(x, mask, measured, ref):
     pts = x[mask]
     result = {}
-    for name in NAMES:
-        r = measured[name]
+    for name, r in measured.items():
         a, u = r[6]
         row = result[name] = {}
         for tag, (b, v) in ref.items():
@@ -131,6 +132,7 @@ def local(x, mask, measured, ref):
         row["vs"] = {
             kind: signal(row, result[k + kind], spreads["N"]["tensor"])
             for kind in "0b1c"
+            if k + kind in result
         }
     return dict(n=len(pts), spread=spreads, results=result)
 

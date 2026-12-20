@@ -74,7 +74,7 @@ def locate(m, pts):
     )
 
 
-def read(root, key, *, additional=(), source=None):
+def read(root, key, *, additional=(), source=None, quadratics="0b1"):
     body = Body(key)
     m = body.m
     sites = np.load(root / "sites.npz")
@@ -92,9 +92,9 @@ def read(root, key, *, additional=(), source=None):
     ):
         raise ValueError(("unexpected plug ownership", np.where(inside)))
     print(key, report, flush=True)
-    for factory, kind, folder in [(Trial, k, source or root) for k in "0b1"] + list(
-        additional
-    ):
+    for factory, kind, folder in [
+        (Trial, k, source or root) for k in quadratics
+    ] + list(additional):
         s = factory(body, kind)
         tags = [s.key + load + str(q) for q in (6, 4) for load in "PU"]
         sol = np.hstack([np.load(folder / (t + ".npz"))["u"] for t in tags])

@@ -33,7 +33,7 @@
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\sffamily\small\color{Teal}\bfseries SolidCraftTrivariate\quad\color{Muted}\mdseries Computational geometry}
 \fancyhead[R]{\sffamily\small\color{Muted}Sketch-driven hexahedral meshing}
-\fancyfoot[L]{\sffamily\small\color{Muted}Research manuscript\enspace /\enspace \href{https://github.com/jeffwitz/SolidCraftTrivariate/tree/f85b48d3}{geometry and P: f85b48d3}}
+\fancyfoot[L]{\sffamily\small\color{Muted}Research manuscript\enspace /\enspace \href{https://github.com/jeffwitz/SolidCraftTrivariate/tree/f85b48d3}{geometry and P: f85b48d3}\quad\traveldata{recipe-dirichlet.md}{U: 0c5c81d0}}
 \fancyfoot[R]{\sffamily\bfseries\color{Ink}\thepage}
 \titleformat{\section}{\sffamily\bfseries\color{Ink}\LARGE}{\color{Teal}\thesection}{.65em}{}
 \titleformat{\subsection}{\sffamily\bfseries\color{Ink}\large}{\color{Teal}\thesubsection}{.7em}{}
@@ -51,6 +51,7 @@
 \newcommand{\crossref}[2]{\href{https://github.com/jeffwitz/SolidCraftTrivariate/blob/f85b48d313715ca4f4f2a53b8b7d4523cdb7d3a4/docs/results/#1}{#2}}
 \newcommand{\report}[2]{\crossref{recipe-#1.md}{#2}}
 \newcommand{\source}[2]{\href{https://github.com/jeffwitz/SolidCraftTrivariate/blob/f85b48d313715ca4f4f2a53b8b7d4523cdb7d3a4/#1}{#2}}
+\newcommand{\traveldata}[2]{\href{https://github.com/jeffwitz/SolidCraftTrivariate/blob/0c5c81d0efa9a8320443d258c1507561427dbcae/docs/results/#1}{#2}}
 \raggedbottom
 \begin{document}
 \pdfbookmark[1]{Abstract}{abstract}
@@ -60,7 +61,7 @@ From CAD sketches to conforming\\curved hexahedra for simulation\par}
 \medskip
 \lead{Abstract.}A designer can describe a through opening and a blind side cut with two sketches and two extrusion directions. At their intersection, neither sketch alone supplies regular coordinates for a volume mesh. We investigate a CAD kernel that uses the construction history to generate a separate, fitted mesh made entirely of curved hexahedra. Where both profiles are graphs, their common coordinate defines a sweep. Near an extremum we keep the turning profile in its sketch plane, tile the surrounding material with quadrilaterals and lift them between the other profile's sheets. This avoids inverting a vertical tangent.
 
-The test part combines intersecting cubic spline openings, a mitered perimeter fillet and an entrance bevel. The construction yields 6,574 rational Bézier hexahedra with 18,354 matching interior face pairs. Rational bounds establish positive Jacobians and condition numbers below 50 on the closed cells. Boundary fidelity and material coverage require separate arguments. Pressure and prescribed-displacement tests use the same maps. We also constrain just a selected patch, retaining tangential slip and leaving the rest of the plateau free. Under pressure, local truncated hierarchical B-spline refinement reduces all eight sampled stress-profile differences relative to the preceding level. It does not match the immersed methods' dimension or meet the prescribed peak-location target. The result is a constructive case study, not a mesher for arbitrary solids.
+The test part combines intersecting cubic spline openings, a mitered perimeter fillet and an entrance bevel. The construction yields 6,574 rational Bézier hexahedra with 18,354 matching interior face pairs. Rational bounds establish positive Jacobians and condition numbers below 50 on the closed cells. Boundary fidelity and material coverage require separate arguments. Pressure and prescribed-displacement tests use the same maps. We also constrain just a selected patch, retaining tangential slip and leaving the rest of the plateau free. Under pressure, local truncated hierarchical B-spline refinement reduces all eight sampled stress-profile differences relative to the preceding level. It does not match the immersed methods' dimension or meet the pressure peak-location target. Under uniform travel, the fitted reaction differs by 0.058\% from an independently solved displacement-controlled finite element reference. The result is a constructive case study, not a mesher for arbitrary solids.
 
 \plate{01-solid}{solid}{The geometric deliverable. A: the complete stock; dark lines are element edges. B: the same boundary with outer stock faces hidden. Red marks the single intersection loop. The fine orange line is a physical bevel, not a display outline. Views are independently scaled.}
 

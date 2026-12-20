@@ -14,3 +14,29 @@ This formula assumes that the pressure supplies all nonzero external work. For a
 
 \lead{Additional trace check.}Stack the oriented face extraction rows after restricting to the active scalar columns. A numerical full-column-rank check tests whether setting those coefficients overconstrains the uncorrected trace. A zero corrected trace fixes its vertex values first; the tangential correction then vanishes on the selected plane and the remaining coefficients are tested by this same matrix. We also evaluate the corrected physical displacement directly, including on free faces.
 \clearpage
+\subsection{Verification of the prescribed and released traces}
+\plate{09-travel}{travel}{Plan views of the same top surface. A: downward displacement under pressure. B: uniform travel with free slip. C: the selected support in green, the free faces in light blue. D: computed field, not the mask. Red is the edge of the selection. A, B and D share the same scale; negative means uplift. The white opening is not material.}
+
+\lead{Full plateau.}The trial uses 304 top faces. The extraction stack has 3,263 rows and 1,715 independent columns (smallest Gram eigenvalue numerically 1). Eliminating their vertical components leaves 373,945 free. At $q=6$, the maximum vertical discrepancy sampled with an independent order-seven readout is below $2\times10^{-18}$ mm, while in-plane displacement reaches $0.334\,\mu$m. The signed actuator and base reactions are $-4{,}487.823$ and $+4{,}487.823$ N. The relative free residual, force imbalance and work discrepancy are all below $3\times10^{-14}$.
+
+\lead{Only the selected patch.}The 146 faces in Fig.~\ref{fig:travel}C cover $1{,}486.053$ mm$^2$, or 48.45\% of the plateau. The L0 trace stack has 1,314 rows and 649 independent columns. With these 649 vertical coefficients constrained, the remaining 168,116 free components give a reaction of $-2{,}862.200$ N. The selected mean is $-1.235416\,\mu$m and the largest sampled trace defect is below $2.2\times10^{-18}$ mm. On the other 158 top faces the area mean is $-0.396258\,\mu$m, with a spatial standard deviation of $0.351657\,\mu$m. An order-eight check even finds positive vertical motion near the far corner ($+0.116\,\mu$m). These observations rule out accidentally tying the entire top. They are not a converged stress test of this partial support.
+\clearpage
+\subsection{Accuracy under matched uniform travel}
+\begin{minipage}{\linewidth}
+\captionof{table}{U only. Downward resultant on the top and relative differences to the independent U FEM (\%). The last four columns give von Mises profile norms at offsets in mm. Native and hybrid are the order-nine immersed controls.}\label{tab:travel}
+\centering\small\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}\toprule
+Method & Free & $-R_z$ (N) & Force & A / 0.5 & A / 1 & B / 0.5 & B / 1\\\midrule
+FEM U & 989,443 & 4,490.426 & --- & --- & --- & --- & ---\\
+Native U & 81,467 & 4,534.013 & 0.9707 & 1.2730 & 1.1696 & 1.2151 & 1.2142\\
+Hybrid U & 88,307 & 4,533.942 & 0.9691 & 0.8636 & 0.9085 & 0.7835 & 0.8618\\
+L3, $q=4$ & 373,945 & 4,487.822 & 0.0580 & 0.5825 & 0.6264 & 0.5978 & 0.6634\\
+L3, $q=6$ & 373,945 & 4,487.823 & 0.0580 & 0.5825 & 0.6264 & 0.5978 & 0.6634\\
+\bottomrule\end{tabular*}\end{minipage}
+
+\plate{10-travel-profiles}{travelprofiles}{A: differences along the four physical lines under the same pointwise travel, not the pressure solution. B: stresses near the FEM maximum on B. Symbols mark discrete peaks of the unshifted solutions. Agreement on an interior line does not bound stress at the support edge.}
+
+The $q=6$ fitted energy is $2.772164$ N mm, versus $2.773771$ N mm in U FEM. The reaction difference is 0.0580\%. Repeating at $q=4$ changes the reaction by $0.0000213\%$ and the four profiles by less than $0.000072\%$. All 8,896 original positions are recovered uniquely. At 0.5 mm the fitted A and B peaks are 4.4456 and 4.4401 MPa, versus 4.4478 and 4.4406 MPa. Both occur at the same discrete stations as the FEM maxima. Full stress-tensor differences on these lines are 1.0405 and 1.0150\%. The fitted results meet the predeclared U force (1\%), profile (3\%) and primary location (0.15 mm) limits. They use 4.59 times as many unknowns as the native immersed U field. This is not a matched-cost ranking.
+
+\lead{Calibration to the fitted model itself.}Using its own prior pressure mean instead of the common FEM value scales the entire linear U solution by $1.000231511$. Direct evaluation of this rescaled field confirms $-1.235701772\,\mu$m on the top. It gives $|R_z|=4{,}488.862$ N, 46.36\% above the original $3{,}066.947$ N under pressure. A separate $q=4$ pressure solve in the adapted space confirms the area-mean/work identity to $6.29\times10^{-9}$ relative. These internal checks do not mix the two calibrations in Table~\ref{tab:travel}.
+\clearpage

@@ -78,6 +78,47 @@ def check_scores():
     check_rows(text, "norms", rows)
 
 
+def check_travel():
+    report = data("recipe-dirichlet/metrics.json")
+    text = (PAPER / "travel.tex").read_text()
+    immersed = data("native-offset-thb/metrics.json")["solves"]
+    ref = report["ref"]
+    rows = []
+    for tag in ["Uref", "bulkYq9", "offsetYq9", "U4", "U6"]:
+        if tag == "Uref":
+            record = ref
+        elif tag in immersed:
+            record = immersed[tag]
+        else:
+            record = data(f"recipe-dirichlet/{tag}.json")
+        reaction = record["reaction"]
+        if isinstance(reaction, list):
+            reaction = reaction[2]
+        scores = report["profiles"][tag]["vm"]
+        rows.append(
+            [
+                f"{record['free']:,}",
+                f"{-reaction:,.3f}",
+                "---"
+                if tag == "Uref"
+                else f"{100 * abs(reaction / ref['reaction'] - 1):.4f}",
+                *[
+                    "---" if tag == "Uref" else f"{100 * v:.4f}"
+                    for pair in scores
+                    for v in pair
+                ],
+            ]
+        )
+    check_rows(text, "travel", rows)
+    partial = data("recipe-dirichlet/local.json")
+    for name in ["U4", "U6", "P4", "local"]:
+        d = data(f"recipe-dirichlet/{name}.json")
+        if name != "P4" and (any(d["force"]) or d["target_mm"] != ref["d"]):
+            raise ValueError(f"not a matched displacement test: {name}")
+    if not 0 < partial["trace"]["selected"]["area"] < partial["area"]:
+        raise ValueError("not a partial selection")
+
+
 def check_links():
     sources = "\n".join(p.read_text() for p in PAPER.glob("*.tex"))
     names = re.findall(r"\\plate\{([^}]+)\}", sources)
@@ -96,4 +137,5 @@ def check_links():
 
 if __name__ == "__main__":
     check_scores()
+    check_travel()
     check_links()

@@ -138,9 +138,11 @@ The \report{turn-thb-protocol}{frozen local criterion} required both primary pea
 \subsection{What the geometry buys, and what it costs}
 The design history lets us place the blind bottom, the bevel and the cylinder contacts explicitly. The construction provides orientation, neighbors and boundary provenance for a fitted calculation. Its cost is visible in the long-range spacing repair, 88 high-degree maps and a large starting field. The mesh remains useful even though the approximation space is not competitive in dimension. Conversely, an immersed solution can use the same CAD intent without needing to reproduce these internal charts.
 
+Under imposed travel the primary maxima coincide with the reference stations, but this different boundary condition does not repair the pressure result. Neither test establishes a pointwise stress limit at the boundary of the actuator.
+
 The test does not cover multiple simultaneous turns, changing operation order, contact, material jumps, arbitrary clamps or general CAD imports. It establishes neither a convergence rate nor a universal meshing guarantee. To compare approximation efficiency, a next experiment would have to start with fewer functions or impose genuinely matched budgets. Multi-hex supports or U-splines \cite{uspline} are possible research directions, not results here. A claim of physical $C^1$ would require equality of transformed gradients across each face, not just smoothness of basis functions in unrelated parameters \cite{smooth}.
 
-\keypoint{\textbf{Conclusion.} For these intersecting spline cuts the principal obstacle was to retain a regular volume coordinate system through a projection reversal. Lifting a planar fan through the other sweep produced a conforming all-hex solid, including the round and bevel. Local THB refinement then improved the interior stress profiles without remeshing. It did not meet the peak or equal-dimension comparison.}
+\keypoint{\textbf{Conclusion.} For these intersecting spline cuts the principal obstacle was to retain a regular volume coordinate system through a projection reversal. Lifting a planar fan through the other sweep produced a conforming all-hex solid, including the round and bevel. Local THB refinement then improved the interior stress profiles without remeshing. It did not meet the pressure peak or equal-dimension comparison. Strong normal displacement can be restricted to part of the plateau without constraining the remaining top surface.}
 
 \subsection{Evidence and reproducibility}
 The geometry and pressure results use the archived data revision. The additional displacement test is a separate, predeclared experiment. Repository links are distinct from literature DOIs. The source bundle contains all figure drivers, the bibliography and instructions for independent checks.
@@ -151,6 +153,7 @@ Evidence & Permanent paths at the data revision\\\midrule
 Controls & \report{rails}{Sketch clocks}, \report{annulus}{annulus}, \report{pocket}{pocket}, \report{round}{mitered round}, \report{bevel}{entry collar}.\\
 Construction & \report{cross}{First refusal}, \report{cross-web}{revised study}, \crossref{recipe-cross-web/report.json}{checks}, \crossref{recipe-cross-web/after.jsonl.gz}{rational nets}, \source{scripts/experiments/recipe_hex/crossing.py}{builder}.\\
 Pressure & \report{field-protocol}{First protocol}, \report{field}{L0--L2}, \report{turn-thb-protocol}{extension protocol}, \report{turn-thb}{L3}, \source{scripts/experiments/recipe_field/README.md}{solver replay}.\\
+Travel & \traveldata{recipe-dirichlet-protocol.md}{U protocol}, \traveldata{recipe-dirichlet.md}{readback}, \traveldata{recipe-dirichlet/metrics.json}{scores}, \traveldata{recipe-dirichlet/audit.json}{trace audit}, \traveldata{recipe-dirichlet/U6.npz}{U solution}, \traveldata{recipe-dirichlet/local.npz}{partial solution}.\\
 Comparators & \crossref{opening-bevel-fit.md}{FEM and native immersion}, \crossref{recipe-field/solidcore.json}{B-rep record}, \crossref{recipe-turn-thb/control.npz}{reserved tensors}, \crossref{recipe-turn-thb/metrics.json}{scores}.\\\bottomrule
 \end{tabularx}
 \normalsize

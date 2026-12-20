@@ -1,5 +1,12 @@
 # Project status
 
+**Capability · detached design tree · 2026-12-20** — [study editor](capabilities/fieldcraft-native-study-editor.md#detached-operation-rows-opt-in).
+`--tree` uses the ordered native operation rows of an unlinked saved revision,
+including transverse depth and both chamfer lengths. Verify the SHA-256,
+targets, lengths and face names; no edits to the live CAD document. Limit
+only the external display lattice, not the solver. Not a host integration of
+compiled sweeps, a parameter publisher or a peak-stress qualification.
+
 **Capability · U1T · 2026-12-20** — [transient triangular insert](capabilities/prism-insert.md)
 above [U1R field #266](https://github.com/jeffwitz/SolidCraftTrivariate/pull/266).
 In the terminal opening spans only, retain two full protected joining faces

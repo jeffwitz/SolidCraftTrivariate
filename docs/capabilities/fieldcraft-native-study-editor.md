@@ -104,3 +104,38 @@ and the remaining C⁰ faces. Zero between parents is a valid outcome.
 The per-face addresses in solution/result.json use two consecutive triples
 of zero-based cell index, local normal axis and lower (0) or upper (1) side.
 The companion includes the selected mode and counts in the result provenance.
+
+## Detached operation rows (opt-in)
+
+```sh
+python3 scripts/fieldcraft_study.py --tree /path/to/part.sc
+```
+
+This mode is for an unlinked native feature exposing the plugin's operation
+rows, not a U1 compiled sweep. Use ordinary linked mode for driving dimensions.
+The worker resolves the saved native revision, not the current viewport.
+Each visible control addresses one ordered row and component on **that
+revision only**. A full-height opening in the original extrusion has no
+independent depth. Pocket depth precedes radius; the two chamfer setbacks
+are in wall order. Values are positive lengths on the nm input grid.
+
+Every request starts with the original snapshot. It uses the same native
+replacement routine as the plugin, in tree order. Check that the entire row
+sequence (including identities, targets and expected dimensions) survives
+each replacement and the face groups are unchanged. Refuse atomically if
+an intermediate replay fails, even when a different order might have
+worked. No writes to the source file, no live link or sketch editing.
+Reopen the saved document in a new study after editing it in SolidCraft.
+
+For the FieldCraft 0.10.1 GUI only, lower display sampling uniformly if the
+external lattice would exceed 60,000 little hexes or 60,000 exposed chart
+quads. Keep both sides of interfaces. Refuse when even one cell per chart
+exceeds the policy. This is a conservative display policy, not a guarantee
+of fit for all contour/section settings. Neither the solve nor standalone
+ParaView export changes. A different sampling density can change displayed
+extrema; peaks are not certified.
+
+Build `fieldcraft_variant` and run `cargo test --release --test native_design_tree`
+(52 seeded edits plus rotated, translated and scaled copies) and
+`python3 -m unittest discover -s tests -p test_study_tree.py -v`. Re-run
+`scripts/check_fieldcraft_study.py` for the default editor.

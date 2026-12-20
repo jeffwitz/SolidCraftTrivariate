@@ -58,7 +58,9 @@ def assemble(root, m, mode, q):
 
 
 def solve(root, mode, q):
-    m = Mixed()
+    from rim_split import Split
+
+    m = Split() if mode == "R" else Mixed()
     d = target()["d"]
     k, f, info = assemble(root, m, mode, q)
     print(mode, q, info, flush=True)

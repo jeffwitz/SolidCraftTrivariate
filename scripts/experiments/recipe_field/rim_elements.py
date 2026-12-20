@@ -15,7 +15,7 @@ STAIRS = ((0, 1, 2, 5), (0, 1, 4, 5), (0, 3, 4, 5))
 
 
 def pieces(sec, mode):
-    if mode not in ("W", "M"):
+    if mode not in ("W", "M", "R"):
         raise ValueError("unknown mixed space")
     return range(3) if mode == "M" and sec.tapered else (None,)
 
@@ -130,9 +130,11 @@ def shapes(x, k):
 
 
 def evaluate(sec, x, k):
-    y, j = geometry(sec.xyz, x)
+    y, j = sec.chart(x) if hasattr(sec, "chart") else geometry(sec.xyz, x)
     b, h = shapes(x, k)
-    delta = np.concatenate((y[None], j.transpose(2, 0, 1))) - b @ affine_nodes(sec.xyz)
+    delta = np.concatenate((y[None], j.transpose(2, 0, 1))) - b @ (
+        sec.affine() if hasattr(sec, "chart") else affine_nodes(sec.xyz)
+    )
     corr = h[:, :, :, None] * delta[0, :, None, :]
     corr[1:] += h[0, :, :, None] * delta[1:, :, None, :]
     a = corr.reshape(4, len(x), 18) @ sec.stencil.reshape(18, -1)

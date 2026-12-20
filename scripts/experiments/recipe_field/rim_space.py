@@ -229,7 +229,9 @@ class Mixed:
         for sec in self.sectors:
             index = sec.ids.reshape(6, 3)
             corners = index[:3, ::2].T
-            self.affine[sec.ids] = affine_nodes(sec.xyz)
+            self.affine[sec.ids] = (
+                sec.affine() if hasattr(sec, "chart") else affine_nodes(sec.xyz)
+            )
             for i, j in product(range(2), range(3)):
                 neighbors[corners[i, j]].update(
                     [

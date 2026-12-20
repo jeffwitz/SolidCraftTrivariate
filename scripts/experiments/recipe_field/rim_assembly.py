@@ -45,9 +45,11 @@ def block(K, m, vals):
     return k
 
 
-def run(root):
+def run(root, split=False):
+    from rim_split import Split
+
     start = perf_counter()
-    m = Mixed()
+    m = Split() if split else Mixed()
     s = m.s
     print(
         "mixed:",
@@ -74,8 +76,7 @@ def run(root):
             vol += w.sum()
             a[np.searchsorted(K, keys(ids, m.n))] += element(g, w)
             err = max(err, abs(g.sum(1)).max())
-            if not (ids < m.master).any():
-                err = max(err, abs(m.affine[ids].T @ g - np.eye(3)).max())
+            err = max(err, abs(m.affine[ids].T @ g - np.eye(3)).max())
             for side in top:
                 if sub[side[0]] == side[1] * (n - 1):
                     b, surf = tabulate(net, c, n, sub, 4, t, side)
@@ -95,4 +96,4 @@ def run(root):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), sys.argv[2:] == ["R"])

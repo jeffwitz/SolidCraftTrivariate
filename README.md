@@ -18,8 +18,18 @@ A Rust research kernel for constructing and editing material directly as persist
 
 ## Which displacement field runs?
 
-Eligible automatic native studies use **immersed C¹ splines** integrated on
-the certified NURBS volumes. Fitted fields remain separate options.
+Automatic native studies now prefer **certified fitted sweeps** on eligible
+untreated extrusions, including a single through or blind cut. The solver
+shares displacement traces everywhere and physical derivatives along
+compatible axial runs. Other eligible native histories retain immersed
+C¹ splines. Explicit THB requests stay immersed.
+
+[Research article (PDF)](article/article.pdf) · [Figures and data](article/README.md) ·
+[Why the proofs matter](docs/rtd/reference/certified-sweeps.rst) ·
+[Run the default or force immersion](docs/rtd/how-to/prepare-sweep.rst) ·
+[Six analytical checks](docs/results/sweep-oracles.md)
+
+
 [Why the method changed and what the stress maps show](https://jeffwitz.github.io/SolidCraftTrivariate/manual/reference/field-contract.html)
 · [Identify a saved solution](docs/rtd/how-to/check-field-contract.rst)
 

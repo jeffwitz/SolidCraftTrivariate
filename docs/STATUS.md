@@ -16,14 +16,22 @@ Validation: full 60-seed geometry and field checks plus named examples
 tests at `87b031f6`. Keep all historical adverse results below.
 
 **[Research manuscript and illustrated gallery](../article/README.md)** ·
-[PDF](../article/article.pdf) — 22 pages, ten figures and their drivers;
-[rebuild and checks](../article/README.md#reproduction). Geometry and P
-synthesis at `f85b48d3` (#251), plus a new displacement experiment at
-`0c5c81d0` (#252). All 35 DOI records matched Crossref metadata and resolved
-via doi.org. Offline checks cover PDF targets, source mesh digest, jump,
-energy, profile and U tables. Research draft only; authorship, affiliations
-and release venue for the owner before external submission. No production
-or decision change. The pressure and original 42 mm failures stand.
+[PDF](../article/article.pdf) — 25 pages, twelve figures, six tables and
+35 DOI records. The owner requested publication in the repository and
+reuse in the [manual](rtd/reference/certified-sweeps.rst) and
+[practical guide](rtd/how-to/prepare-sweep.rst). Includes the earlier
+P and U studies, mixed controls, failed local gates and the six independent
+sweep cases. The manual uses the same article images, including the two
+one-sided Kirsch traces. Rebuild with `make -C article sweeps paper check`
+after the [prerequisites](../article/README.md#reproduction); `make docs-preview`
+checks the packaged manual on a clean revision. No external submission.
+
+**Open:** broaden certified construction beyond straight sweeps without
+solving prefixes of edited bodies. C5's mixed backing and enriched section
+remain offline studies. No local blind-lip stress claim from a resultant,
+no generic THB or U-spline extension and no equal-cost superiority over
+immersion. No new owner input required for the scoped default. Historical
+entries below refer to their individual revisions, not the current PDF.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|

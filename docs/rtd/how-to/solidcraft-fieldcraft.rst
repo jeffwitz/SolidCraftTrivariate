@@ -21,6 +21,97 @@ See the `desktop reception <https://github.com/jeffwitz/SolidCraftTrivariate/blo
 Probes sample display data. For singular locations consult
 :doc:`../reference/singular-maps`.
 
+.. _linked-fitted-thb:
+
+Recompute a crossed opening with fitted THB
+-------------------------------------------
+
+Use the **dedicated** SolidCraft plugin and patched FieldCraft 0.10.1 described
+below. Neither a stock desktop nor opening a saved result archive by itself
+starts this solver. Check that the editor says **IGA conforme · THB Q2 · sans
+immersion** and offers L0 to L3. A grid or a subdivision count means you are
+in a different study.
+
+#. Open the saved native document in the dedicated profile. To change the
+   **design**, use the SolidCraft operation table. Refresh the history if the
+   table is empty. For the crossed example, change the lateral cut depth from
+   40 to 39 mm and save a copy. The through opening belongs to the extrusion.
+   The two chamfer setbacks must remain equal.
+#. In Simulation use **Calculer · IGA THB**. The complete start cap is
+   clamped. The uniform traction acts only on the remaining planar end cap.
+   The pressure example uses E = 70,000 MPa, Poisson ratio 0.33 and traction
+   (0, 0, −1) MPa. Use L0, Gauss 4 for a first check or L3, Gauss 6 for the
+   refined field. Check **État**. The latter requires a large direct solve;
+   leave the companion running. A refused build or solve is **not** retried
+   on an immersed grid.
+#. Choose **Résultats** and FieldCraft. Check the level, number of unknowns,
+   energy and vertical reaction before inspecting stresses. The panel loads
+   the actual inputs of this result, not a set of defaults. If the design or
+   loading changed, submit a new solve from SolidCraft.
+#. To try a **variant without changing the design**, edit the dimensions,
+   material or traction in FieldCraft. **Aperçu 3D** previews geometry only.
+   The visible contours still belong to the previous result. Choose
+   **Calculer**, then **Afficher les résultats**. The new window uses its
+   own input snapshot; no edit is written back to SolidCraft.
+
+This path rebuilds fitted hexahedra from the audited sketches and operation
+history. It does **not** extract them from the legacy CAD parents. The
+supported history is a rectangular extrusion with a through cubic opening,
+a crossing blind cubic cut, an upper outer fillet and an equal-setback bevel
+on the upper opening. It must pass the frame, clearance, regularity and
+interface checks. A STEP file alone is insufficient. The
+`scope and checks <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/linked-thb.md>`_
+are distinct from the :doc:`single native sweep path <prepare-sweep>`.
+A complete solve is not a certificate of a local stress maximum.
+
+Install and reopen the fitted profile
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+On Linux, use SolidCraft with its CLI, the WebAssembly build prerequisites
+(including ``WASM_TOOLS``), Python 3.11+ with NumPy, SciPy, gmpy2 and VTK,
+and an LP64 MKL installation providing ``libmkl_rt.so.3``. Use Python with
+assertions enabled. Set ``MKLROOT`` and use the same Python environment for
+both launchers. From the repository root, build the patched viewer and a
+separate plugin package. The example uses explicit guest ceilings for long
+native edits in this profile only; these are not mechanical solver limits.
+
+.. code-block:: bash
+
+   export LD_LIBRARY_PATH="$MKLROOT/lib:${LD_LIBRARY_PATH:-}"
+   export MKL_THREADING_LAYER=GNU OMP_NUM_THREADS=3 MKL_NUM_THREADS=3 OPENBLAS_NUM_THREADS=1
+   bash scripts/build_fieldcraft_post.sh
+   kit=$(mktemp -d)
+   bash scripts/headless_plugin/build.sh "$kit"
+   python3 scripts/package_solidcraft_plugin.py "$kit/stage/solidcraft-trivariate" \
+       "$kit/fitted" --guest-ms 300000 --fuel 1000000000000 --fitted-thb
+   profile="$PWD/build/crossed-thb"
+   mkdir -p "$profile/companion"
+   printf '%s\n' '{"max_deadline_ms":300000,"max_fuel":1000000000000}' > "$profile/limits.json"
+
+Use a copy of the document and its matching ``native-UUID-DIGEST.json``
+sidecars from the original profile. Copy the sidecars to the new
+``$profile/companion`` directory; do not rename them. Set ``part`` to the
+absolute path of the copy. Verify it before launching:
+
+.. code-block:: bash
+
+   python3 scripts/check_native_feature_document.py "$part" \
+       --companion "$profile/companion" --kernel target/release/solidcraft-trivariate
+   python3 scripts/solidcraft_compact_desktop.py "$kit"/fitted/*.zip "$part" \
+       --profile "$profile" --plugin-limits "$profile/limits.json" \
+       --trivariate-cli "$PWD/target/release/solidcraft-trivariate" --fitted-thb
+
+To reopen only the last completed result for the **saved document and
+selected study**, use the first command below. To start a new detached
+study with no result, use the second. For a detached run, use
+``--open-fitted RUN_FOLDER`` with its original directory, not the VTU.
+
+.. code-block:: bash
+
+   python3 scripts/fieldcraft_study.py --open-current "$profile" "$part"
+   SCT_COMPANION="$profile/companion" python3 scripts/fieldcraft_study.py --fitted-thb "$part"
+
+
 Historical bracket workflow (0.48.1)
 -------------------------------------
 

@@ -6,6 +6,12 @@ mechanical solver and to FieldCraft's results viewer. The plugin's WebAssembly
 component can call declared SolidCraft commands and exchange files in the
 approved companion directory. The desktop launcher runs the native processes.
 
+The :ref:`linked-fitted-thb` profile instead runs the crossed-sketch
+compiler and THB elasticity worker in a separate Python process. The Rust
+kernel checks the native source. The viewer does not solve on the linear
+cells of the displayed VTU. It receives samples from one side of each
+interface without averaging stresses across it.
+
 Current revision-bound studies
 --------------------------------
 

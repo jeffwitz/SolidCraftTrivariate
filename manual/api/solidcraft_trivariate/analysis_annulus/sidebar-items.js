@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["plan"],"struct":["Element","Mesh","Proof","Request","Sector"]};

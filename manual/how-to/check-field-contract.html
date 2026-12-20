@@ -22,7 +22,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Refine a physical spline field automatically" href="refine-physical.html" />
-    <link rel="prev" title="Diagnose a refused or sensitive native solve" href="diagnose-singular.html" /> 
+    <link rel="prev" title="Run a certified straight sweep" href="prepare-sweep.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">How-to guides</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="diagnose-singular.html">Diagnose a refused or sensitive native solve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="prepare-sweep.html">Run a certified straight sweep</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Identify the field and check a fitted seam</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#identify-the-space-that-ran">Identify the space that ran</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#reproduce-the-fitted-join-counts">Reproduce the fitted join counts</a></li>
@@ -109,6 +110,11 @@ The engine name, model hash and <code class="docutils literal notranslate"><span
 insufficient. Compare the archived feature and mechanical job, including
 loads, clamp, order, support extension and refinement limits.</p>
 <ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">recipe_rational_axial_c1</span></code> is a <a class="reference internal" href="prepare-sweep.html"><span class="doc">certified straight sweep</span></a>. <code class="docutils literal notranslate"><span class="pre">degree</span></code> describes the section and axial field;
+<code class="docutils literal notranslate"><span class="pre">c1_faces</span></code> and <code class="docutils literal notranslate"><span class="pre">c0_only_faces</span></code> count analysis interfaces, not
+permanent CAD parents. The parent jump measurement below does not
+apply to this result. An immersed result can carry a
+<code class="docutils literal notranslate"><span class="pre">recipe_unavailable</span></code> reason if the sweep was declined.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">physical_q2_c1</span></code> is the immersed field. Look for <code class="docutils literal notranslate"><span class="pre">thb</span></code> and
 <code class="docutils literal notranslate"><span class="pre">thb_adaptivity</span></code> to distinguish a hierarchy and its selection method.
 An h level of zero is compatible with local THB. The face counts
@@ -296,7 +302,7 @@ offset profiles in the reference follow a different set of points.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="diagnose-singular.html" class="btn btn-neutral float-left" title="Diagnose a refused or sensitive native solve" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="prepare-sweep.html" class="btn btn-neutral float-left" title="Run a certified straight sweep" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="refine-physical.html" class="btn btn-neutral float-right" title="Refine a physical spline field automatically" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

@@ -52,6 +52,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html">From an exact sketch to a mechanical space</a></li>
 <li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html">From sketch rails to a global THB field</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Why the displacement field moved off the CAD patches</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#what-the-name-of-the-method-promises">1. What the name of the method promises</a></li>
@@ -138,10 +139,12 @@
              
   <section id="why-the-displacement-field-moved-off-the-cad-patches">
 <h1>Why the displacement field moved off the CAD patches<a class="headerlink" href="#why-the-displacement-field-moved-off-the-cad-patches" title="Link to this heading"></a></h1>
-<p><strong>The automatic native calculation uses an immersed C¹ spline field
-when the problem is eligible.</strong> The material still occupies the union
-of the certified trivariate NURBS volumes. Their maps place integration
-points and carry loads. A separate Cartesian grid carries displacement.
+<p><strong>For the intersecting cuts studied here, the automatic native calculation
+uses an immersed C¹ spline field when eligible.</strong> A complete untreated
+<a class="reference internal" href="certified-sweeps.html"><span class="doc">straight sweep</span></a> now has a more specific fitted
+route. In immersion the material still occupies the union of certified
+trivariate NURBS volumes. Their maps place integration points and carry
+loads. A separate Cartesian grid carries displacement.
 Calling this result <em>isoparametric NURBS IGA</em> would misidentify the
 unknowns, the continuity and the source of the discretization error.</p>
 <p>The reason for the change was a failed local stress check on a solid
@@ -234,18 +237,24 @@ that contains its coordinate functions.</p></td>
 needs compatible traces and admissible functions near collapses.
 The general high-degree case remains open.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Fitted polynomial Q2</p></td>
+<tr class="row-odd"><td><p>Fitted straight sweep</p></td>
+<td><p>One rational section times cubic axial functions. Match the oriented
+traces on every face and the physical slopes on selected axial joins.</p></td>
+<td><p>The section and the layer height must support the same derivative
+transfer. No general C¹ claim across vertical seams or a blind floor.</p></td>
+</tr>
+<tr class="row-even"><td><p>Fitted polynomial Q2</p></td>
 <td><p>A tensor quadratic on each temporary parameter cell, pulled
 into the solid through its map.</p></td>
 <td><p>Shares values at reconciled faces. Physical C¹ is selective.
 A curved rational map can put a rigid motion outside the space.</p></td>
 </tr>
-<tr class="row-even"><td><p>Fitted Q2 with denominator W</p></td>
+<tr class="row-odd"><td><p>Fitted Q2 with denominator W</p></td>
 <td><p>A quadratic numerator divided by the geometry weight.</p></td>
 <td><p>Useful on compatible maps such as the shaft. Check numerator
 degree, weights and coupling before calling it isoparametric.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Immersed physical Q2</p></td>
+<tr class="row-even"><td><p>Immersed physical Q2</p></td>
 <td><p>One Cartesian B-spline field restricted to material. The optional
 truncated hierarchical B-spline (THB) space adds local resolution.</p></td>
 <td><p>Every artificial join sees the same field. The computational
@@ -263,8 +272,9 @@ boundary is represented by triangles. Both native routes integrate over
 the same material, including partial interfaces. Neither needs a surface
 Boolean to reconstruct the interior.</p>
 <p><strong>Which route runs?</strong> The common native Rust driver at its initial
-resolution tries the physical field for automatic continuity on an
-eligible complete history. Its current contract requires an empty
+resolution first considers <a class="reference internal" href="certified-sweeps.html"><span class="doc">From an exact sketch to a mechanical space</span></a> for an untreated
+extrusion, full start clamp and constant end load. When the sweep is
+unavailable, the physical profile on a native history requires an empty
 refinement plan, one homogeneous material, a full three-component clamp
 on a complete exterior supporting plane, one constant traction on a
 different whole feature and quadrature order at least four. The uniform

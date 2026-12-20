@@ -52,6 +52,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Technical reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html">From an exact sketch to a mechanical space</a></li>
 <li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html">From sketch rails to a global THB field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="field-contract.html">Why the displacement field moved off the CAD patches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
@@ -109,7 +110,8 @@
 <p>Start with <a class="reference internal" href="cad-to-iga.html"><span class="doc">From CAD volumes to an IGA field</span></a> for the mathematical path from a volume
 contract to displacement, stress and verification. Read <a class="reference internal" href="field-contract.html"><span class="doc">Why the displacement field moved off the CAD patches</span></a>
 for the choice of approximation space, stress maps and limits of the default.</p>
-<p>Follow <a class="reference internal" href="atlas-protocol.html"><span class="doc">From sketch rails to a global THB field</span></a> for the rounded two-cut example, from sketch
+<p>Start with <a class="reference internal" href="certified-sweeps.html"><span class="doc">From an exact sketch to a mechanical space</span></a> for the illustrated straight-sweep method.
+Follow <a class="reference internal" href="atlas-protocol.html"><span class="doc">From sketch rails to a global THB field</span></a> for the rounded two-cut example, from sketch
 rails to a direct comparison of fitted and immersed stresses against FEM.</p>
 <p>Find a chapter by shape, or jump to the <a class="reference internal" href="current-capabilities.html"><span class="doc">Current capabilities</span></a>
 and the <a class="reference internal" href="catalog.html"><span class="doc">Command and recipe catalogue</span></a>. The <a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> guide connects
@@ -217,6 +219,14 @@ design operations to persistent NURBS volumes.</p>
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#worked-example-two-intersecting-cuts">10. Worked example · two intersecting cuts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#a-checklist-for-the-next-solid">11. A checklist for the next solid</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#annotated-reading-sequence">12. Annotated reading sequence</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="certified-sweeps.html">From an exact sketch to a mechanical space</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html#what-does-exact-buy-us">1. What does “exact” buy us?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html#why-three-checks-rather-than-one-jacobian-test">2. Why three checks rather than one Jacobian test?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html#which-faces-are-smooth-and-why">3. Which faces are smooth, and why?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html#what-the-tests-establish">4. What the tests establish</a></li>
+<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html#why-not-require-c1-on-every-face">5. Why not require C¹ on every face?</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="atlas-protocol.html">From sketch rails to a global THB field</a><ul>

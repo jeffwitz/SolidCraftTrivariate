@@ -22,6 +22,7 @@ measuring each. Capability tests alone do not open the next gate.
   [Through-annulus specification](analysis-annulus.md) · [J1 readback](../results/recipe-annulus.md).
 * **J2 / S3**: bounded opening treatment, pocket bottom and round templates
   (C2–4); retain all protected interfaces and tiny physical design features.
+  [Blind-bottom specification](analysis-pocket.md) · [J2b readback](../results/recipe-pocket.md).
 * **J3 / S4**: two distinct crossing topologies with fixed neighboring faces
   on C5, before and after the bevel. If both fail, record a blocker and stop
   the full-hex route for the class; do not turn partial coverage into success.
@@ -45,3 +46,38 @@ possible, otherwise require an end-to-end certified `APPROX` budget. Internal
 guides need no distance guarantee. Distinguish field, map and domain status.
 No extrapolation to all regular recipes or to topology stability across a
 change of template, sizing, proof or classification regime.
+
+## Reproduction and remaining hazards
+
+Start with the exact replay commands in [J0](../results/recipe-rails.md),
+[J1](../results/recipe-annulus.md) and [J2b](../results/recipe-pocket.md).
+`recipe_annulus` accepts the through base only, `recipe_annulus --blind`
+a top-opening blind base only. `annulus.known()` and `pocket.known()`
+show the exact inputs used. The JSONL records are **diagnostics**, not
+new native schemas. Preserve the separate mechanical baseline and keep
+P and U independent. Current κ, speed and resource caps are frozen for
+those studies, not product defaults. In particular integer layer placement
+is a restriction, not a reason to round a user's requested depth.
+
+* **C4, proposed only.** An equal-radius perimeter round on rectangular
+  stock admits a useful meridional construction to test. Two faces of one
+  regular quad cannot meet smoothly at the shared corner of two sub-arcs.
+  Instead split the meridional quarter disk as a curved triangle into three
+  quads (two arc segments and one core), with an interior vertex. Sweep
+  along each rim with side length varying up to the exact miter. Matching
+  the disk to straight webs and the central box requires common control
+  degrees and gauges. J1's straight axial product bound is **not** enough:
+  the varying length introduces a shear. Certify the full 3D derivative,
+  face orientations, contact lines and miter coverage. Freeze the exact
+  radius range, layer costs and an independent section-area integral first.
+* **C2, still open.** Use a genuinely non-conic spline, not a circular
+  chamfer relabelled as a spline. Preserve the exact source wall. A metric
+  bevel requires the offset normal, inside/outside choice, join policy and
+  a cumulative deviation bound against the quantized sketch itself. Never
+  substitute a homothetic guide or drop an unproved short end interval.
+  Test both rim loops, the wall termination and the removed region, not
+  just the total volume. Include transformed and reserved challenges.
+* **C5, still closed.** Freeze two distinct crossing complexes, neighbours,
+  interface gauges, budgets and an independent material oracle before any
+  measurement. The blind floor experiment uses the first spline only and
+  does not count as one of them. Preserve every failed gate.

@@ -87,3 +87,31 @@ class CubicTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Cubic(b, "b")
         np.testing.assert_array_equal(v, c.ids)
+
+
+class DiscriminationTests(unittest.TestCase):
+    def test_direction_is_not_separation(self):
+        from cubic_score import signal
+
+        def pair(a, b):
+            return {"N0": {"tensor": a}, "N1": {"tensor": b}}
+
+        ref = pair(0.06, 0.05)
+        weak = signal(pair(0.04, 0.045), ref, 0.01)
+        self.assertTrue(weak["stable"])
+        self.assertFalse(weak["clear"])
+        self.assertFalse(signal(pair(0.07, 0.025), ref, 0.01)["stable"])
+        self.assertTrue(signal(pair(0.05, 0.025), ref, 0.01)["clear"])
+        self.assertFalse(signal(ref, ref, 0.01)["clear"])
+
+    def test_no_backfill(self):
+        from cubic_score import grade
+
+        row = dict(tensor=0.013, vm=0.01)
+        self.assertEqual(grade(dict(tensor=0.05001), row, row), "unresolved")
+        self.assertEqual(grade(dict(tensor=0.05), row, row), "pass")
+        for field in row:
+            self.assertEqual(
+                grade(dict(tensor=0.05), {**row, field: row[field] + 0.02001}, row),
+                "fail",
+            )

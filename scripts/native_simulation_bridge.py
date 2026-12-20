@@ -240,7 +240,7 @@ class Companion:
         summary = read_json(output / "result.json")
         if (summary.get("continuity") == "auto") != auto:
             raise ValueError("La continuité du résultat ne correspond pas à la demande.")
-        for key in ("equilibrium_indicator", "continuity", "field_basis", "c1_faces",
+        for key in ("equilibrium_indicator", "continuity", "field_basis", "c1_faces", "recipe_unavailable",
                     "c1_interparent_faces", "c0_only_faces", "independent_scalar_dofs"):
             if key in summary:
                 meta[key] = summary[key]

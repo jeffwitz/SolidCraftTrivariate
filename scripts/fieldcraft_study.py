@@ -341,6 +341,8 @@ def execute(folder, data, mode):
     if result.get("field_basis") == "physical_q2_c1":
         receipt["grid"] = result["frame"]["n"]
         detail += "\nC¹ · Rust + SciPy · " + " × ".join(map(str, result["frame"]["n"]))
+    if result.get("recipe_unavailable"):
+        receipt["recipe_unavailable"] = result["recipe_unavailable"]
     if result.get("physical_grid_unavailable"):
         receipt["physical_grid_unavailable"] = result["physical_grid_unavailable"]
         detail += "\nQ2 fitted · " + result["physical_grid_unavailable"]

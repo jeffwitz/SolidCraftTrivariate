@@ -1,4 +1,4 @@
-//! Offline planar blind bottom. Extend the annular wall *as an internal
+//! Analysis charts for a planar blind bottom. Extend the annular wall *as an internal
 //! interface* below the design floor and fill it with a collar and a disk.
 use crate::{
     analysis_annulus::{self as annulus, q, xy, Element, Request, Sector},
@@ -13,9 +13,9 @@ use num_traits::{One, ToPrimitive, Zero};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Disk {
-    /// Sector i meets the high radial side of collar[i].
+    /// Sector i meets the high radial side of `collar[i]`.
     pub collar: Vec<Vec<Element>>,
-    /// Core k meets the low radial sides of collar[phase+2k] and its
+    /// Core k meets the low radial sides of `collar[phase+2k]` and its
     /// successor (indices modulo n), along u=1 and reversed v=1.
     pub core: Vec<Vec<Element>>,
     pub phase: usize,

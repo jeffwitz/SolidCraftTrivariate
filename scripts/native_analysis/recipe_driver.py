@@ -34,7 +34,14 @@ def checksum(rows):
     return hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
 
 
-def run(space, problem, inputs, out):
+def input_hashes(feature, job):
+    return {
+        key: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+        for key, p in (("feature", feature), ("job", job))
+    }
+
+
+def run(space, problem, inputs, out, feature, job):
     traction = np.array(problem["loads"][0]["vector_mpa"], float)
     u, result = solve(space, problem["material"], problem["order"], lambda xy: traction)
     result.update(
@@ -49,14 +56,14 @@ def run(space, problem, inputs, out):
         recipe_sha256=checksum(space.rows),
         displacement_coefficients=u.tolist(),
     )
-    (out / "result.json").write_text(json.dumps(result, allow_nan=False))
+    encoded = json.dumps(result, allow_nan=False)
+    if inputs != input_hashes(feature, job):
+        raise ValueError("Geometry or job changed during the sweep solve.")
+    (out / "result.json").write_text(encoded)
 
 
 def view(result, feature, job):
-    if result["inputs"] != {
-        k: hashlib.sha256(Path(p).read_bytes()).hexdigest()
-        for k, p in [("feature", feature), ("job", job)]
-    }:
+    if result["inputs"] != input_hashes(feature, job):
         raise ValueError("Geometry or job changed after the sweep solve.")
     rows = result["recipe_columns"]
     if result["recipe_sha256"] != checksum(rows):

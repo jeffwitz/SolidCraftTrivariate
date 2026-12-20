@@ -1,4 +1,4 @@
-"""Write native polynomial Q2 solutions to ParaView VTU."""
+"""Write native fitted or immersed solutions to ParaView VTU."""
 import hashlib
 import json
 from pathlib import Path

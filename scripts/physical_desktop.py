@@ -168,7 +168,7 @@ def run(feature, job, out, certifier, levels=None, max_dofs=None, schedule="adap
         else:
             # Never reinterpret a solver or export error as a refusal.
             inputs = dict(feature=model_hash, job=job_hash)
-            return recipe_driver.run(space, problem, inputs, out)
+            return recipe_driver.run(space, problem, inputs, out, feature, job)
     grid = backend()
     plan = subprocess.check_output([certifier, feature, str(budget)], text=True)
     cells = [json.loads(line) for line in plan.splitlines()]

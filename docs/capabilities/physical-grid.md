@@ -1,23 +1,25 @@
 # Physical C¹ splines integrated on the native atlas
 
-**Capability. Automatic native profile.** Use a single quadratic Cartesian B-spline
+**Capability. Immersed native profile.** Use a single quadratic Cartesian B-spline
 space restricted to the solid. Keep the native rational geometry, face
 selections and certification. This is an immersed displacement space with
 fitted quadrature. The CAD stays unchanged. Stress comes directly from the displacement
 derivative. See the [mathematical reference](../rtd/reference/cad-to-iga.rst)
 and [engineering checks](../reviews/physical-grid.md). The
 [field decision and stress maps](../rtd/reference/field-contract.rst)
-distinguish this default from isoparametric and selective fitted studies.
+distinguish this option from isoparametric and selective fitted studies.
 
 For the optional direct two-cut constructor, see [integration across
 partial interfaces](mixed-physical.md). It exercises this physical
 displacement space without rectangular closure.
 
-## Selection and reproduction of the default
+## Selection and reproduction of the immersed profile
 
-For a complete `native_feature_v1` input, the common driver selects
-`physical_q2_c1` on the implicit Rust path at h0. The desktop certified
-profile makes the same choice for automatic continuity. Certification
+At automatic Rust h0 (including the desktop), an admitted
+[certified straight sweep](recipe-sweep.md) now takes priority. For a
+complete `native_feature_v1` outside that profile the common driver tries
+`physical_q2_c1` as before. Use `--preparation immersed` to require this
+control at h0. Explicit THB requests stay on the physical route. Certification
 and history replay run in Rust. Assembly and sparse solution require
 NumPy and SciPy. A new detached study proposes q12. Existing studies
 keep their order. The grid tries 21 intervals on the longest axis, then
@@ -43,7 +45,7 @@ Use `--no-auto-continuity` for fitted C⁰ or explicitly specify
 `--field certified-polynomial-q2-c0 --auto-continuity` without `--desktop`
 for the fitted selective study. Explicit h refinement, custom subdivisions,
 tensor-only integration and stiffness export retain fitted semantics.
-`SCT_PHYSICAL_GRID=off` disables the physical choice. Existing explicit
+`SCT_PHYSICAL_GRID=off` disables both automatic choices. Existing explicit
 CLI modes and external engines keep their separate contracts.
 
 ## Equilibrium on the saved field

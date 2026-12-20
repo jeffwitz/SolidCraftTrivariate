@@ -1,8 +1,19 @@
 # Project status
 
-**Active offline recipe-to-hex research · 2026-12-20** — [ordered contract](capabilities/recipe-hex.md).
-No production or owner decision changed. Start from the original quantized
-sketch cycles; do not inherit fitted station cuts. Immersed THB remains the control.
+**Automatic straight sweeps and offline recipe research · 2026-12-20** — [ordered contract](capabilities/recipe-hex.md).
+**Owner request: prefer certified construction in simulation.** At automatic
+Rust h0, try the [certified sweep](capabilities/recipe-sweep.md) first on
+a complete, untreated sketch extrusion (zero or one top cut), full start
+clamp and constant end load at q8–32. On unsupported **native** cases try
+[immersion](capabilities/physical-grid.md), then the existing fitted mode
+on preflight refusal. `--preparation recipe|immersed` requires the chosen
+path; no retry after assembly. Raw sketches cannot fall back. Immutable
+CAD, edits, explicit refinement and THB unchanged. Intersecting cuts, blends,
+prisms and tetrahedra remain separate studies, not generic defaults.
+
+Validation: full 60-seed geometry and field checks plus named examples
+`c5344569`; twelve analytical runs `3705f05f`; seven route and 47 physical
+tests at `87b031f6`. Keep all historical adverse results below.
 
 **[Research manuscript and illustrated gallery](../article/README.md)** ·
 [PDF](../article/article.pdf) — 22 pages, ten figures and their drivers;

@@ -121,6 +121,21 @@ class Default(unittest.TestCase):
         self.assertEqual(f.call_count, 1)
         self.assertEqual(list(self.out.iterdir()), [])
 
+    def test_changed_during_solve(self):
+        self.out.mkdir()
+
+        def changed(space, *args):
+            self.job.write_text("{}")
+            return np.zeros((space.size, 3)), {}
+
+        with (
+            patch.dict(os.environ, SCT_PREPARATION="recipe"),
+            patch("native_analysis.recipe_driver.solve", side_effect=changed),
+        ):
+            with self.assertRaisesRegex(ValueError, "changed during"):
+                run(self.p, self.job, self.out, BIN / "physical-grid-cells")
+        self.assertEqual(list(self.out.iterdir()), [])
+
     def test_force_immersed(self):
         r = self.launch("--preparation", "immersed")
         self.assertEqual(r["field_basis"], "physical_q2_c1")

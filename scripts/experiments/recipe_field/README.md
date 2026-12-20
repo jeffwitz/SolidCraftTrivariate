@@ -156,3 +156,70 @@ one-pass `stdev` of a constant trace in solve logs suffers cancellation.
 Trace acceptance uses errors about the **prescribed** constant directly.
 The main `--verify` replays the numerical environment quoted above; timings
 and memory are not compared across fresh executions.
+
+## Curved triangles before smoothing: C5 experiment only
+
+[Primary freeze](../../../docs/results/mixed-bezier-protocol.md) ·
+[reference supplement](../../../docs/results/mixed-bezier-rim-protocol.md) ·
+[trace control](../../../docs/results/mixed-bezier-trace-protocol.md) ·
+[readback](../../../docs/results/mixed-bezier.md). No manuscript dependency.
+Use the environment at the top of this file, from the repository root.
+`C` is the published directory. Never point `A` at an existing assembly:
+`data.npy`/`index.npy`/`load.npy` are **not** interchangeable between R and W/M.
+No external solver dumps or FEM interpreter are needed to check the table.
+
+```bash
+export C=$PWD/docs/results/mixed-bezier
+python -m unittest -v test_field test_transfer test_graded test_imposed test_turn_score test_travel_score test_rim
+python "$D/rim_score.py" "$C" --check
+export A=$PWD/build/mixed-replay
+mkdir -p "$A/r"
+python "$D/rim_geometry.py" "$A"
+python "$D/rim_probes.py" "$A"               # independent H, physical positions
+cp "$C"/{fem.json,fem.npz,G[01].json,G[01][PU].npz} "$A/"
+python "$D/rim_assembly.py" "$A"
+for q in 9 6; do for space in W M; do python "$D/rim_solve.py" "$A" "$space" "$q"; done; done
+python "$D/rim_probes.py" "$A" {W,M}{P,U}{6,9}
+python "$D/rim_jumps.py" "$A"
+cp "$A/sites.npz" "$A/r/"
+python "$D/rim_assembly.py" "$A/r" R
+for q in 9 6; do python "$D/rim_solve.py" "$A/r" R "$q"; done
+python "$D/rim_probes.py" "$A/r" R{P,U}{6,9}
+python "$D/rim_split_audit.py" "$A/r"
+cp "$A/r/"{R[PU][69]*,split-jumps.json} "$A/"
+python "$D/rim_score.py" "$A"
+python "$D/rim_plot.py" "$A"
+```
+
+To re-evaluate the **archived displacements** without a new factorization,
+copy `$C/{W,M,R}{P,U}{6,9}.npz` into `$A/` in place of the two assemblies
+and three families of solves. R also needs its four displacement files in
+`$A/r/` before the `rim_probes.py` call. Scores are in fractions, not percent.
+Numerical timings, RSS, mesh digests and low bits may vary across machines.
+`--check` is for the original tensors on the documented NumPy stack.
+
+For *independent reference regeneration* set `FIT` and `NGPY` as for the
+turn study. `FIT` also needs the SHA-locked `native.step`. `UL4` and `UL5`
+point at `cartesian-band-control/mesh4` and `dirichlet-crossing` respectively,
+containing the two `platen-fem.npy` files. These external displacement dumps
+are not shipped; all readback tensors are. NGSolve 6.2.2608, Gmsh 4.15.2.
+The G controls are whole-body solves, **not** solutions on the near subset.
+
+```bash
+export PYTHONPATH=$PWD/scripts/experiments/crossed_localization:$PYTHONPATH:$PWD/scripts:$PWD/tests/references
+"$NGPY" "$D/rim_fem.py" "$A" "$FIT" "$UL4" "$UL5"
+for i in F0 F1 G0 G1; do
+  "$NGPY" "$D/rim_control.py" "$A" "$i" "$FIT/native.step"
+done
+# Expect a domain refusal, not a solution, for each of the first two:
+for i in F0 F1; do
+  if "$NGPY" "$D/rim_control.py" "$A" "$i" >"$A/$i-refusal.log" 2>&1; then exit 1; fi
+  grep 'ValueError: control size or domain' "$A/$i-refusal.log"
+done
+for i in G0 G1; do "$NGPY" "$D/rim_control.py" "$A" "$i"; done
+```
+
+Run the score again after regenerating the reference. The Gmsh messages
+about initial negative distortion precede the common L4/L5 curvature repair
+and the numerical Bernstein screen. The repaired STEP discretization is not
+the rational CAD domain. No file in this study is a new application format.

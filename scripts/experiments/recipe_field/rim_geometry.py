@@ -75,6 +75,28 @@ def leg_check(net, ends, leg, r, t):
     return low, high
 
 
+def split_witness(sec):
+    from rim_split import partition, FAN
+
+    vertices = np.vectorize(Q, otypes=[object])(partition(sec))
+    ratios = []
+    estimates = []
+    for tri in FAN:
+        pts = vertices[list(tri)]
+        d = (pts[1:] - pts[0]).T
+        mat = np.eye(3, dtype=object) * Q(1)
+        mat[:2, :2] = d
+        ratio = det(*[[(v, v) for v in column] for column in mat.T])
+        if ratio <= 0:
+            raise ValueError("inverted restriction")
+        ratios.append(ratio)
+        f = (d * d).sum()
+        estimates.append((1 + f) * (1 + f / (ratio * ratio)))
+    if sum(ratios) != 1:
+        raise ValueError("incomplete triangle partition")
+    return min(ratios), max(estimates)
+
+
 def audit(m):
     keep = {e for sec in m.sectors for e, *_ in sec.panels}
     nets = {}
@@ -91,6 +113,7 @@ def audit(m):
                 if not np.array_equal(corners.setdefault(i, x), x):
                     raise ValueError("inconsistent endpoint")
     records = []
+    split = []
     stars = Counter()
     panels = 0
     for sec in m.sectors:
@@ -116,10 +139,14 @@ def audit(m):
             if not a == 0 < b == c < d == 1:
                 raise ValueError("incomplete cover")
         records.append((low, k2, sec.tapered))
+        scale, quality = split_witness(sec)
+        split.append((scale * low, quality * k2))
     if set(stars.values()) != {2}:
         raise ValueError("unpaired meridian")
     return dict(
         panels=panels,
+        lower_det_R=str(min(d for d, _ in split)),
+        upper_kappa2_R_squared=str(max(k for _, k in split)),
         stations=len(stars),
         lower_det=str(min(d for d, _, _ in records)),
         upper_kappa2_prism_squared=str(max(k for _, k, _ in records)),

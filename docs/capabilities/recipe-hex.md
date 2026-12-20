@@ -160,3 +160,17 @@ essential-mask compatibility, and transfer of the actual corrected field
 before any new hierarchy. The axial-only plug patch is a construction of
 local variations, not an approved global space, accuracy comparison or
 change to native automatic continuity.
+
+### Axial product stacks: complete L0 mechanics before hierarchy
+
+[Protocol](../results/axial-floor-fem-protocol.md) · [comparison](../results/axial-floor-fem.md)
+· [blocker](../blockers/2026-12-20-axial-floor-fem.md). Separate unloaded
+face compatibility from the full elastic solve. On the exact product stack
+only, use the physical length-weighted Q2 line injection and smooth the
+vertex-gradient interpolation at span ends in every incident cell. Include
+all perimeter lines, transverse stencils and physical supports, and compare
+with the **same** correction without the constraints. This is an offline
+kinematic control, not a new default. H1/A1 remove the axial jumps but
+fail the central pressure-band non-deterioration gate. Preserve the C⁰
+controls, unresolved FEM populations and failed opening profiles. No
+ranking, new hierarchy, native-space change or manuscript update.

@@ -10,11 +10,17 @@ from cross_archive import FIXTURE
 from profiles import read
 
 
-def stations(f):
+def stations(
+    f,
+    fractions=(0.173, 0.391, 0.643, 0.827),
+    lips=(0.32, 0.86),
+    inward=0.63,
+    depths=(2.67, 3.31, 5.69, 6.27, 7.61, 7.89),
+):
     turns = {
         tuple(sorted((tuple(c[0]), tuple(c[-1])))) for arcs in f.caps for c in arcs
     }
-    fractions = np.array([0.173, 0.391, 0.643, 0.827])
+    fractions = np.asarray(fractions)
     rows = []
     names = []
     indices = []
@@ -25,11 +31,9 @@ def stations(f):
         t = bern(len(c) - 2)(fractions) @ derivative(c).astype(float)
         n = t[:, ::-1] * [-1, 1] / np.linalg.norm(t, axis=1)[:, None]
         variants = []
-        for d in (0.32, 0.86):
+        for d in lips:
             variants.extend([("plug", d, d), ("adjacent", -d, d), ("wall", -d, -d)])
-        variants.extend(
-            [("layers", 0.63, s) for s in (2.67, 3.31, 5.69, 6.27, 7.61, 7.89)]
-        )
+        variants.extend([("layers", inward, s) for s in depths])
         for label, offset, layer in variants:
             x, z = (q + offset * n).T
             rows.append(np.column_stack([x, np.full(len(x), floor + layer), z]))

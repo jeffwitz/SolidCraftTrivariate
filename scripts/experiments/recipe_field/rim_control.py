@@ -18,7 +18,7 @@ from reserve import checked, RESULTS
 from rim_fem import strict_sites
 
 
-def rebuild(step, file, h, openings):
+def rebuild(step, file, h, openings, *, sizing=None):
     checked(step)
     gm.initialize()
     model = gm.model
@@ -70,7 +70,7 @@ def rebuild(step, file, h, openings):
             background = opening_size(0.38, 3.55, x, y, z) if openings else 3.6
             return min(background, h + 0.32 * d, 2 * h + 0.35 * max(0, d - 2))
 
-        model.mesh.setSizeCallback(size)
+        model.mesh.setSizeCallback(size if sizing is None else sizing)
         model.mesh.generate(3)
         model.mesh.setOrder(2)
         tags, xyz, _ = model.mesh.getNodes()
@@ -82,6 +82,7 @@ def rebuild(step, file, h, openings):
         for i in np.unique(tet[:, 4:]):
             model.mesh.setNode(int(i), x[i], [])
         gm.write(str(file))
+        return len(tags), len(tet)
     finally:
         gm.finalize()
 
@@ -99,7 +100,7 @@ def probes(mesh, xyz):
     return mp, dict(reassigned=count, max_inverse_mm=err, min_barycentric=lo)
 
 
-def system(root, tag):
+def system(root, tag, *, record_field=False):
     file = root / (tag + ".msh")
     mesh = n.Mesh(ReadGmsh(str(file)))
     xyz = np.load(root / "sites.npz")["xyz"]
@@ -200,7 +201,13 @@ def system(root, tag):
         if not max(resid, imbalance, work, trace_error) < 1.0e-8 or rss > 15 * 1024**2:
             raise ValueError("control numerical gate")
         tensor = stress(g, True)(mp).reshape(*xyz.shape, 3)
-        np.savez_compressed(root / (tag + name + ".npz"), xyz=xyz, near=tensor)
+        fields = dict(xyz=xyz, near=tensor)
+        if record_field:
+            fields["u"] = np.column_stack([c(mp).ravel() for c in g.components])
+            path = root / (tag + name + "-vector.npy")
+            np.save(path, z)
+            info[name]["vector_sha256"] = sha256(path.read_bytes()).hexdigest()
+        np.savez_compressed(root / (tag + name + ".npz"), **fields)
         (root / (tag + ".json")).write_text(
             json.dumps(info, indent=2, allow_nan=False) + "\n"
         )

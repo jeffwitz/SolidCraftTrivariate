@@ -5,6 +5,8 @@ See :doc:`../reference/certified-sweeps` for what the certificates prove.
 On an automatic Rust study at the initial resolution the driver now
 tries a fitted sweep **first**, including the desktop's automatic profile.
 It does not replace the editable parents or a request for explicit THB.
+To use one compiled native volume for both STEP and mechanics, go to
+:ref:`shared-native-sweep`. The first example uses the existing constructor.
 
 Reproduce the simplest automatic job
 -------------------------------------
@@ -77,3 +79,76 @@ or a physical THB request has its own contract. Read
 :doc:`check-field-contract` before comparing different runs. The
 `capability specification <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/recipe-sweep.md>`_
 lists the exact search bounds and the qualification commands.
+
+.. _shared-native-sweep:
+
+Compile one body for STEP and the field (opt-in)
+-------------------------------------------------
+
+Choose this route **when creating** a straight extrusion, not by changing
+an analysis flag on an older feature. Use one complete, untreated sketch,
+with at most one top removal. The example uses a through hole. Run from
+the repository root, with the same dependencies as above:
+
+.. code-block:: bash
+
+   cargo build --locked --release --example compiled_sweep \
+     --example physical-grid-cells --example solve_polynomial_native
+   d=build/shared-sweep
+   mkdir -p "$d"
+   tool=target/release/examples/compiled_sweep
+   "$tool" compile plate < tests/references/embedded_perforated_plate.recipe.json \
+     > "$d/feature.json"
+   "$tool" step < "$d/feature.json" > "$d/plate.step"
+   python3 scripts/solve_native.py --engine rust --model "$d/feature.json" \
+     --job docs/results/tutorial-pocket/job.json --preparation recipe \
+     --output "$d/field"
+   python3 - "$d" <<'PY'
+   import json, pathlib, sys
+   d = pathlib.Path(sys.argv[1])
+   body = json.loads((d/'feature.json').read_bytes())['body']
+   field = json.loads((d/'field/result.json').read_bytes())
+   print(len(body['parents']), field['native_sweep_spans'])
+   assert 'recipe_columns' not in field
+   PY
+
+Expect **16 native parents and 64 extracted spans**. The second number
+counts four knot intervals per parent, not another 64 volumes in the CAD
+document. The STEP file describes the exterior; it is **not** the input of
+the solver. Keep the matching feature, job and release helper for field
+readback. An identical field basis name alone does not distinguish this
+route from the disposable columns above.
+
+To reproduce the blind cut with unequal steps and the illustration in the
+reference chapter, run the following after building the tools above. Only
+the last command requires Matplotlib.
+
+.. code-block:: bash
+
+   d=build/shared-pocket
+   mkdir -p "$d"
+   tool=target/release/examples/compiled_sweep
+   PYTHONPATH=scripts/experiments/recipe_hex python3 - > "$d/recipe.json" <<'PY'
+   import json, annulus
+   p = annulus.plate(3, 4, 0, 0)
+   p['height_mm'] = 17
+   p['operations'][0]['z_interval_mm'] = [1, 17]
+   print(json.dumps(p))
+   PY
+   "$tool" compile floor < "$d/recipe.json" > "$d/feature.json"
+   "$tool" step < "$d/feature.json" > "$d/solid.step"
+   cp docs/results/tutorial-pocket/job.json "$d/job.json"
+   python3 scripts/solve_native.py --engine rust --model "$d/feature.json" \
+     --job "$d/job.json" --preparation recipe --output "$d/field"
+   PYTHONPATH=scripts python3 scripts/manual_atlas/shared_sweep.py "$d"
+
+Open ``build/shared-pocket/shared-volume.png``. This case has 28 parents
+and 76 spans. Only the upper land is loaded.
+Check the reaction against the area of a 24 mm square minus the ellipse
+of semi-axes 3 and 4 mm, multiplied by 1 MPa. This check does not validate
+local stresses. See :doc:`../reference/certified-sweeps` for the station rule.
+
+The Rust API accepts a whole replacement with ``recompile_sweep`` and
+leaves the old revision untouched on refusal. Redirect command output to a
+**new** file, never over the input. This is not a switch for the SolidCraft
+plug-in, incremental treatments, host undo or general selection migration.

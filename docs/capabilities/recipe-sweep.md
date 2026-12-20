@@ -1,7 +1,11 @@
 # Certified straight sweeps from the design recipe
 
-**Capability.** Disposable integration and field charts, not new editable
-parents or a new format. `analysis_recipe::prepare` consumes the **whole**
+**Capability.** For raw sketches and unmigrated features: disposable
+integration and field charts, not new editable parents or a new format.
+For [compiled features](canonical-sweeps.md), bypass this disposable planner:
+verify the revision, extract its native parents, then use the same field.
+
+For a disposable view, `analysis_recipe::prepare` consumes the **whole**
 untreated `sketch_layers_v2` in its sketch frame. For native studies require
 successful immutable history replay, exact stored body agreement and no
 later steps, caps or edits. A recipe with a later operation is not its prefix.
@@ -31,7 +35,8 @@ No host or external B-rep matching is implied by a raw recipe.
   number via `exact::sweep`. Require exact homogeneous trace agreement. No
   geometric tolerance, invented boundary or approximate branch. Exactness is
   relative to the stored input, not a claim about a pre-quantization sketch.
-* The first complete proof within the job limit and 4096 elements wins. A
+* The first complete proof within 4096 elements wins. A job limit can
+  refuse the resulting view, never influence the chosen partition. A
   failed search is indeterminate, not evidence that the CAD is invalid.
   Unsupported class, malformed cycle, duplicate lineage, lost polar order,
   advanced history or budget exhaustion emits no columns. The private
@@ -95,8 +100,9 @@ Explicit THB, h refinement, custom subdivisions, tensor mode, matrix export,
 non-automatic fields and other engines keep their existing meaning. No
 host edit, storage change, new schema or fallback to a tessellated solid.
 
-Check `field_basis=recipe_rational_axial_c1`, `degree`, `recipe_columns`,
-`c1_faces`, `c0_only_faces` and `relative_residual` in `result.json`.
+Check `field_basis=recipe_rational_axial_c1`, `degree`, `c1_faces`,
+`c0_only_faces` and `relative_residual` in `result.json`. Look for
+`native_sweep_spans` on compiled features or `recipe_columns` otherwise.
 The counts are for analysis faces, not parent faces. A parent jump or
 an immersed local residual is not defined on this view. The archive and
 VTU reader keep one-sided stress. An immersed result can carry a

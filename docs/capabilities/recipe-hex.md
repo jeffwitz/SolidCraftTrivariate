@@ -1,5 +1,9 @@
 # Curved analysis hexes from sketches — offline handoff
 
+This document records the offline analysis studies. For the new shared
+CAD and analysis construction, see [native straight sweeps](canonical-sweeps.md).
+The earlier separate-copy controls remain unchanged.
+
 Owner request, 2026-12-20. No change to native history, parent partition,
 geometry or solver defaults, file formats, or production thresholds. Use
 original quantized sketch data for geometry generation, **not** the fitted

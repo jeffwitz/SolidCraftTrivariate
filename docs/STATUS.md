@@ -48,6 +48,14 @@ rebinding or automated edited-part claim. Next: use the actual compiled
 revision and refuse unsupported automatic fitted recomputation; do not
 substitute the immersed control. No owner decision is needed for readback.
 
+[PR #270](https://github.com/jeffwitz/SolidCraftTrivariate/pull/270), `be60b1d0`:
+Ruff, `python3 -m unittest -v test_fitted_view`, both `fitted_view.py`
+exports and CLI readbacks with `--stress` passed. No missing or tied
+physical inverses. Both VTUs reproduced byte-for-byte, same receipts.
+The volume VM project opened in the FieldCraft 0.10.1 GUI with the
+study worker unset. The earlier unrefined display is a **different**
+field and is not the answer to the owner's fitted localization check.
+
 **Capability · U1R · 2026-12-20** — [local circular lip](capabilities/local-rim-surgery.md),
 stacked on U1. Opt-in `set_sweep_rim`: replace only the upper opening spans,
 not the floor, lateral neighbour or lower clocks. Exact two-hex bevel or

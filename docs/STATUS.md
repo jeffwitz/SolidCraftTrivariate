@@ -1,5 +1,13 @@
 # Project status
 
+**Active offline recipe-to-hex research** — [ordered contract](capabilities/recipe-hex.md).
+[J0 source rails](results/recipe-rails.md) passes before intersection events:
+freeze `7c3c68ea`, code `78db731f`, oracle `26e6a565`. Six original cubic
+entities, one exact clock change; 16 reserved loops. Seeded and refusal
+suite passed. Next: J1 single-opening O-grid, not the C5 crossing. Keep
+CAD, default analysis, thresholds and owner decisions unchanged. Owner
+input still required for production metric, resource and export policy.
+
 **[Matched THB on native physical boundaries](results/native-offset-thb.md)** — 2026-12-19.
 Claim, freezes `d7d88cd6` and `943d3295` (the latter only for the subsequent
 surface check). Native wall and bevel controls, fillet meridian and upper
@@ -1283,6 +1291,7 @@ their narrower admitted classes and qualification limits recorded above.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
+| Offline analysis rails | Oriented, protected, regular sketch cycles; no volume or solver status | [S0](capabilities/analysis-rails.md) |
 | Triangular corner sectors | Exact single longitudinal fillet or bevel from convex polygon and frame. Positive closed triangular maps, C⁰ fan. | [Sector](capabilities/triangular-edge.md) |
 | Direct sketch U-splines | Two removals, triangular floor tapers and optional perimeter fillet. Certified cubic runs preserve sketch events. | [Direct](capabilities/direct-uspline.md) |
 | Extruded turn cavity | Oriented cubic wall and affine box, oblique split with certified regularity, local physical C¹. Not a global transplant. | [Turn cavity](capabilities/c1-turn-cavity.md) |

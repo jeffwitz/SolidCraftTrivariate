@@ -110,8 +110,10 @@ def make(m, p):
     return nodes
 
 
-def evaluate(c, r, p=0):
+def evaluate(c, r, p=0, hats=None):
     geo, b, h = base(c, r, p)
+    if hats is not None:
+        h = hats(c, r, h)
     x, j = chart(c.h, geo, p)
     if not p and not (np.linalg.det(j) > 0).all():
         raise ValueError("nonpositive map")

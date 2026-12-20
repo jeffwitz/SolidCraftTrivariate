@@ -145,3 +145,18 @@ two genuine triangles and two quads per end. Require a straight rear
 sweep, exact ordered boundary correspondence, identical layer planes,
 positive closed Jacobians and certified condition. Keep H in production;
 the fixed-mantle operator is not a loaded-solid or stress qualification.
+
+### First traces before any mixed hierarchy
+
+[Protocol](../results/physical-trace-budget-protocol.md) · [evidence](../results/physical-trace-budget.md)
+· [blocker](../blockers/2026-12-20-physical-trace-budget.md). On homogeneous
+regular internal faces test the assembled physical derivative, including
+the affine correction and its transverse one-ring terms. Match geometry
+and C⁰ first; use a single physical normal. A nonzero rational witness
+rejects continuity. Finite agreement does not prove a face identity.
+Do not impose global C¹ by taking the full L0 kernel or by matching the
+nine/six nodal derivatives only. Demand local approximation witnesses,
+essential-mask compatibility, and transfer of the actual corrected field
+before any new hierarchy. The axial-only plug patch is a construction of
+local variations, not an approved global space, accuracy comparison or
+change to native automatic continuity.

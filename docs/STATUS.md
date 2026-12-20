@@ -16,6 +16,7 @@ or decision change. The pressure and original 42 mm failures stand.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
+| [C5 physical first traces](results/physical-trace-budget.md) | Whole H and A L0, actual affine lift, two exact rank bounds, independent H readback. | [Freeze](results/physical-trace-budget-protocol.md) `96638695`. **Keep the normal-trace test, reject all-face C¹**: ≤2,116 scalar modes before supports, zero independent plug changes at fixed exterior nodes. [Stop](blockers/2026-12-20-physical-trace-budget.md). No THB, solve, production or paper edit. |
 | [C5 blind-floor plug](results/blind-floor-prisms.md) | Separate diagnostic: preserve the 34 footprint edges, rear layers and all other hexes. A substitutes 16 wedges and 16 hexes for 48 end hexes. | [Freeze](results/blind-floor-prisms-protocol.md) `c05bd116`, code `eacf00d2`. Local max κ₂(J) proved (22,23] → (17,18]. Raw fixed-mantle κ₂(K) 5919.79 → 2700.31, diagonally scaled 638.22 → 636.01. No whole-body stiffness, stress, THB or article change. |
 | [C5 mixed C0 round](results/mixed-bezier.md) | 6,352 retained hexes, swept triangular sectors, optional 24 staircase tetrahedra, full P and U. Also a matched-leg four-prism control. | [Freeze](results/mixed-bezier-protocol.md) `038df7c2`. Numerical/global and A/B checks pass. **Local qualification fails:** original FEM comparison unresolved throughout; [additional G pair](results/mixed-bezier-rim-protocol.md) resolves straight P only, where all three substitutions miss the tensor gate. No U-spline or article change. |
 | [C5-U local normal travel](results/recipe-dirichlet.md) | Same 6,574 hexes. Full L3 top at the FEM pressure mean with free sliding; separate L0 subset (146 of 304 faces) | [Freeze](results/recipe-dirichlet-protocol.md) `a5e7ed10`. Uniform q6 passes: 373,945 free, 0.0580% reaction and 0.5825–0.6634% VM differences to U FEM. Both primary peak stations match. **No** partial-mask FEM, curved support, contact or matched-resource claim. |
@@ -41,13 +42,26 @@ recipes; J2a adds offline Python only). C5-P tests the J4/J5 extraction and pres
 includes six targeted tests, full hierarchy audit and archived coefficient and
 stress readback. `make check` and `make check-published-geometry` (255/255) passed there, PR #249.
 
+**Pre-THB basis audit — Claim.** [Report, maps and replay](results/physical-trace-budget.md).
+`12475dd5` rank and readback, `61423817` independent quarter-site
+formula tests, 22 targeted tests including 50 seeded transformed grids,
+Ruff, `make check` and `make check-published-geometry` (255/255) passed.
+Normal derivatives suffice for homogeneous strain continuity after C⁰;
+9/6 trace nodes miss more constraints on over 40% of faces. Imposing
+all joins would eliminate all independent plug changes with outside
+nodes held fixed. Axial-only constructions retain 1,050 H / 942 A local
+modes but are not complete spaces. A recomputed lift need not nest.
+Owner choice before hierarchy work: build a full selective trial space
+with explicit transfer, or test unrefined H/A under P and U first with
+fresh blind-lip references. No new solution or article results here.
+
 **Blind-floor geometry before refinement — Claim.** [Replay and limits](results/blind-floor-prisms.md#replay).
 The nominal, half-scale/cyclic and 39 mm runs favor A over the other
 variants on the two local spectral gates. The 0.25 mm rear layer now
 limits the local maps. The 50 seeded element pairs, curved-area and
 refusal checks, `make check` and `make check-published-geometry` (255/255) passed. This does not resolve the round
-failures. Owner decision before the next study: H versus A on the whole
-solid, with fresh probes near the blind lip, before any THB or paper edit.
+failures. The subsequent basis-only screen above does not replace a whole-solid
+H/A load comparison at fresh blind-lip probes.
 
 **Mixed C0 readback — Claim, offline.** [Replay](../scripts/experiments/recipe_field/README.md#curved-triangles-before-smoothing-c5-experiment-only)
 · [blocker and owner choice](blockers/2026-12-20-mixed-rim-stress.md).

@@ -106,3 +106,47 @@ def positive(row, budget):
     if row[0] <= 0 or row[-1] <= 0 or not budget:
         return False
     return all(positive(r, budget - 1) for r in split(row))
+
+
+def align(*rows):
+    n = max(len(r) for r in rows) - 1
+    return tuple(elevate(r, n) for r in rows)
+
+
+def compose(f, x):
+    """Polynomial (possibly vector-valued) at a scalar Bernstein polynomial."""
+    m = len(x) - 1
+    n = len(f) - 1
+
+    if not n:
+        return np.array(f)
+    y = np.array([Q(1)])
+    out = np.zeros((n * m + 1, n + 1), dtype=object)
+    p = [y]
+    for i in range(n):
+        p.append(mul(p[-1], 1 - x))
+    for i in range(n + 1):
+        out[:, i] = mul(y, p[n - i]) * comb(n, i)
+        if i < n:
+            y = mul(y, x)
+    return out @ f
+
+
+def binet(f, x):
+    """Exact scalar graph lift over a tensor strip linear in its second direction."""
+    n = len(f) - 1
+    degree = (len(x) - 1) * n
+    return (
+        np.stack(
+            [
+                compose(f, (1 - Q(j, n)) * x[:, 0] + Q(j, n) * x[:, 1])
+                for j in range(n + 1)
+            ],
+            axis=1,
+        ).reshape(degree + 1, n + 1)
+        @ interpolation(n).T
+    )
+
+
+def tensor_degree(a, axis, degree):
+    return np.moveaxis(elevate(np.moveaxis(a, axis, 0), degree), 0, axis)

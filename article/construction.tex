@@ -12,7 +12,7 @@ Spline volume modeling \cite{vrep}, untrimming \cite{untrim} and analysis-suitab
 \begin{enumerate}
 \item \textbf{Construction.} Can one keep only regular tensor-product volumes at a crossing? The specific contribution is a change from a two-graph sweep to a lifted quadrilateral fan when exactly one projection turns, together with a blind-end filling rule. We derive why the other graph's slope cancels in the determinant but not in the condition number.
 \item \textbf{Verification.} Can this construction retain the bevel, fillet, bottom and intersection? We combine source-curve error budgets, exact trace checks, a material-section argument and closed-cell bounds. A failed depth edit tests whether the quality threshold has practical consequences.
-\item \textbf{Use in mechanics.} Can the resulting geometry carry a conforming, locally refined displacement field? We compare one pressure problem to tetrahedral and immersed controls, retaining the failures on peak location and cost.
+\item \textbf{Use in mechanics.} Can the resulting geometry carry a conforming, locally refined displacement field? We compare pressure and uniform travel separately with tetrahedral and immersed controls, then restrict the prescribed trace to part of a face.
 \end{enumerate}
 
 \keypoint{\textbf{Novelty is claimed for the specific construction and its joint verification on the stated geometry.} Neither sketch-based decomposition, Bernstein certificates nor hierarchical splines are new here. No priority claim is made for general automatic all-hex meshing.}

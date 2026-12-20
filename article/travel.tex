@@ -1,0 +1,16 @@
+\section{Replacing pressure by a prescribed travel}\label{sec:travel}
+\subsection{Which displacement is equivalent?}
+Under a uniform downward pressure $p$ on the horizontal plateau $T$ of area $A_T$, testing Eq.~\eqref{eq:weak} with the solution gives the work identity
+\begin{equation}\label{eq:pressure-travel}
+ d_P=\frac{1}{A_T}\int_T u_z^P\dd S=-\frac{2U_P}{p A_T} .
+\end{equation}
+This formula assumes that the pressure supplies all nonzero external work. For a common displacement in \emph{every} discretization we use the mean of the independently solved P5 pressure reference: $U_P=1.894483679$ N mm, $A_T=3{,}066.957279$ mm$^2$, hence $d=-1.235415760\,\mu$m. Its direct face average agrees, but its RMS variation about $d$ is $0.650366\,\mu$m. The original fitted L3 solution instead gives $-1.235701772\,\mu$m. This small difference matters when reporting reaction errors below one tenth of a percent.
+
+\lead{Mean-only versus pointwise control.}An average constraint $A_T^{-1}\int_T u_z\dd S=d$ has a single multiplier. Its virtual work is that of a constant traction. At the pressure solution's own mean it recovers that solution. Instead we prescribe $u_z=d$ \emph{at every point} of $S=T$ (case U). The admissible set is smaller. On the same space, at the same mean and with the same clamp, minimizing strain energy over this subset cannot give a smaller value than minimizing at prescribed average alone. Consequently $|R_z|$ need not equal $pA_T$. Pressure is removed, not added to the prescribed travel.
+
+\lead{Paired reference.}The \crossref{dirichlet-crossing.md}{archived FEM U solve} imposed the same constant on 9,644 upper vertical components, leaving 989,443 free. Its measured RMS trace defect is below $10^{-18}$ mm. Only U stresses are used as U references. The other controls are the \crossref{native-offset-thb.md}{archived native immersed and wall-enriched hybrid U fields}, not the B-rep pressure field. On the fitted mesh we retain the pressure-selected levels and the base clamp, but recompute the vertex fits of Sec.~\ref{sec:essential} along the selected patch. No reference stress or U residual is used to mark elements.
+
+\lead{Partial control.}As a separate test, in the local sketch frame select only complete plateau faces whose entire projected control hull lies on the low-$x$ side of the stock midpoint. Since weights are positive, this is a sufficient inclusion test. It gives a subset bounded by existing face edges, \emph{not} an exact planar cut at the midpoint. The rest of the plateau carries zero prescribed traction. Test this mask on the same 6,574 hexes at L0, keeping the partial case distinct from the L3 accuracy comparison. The selection rule and the travel were fixed before this solve.
+
+\lead{Additional trace check.}Stack the oriented face extraction rows after restricting to the active scalar columns. A numerical full-column-rank check tests whether setting those coefficients overconstrains the uncorrected trace. A zero corrected trace fixes its vertex values first; the tangential correction then vanishes on the selected plane and the remaining coefficients are tested by this same matrix. We also evaluate the corrected physical displacement directly, including on free faces.
+\clearpage

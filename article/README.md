@@ -4,9 +4,11 @@
 
 Research draft, not peer reviewed. The primary result is a fitted **all-hex**
 construction from the generating operations of two intersecting spline cuts.
-The pressure solve tests the resulting maps; it does not demonstrate an
-equal-cost advantage over immersion. This is a synthesis of the archived
-studies at [f85b48d3](https://github.com/jeffwitz/SolidCraftTrivariate/tree/f85b48d313715ca4f4f2a53b8b7d4523cdb7d3a4), not a new experiment.
+The pressure and displacement cases test the resulting maps. They do not
+establish an equal-cost advantage over immersion. The geometric and pressure
+studies use [f85b48d3](https://github.com/jeffwitz/SolidCraftTrivariate/tree/f85b48d313715ca4f4f2a53b8b7d4523cdb7d3a4).
+The [additional experiment](../docs/results/recipe-dirichlet-protocol.md)
+uses full and partial normal travel, free tangential slip and zero applied pressure.
 
 ## Construction
 

@@ -1,5 +1,7 @@
 # Project status
 
+**Capability · U0/U1 · 2026-12-20** — [Owner decision](decisions/2026-12-20-single-compiled-volume.md) and [initial implementation contract](capabilities/canonical-sweeps.md). Start with an explicit straight-sweep compiler. No default change or removal of legacy editing until qualified.
+
 **Automatic straight sweeps and offline recipe research · 2026-12-20** — [ordered contract](capabilities/recipe-hex.md).
 **Owner request: prefer certified construction in simulation.** At automatic
 Rust h0, try the [certified sweep](capabilities/recipe-sweep.md) first on
@@ -1520,4 +1522,5 @@ Four items still need work. No owner decision is pending for this triage.
 | D8 — treatment supports first | The section planner reserves the supports needed by edge treatments before partitioning the rest; automatic constructions may be reorganised; capacity comes before the block count. See [decision](decisions/2026-12-05-planner-treatment-supports.md). |
 | D9 — native feature storage | Flat immutable sidecar revisions `native-<uuid>-<sha256>.json`, identity claims in the companion folder, binding on first edit and controlled duplication; uniqueness per companion folder only; no clock or random permission; orphan cleanup deferred, never automatic while a revision may be referenced. See [decision](decisions/2026-12-07-native-history-storage.md). |
 | D10 — S4 fallback and clearance | A feature after treatments that cannot be built locally may fall back to a section rebuild reported `section_rebuild` (never `native_parent_edit`), only when every earlier operation is kept and replayed, the result is certified, selections stay coherent and geometric independence from the treated surfaces is proven (cuts meeting a fillet surface are excluded); a failed replay refuses atomically. No fixed clearance width: a certified positive separation between the new feature (with quantization and approximation uncertainty) and the supports that must be preserved. |
+| U0 — one compiled volume (owner-approved) | [Single geometric authority per revision](decisions/2026-12-20-single-compiled-volume.md); amends D6 for migrated constructors. The design recipe defines one native body; mechanical limits never select the partition. |
 | D6 — persistent NURBS parents | Preserve the useful knot-placement strategy. Knot refinement and Bezier extraction must not split logical volumes. Make NURBS parents authoritative; compare differently refined faces through temporary common refinement. A persistent split requires an explicit geometric/topological reason and lineage. See [decision](decisions/2026-12-01-native-nurbs-parents.md) and [migration contract](capabilities/native-nurbs-volumes.md). |

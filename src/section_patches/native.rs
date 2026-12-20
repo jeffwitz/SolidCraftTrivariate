@@ -149,7 +149,7 @@ fn cap_region(parent_id: &str, upper: bool) -> BoundaryRegion {
     }
 }
 
-fn lineage(operation: &str, role: &str, entity: Option<&str>) -> Json {
+pub(super) fn lineage(operation: &str, role: &str, entity: Option<&str>) -> Json {
     let mut fields = vec![
         ("operation_id", Json::String(operation.into())),
         ("role", Json::String(role.into())),

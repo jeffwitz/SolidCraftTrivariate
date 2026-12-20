@@ -1,4 +1,4 @@
-"""Disposable straight sweeps: matching rational sections and cubic C1 runs."""
+"""Straight sweep fields: matching rational sections and cubic C1 runs."""
 
 from collections import defaultdict
 from fractions import Fraction
@@ -114,8 +114,22 @@ class Space:
         self.size = int(self.ids.max()) + 1
         self.transforms = []
         self.charts = {}
-        self.h = None
+        self.spans = []
+        stations = {}
         for r in rows:
+            # The compiler may put two different uniform runs on opposite
+            # sides of a C0 floor. Never use a mean step for physical gradients.
+            a, _, b = r["controls"][:3]
+            z = Fraction(a[2]) / Fraction(a[3])
+            h = Fraction(b[2]) / Fraction(b[3]) - z
+            j = r["layer"]
+            if h <= 0 or stations.setdefault(j, (z, h)) != (z, h):
+                raise ValueError("inconsistent axial station")
+            if not j and z:
+                raise ValueError("axial origin")
+            if j and j != r["floor"] and stations[j - 1][1] != h:
+                raise ValueError("unequal steps on a smooth axial join")
+            self.spans.append((float(z), float(h)))
             self.transforms.append(axial(r["layer"], r["layers"], r["floor"]))
             if not r["layer"]:
                 raw = np.array(r["controls"], object).reshape(
@@ -124,10 +138,6 @@ class Space:
                 self.charts[r["column"]] = elevation(
                     raw[:, :, 0, :][..., [0, 1, 3]], self.p
                 )
-                step = float(Fraction(raw[0, 0, -1, 2]) / Fraction(raw[0, 0, -1, 3]))
-                if self.h not in (None, step):
-                    raise ValueError("nonuniform step")
-                self.h = step
 
     def coefficients(self, u, i):
         a = u[self.ids[i]]

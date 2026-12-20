@@ -61,6 +61,48 @@ blend may require a separate certified approximation over a stated
 domain. An attractive plot or a small point sample is no such certificate.
 See :doc:`exact-arithmetic` and :doc:`exact-interfaces`.
 
+One solid does not require one basis
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The opt-in native sweep compiler plans the final cross-section **before**
+choosing its NURBS parents. Each section chart owns one parent, not one
+parent per integration cell. The recipe is the design definition. The
+compiled parents are the geometric authority for that revision. Replaying
+the definition when reading a file checks the whole body against its
+stored coefficients, topology and lineage. It is not a second partition
+for mechanics. Older constructors and the separate research trials have
+not all migrated to this contract.
+
+Consider a 17 mm extrusion with a blind cut ending 1 mm above the base.
+No division into 4 through 16 equal layers places that floor exactly. In
+this case the compiler takes one span below and three above, of heights
+1 mm and 16/3 mm respectively. There are 16 annular parents of full height
+and 12 short parents in the example in :doc:`../how-to/prepare-sweep`.
+Their total of 16 × 4 + 12 × 1 = **76 spans** is a way of reading 28
+parents. A partial interface joins each short perimeter wall to the lower
+part of a tall wall. The remaining upper part is exposed. Only the latter
+carries the cut's physical wall identity.
+
+.. figure:: images/shared-volume.png
+   :class: atlas
+   :alt: Cross-section with 12 short parents inside 16 full-height parents; axial cut and computed vertical displacement on the upper land.
+
+   The gold plug closes the recess. The middle view omits partitions inside
+   that plug. Dashed axial joins share slopes; the orange join shares only
+   displacement. On the right, the white opening has no loaded top face.
+   The plotted samples illustrate the solution, not a local error bound.
+
+Each quadratic axial parent stores double interior knots at the exact
+normalized stations. Re-extraction must recover the certified homogeneous
+coefficients, up to a single positive scale per span. This transfers the
+map bounds on **local unit cubes**; it does not assert the same condition
+bound for a whole parent in a different parameter scale. The solver uses
+the actual span height for gradients and integration. It may choose cubic
+displacements and share slopes inside each uniform run, without changing
+those quadratic geometry coefficients. At the floor the field shares
+values only. A job that cannot afford the extracted spans cannot request a
+different solid by lowering its budget.
+
 2. Why three checks rather than one Jacobian test?
 --------------------------------------------------
 

@@ -19,7 +19,10 @@ elasticity in mm, N and MPa.
 .. important::
 
    For an admitted straight extrusion, :doc:`certified-sweeps` derives a
-   fitted rational section and physical C¹ axial runs. For other eligible
+   fitted rational section and physical C¹ axial runs. With a compiled
+   sweep, the integration maps are exact restrictions of the native CAD
+   parents. Choosing a different field degree does not change those maps.
+   See :doc:`../how-to/prepare-sweep` for the opt-in route. For other eligible
    native geometries the automatic field uses **immersed physical C¹
    splines** on a fitted integration domain. For the decision, the
    unsuccessful fitted trials and a comparison with FEM before and

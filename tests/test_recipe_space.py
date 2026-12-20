@@ -18,8 +18,7 @@ def site(s, i, field, z):
     row = s.rows[i]
     return response(
         s.charts[row["column"]],
-        s.h * row["layer"],
-        s.h,
+        *s.spans[i],
         s.coefficients(field, i),
         np.array([[0.173, 0.831, z], [0.83, 0.24, z]]),
         MAT,

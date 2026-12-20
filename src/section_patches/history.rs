@@ -12,6 +12,7 @@ mod floor_pick;
 pub use floor_pick::PocketFloorPick;
 
 use super::caps::CapTreatment;
+use super::compiled_sweep::{Compiled, CONTEXT};
 use super::treatments::{treat_vertex, VertexTreatment};
 use crate::edge_ops::{EdgeOperation, RationalMeasure};
 use crate::json::{object, Json};
@@ -34,6 +35,7 @@ pub struct TreatmentStep {
 #[derive(Clone, Debug)]
 pub struct SectionHistory {
     base: Json,
+    pub(super) sweep: Option<std::sync::Arc<Compiled>>,
     steps: Vec<TreatmentStep>,
     /// Treated cap contours, built after the vertex treatments.
     caps: Vec<CapTreatment>,
@@ -65,7 +67,10 @@ fn body_digest(body: &NurbsBody) -> String {
 /// replay hint are not part of it).
 impl PartialEq for SectionHistory {
     fn eq(&self, other: &Self) -> bool {
-        self.base == other.base && self.steps == other.steps && self.caps == other.caps
+        self.sweep.is_some() == other.sweep.is_some()
+            && self.base == other.base
+            && self.steps == other.steps
+            && self.caps == other.caps
     }
 }
 
@@ -101,6 +106,7 @@ impl SectionHistory {
     pub fn new(base: Json) -> Result<Self> {
         let history = Self {
             base,
+            sweep: None,
             steps: Vec::new(),
             caps: Vec::new(),
             built: BuiltBody::default(),
@@ -110,7 +116,22 @@ impl SectionHistory {
         Ok(history)
     }
 
+    pub(super) fn compile(base: Json) -> Result<Self> {
+        let sweep = Some(std::sync::Arc::new(Compiled::new(&base)?));
+        Ok(Self {
+            base,
+            sweep,
+            steps: vec![],
+            caps: vec![],
+            built: BuiltBody::default(),
+            replay: None,
+        })
+    }
+
     pub(super) fn set_profile_cut(&mut self, contour: &str, operation: Json) -> Result<()> {
+        if self.sweep.is_some() {
+            return Err("replace the complete sweep definition");
+        }
         let Json::Object(base) = &mut self.base else {
             return Err("section_history_invalid_base");
         };
@@ -262,6 +283,12 @@ impl SectionHistory {
     /// were certified when it was accepted; the host comparison of the
     /// rebuilt boundary still applies); every edit is certified.
     fn built(&self) -> Result<(NurbsBody, usize, bool)> {
+        if let Some(sweep) = &self.sweep {
+            if !self.steps.is_empty() || !self.caps.is_empty() {
+                return Err("compiled sweep does not admit treatments");
+            }
+            return Ok(((*sweep.body).clone(), 0, true));
+        }
         let state = (self.base.clone(), self.steps.clone(), self.caps.clone());
         if let Ok(guard) = self.built.0.lock() {
             if let Some((key, body, variant, on_base)) = guard.as_ref() {
@@ -344,7 +371,14 @@ impl SectionHistory {
                 ("plan_variant", Json::Number(variant.to_string())),
                 ("on_base_plan", Json::Bool(on_base)),
                 ("body_digest", Json::String(body_digest(&body))),
-                ("context", Json::String(super::jacobian3::context())),
+                (
+                    "context",
+                    Json::String(if self.sweep.is_some() {
+                        CONTEXT.into()
+                    } else {
+                        super::jacobian3::context()
+                    }),
+                ),
             ]),
             Err(_) => Json::Null,
         };
@@ -385,6 +419,13 @@ impl SectionHistory {
         if !is_history(value) {
             return Err("section_history_unknown_schema");
         }
+        if value.field("replay")?.field("context").and_then(Json::text) == Ok(CONTEXT) {
+            let section = Self::compile(value.field("base")?.clone())?;
+            if &section.to_json() != value {
+                return Err("compiled sweep section mismatch");
+            }
+            return Ok(section);
+        }
         let steps = value
             .field("treatments")?
             .items()?
@@ -410,6 +451,7 @@ impl SectionHistory {
             .collect::<Result<Vec<_>>>()?;
         let history = Self {
             base: value.field("base")?.clone(),
+            sweep: None,
             steps,
             caps,
             built: BuiltBody::default(),

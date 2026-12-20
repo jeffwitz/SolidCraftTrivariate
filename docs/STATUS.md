@@ -1,5 +1,32 @@
 # Project status
 
+**Capability · U0/U1 · 2026-12-20** — [Owner decision](decisions/2026-12-20-single-compiled-volume.md),
+[contract](capabilities/canonical-sweeps.md), [guide](rtd/how-to/prepare-sweep.rst),
+[PR #264](https://github.com/jeffwitz/SolidCraftTrivariate/pull/264) (opt-in).
+`NativeFeature::compile_sweep` compiles one certified native atlas per
+complete straight sketch extrusion with zero or one top cut. Exact knots
+include a nonuniform floor when the uniform rule cannot reach it. Replay
+checks the whole revision. STEP and the mechanical view share the same
+parents. The solver budget cannot replan the body. Store the field and
+extraction fingerprint, not another lattice. A rejected whole-definition
+replacement preserves the previous revision. No default, plug-in or paper
+change. No C5 migration or new THB. Next: qualify selection lineage across
+replacements, host undo/redo and regeneration cost under a frozen protocol
+before switching or retiring an existing route. No new owner decision needed.
+
+Checks at `72a262e4`: `cargo test --release --locked --offline --test canonical_sweeps`,
+all seven `test_canonical_sweeps.py` checks with `SCT_SWEEP_FULL=1` and
+`SCT_SWEEP_OCCT` (60 seeds and transforms, 16 independent STEP readbacks,
+solved 17 mm extrusion with a 1 mm floor), 14 full `test_recipe_*.py`
+checks, all 47 `test_physical*.py` checks with the documented
+`PYTHONPATH=scripts:scripts/experiments` (the first invocation omitted
+`scripts` and had three import errors), `make check` and
+`make check-published-geometry` passed. The latter covers 42 reference
+checks and 255/255 replay controls (187 builds, 68 intentional refusals),
+not 255 migrated recipes. The documentation-only follow-up on PR #264
+passed `make docs-html` (52 Sphinx, 1,905 Rustdoc pages) and both guide
+examples with independent STEP readback and byte-identical figure replay.
+
 **Automatic straight sweeps and offline recipe research · 2026-12-20** — [ordered contract](capabilities/recipe-hex.md).
 **Owner request: prefer certified construction in simulation.** At automatic
 Rust h0, try the [certified sweep](capabilities/recipe-sweep.md) first on
@@ -1520,4 +1547,6 @@ Four items still need work. No owner decision is pending for this triage.
 | D8 — treatment supports first | The section planner reserves the supports needed by edge treatments before partitioning the rest; automatic constructions may be reorganised; capacity comes before the block count. See [decision](decisions/2026-12-05-planner-treatment-supports.md). |
 | D9 — native feature storage | Flat immutable sidecar revisions `native-<uuid>-<sha256>.json`, identity claims in the companion folder, binding on first edit and controlled duplication; uniqueness per companion folder only; no clock or random permission; orphan cleanup deferred, never automatic while a revision may be referenced. See [decision](decisions/2026-12-07-native-history-storage.md). |
 | D10 — S4 fallback and clearance | A feature after treatments that cannot be built locally may fall back to a section rebuild reported `section_rebuild` (never `native_parent_edit`), only when every earlier operation is kept and replayed, the result is certified, selections stay coherent and geometric independence from the treated surfaces is proven (cuts meeting a fillet surface are excluded); a failed replay refuses atomically. No fixed clearance width: a certified positive separation between the new feature (with quantization and approximation uncertainty) and the supports that must be preserved. |
+| U0 — one compiled volume (owner-approved) | [Single geometric authority per revision](decisions/2026-12-20-single-compiled-volume.md); amends D6 for migrated constructors. The design recipe defines one native body; mechanical limits never select the partition. |
+| U1 — shared straight sweeps | [Explicit compiler](capabilities/canonical-sweeps.md) on the U0 branch. One multispan native parent per certified section chart, job-independent geometry. No host migration. |
 | D6 — persistent NURBS parents | Preserve the useful knot-placement strategy. Knot refinement and Bezier extraction must not split logical volumes. Make NURBS parents authoritative; compare differently refined faces through temporary common refinement. A persistent split requires an explicit geometric/topological reason and lineage. See [decision](decisions/2026-12-01-native-nurbs-parents.md) and [migration contract](capabilities/native-nurbs-volumes.md). |

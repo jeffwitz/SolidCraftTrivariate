@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Apply a prepared migration or exercise a lateral-depth edit on a copy.
+"""Apply a prepared migration or exercise a single design edit on a copy.
 
-Usage: shared_crossing.py WORKSPACE INPUT.sc OUTPUT.sc [--depth-mm LENGTH]
+Usage: shared_crossing.py WORKSPACE INPUT.sc OUTPUT.sc [--depth-mm | --height-mm | --radius-mm | --bevel-mm LENGTH]
 Run the crossing reader's migrate command first for an old revision. Never
 run concurrently with the desktop on the same workspace.
 """
@@ -19,7 +19,9 @@ def main():
     p.add_argument("workspace", type=Path)
     p.add_argument("source", type=Path)
     p.add_argument("output", type=Path)
-    p.add_argument("--depth-mm", type=float)
+    edit_group = p.add_mutually_exclusive_group()
+    for flag in ("depth", "height", "radius", "bevel"):
+        edit_group.add_argument(f"--{flag}-mm", type=float)
     args = p.parse_args()
     root = args.workspace.resolve(strict=True)
     src = args.source.resolve(strict=True)
@@ -43,12 +45,22 @@ def main():
     inspect_plugin()
     companion = root / "companion"
     row = None
-    if args.depth_mm is None:
+    choices = {
+        "tree-cut": dict(depth_mm=args.depth_mm),
+        "tree-height": dict(height_mm=args.height_mm),
+        "tree-fillet": dict(radius_mm=args.radius_mm),
+        "tree-chamfer": dict(distance_mm=args.bevel_mm, second_mm=args.bevel_mm),
+    }
+    selected = [(k, v) for k, v in choices.items() if None not in v.values()]
+    if not selected:
         op = runop.plugin("design-tree", {"adopt": True})
     else:
         old = read(src)
-        (row,) = [r for r in old if r["entry"] == "tree-cut"]
-        op = edit(row, depth_mm=args.depth_mm)
+        ((entry, dims),) = selected
+        (row,) = [r for r in old if r["entry"] == entry]
+        if all(row["params"][k] == v for k, v in dims.items()):
+            p.error("supply a changed value for the stale-handle check")
+        op = edit(row, **dims)
         pending = call(src, "prepare", [op])
         if pending.get("state") == "queued":
             assert consume(companion, Path(os.environ["SCT_CROSSING_SIGNING_KEY"]))
@@ -60,6 +72,13 @@ def main():
             assert [r["target"] for r in old] == [
                 r["target"] for r in applied["operations"]
             ]
+            for before_row, after_row in zip(old, applied["operations"], strict=True):
+                values = {k: v for k, v in before_row["params"].items() if k != "row"}
+                if before_row == row:
+                    values.update(dims)
+                assert values == {
+                    k: v for k, v in after_row["params"].items() if k != "row"
+                }
             call(saved, "stale", [op], expected_error="périmé")
         assert runop.measure(str(saved))[1] and src.read_bytes() == before
         subprocess.run(

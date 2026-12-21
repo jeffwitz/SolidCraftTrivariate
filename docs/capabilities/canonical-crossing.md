@@ -67,3 +67,29 @@ Retain the refusal exposed at `c09c7250`: removing the support groups before
 packing the transformed complex would make a periodic chain across rim
 miters. Cyclic knot chains are not among the admitted clamped parents. Move
 the support partition with the controls, never infer it by coordinate order.
+
+## Compatibility view for the desktop
+
+`step(body, compact=False)` retains original degrees and full untrimmed
+faces for independent exchange. SolidCraft cannot ingest this wide view:
+its plugin command is limited to 1 MiB. On the compact but degree-24
+control the host discarded twelve faces touching high-order edges, leaving
+an open shell even though OCCT accepted it. Do not solve on this import.
+
+The default view uses the same boundary. Join only between patch corners,
+verify each original edge span including the reversed second owner, lower
+exact degrees by undoing elevation and checking re-elevation, and use
+oriented planes and ruled restrictions with the original endpoints where
+identified by exact control identities. Keep all other supports. A trial
+using bounding rectangles rather than analytic planes failed the independent
+volume gate (0.00676 mm³ in the nominal control); do not loosen it.
+
+Only for polynomial spans above degree 16 in one direction, interpolate
+at rational nodes to degree 16 **for exchange only**. Re-elevate the actual
+binary64 output coefficients and bound every component of the difference
+by one binary64 unit at the maximum absolute boundary control coordinate.
+The convex-hull property transfers this bound to the entire span. Reject a
+failed proof, two high directions or a non-unit weight on that path. This
+is not an exact degree reduction. Both presets are floating-point STEP;
+only the native integers are authoritative. Neither view changes the
+coefficients of the trivariate or the physical maps used by THB.

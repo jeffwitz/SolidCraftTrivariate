@@ -82,6 +82,30 @@ class Parent(unittest.TestCase):
                 self.assertEqual(view.count("ADVANCED_FACE("), 10)
                 self.assertEqual(view.count("CLOSED_SHELL("), 1)
 
+    def test_exchange_envelope(self):
+        from src.exact.support import exchange
+        from src.exact.bernstein import elevate
+
+        rng = random.Random(934)
+        for _ in range(50):
+            original = np.array(
+                [[Q(i), Q(rng.randrange(10)), Q(0), Q(1)] for i in range(9)]
+            )
+            row = elevate(original, 24)
+            row[1, 2] += Q(1, 1 << 64)
+            reduced, d = exchange(row, 24, Q(1, 1 << 49))
+            self.assertEqual(d, 16)
+            self.assertTrue(
+                np.array_equal(exchange(row[::-1], 24, Q(1, 1 << 49))[0], reduced[::-1])
+            )
+            self.assertTrue(np.array_equal(row[[0, -1]], reduced[[0, -1]]))
+            row[10, 2] += Q(1, 1000)
+            with self.assertRaisesRegex(ValueError, "binary64"):
+                exchange(row, 24, Q(1, 1 << 49))
+            row[1, 3] = Q(2)
+            with self.assertRaisesRegex(ValueError, "rational"):
+                exchange(row, 24, Q(1, 1 << 49))
+
     def test_oriented_trace(self):
         p = next(seeded(random.Random(423))).net[0]
         for x, y, z in product((False, True), repeat=3):

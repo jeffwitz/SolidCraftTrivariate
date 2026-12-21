@@ -48,7 +48,7 @@ Implementation snapshot: main ``ec3b4f1e3739a780597a1ff1ddadba2b42bc3131``; stat
      - Retain the exterior. A non-level floor needs the volumetric field. No arbitrary cut through a multi-parent stock.
    * - `Shared crossing: CAD, STEP and fitted THB <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-crossing.md>`_
      - Opt-in
-     - Wide native reader, dedicated worker
+     - Wide native reader and fitted worker (Python required)
      - Matched signed profile only
      - Stored span replay, STEP checks and revision-bound studies
      - Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. Closed spans: det J > 0, κ₂(J) ≤ 50. C⁰ macro traces, L0–L3.

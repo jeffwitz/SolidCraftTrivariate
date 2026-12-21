@@ -1,5 +1,15 @@
 # Project status
 
+**Owner direction · U0-R · 2026-12-21** — [Rust in production](decisions/2026-12-21-rust-production.md).
+On `capability/rust-crossing-policy` over `9ef59a42`, the manual and home
+state the limits of the two shared analysis paths. The dedicated cubic
+crossing still depends on Python. Require Rust through the entire runtime
+before delivery; no implicit change of engine. No current path retired.
+Next: exercise a different crossing topology in Rust. In parallel, qualify
+an independent local FEM reference at lips and edges, irrespective of THB
+work. Freeze the protected radius range/refusal study before collecting
+results. No verdict on those claims and no new owner decision needed.
+
 **Capability · regular maps first in the CAD/IGA manual · 2026-12-21** —
 On `capability/native-manual` over `027acb06`, follow [material](rtd/explanation/construction.rst)
 → [cell shape](rtd/explanation/regular-maps.rst) → [protected radius edit](rtd/explanation/round-and-reuse.rst)

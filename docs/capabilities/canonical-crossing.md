@@ -13,6 +13,11 @@ shortening, geometry simplification, profile fallback or paper change.
 
 ## Authority and compatibility
 
+**Migration status:** experimental Python runtime, not a Rust-only plugin
+path. [U0-R](../decisions/2026-12-21-rust-production.md) requires a Rust
+port and end-to-end checks without Python before production delivery. The
+optional choice is the profile; both edge treatments are mandatory here.
+
 Use `native_feature_v1` with a `native_nurbs_body_v1` and a distinct certificate
 context. Use the same primitive common-gauge **integer** controls, compact
 sorted JSON digest, rational knots and interface rectangles. This is a

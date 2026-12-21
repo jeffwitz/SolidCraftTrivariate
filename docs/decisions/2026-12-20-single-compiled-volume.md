@@ -41,6 +41,10 @@ preserving the existing connectivity are compatible.
 
 ## Migration, not a blanket switch
 
+[U0-R](2026-12-21-rust-production.md) requires Rust for delivery. Python
+experiments are not a production dependency after migration. This does not
+waive the retirement gates below.
+
 Start with [straight sweeps](../capabilities/canonical-sweeps.md). Admit
 classes by geometric predicates. Keep the existing route for unmigrated
 classes. Before retiring a class's old path require independent material and

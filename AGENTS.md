@@ -78,6 +78,13 @@ bounded or sampled. Keep the mathematical chapter independent of the UI.
 Put commands, current controls and packaging in how-to and capability files.
 Update the chapter and its diagrams when the underlying reasoning changes.
 
+**Production language ([U0-R](docs/decisions/2026-12-21-rust-production.md)).**
+Use Rust for the kernel, plugin and runtime path, including any required
+companion and analysis worker. Python is for prototyping, tests, independent
+oracles and offline tools. Do not count a validated Python prototype as
+production or ship a Python fallback. Verify migrated paths without Python
+and retain the U0 gates before removing an existing route.
+
 ## 1. Declare the kind of work
 
 Every task is one of two kinds. Write the kind in the first line of the

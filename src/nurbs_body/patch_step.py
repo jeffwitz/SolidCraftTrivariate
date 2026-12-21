@@ -11,7 +11,7 @@ from src.exact.bernstein import Q
 from src.nurbs_body.compiled import boundary_faces
 from src.exact.box_bounds import same
 import numpy as np
-from src.exact.support import exchange, lower, segment, support
+from src.exact.support import aligned, exchange, lower, segment, support
 
 
 def patches(body):
@@ -39,12 +39,12 @@ def patches(body):
         while left:
             i, j = min(left)
             n = i + 1
-            while (n, j) in left and np.array_equal(left[n - 1, j][-1], left[n, j][0]):
+            while (n, j) in left and aligned(left[n - 1, j], left[n, j]):
                 n += 1
             m = j + 1
             while all(
                 (u, m) in left
-                and np.array_equal(left[u, m - 1][:, -1], left[u, m][:, 0])
+                and aligned(left[u, m - 1].swapaxes(0, 1), left[u, m].swapaxes(0, 1))
                 for u in range(i, n)
             ):
                 m += 1

@@ -93,3 +93,11 @@ failed proof, two high directions or a non-unit weight on that path. This
 is not an exact degree reduction. Both presets are floating-point STEP;
 only the native integers are authoritative. Neither view changes the
 coefficients of the trivariate or the physical maps used by THB.
+
+At `5f997598`, erasing all face ownership while keeping the parent groups
+caused the compatibility writer to combine wall and bevel strips into one
+support. The transformed readback failed the unchanged ten-place volume
+check (relative error 8.96e-7); the same failure occurs without the motion.
+Do not group adjacent patches across a detected tangent-plane break, even
+when their names coincide. Triple products of exact endpoint tangents are
+only a veto, not a smoothness certificate. Keep the unlabelled control.

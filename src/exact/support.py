@@ -109,3 +109,21 @@ def exchange(net, degree, budget):
             raise ValueError("STEP exceeds binary64 control envelope")
         parts.append(target[int(i > 0) :])
     return np.concatenate(parts), limit
+
+
+def aligned(a, b):
+    """Necessary tangent-plane test for combining neighbours in a STEP patch.
+
+    Compare both endpoint tangent planes in exact coordinates. A crease is
+    sufficient reason to stop the run; passing does not certify G1. The full
+    piecewise C0 net and every trim are retained independently of this veto.
+    """
+    if not np.array_equal(a[-1], b[0]):
+        return False
+    for i, j in ((0, 1), (-1, -2)):
+        v = np.stack((a[-1, i], a[-1, j], a[-2, i], b[1, i]))
+        xyz = v[:, :3] / v[:, 3:]
+        u, s, t = xyz[1:] - xyz[0]
+        if np.dot(np.cross(u, s), t):
+            return False
+    return True

@@ -82,6 +82,17 @@ class Parent(unittest.TestCase):
                 self.assertEqual(view.count("ADVANCED_FACE("), 10)
                 self.assertEqual(view.count("CLOSED_SHELL("), 1)
 
+    def test_do_not_hide_fold_under_one_label(self):
+        from src.exact.support import aligned
+
+        a = next(seeded(random.Random(53))).net[0]
+        b = a[::-1].copy()
+        b[:, :, 1] = 2 * a[-1:, :, 1] - b[:, :, 1]
+        self.assertTrue(aligned(a, b))
+        b[1, 0, 0] += Q(1, 1 << 201)
+        self.assertFalse(aligned(a, b))
+        self.assertFalse(aligned(a[:, ::-1], b[:, ::-1]))
+
     def test_exchange_envelope(self):
         from src.exact.support import exchange
         from src.exact.bernstein import elevate

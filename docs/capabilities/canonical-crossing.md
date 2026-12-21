@@ -151,3 +151,110 @@ active solve per user. Reopen through `--open-current` for the current
 revision or `--open-fitted` only for an explicitly detached historical run.
 No claim of asynchronous conflict resolution, local edit cost or field
 accuracy follows from this adapter test.
+
+## Shared desktop reception (2026-12-21)
+
+Engineering checks of the common representation, not a new convergence
+study. The document requires its corresponding `native-UUID-DIGEST.json`;
+never treat the imported STEP as the model. The same UUID and four design
+targets survived the edit. The driver rejected reuse of the old row.
+
+| SHA-256 of audited saved `.sc` | Depth / solve | Free DOFs / energy (N mm) |
+| --- | --- | --- |
+| `ae7fb3a41601bcd7a137c677fecf5f52b8aadd50626a3c9f2dde2ceed76613e8` | 40 mm, L3/q6 | 375,660 / 1.89491592846 |
+| `17109ee87c777ad144fb3d4eaa48d36f26e00f9c804440361d96a11ba3cbf0c6` | 39 mm, L0/q4 | 168,765 / 1.86233323846 |
+
+- At `e356e3f4` the seven `test_cross_native` cases with `SCT_CROSS_OCCT`
+  passed, including original and transformed readbacks at both depths.
+  `scripts/check_native_feature_document.py` with the wide reader verified
+  the revisions and the complete displayed DATA of the two files above.
+  SolidCraft measured one closed shell and 226 supports; the two host
+  volumes were 166926.145550559 and 167269.834807272 mm³. Neither host
+  sampling nor the lower-order quadrature is the geometry oracle.
+- The plugin at `64f14674` requested the nominal run. The two revisions
+  store 64 parents with 3,170 partial interface records, exposing 6,574
+  spans with 18,354 joins. The nominal run has 49,218 THB integration
+  spans. The [linked post-solve check](linked-thb.md#integration-checks)
+  found identical levels and all 17,792 one-sided stress tensors with
+  maximum absolute component difference 2.72e−12 MPa. Reopened the
+  completed archive using `--open-current`. The study's `feature.json`
+  is a byte-identical input snapshot; no independent `hex.jsonl.gz`.
+- The detached FieldCraft edit and the SolidCraft operation table gave
+  identical native bytes and STEP DATA at 39 mm. The independent profile
+  at `acc70b2f` re-registered that revision with a new key, reported no
+  existing result and solved the edited L0/q4 study. Against the previous
+  **39 mm L0/q4** regression, identical map digest and levels, maximum
+  absolute displacement coefficient difference 6.55e−17 mm. These two
+  rows are not a same-resolution comparison. No FEM peak gate is changed.
+- Repeated migration and edit with the headless driver in a separate
+  workspace. Both sidecars matched the originals byte for byte. The
+  workstation transfer bundle (both documents, audited sidecars, STEP
+  and digests, no keys) has SHA-256
+  `c56166189eccef9ac58677afd71098f0e4e6ddc88680b323afb47a421ec9e5c3`.
+
+### Edit propagation control
+
+At `391767f8`, use `--height-mm 51`, `--radius-mm 2.1` or `--bevel-mm 0.30`
+instead of `--depth-mm 39` in the headless driver, each on a fresh copy
+of the nominal input, not cumulatively. Both bevel setbacks change together.
+The driver checks all target identities and all five dimensions, rejects the
+stale handle, checks closure and audits the saved copy by full replay. The
+separate measurement script first read a list as a dictionary; read the last
+entry in the host result array instead. The stopped-companion status request
+was refused. With each companion started, all three returned `uncomputed`.
+OCCT independently read back the three closed solids. No new solve on these
+three edits. SHA-256 of the audited `.sc` copies:
+
+- Height: `21affa60798c9d29197b876ef0234e11c44063af1449d8353c13cab502a90c85`.
+- Radius: `a1c50671469dab65fa59efd2474a9451fc53f1ed398879b8d328df01b69b0e67`.
+- Bevel: `6783ecd9b31c07f61be0c023f86b4053e6607e9685b890331f09ae5e6681bddb`.
+- Transfer bundle: `55aa769dc99726769c2ad6f6efb054316141999cef980f77972d314853c14ccb`.
+
+**Known nonlocal edit.** This is a regression inventory, not a bound or a
+claim about other dimensions. Compare the multisets of complete parent
+lattices (omit only the name) and of same-degree, same-orientation local
+maps after removing homogeneous scale. Count exact coefficient equality,
+not physical proximity. All four outputs have 64 parents. Original: 6,574
+spans. These counts do not measure changed material, cost or approximation
+error; a different parameter clock alone suffices to change a map.
+
+| Single change | Identical parents | Identical spans | Output spans |
+| --- | ---: | ---: | ---: |
+| Depth 39 | 31 | 4,406 | 6,574 |
+| Height 51 | 21 | 4,240 | 6,574 |
+| Radius 2.1 | 0 | 8 | 6,336 |
+| Bevel 0.30 | 28 | 4,506 | 6,574 |
+
+For the nominal and edited, already audited native JSON files, reproduce
+from the repository root with the linked Python paths:
+
+```bash
+python3 - "$nominal" "$edited" <<'PY'
+from collections import Counter
+from pathlib import Path
+import json, sys
+from src.exact.clamped import primitive, spans
+
+def keys(path):
+    body = json.loads(Path(path).read_bytes())['body']
+    parents, charts = Counter(), Counter()
+    for p in body['parents']:
+        parents[json.dumps({k:v for k,v in p.items() if k != 'id'}, sort_keys=True)] += 1
+        for _, net in spans(p):
+            charts[net.shape, json.dumps(primitive(net))] += 1
+    return parents, charts
+
+p, c = keys(sys.argv[1])
+q, d = keys(sys.argv[2])
+print((p & q).total(), (c & d).total(), d.total())
+PY
+```
+
+In `recipe_hex/layout.py`, `Sweep` uses the physical radius for its turn
+padding, snapped stations, layer count and web limits, including around the
+openings. The bevel distance also enters the web and end layers. In
+`crossing.py` both enter the miter transition. These couplings explain why
+sharing the trivariate does **not** solve protected local replacement. A
+future insertion needs a frozen interface contract and a separately
+certified transition. Do not copy a previous radius into the physical
+supports or interpret this table as a requirement to keep the churn.

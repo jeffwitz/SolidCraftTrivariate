@@ -8,7 +8,17 @@ a session with no prior context can resume.
 
 ## 0. Where things are
 
-2026-12-21: [wide crossing](../capabilities/canonical-crossing.md) shares the complete J3-R parent lattice with THB and STEP. Audit the lateral bevel target, not the through opening. This is not a new local surgery algorithm.
+2026-12-21: [shared crossing](../capabilities/canonical-crossing.md) is
+working in the dedicated desktop (#272–274). See [status](../STATUS.md)
+for the tests on each revision and the linked contract for the commands
+and saved-file digests. Audit the **lateral** opening bevel, not the
+through cut. Editing the upper exterior round from R2 to R2.1 changes
+the support partition from 226 to 215 host faces. All four operations
+remain selectable, but [only eight original span maps survive](../capabilities/canonical-crossing.md#edit-propagation-control).
+This is a nonlocal global recompile, not U1R surgery. Keep this control
+when decoupling the interior turn spacing from the physical radius.
+Preserve the exposed section clocks and prove the new transition on its
+closed cells; do not lower the condition bound. No owner decision pending.
 
 2026-12-20: [U2a](../capabilities/local-cavity.md) protects the existing
 outer parents during insertion of a single opening. U1R can then replace

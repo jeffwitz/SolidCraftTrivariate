@@ -1,5 +1,21 @@
 # Project status
 
+**Capability · oriented edit correspondence · 2026-12-21** —
+[Procedure](capabilities/crossing-connectivity.md) `91b5b7d5`,
+[reception and witnesses](results/crossing-connectivity.md) `079c38e8`
+over #274. Coefficient equality measures map reuse, not topology. Five
+certified native replays, independent exact face pairing, and independent
+renumberings. All four edits preserve the 64-parent contact graph including
+240 pairs, sides, orientations and design owners. Depth, height and bevel
+also preserve the entire labelled hex complex. R2 → R2.1 fails strict
+fine equality: it changes one repetition in eleven parents. Only sheets
+8 and 9 pass both orientations and ownership; one adjacent pair merges
+in the discrete quotient. Keep the two separate gates. The planner still
+recompiles globally. No geometry, app, mechanics or article change. Next:
+track repeated sheets separately from changes of pattern, and certify
+map quality and protected traces independently of structural similarity.
+No owner decision pending.
+
 **Capability · shared crossing · 2026-12-21** — [U3/U4](capabilities/canonical-crossing.md)
 now shares one wide native body across SolidCraft edits, STEP and fitted
 THB. [Guide](rtd/how-to/solidcraft-fieldcraft.rst#install-and-reopen-the-fitted-profile).
@@ -29,8 +45,8 @@ minimum partition or local-edit guarantee. No defaults or paper edits.
   `make docs-html` checked 52 manual and 1,908 Rustdoc pages.
 - `391767f8`: three additional single-operation edits passed (height,
   radius, both bevel setbacks), including stale handles, full saved-file
-  audits, independent OCCT and host status. See the [propagation
-  counterexample](capabilities/canonical-crossing.md#edit-propagation-control):
+  audits, independent OCCT and host status. See the [exact-map reuse
+  control](capabilities/canonical-crossing.md#edit-propagation-control):
   R2 → R2.1 preserves only 8 of 6,574 exact span maps, no whole parent.
   Next: isolate turn stations from rim sizing and certify a protected
   transition, without changing the support or accepting an incompatible
@@ -248,6 +264,7 @@ entries below refer to their individual revisions, not the current PDF.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
+| [Crossing edit diagnostic](capabilities/crossing-connectivity.md) | Five native replays, fixed logical axes, complete ordered hex sheets. | [Oriented witnesses](results/crossing-connectivity.md) distinguish parent contact, fine incidence, construction roles and coefficient reuse. No physical knot merge or solver change. |
 | [Certified straight sweep](capabilities/recipe-sweep.md) | Whole unedited sketch, polar solid or convex stock with one through or blind removal. | Reuses the rail, annulus and disk proofs. Rational section and cubic axial runs; [analytical qualification](results/sweep-oracles.md) `4bf301f3` / `3705f05f` passed all six cases at both orders. C⁰ counts are not mechanical comparisons. |
 | [C5 transverse mantle](results/transverse-mantle.md) | Whole H/A, 16 new systems, 24 archived control systems and eight FEM fields at 4,896 sites. | [Freeze](results/transverse-mantle-protocol.md) `9f6b318f`, solver `5d7b1d98`. **Adoption fails.** Ae new outer band tensor P 11.63 → 9.45%, U 11.06 → 9.49% vs As. Both prior panels still fail there, gain below FEM spread and mantle RMS up. Wall band unresolved. [Owner choice](blockers/2026-12-20-transverse-mantle.md): strengthen the local reference or test conforming subdivision. No THB, production or paper edits. |
 | [C5 axial degree and continuity](results/cubic-axial.md) | Whole unrefined H/A, 16 new cubic solves plus 24 quadratic readbacks, both loads and FEM pairs. | [Joint freeze](results/cubic-axial-protocol.md) `14f14ba6`. Cubic C¹ vs quadratic C⁰ central new tensor P 6.56 → 3.25%, U 4.52 → 2.25% at <1% global DOF change. No separation vs cubic C⁰. Outer band and wall ends fail, wall band unresolved. [Owner selected](blockers/2026-12-20-cubic-axial.md) the [transverse trial](results/transverse-mantle.md). No THB, production or paper change. |

@@ -104,15 +104,64 @@ def pair_cell(y, z, front, motion, cache):
     return net, labels, ky, kz
 
 
-def taper(t, a, b):
-    return (t, -1 if t == a else 1 if t == b else 0)
+def travel(t, a, b, delta):
+    # The upper contact line grows when the round shrinks. Keep the
+    # fractional longitudinal stations on the whole line, not their XYZ.
+    if t == a:
+        return delta
+    if t == b:
+        return -delta
+    if delta < 0 and a < t < b:
+        return delta * ((b - t) - (t - a)) / (b - a)
+    return Q(0)
+
+
+def taper(t, a, b, delta=0):
+    sign = -1 if t == a else 1 if t == b else 0
+    return t + travel(t, a, b, delta), sign
+
+
+def collar(net, stock, row, *, wall):
+    """Transport regular tensor traces adjacent to the three moving sectors.
+
+    At the moving centre, inward displacement = downward displacement.
+    The core has two half-height lanes. Below them only the upper trace
+    moves, also along the thin outer wall. At a miter both axes move.
+    """
+    guide = stock.layout_radius
+    delta = stock.radius - guide
+    if not delta or row > 3:
+        return
+    require(
+        net.shape[1:] == (2, 2, 3)
+        and np.array_equal(net[:, :, 0, :2], net[:, :, 1, :2]),
+        "expected tensor collar",
+    )
+    x, X, y, Y, _ = stock.bounds
+    limits = ((x + guide, X - guide), (y + guide, Y - guide))
+    points = net[:, :, 0, :2]
+    active = np.full(points.shape[:2], wall, dtype=bool)
+    if not wall:
+        for axis, (a, b) in enumerate(limits):
+            for cut in (a, b):
+                active |= (points[..., axis] == cut).all(axis=1 - axis, keepdims=True)
+    offsets = np.zeros_like(points)
+    for i, j in zip(*np.nonzero(active)):
+        for axis, (a, b) in enumerate(limits):
+            offsets[i, j, axis] = travel(points[i, j, axis], a, b, delta)
+    for k in (0, 1):
+        level = row - k
+        if level <= 2:
+            net[:, :, k, :2] += offsets
+            net[:, :, k, 2] -= active * (level * delta / 2)
 
 
 def side(stock, index, cut, ys, zs):
-    # Close each short end of the stock. The first and last tangential
-    # stations follow the miters; all other stations remain fixed.
+    # Close each short end. The contact stations and the miter use
+    # the same longitudinal correspondence as the adjacent collar.
     _, _, yl, yh, h = stock.bounds
-    r = stock.radius
+    r = stock.layout_radius
+    radius = stock.radius
     d = stock.depth
     sign = -1 if not index else 1
     for j, y in enumerate(ys):
@@ -133,18 +182,22 @@ def side(stock, index, cut, ys, zs):
                         for v in (low_coord, u)
                     ]
                 )
+                collar(net, stock, len(zs) - k, wall=True)
                 labels = {(0, 1): "end"} if layer else {}
                 if not k:
                     labels[2, 0] = "base"
                 yield block(("end", index, j, k, layer), net, labels)
-        for k, net, lab in sweep_rim(r, d, h - r, cut, sign, 0, lo, hi):
+        u, v = [taper(t, yl + r, yh - r, radius - r) for t in y.p[0, :, 1]]
+        center = cut + sign * (r - radius)
+        for k, net, lab in sweep_rim(radius, d, h - radius, center, sign, 0, u, v, r):
             yield block(("rim-x", index, j, k), net, lab)
 
 
 def slab(stock, no, a, b, ys, zs, bevel):
     cache = {}
     x0, x1, y0, y1, h = stock.bounds
-    r = stock.radius
+    r = stock.layout_radius
+    radius = stock.radius
     for j, y in enumerate(ys):
         edge = y.zone in ("rim0", "rim1")
         for k, z in enumerate(zs):
@@ -161,6 +214,8 @@ def slab(stock, no, a, b, ys, zs, bevel):
                 net[idx, :, :, 0] += (-1 if not idx else 1) * np.abs(
                     net[idx, :, :, 1] - normal
                 )
+            if not y.cap:
+                collar(net, stock, len(zs) - k, wall=edge)
             if j == len(ys) - 1:
                 tags[ky, 1] = "back"
             if not k:
@@ -170,9 +225,11 @@ def slab(stock, no, a, b, ys, zs, bevel):
             item = block(("grid", no, j, k), net, tags)
             item.turn = y.cap or z.cap
             yield item
-    u, v = [taper(t, x0 + r, x1 - r) for t in (a, b)]
-    for normal, sign in [(y0 + r, -1), (y1 - r, 1)]:
-        for k, net, tags in sweep_rim(r, stock.depth, h - r, normal, sign, 1, u, v):
+    u, v = [taper(t, x0 + r, x1 - r, radius - r) for t in (a, b)]
+    for normal, sign in [(y0 + radius, -1), (y1 - radius, 1)]:
+        for k, net, tags in sweep_rim(
+            radius, stock.depth, h - radius, normal, sign, 1, u, v, r
+        ):
             yield block(("rim-y", no, sign, k), net, tags)
 
 

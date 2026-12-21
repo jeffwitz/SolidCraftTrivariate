@@ -326,13 +326,11 @@ def execute(folder, data, mode):
     out = Path(tempfile.mkdtemp(dir=folder, prefix=mode + "-"))
     feature = out / "feature.json"
     if shared(original):
-        from canonical_crossing import compile_native, encode, replay, revise, step as native_step
+        from canonical_crossing import encode, replay
         if not (tree and fitted):
             raise ValueError("The shared crossing requires fitted THB")
-        old, boundary = replay(source.read_bytes())
+        updated, boundary = replay(source.read_bytes(), changes)
         if changes:
-            updated, _, _ = compile_native(revise(old, changes))
-            boundary = native_step(updated["body"]).encode()
             feature.write_bytes(encode(updated))
         else:
             shutil.copyfile(source, feature)

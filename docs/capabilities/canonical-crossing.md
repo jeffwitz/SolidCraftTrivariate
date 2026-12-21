@@ -46,6 +46,11 @@ coefficients and display in the result. Replaying a certificate is not an
 incremental edit optimization. No claim that varying an operation leaves the
 rest of this global partition unchanged or that this is a minimum atlas.
 
+On shared revisions, [protected outer round edits](protected-rim-layout.md)
+now keep an interior layout size separate from the requested radius. A
+radius-only edit preserves the oriented partition or fails atomically.
+Replaying earlier unpinned revisions still uses their own saved geometry.
+
 ## Qualification
 
 Use the [linked Python paths](linked-thb.md#integration-checks) and:

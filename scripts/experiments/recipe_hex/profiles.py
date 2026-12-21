@@ -51,6 +51,11 @@ class Input:
     depth: Q
     curves: tuple
     lineage: tuple
+    guide: Q | None = None
+
+    @property
+    def layout_radius(self):
+        return self.radius if self.guide is None else self.guide
 
     def moved(self, scale):
         return Input(
@@ -60,6 +65,7 @@ class Input:
             self.depth * scale,
             tuple([(k, c * scale) for k, c in loop] for loop in self.curves),
             self.lineage,
+            None if self.guide is None else self.guide * scale,
         )
 
 

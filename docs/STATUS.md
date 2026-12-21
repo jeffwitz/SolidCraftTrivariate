@@ -1,5 +1,43 @@
 # Project status
 
+**Capability · protected outer round layout · 2026-12-21** —
+[Procedure and verification](capabilities/protected-rim-layout.md) on
+`capability/protected-rim-layout` over `415c90e0`. The opt-in shared
+SolidCraft and FieldCraft editors now distinguish the true round from the
+interior layout, recovered from all four lower miters and fully replayed.
+Move the center and three-sector junction along the bisector. On shrinkage
+also redistribute the longitudinal cuts and rebalance the exact arc split.
+A fixed cut had overstretched the last miter at R0.51; this was a partition
+problem, **not** a rejection of the requested solid. Keep the unprotected
+comparison below as an earlier control. No file format, threshold, default
+or solver change.
+
+- On the C5 R2 control, separate R2.1 and R0.51 edits kept all 64 parents,
+  6,574 hexes and 18,354 oriented joins with owners; 5,994 maps identical.
+  Both passed closed-cube proofs (det J > 0.02318 in mm coordinates and
+  κ₂(J) < 50), independent incidence and OCCT transfer. R2.1 restored R2
+  on reopening. These are engineering checks, not interval guarantees.
+- [Fitted assembly](capabilities/shared-thb-assembly.md), L0 Gauss 4 only:
+  both edits reused the graph, scatter and 5,866 gradient products;
+  580 maps changed and 128 additional supports required reintegration.
+  Matrices and loads matched uncached assembly; relative displacement
+  differences below 4e-14 in the local solves. Numerical factorization
+  was **not** shared. No extrapolation to adaptive L3 or stiffness conditioning.
+- `python -m unittest -v test_protected_rim test_cross_native test_cross_connectivity test_study_tree test_fitted_study`:
+  26 active, including 50 seeded transitions with transforms and the
+  shrinking-miter regression. All four gated tests also passed separately:
+  `SCT_CROSS_OCCT="$OCCT" python -m unittest -v test_protected_rim.Protected.test_edit`
+  and `SCT_CROSS_OCCT="$OCCT" python -m unittest -v test_cross_native.Parent.test_complete`
+  (growth and original depths), plus `python -m unittest -v test_study_tree`
+  after `cargo build --locked --offline --release --example fieldcraft_variant`.
+  `make check CHECK_PLUGIN=1` and `make check-published-geometry` passed
+  (67 fresh builds, 42 parity checks and 255/255 replays). No desktop campaign.
+
+Open: joint guide selection over a requested design range, very small
+rounds relative to fixed wall thickness, and adaptive reuse on full C5.
+Keep refusal if a protected construction cannot be proved. No owner
+decision required for this step.
+
 **Capability · oriented edit correspondence · 2026-12-21** —
 [Procedure](capabilities/crossing-connectivity.md) `91b5b7d5`,
 [reception and witnesses](results/crossing-connectivity.md) `079c38e8`
@@ -272,6 +310,7 @@ entries below refer to their individual revisions, not the current PDF.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
+| [Protected outer round](capabilities/protected-rim-layout.md) | Shared crossed sweeps, radius-only edit, certified diagonal and neighbouring transport. | Preserve ordered spans, oriented face maps and owners or refuse; revalidate actual THB inputs for [assembly reuse](capabilities/shared-thb-assembly.md). |
 | [Crossing edit diagnostic](capabilities/crossing-connectivity.md) | Five native replays, fixed logical axes, complete ordered hex sheets. | [Oriented witnesses](results/crossing-connectivity.md) distinguish parent contact, fine incidence, construction roles and coefficient reuse. No physical knot merge or solver change. |
 | [Certified straight sweep](capabilities/recipe-sweep.md) | Whole unedited sketch, polar solid or convex stock with one through or blind removal. | Reuses the rail, annulus and disk proofs. Rational section and cubic axial runs; [analytical qualification](results/sweep-oracles.md) `4bf301f3` / `3705f05f` passed all six cases at both orders. C⁰ counts are not mechanical comparisons. |
 | [C5 transverse mantle](results/transverse-mantle.md) | Whole H/A, 16 new systems, 24 archived control systems and eight FEM fields at 4,896 sites. | [Freeze](results/transverse-mantle-protocol.md) `9f6b318f`, solver `5d7b1d98`. **Adoption fails.** Ae new outer band tensor P 11.63 → 9.45%, U 11.06 → 9.49% vs As. Both prior panels still fail there, gain below FEM spread and mantle RMS up. Wall band unresolved. [Owner choice](blockers/2026-12-20-transverse-mantle.md): strengthen the local reference or test conforming subdivision. No THB, production or paper edits. |

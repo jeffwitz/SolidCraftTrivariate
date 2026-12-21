@@ -14,6 +14,23 @@ parallel extrusion on quantized input, clipped at the selected face.
   wraparound across the opposite face, editable feature or desktop command.
   Field space, quadrature and stress qualification remain separate. No
   change to any existing route or owner decision; no blocker for this class.
+- Checks on `0ca6c82b`: `cargo test --release --locked --offline --test side_exit --test analysis_annulus --test analysis_rails --test native_nurbs_body_views --test canonical_sweeps`
+  (27 active tests) and both ignored tests per [replay instructions](capabilities/side-exit.md#regularity-and-checks).
+  Three named and 50 seeded contours in five placements each. All 15 named
+  STEP readbacks passed; the independent exact oracle checked all 1,160
+  saved unit spans. `cargo build --release --locked --offline --example side_exit`
+  followed by `env -i PATH= /usr/bin/strace -f -e trace=execve -o execve.log "$BIN" geometry`
+  in an empty directory (`BIN` is the absolute example executable) launched
+  no child. Native bytes and STEP except header times matched. `make check`,
+  `make check-edge-generality` and `make check-published-geometry` passed
+  (42 parity checks and 255 recipes).
+- Local inspection on `0ca6c82b`: `solidcraft cases/freeform-0.step` and
+  `solidcraft-cli eval cases/freeform-0.step --json-out host-eval.json --quiet`
+  from the review bundle. One closed solid and shell, matching volume and
+  centroid, only the import in the timeline. This is the boundary exported
+  from the reopened body, not a native SolidCraft feature or host Boolean.
+  The bundle includes the offline viewer, section, archived bodies, STEP
+  and an additional mid-width diagnostic (`cd audit && sh rays.sh ../cases/freeform-0.step`).
 
 **Capability · Rust orthogonal crossings · 2026-12-21** — On
 `capability/orthogonal-crossings` over `77dc4b8b`, the [library test](capabilities/orthogonal-crossings.md)

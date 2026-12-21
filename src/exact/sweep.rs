@@ -1,7 +1,7 @@
-//! Exact closed-cell bounds for straight sweeps of ruled rational sectors.
+//! Exact closed-cell bounds for straight, mitered and adjacent-face sweeps.
 use super::{
     bezier::{self, Q},
-    planar::{cross2, Point},
+    planar::{cross2, dot, Point},
     polynomial as p,
     speed::Net,
 };
@@ -79,14 +79,14 @@ pub struct Proof {
 }
 
 fn norm2(x: &Point) -> Q {
-    &x[0] * &x[0] + &x[1] * &x[1]
+    dot(x, x)
 }
 
 /// The two planar columns lie in conv(R_i) and conv(U_i,V_i). The
 /// determinant is bilinear; the squared norm is convex. With planar block
 /// M, f=||M||²_F, d=det M and height h, the Frobenius product squared is
 /// (f+h²)(h⁻²+f/d²). Compare on the unit cube, not a rescaled proof leaf.
-fn enclosure(net: &[[Q; 7]], h: &Q, miter: Option<&Q>) -> Option<Proof> {
+fn planar_bounds(net: &[[Q; 7]]) -> Option<(Q, Q)> {
     let column = |row: &[Q; 7], k: usize| [&row[k] / &row[6], &row[k + 1] / &row[6]];
     let r: Vec<_> = net.iter().map(|c| column(c, 0)).collect();
     let t: Vec<_> = net
@@ -101,6 +101,10 @@ fn enclosure(net: &[[Q; 7]], h: &Q, miter: Option<&Q>) -> Option<Proof> {
     if d <= Q::zero() {
         return None;
     }
+    Some((f, d))
+}
+
+fn straight(f: Q, d: Q, h: &Q, miter: Option<&Q>) -> Proof {
     let h2 = h * h;
     let k = if let Some(longest) = miter {
         // In the local orthonormal frame J = [M 0; s M[0,:] l],
@@ -110,23 +114,26 @@ fn enclosure(net: &[[Q; 7]], h: &Q, miter: Option<&Q>) -> Option<Proof> {
     } else {
         (&f + &h2) * (Q::one() / &h2 + &f / (&d * &d))
     };
-    Some(Proof {
+    Proof {
         det_lower: d * h,
         kappa2_squared_upper: k,
         leaves: 1,
-    })
+    }
 }
 
-fn prove(net: &[[Q; 7]], h: &Q, cap2: &Q, depth: usize, miter: Option<&Q>) -> Option<Proof> {
-    if let Some(bound) = enclosure(net, h, miter).filter(|p| p.kappa2_squared_upper <= *cap2) {
+fn prove(net: &[[Q; 7]], cap2: &Q, depth: usize, lift: &impl Fn(Q, Q) -> Proof) -> Option<Proof> {
+    if let Some(bound) = planar_bounds(net)
+        .map(|(f, d)| lift(f, d))
+        .filter(|p| p.kappa2_squared_upper <= *cap2)
+    {
         return Some(bound);
     }
     if depth == 0 {
         return None;
     }
     let (left, right) = bezier::split(net, &Q::new(1.into(), 2.into()));
-    let a = prove(&left, h, cap2, depth - 1, miter)?;
-    let b = prove(&right, h, cap2, depth - 1, miter)?;
+    let a = prove(&left, cap2, depth - 1, lift)?;
+    let b = prove(&right, cap2, depth - 1, lift)?;
     Some(Proof {
         det_lower: a.det_lower.min(b.det_lower),
         kappa2_squared_upper: a.kappa2_squared_upper.max(b.kappa2_squared_upper),
@@ -149,8 +156,46 @@ pub(crate) fn certify_span(a: &Net, b: &Net, h: &Q, cap: &Q, miter: Option<&Q>) 
     {
         return Err("invalid ruled sweep");
     }
-    prove(&columns(a, b)?, h, &(cap * cap), 8, miter)
-        .ok_or("ruled cell orientation or quality not proved")
+    prove(&columns(a, b)?, &(cap * cap), 8, &|f, d| {
+        straight(f, d, h, miter)
+    })
+    .ok_or("ruled cell orientation or quality not proved")
+}
+
+/// Lift both half-length spans of ((1-t)x, y, s t x). The inverse uses
+/// x = X + Z/s and t = Z/(s x). Bounds on x include both radial ends
+/// because the radial parameter is affine and the weight is positive.
+pub(crate) fn certify_exit(a: &Net, b: &Net, s: &Q, cap: &Q) -> Result<Proof> {
+    if a.len() < 2
+        || a.len() != b.len()
+        || s <= &Q::zero()
+        || cap < &Q::one()
+        || a.iter()
+            .zip(b)
+            .any(|(p, r)| p[2] <= Q::zero() || p[2] != r[2])
+    {
+        return Err("invalid side exit lift");
+    }
+    let x = a.iter().chain(b).map(|h| &h[0] / &h[2]);
+    let lo = x.clone().min().ok_or("missing strip")? / Q::from_integer(2.into());
+    let hi = x.max().ok_or("missing strip")? / Q::from_integer(2.into());
+    if lo <= Q::zero() {
+        return Err("side exit reaches common edge");
+    }
+    let s2 = s * s;
+    prove(&columns(a, b)?, &(cap * cap), 8, &|f, d| {
+        // Sum squared column lengths for J and squared row lengths for
+        // its inverse. Each t-dependent quadratic peaks at an endpoint.
+        let direct = Q::one().max(s2.clone()) * &f + (Q::one() + &s2) * &hi * &hi;
+        let inverse =
+            (Q::one() + s2.recip()) * f / (&d * &d) + Q::one().max(s2.recip()) / (&lo * &lo);
+        Proof {
+            det_lower: d * s * &lo,
+            kappa2_squared_upper: direct * inverse,
+            leaves: 1,
+        }
+    })
+    .ok_or("side exit orientation or quality not proved")
 }
 
 /// Multiply a bilinear physical map by a positive bivariate gauge. Match

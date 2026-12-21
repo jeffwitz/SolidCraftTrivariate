@@ -1,5 +1,20 @@
 # Project status
 
+**Capability · oblique exit on an adjacent face · 2026-12-21** —
+`capability/side-exit` over `a2f08a99` adds a [Rust constructor and replay
+instructions](capabilities/side-exit.md). It cuts one closed NURBS contour
+from the entry plane to the adjacent wall of a box. A regular perforated
+strip plus two swept fills preserve the common edge. The static native body
+stores the oriented interfaces and sketch lineage. The wall is the exact
+parallel extrusion on quantized input, clipped at the selected face.
+
+- Geometry: constructive coverage, injectivity, positive closed-span
+  determinant and κ₂ ≤ 50. Requires a certified polar correspondence and
+  no drift parallel to the shared edge. No general simple-loop support,
+  wraparound across the opposite face, editable feature or desktop command.
+  Field space, quadrature and stress qualification remain separate. No
+  change to any existing route or owner decision; no blocker for this class.
+
 **Capability · Rust orthogonal crossings · 2026-12-21** — On
 `capability/orthogonal-crossings` over `77dc4b8b`, the [library test](capabilities/orthogonal-crossings.md)
 compiles the complete design once for both STEP and fitted polynomial Q2.
@@ -453,6 +468,7 @@ entries below refer to their individual revisions, not the current PDF.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
+| [Oblique side exit](capabilities/side-exit.md) | One closed rational contour on a box, parallel rulings to an adjacent face, regular strip and two conforming fills. | Rust `section_patches::side_exit::compile`, saved native body and STEP. Polar correspondence required. Static geometry only; no host command, edit or field. |
 | [Orthogonal crossings](capabilities/orthogonal-crossings.md) | Through rectangular wells plus an inset blind lateral rectangle, regular exact affine spans. | Opt-in Rust library `NativeFeature::compile_orthogonal_crossing`, not a desktop command. Height and side depth only, preserve incidence or refuse. |
 | [Shared fitted assembly](capabilities/shared-thb-assembly.md) | Opt-in `SCT_THB_REUSE=1` on shared native fitted studies. | Check graph, scatter, integration inputs and neighbouring supports independently. Nine `test_shared_assembly` tests passed on `8a940fba`, including adaptive invalidation. No reuse of solutions or numerical factors. |
 | [Protected outer round](capabilities/protected-rim-layout.md) | Shared crossed sweeps, radius-only edit, certified diagonal and neighbouring transport. | Preserve ordered spans, oriented face maps and owners or refuse; revalidate actual THB inputs for [assembly reuse](capabilities/shared-thb-assembly.md). |

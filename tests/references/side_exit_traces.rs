@@ -31,9 +31,17 @@ fn assert_plane(volume: &NurbsVolume, axis: usize, high: bool, p: Placement, own
 
 // With the advertised fractional-linear source clock the cross-multiplied
 // difference is polynomial of degree at most d_parent+d_sketch. Check at
-// more distinct rationals than that bound. The sweep is piecewise linear
+// more distinct rationals than that bound. For approximations the pointwise
+// error check is only diagnostic. The sweep is piecewise linear
 // in t, so check both endpoints of every segment including interior knots.
-fn wall(part: &Sketch, p: Placement, i: usize, parent: &NurbsVolume, clock: &Json) -> [Q; 2] {
+fn wall(
+    part: &Sketch,
+    p: Placement,
+    i: usize,
+    parent: &NurbsVolume,
+    clock: &Json,
+    bound: &Q,
+) -> [Q; 2] {
     let [a, b]: [Q; 2] = clock
         .field("endpoints")
         .unwrap()
@@ -59,22 +67,48 @@ fn wall(part: &Sketch, p: Placement, i: usize, parent: &NurbsVolume, clock: &Jso
     let [_, m, l] = parent.shape;
     assert_eq!(parent.degrees[2], 1);
     assert_eq!(m, n + 1);
-    for j in 0..l {
-        let knot = parent.knots[2][j + 1];
-        let t = Q::new(knot.numerator().into(), knot.denominator().into());
-        let face: Vec<_> = (0..m).map(|k| parent.controls[k * l + j].map(q)).collect();
-        for k in 0..=count {
-            let u = q(k) / q(count);
-            let v = &a + (&b - &a) * &r * &u / (q(1) - &u + &r * &u);
-            let [x, y, w] = evaluate(&net, &v);
-            let local = [(q(1) - &t) * &x, y, &t * &x * &part.slope];
-            let c = evaluate(&face, &u);
-            for k in 0..3 {
-                let offset = (0..3).map(|d| &local[d] * q(p.axes[d][k])).sum::<Q>() * q(p.scale)
-                    / q(p.divisor);
-                assert_eq!(&w * &c[k], (&w * q(p.o[k]) + offset) * &c[3]);
-            }
+    // Undo placement on every saved wall coefficient. The wall is ruled
+    // along the design direction; on each parent a single plane is hit first.
+    let local = |c: &[i64; 4]| -> [Q; 3] {
+        std::array::from_fn(|k| {
+            (0..3)
+                .map(|j| (q(c[j]) / q(c[3]) - q(p.o[j])) * q(p.axes[k][j]))
+                .sum::<Q>()
+                / q(p.divisor * p.scale)
+        })
+    };
+    let mut exits = std::collections::BTreeSet::new();
+    for k in 0..m {
+        let c = &parent.controls[k * l..(k + 1) * l];
+        let [x, y, z] = local(&c[0]);
+        assert_eq!(z, q(0));
+        let dz = (&part.slope * &x).min(q(60));
+        if &part.slope * &x != q(60) {
+            exits.insert(dz == q(60));
         }
+        for (j, h) in c.iter().enumerate() {
+            assert_eq!(h[3], c[0][3]);
+            let knot = parent.knots[2][j + 1];
+            let z = Q::new(knot.numerator().into(), knot.denominator().into()) * &dz;
+            assert_eq!(local(h), [&x - &z / &part.slope, y.clone(), z]);
+        }
+    }
+    assert_eq!(exits.len(), 1);
+    let face: Vec<_> = (0..m).map(|k| parent.controls[k * l].map(q)).collect();
+    for k in 0..=count {
+        let u = q(k) / q(count);
+        let v = &a + (&b - &a) * &r * &u / (q(1) - &u + &r * &u);
+        let [x, y, w] = evaluate(&net, &v);
+        let c = evaluate(&face, &u);
+        let at = |axis: usize| {
+            (0..3)
+                .map(|j| (&c[j] / &c[3] - q(p.o[j])) * q(p.axes[axis][j]))
+                .sum::<Q>()
+                / q(p.divisor)
+        };
+        assert_eq!(at(1), y * q(p.scale) / &w);
+        let dx = at(0) - x * q(p.scale) / w;
+        assert!(&dx * &dx <= bound * bound);
     }
     if a < b {
         [a, b]
@@ -84,6 +118,10 @@ fn wall(part: &Sketch, p: Placement, i: usize, parent: &NurbsVolume, clock: &Jso
 }
 
 pub fn verify_traces(part: &Sketch, p: Placement, b: &NurbsBody) {
+    verify_bound(part, p, b, &q(0));
+}
+
+pub fn verify_bound(part: &Sketch, p: Placement, b: &NurbsBody, bound: &Q) {
     let mut tracks = vec![vec![]; part.arcs.len()];
     let mut stock = std::collections::BTreeSet::new();
     for f in &b.boundary_regions {
@@ -104,7 +142,19 @@ pub fn verify_traces(part: &Sketch, p: Placement, b: &NurbsBody) {
             assert_eq!((f.region.axis, f.region.upper), (0, false));
             let i = id.strip_prefix("curve-").unwrap().parse::<usize>().unwrap();
             let clock = f.metadata.field("sketch_clock").unwrap();
-            tracks[i].push(wall(part, p, i, parent, clock));
+            if *bound > q(0) {
+                let m = f.metadata.field("wall_approximation").unwrap();
+                assert_eq!(
+                    m.field("bound_mm").unwrap().text().unwrap(),
+                    bound.to_string()
+                );
+                for key in ["method", "domain"] {
+                    assert!(!m.field(key).unwrap().text().unwrap().is_empty());
+                }
+            } else {
+                assert!(f.metadata.field("wall_approximation").is_err());
+            }
+            tracks[i].push(wall(part, p, i, parent, clock, bound));
         }
     }
     assert_eq!(stock.len(), 6);
@@ -117,5 +167,56 @@ pub fn verify_traces(part: &Sketch, p: Placement, b: &NurbsBody) {
             start = b;
         }
         assert_eq!(start, q(1));
+    }
+}
+
+#[allow(dead_code)]
+/// The saved wall must actually end on the derived stock planes.
+/// Count each transition twice, once from each incident patch, at *exactly*
+/// the same point. Work from the imported net, not the constructor's labels.
+pub fn check_edge(
+    b: &NurbsBody,
+    p: Placement,
+    exit: solidcraft_trivariate::section_patches::side_exit::Exit,
+) {
+    use solidcraft_trivariate::section_patches::side_exit::Exit;
+    use std::collections::{BTreeMap, BTreeSet};
+    let mut contacts = BTreeMap::<Q, Vec<bool>>::new();
+    let mut seen = BTreeSet::new();
+    for f in &b.boundary_regions {
+        if f.feature != "feature/passage/wall" {
+            continue;
+        }
+        let v = b
+            .parents
+            .iter()
+            .find(|x| x.id == f.region.parent_id)
+            .unwrap();
+        let [_, n, m] = v.shape;
+        let local = |i: usize| -> [Q; 3] {
+            let c = v.controls[i * m + m - 1];
+            std::array::from_fn(|k| {
+                (0..3)
+                    .map(|d| (q(c[d]) / q(c[3]) - q(p.o[d])) * q(p.axes[k][d]))
+                    .sum::<Q>()
+                    / q(p.divisor * p.scale)
+            })
+        };
+        let on_floor = (0..n).all(|i| local(i)[2] == q(60));
+        assert_ne!(on_floor, (0..n).all(|i| local(i)[0] == q(0)));
+        seen.insert(on_floor);
+        for i in [0, n - 1] {
+            let [x, y, z] = local(i);
+            if x == q(0) && z == q(60) {
+                contacts.entry(y).or_default().push(on_floor);
+            }
+        }
+    }
+    assert_eq!(seen.contains(&true), exit != Exit::Side);
+    assert_eq!(seen.contains(&false), exit != Exit::Opposite);
+    assert_eq!(contacts.len(), if exit == Exit::AcrossEdge { 2 } else { 0 });
+    for v in contacts.values_mut() {
+        v.sort();
+        assert_eq!(*v, [false, true]);
     }
 }

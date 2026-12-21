@@ -141,7 +141,37 @@ pub fn round() -> Sketch {
     }
 }
 impl Sketch {
+    /// Encode the same joined Bézier spans as a single closed NURBS entity.
+    pub fn single_spline(&self) -> Self {
+        let mut single = self.clone();
+        let mut c = single.arcs.remove(0);
+        for (i, arc) in single.arcs.drain(..).enumerate() {
+            assert_eq!(c.controls.last(), arc.controls.first());
+            c.controls.extend_from_slice(&arc.controls[1..]);
+            c.knots.pop();
+            c.knots
+                .extend(std::iter::repeat_n(i as i64 + 2, c.degree + 1));
+        }
+        single.arcs.push(c);
+        single
+    }
+
     pub fn build(&self, p: Placement) -> Result<Certified, &'static str> {
+        self.construct(p, [60; 3], side_exit::compile)
+    }
+    #[allow(dead_code)]
+    pub fn oblique(&self, p: Placement) -> Result<Certified, &'static str> {
+        self.oblique_box(p, [60; 3])
+    }
+    pub fn oblique_box(&self, p: Placement, size: [i64; 3]) -> Result<Certified, &'static str> {
+        self.construct(p, size, side_exit::compile_oblique)
+    }
+    fn construct(
+        &self,
+        p: Placement,
+        size: [i64; 3],
+        compile: fn(&Request<'_>) -> Result<Certified, &'static str>,
+    ) -> Result<Certified, &'static str> {
         let mut curves = self.arcs.clone();
         for h in curves.iter_mut().flat_map(|c| &mut c.controls) {
             h[0] *= p.scale;
@@ -157,11 +187,11 @@ impl Sketch {
                 events: &[],
             })
             .collect();
-        side_exit::compile(&Request {
+        compile(&Request {
             stock: "blank",
             removal: "passage",
             frame: &p.frame(),
-            size: std::array::from_fn(|_| q(p.scale * 60)),
+            size: size.map(|d| q(p.scale * d)),
             slope: self.slope.clone(),
             contour: &contour,
         })

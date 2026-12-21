@@ -519,6 +519,95 @@ pub(crate) fn exact_div(a: &Polynomial, b: &Polynomial) -> Option<Polynomial> {
     is_zero(&remainder).then_some(quotient)
 }
 
+/// One sign-changing root on (0,1), unique by the caller's variation test.
+/// A Farey bracket excludes *all* rational roots once its next denominator
+/// exceeds the primitive leading coefficient. Only then allow a proxy.
+/// Return its exact parameter error bound, not a physical tolerance.
+pub(crate) fn crossing_parameter(
+    controls: &[BigRational],
+    budget: usize,
+) -> Result<(BigRational, BigRational), &'static str> {
+    use num_integer::Integer;
+    if controls.len() < 2 || &controls[0] * controls.last().unwrap() >= BigRational::zero() {
+        return Err("unbracketed crossing");
+    }
+    let power = bernstein_to_power(controls);
+    let common = power.iter().fold(BigInt::one(), |a, b| a.lcm(b.denom()));
+    let z: Vec<_> = power
+        .iter()
+        .map(|b| b.numer() * (&common / b.denom()))
+        .collect();
+    let content = z.iter().fold(BigInt::zero(), |a, b| a.gcd(b));
+    let lead = z.last().unwrap().abs() / content;
+    let budget = BigInt::from(budget);
+    let mut lo = BigRational::zero();
+    let mut hi = BigRational::one();
+    let mut candidates = None;
+    for _ in 0..1024 {
+        let d = lo.denom() + hi.denom();
+        if d > budget && candidates.is_none() {
+            candidates = Some([lo.clone(), hi.clone()]);
+        }
+        if d > budget && d > lead {
+            // Tighten the enclosure for comparison and for the physical proof.
+            for _ in 0..32 {
+                let m = (&lo + &hi) / BigInt::from(2);
+                if evaluate(&power, &m).is_positive() == controls[0].is_positive() {
+                    lo = m
+                } else {
+                    hi = m
+                }
+            }
+            return candidates
+                .unwrap()
+                .into_iter()
+                .filter(|u| !u.is_zero() && !u.is_one())
+                .map(|u| {
+                    let err = (&u - &lo).abs().max((&hi - &u).abs());
+                    (u, err)
+                })
+                .min_by_key(|(_, err)| err.clone())
+                .ok_or("no interior crossing parameter");
+        }
+        let u = BigRational::new(lo.numer() + hi.numer(), d);
+        let y = evaluate(&power, &u);
+        if y.is_zero() {
+            return Ok((u, BigRational::zero()));
+        }
+        if y.is_positive() == controls[0].is_positive() {
+            lo = u
+        } else {
+            hi = u
+        }
+    }
+    Err("crossing isolation budget")
+}
+
+#[cfg(test)]
+mod crossing_tests {
+    use super::*;
+
+    #[test]
+    fn rational_root_survives_proxy_budget_and_degree_elevation() {
+        // 37u-13 in quadratic Bernstein form, with a non-unit gauge.
+        let b = [-26, 11, 48].map(|n| BigRational::new(n.into(), 7.into()));
+        let (t, error) = crossing_parameter(&b, 8).unwrap();
+        assert_eq!(t, BigRational::new(13.into(), 37.into()));
+        assert!(error.is_zero());
+    }
+
+    #[test]
+    fn irrational_root_is_enclosed_in_either_orientation() {
+        for sign in [-1, 1] {
+            let b = [-sign, -sign, sign].map(|n| BigRational::from_integer(n.into()));
+            let (t, error) = crossing_parameter(&b, 128).unwrap();
+            assert!(error.is_positive() && t.denom() <= &BigInt::from(128));
+            let half = BigRational::new(1.into(), 2.into());
+            assert!((&t - &error).pow(2) < half && (t + error).pow(2) > half);
+        }
+    }
+}
+
 #[cfg(test)]
 mod boundary_division_tests {
     use super::*;

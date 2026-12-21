@@ -34,12 +34,27 @@ fn basis(n: usize, t: f64) -> Vec<[f64; 2]> {
         .collect()
 }
 
-/// Coordinates in the entry sketch. The length in the z direction of
-/// a cut column labelled x is s*x; its midpoint is (x/2,y,s*x/2).
+/// Green's theorem in the sketch plane. A column has depth s*l, with
+/// l = min(x,H/s), and midpoint (x-l/2,y,s*l/2). Integrate its moments
+/// in x *before* walking the contour. No intersection parameters or mesh
+/// information are used. Composite panels resolve the change in curvature.
 pub fn source_moments(part: &Sketch, p: Placement) -> [f64; 4] {
     let mut m = [0.; 4];
+    let s = part.slope.to_f64().unwrap();
+    let panels = if part
+        .arcs
+        .iter()
+        .flat_map(|a| &a.controls)
+        .all(|[x, _, w]| s * (*x as f64) < 60. * (*w as f64))
+    {
+        1
+    } else {
+        128
+    };
     for curve in &part.arcs {
-        for (t, w) in rule() {
+        for (t, w) in (0..panels).flat_map(|i| {
+            rule().map(move |(t, w)| ((i as f64 + t) / panels as f64, w / panels as f64))
+        }) {
             let mut h = [0.; 3];
             let mut d = [0.; 3];
             for (c, [b, db]) in curve.controls.iter().zip(basis(curve.degree, t)) {
@@ -50,17 +65,23 @@ pub fn source_moments(part: &Sketch, p: Placement) -> [f64; 4] {
             }
             let x = h[0] / h[2];
             let y = h[1] / h[2];
-            let da = w * x * (d[1] - y * d[2]) / h[2];
-            for (value, v) in m.iter_mut().zip([1., x / 2., x * x / 3., x * y / 2.]) {
-                *value += da * v;
+            let dy = w * (d[1] - y * d[2]) / h[2];
+            let l = x.min(60. / s);
+            let v = s * l * (x - l / 2.);
+            for (value, f) in m.iter_mut().zip([
+                v,
+                s * l * (l * l / 6. + x * (x - l) / 2.),
+                y * v,
+                s * s * l * l * (x - 2. * l / 3.) / 2.,
+            ]) {
+                *value += dy * f;
             }
         }
     }
-    let [_, x, xx, xy] = m.map(|v| v * m[0].signum());
-    let s = part.slope.to_f64().unwrap();
+    let [v, x, y, z] = m.map(|v| v * m[0].signum());
     let stock = 60_f64.powi(3);
-    let volume = stock - s * x;
-    let c = [s * xx / 2., s * xy, s * s * xx / 2.].map(|v| (stock * 30. - v) / volume);
+    let volume = stock - v;
+    let c = [x, y, z].map(|v| (stock * 30. - v) / volume);
     let mut out = [volume * (p.scale as f64).powi(3), 0., 0., 0.];
     for i in 0..3 {
         out[1 + i] = p.o[i] as f64
@@ -108,6 +129,10 @@ pub fn check_moments(got: [f64; 4], reference: [f64; 4]) {
 }
 
 pub fn check_body(body: &NurbsBody, reference: [f64; 4]) {
+    check_moments(body_moments(body), reference);
+}
+
+pub fn body_moments(body: &NurbsBody) -> [f64; 4] {
     let mut moments = [0.; 4];
     let h = 0.5 / 3_f64.sqrt();
     for parent in &body.parents {
@@ -128,5 +153,37 @@ pub fn check_body(body: &NurbsBody, reference: [f64; 4]) {
         }
     }
     let [v, x, y, z] = moments;
-    check_moments([v, x / v, y / v, z / v], reference);
+    [v, x / v, y / v, z / v]
+}
+
+#[allow(dead_code)]
+/// At matched sketch parameters y is unchanged and |dx| <= error. A
+/// horizontal slice moves by at most error per boundary crossing. An arc
+/// of degree p has at most p crossings for almost every y. Integrate the
+/// symmetric difference in the sketch, then use the maximum column depth.
+pub fn check_approximation(part: &Sketch, p: Placement, b: &NurbsBody, error: f64) {
+    let [v, x, y, z] = source_moments(part, p);
+    let [actual, a, c, d] = body_moments(b);
+    let scale = p.scale as f64;
+    let variation: f64 = part
+        .arcs
+        .iter()
+        .map(|curve| {
+            let ys = curve.controls.iter().map(|[_, y, w]| *y as f64 / *w as f64);
+            let (lo, hi) = ys.fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), y| {
+                (a.min(y), b.max(y))
+            });
+            curve.degree as f64 * (hi - lo)
+        })
+        .sum();
+    let side = 60. * scale;
+    let dv = error * variation * scale * side;
+    let dc = side * 3_f64.sqrt() * dv / v.min(actual);
+    assert!((actual - v).abs() <= dv + 1e-9 * v, "{actual} vs {v}, {dv}");
+    for (u, r) in [(a, x), (c, y), (d, z)] {
+        assert!(
+            (u - r).abs() <= dc + 1e-9 * r.abs().max(1.),
+            "{u} vs {r}, {dc}"
+        );
+    }
 }

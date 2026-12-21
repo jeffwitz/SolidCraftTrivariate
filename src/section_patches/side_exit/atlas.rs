@@ -1,6 +1,6 @@
 //! The strip has one parent per sector. The two complementary prisms
 //! use one parent per quad, with y knots at exactly the strip stations.
-use super::{Arc, Certified, Proof, Result, Side, Strip, MAX_EXTRACTED_CELLS};
+use super::{Arc, Certified, Exit, Proof, Result, Side, Strip, MAX_EXTRACTED_CELLS};
 use crate::{
     analysis_annulus::q,
     analysis_recipe::trace,
@@ -26,6 +26,7 @@ use std::collections::BTreeSet;
 type Face = (usize, bool);
 const ENTRY: Face = (2, false);
 const EXIT: Face = (0, false);
+const BOTTOM: Face = (2, true);
 
 fn side(p: &NurbsVolume, axis: usize, upper: bool) -> Result<BoundaryRegion> {
     BoundaryRegion::whole(p, axis, upper).map_err(|_| "invalid side exit region")
@@ -77,69 +78,115 @@ fn strip_parent(
     i: usize,
     arc: &Arc,
     side: &Side,
+    layers: usize,
     proofs: &mut Vec<Proof>,
-) -> Result<NurbsVolume> {
+) -> Result<(NurbsVolume, Face)> {
     let a = &strip.corners[side.edge];
     let b = &strip.corners[(side.edge + 1) % strip.corners.len()];
     let [start, end] = side.bounds.each_ref().map(|t| lerp(a, b, t));
-    let [inner, outer] = sweep::common(&arc.net, &start, &end)?;
+    // A clipped lift is polynomial on just one side of the separating
+    // line. Check both boundaries of this sector in homogeneous space.
+    let opposite = &start[0] + &end[0] > q(2) * &strip.limit;
+    let wrong = |x: &Q| *x != strip.limit && (*x > strip.limit) != opposite;
+    if wrong(&start[0]) || wrong(&end[0]) || arc.net.iter().any(|[x, _, w]| wrong(&(x / w))) {
+        return Err("sector crosses first-hit seam");
+    }
+    let travel = opposite.then_some(&strip.limit);
+    let pair = if strip.exit == Exit::Side {
+        sweep::common
+    } else {
+        sweep::paired
+    };
+    let [inner, outer] = pair(&arc.net, &start, &end)?;
     let mid = inner
         .iter()
         .zip(&outer)
         .map(|(x, y)| std::array::from_fn(|k| (&x[k] + &y[k]) / q(2)))
         .collect();
     // The t=1/2 knot matches the midpoint of the two adjoining fills.
-    // Certify each radial span on both closed half-generators.
+    // The same proof covers every unit span along this generator.
     let rows = [&inner, &mid, &outer];
     for layer in rows.windows(2) {
-        let proof =
-            sweep::certify_exit(layer[0], layer[1], &strip.req.slope, &q(SHARED_MAX_KAPPA))?;
-        proofs.extend([proof.clone(), proof]);
+        let proof = sweep::certify_oblique(
+            layer[0],
+            layer[1],
+            &strip.req.slope,
+            &q(SHARED_MAX_KAPPA),
+            layers,
+            travel,
+        )?;
+        proofs.extend(std::iter::repeat_n(proof, layers));
     }
     let mut net = vec![];
+    let stations: Vec<_> = (0..=layers).map(|k| q(k) / q(layers)).collect();
     for [x, y, w] in rows.into_iter().flatten() {
-        for t in [q(0), q(1) / q(2), q(1)] {
-            net.push([
-                (q(1) - &t) * x,
-                y.clone(),
-                &strip.req.slope * t * x,
-                w.clone(),
-            ]);
+        let d = travel.map_or_else(|| x.clone(), |limit| limit * w);
+        for t in &stations {
+            net.push([x - t * &d, y.clone(), &strip.req.slope * t * &d, w.clone()]);
         }
     }
     let pair = knots(&[q(0), q(1) / q(2), q(1)], 1)?;
     let d = inner.len() - 1;
-    parent(
+    let p = parent(
         format!("corridor_{i}"),
         [1, d, 1],
-        [pair.clone(), knots(&[q(0), q(1)], d)?, pair],
+        [pair, knots(&[q(0), q(1)], d)?, knots(&stations, 1)?],
         &net,
-    )
+    )?;
+    Ok((p, if opposite { BOTTOM } else { EXIT }))
 }
 
-fn annulus(out: &mut Certified, strip: &Strip, arcs: &[Arc], sides: &[Side]) -> Result<()> {
+fn annulus(
+    out: &mut Certified,
+    strip: &Strip,
+    arcs: &[Arc],
+    sides: &[Side],
+    layers: usize,
+) -> Result<()> {
     for (i, (a, s)) in arcs.iter().zip(sides).enumerate() {
-        let p = strip_parent(strip, i, a, s, &mut out.bounds)?;
+        let (p, exit) = strip_parent(strip, i, a, s, layers, &mut out.bounds)?;
         let trace = trace(&strip.cycle, a.rail, a.chart, a.interval.clone());
+        let mut metadata = vec![(
+            "sketch_clock",
+            object([
+                (
+                    "endpoints",
+                    crate::json::Json::Array(
+                        trace.interval.iter().map(|x| text(x.to_string())).collect(),
+                    ),
+                ),
+                ("ratio", text(trace.clock_ratio.to_string())),
+            ]),
+        )];
+        if strip.deviation > q(0) {
+            metadata.push((
+                "wall_approximation",
+                object([
+                    (
+                        "method",
+                        text("homogeneous endpoint correction at isolated box edge roots"),
+                    ),
+                    (
+                        "domain",
+                        text("entire swept wall including first-hit traces"),
+                    ),
+                    ("bound_mm", text(strip.deviation.to_string())),
+                ]),
+            ));
+        }
         out.body.boundary_regions.push(DesignBoundaryRegion {
             region: side(&p, 0, false)?,
             feature: format!("feature/{}/wall", trace.operation),
             lineage: lineage(&trace.operation, "through_wall", Some(&trace.entity)),
-            metadata: object([(
-                "sketch_clock",
-                object([
-                    (
-                        "endpoints",
-                        crate::json::Json::Array(
-                            trace.interval.iter().map(|x| text(x.to_string())).collect(),
-                        ),
-                    ),
-                    ("ratio", text(trace.clock_ratio.to_string())),
-                ]),
-            )]),
+            metadata: crate::json::Json::Object(
+                metadata
+                    .into_iter()
+                    .map(|(k, v)| (k.to_owned(), v))
+                    .collect(),
+            ),
         });
         out.stock(strip.req.stock, side(&p, 2, false)?, ENTRY);
-        out.stock(strip.req.stock, side(&p, 2, true)?, EXIT);
+        out.stock(strip.req.stock, side(&p, 2, true)?, exit);
         if matches!(s.edge, 0 | 2) {
             out.stock(strip.req.stock, side(&p, 0, true)?, (1, s.edge == 2));
         }
@@ -221,26 +268,49 @@ fn seam(out: &mut Certified, index: usize, base: usize, s: &Side, near: bool) ->
     Ok(())
 }
 
-fn fill(out: &mut Certified, strip: &Strip, sides: &[Side], near: bool) -> Result<()> {
-    let req = strip.req;
-    let [width, length, height] = &req.size;
+/// Clip the rectangular section by the invariant X+Z/s of a ruling.
+/// Start each fill with the shared edge, oppositely oriented. Walking
+/// the stock boundary from the entry face gives the remaining vertices
+/// in CCW order, regardless of which face is reached first.
+fn section(strip: &Strip, near: bool) -> Vec<Point> {
+    let [width, _, height] = &strip.req.size;
     let x = &strip.corners[usize::from(!near)][0];
+    let travel = x.min(&strip.limit);
     let start = [x.clone(), q(0)];
-    let end = [q(0), &req.slope * x];
-    let (vertices, owners) = if near {
-        (vec![start, end, [q(0), q(0)]], vec![EXIT, ENTRY])
+    let end = [x - travel, &strip.req.slope * travel];
+    let mut vertices = if near {
+        vec![start, end]
     } else {
-        (
-            vec![
-                end,
-                start,
-                [width.clone(), q(0)],
-                [width.clone(), height.clone()],
-                [q(0), height.clone()],
-            ],
-            vec![ENTRY, (0, true), (2, true), EXIT],
-        )
+        vec![end, start]
     };
+    // Strict strip margins exclude all four stock corners from the cut.
+    let stock = [
+        [width.clone(), q(0)],
+        [width.clone(), height.clone()],
+        [q(0), height.clone()],
+        [q(0), q(0)],
+    ];
+    vertices.extend(
+        stock
+            .into_iter()
+            .filter(|[u, z]| (u + z / &strip.req.slope < *x) == near),
+    );
+    vertices
+}
+
+/// Propagate the box plane of each uncut boundary segment.
+fn stock_plane(a: &Point, b: &Point, size: &[Q; 3]) -> Result<Face> {
+    for (i, axis) in [0, 2].into_iter().enumerate() {
+        if a[i] == b[i] && (a[i] == q(0) || a[i] == size[axis]) {
+            return Ok((axis, a[i] == size[axis]));
+        }
+    }
+    Err("unowned section edge")
+}
+
+fn fill(out: &mut Certified, strip: &Strip, sides: &[Side], near: bool) -> Result<()> {
+    let length = &strip.req.size[1];
+    let vertices = section(strip, near);
     let n = vertices.len();
     let base = out.body.parents.len();
     let edge = if near { 3 } else { 1 };
@@ -271,11 +341,12 @@ fn fill(out: &mut Certified, strip: &Strip, sides: &[Side], near: bool) -> Resul
             &mut out.bounds,
         )?;
         for upper in [false, true] {
-            out.stock(req.stock, side(&p, 1, upper)?, (1, upper));
+            out.stock(strip.req.stock, side(&p, 1, upper)?, (1, upper));
         }
         for (j, axis) in [(i, 2), (prev, 0)] {
             if j > 0 {
-                out.stock(req.stock, side(&p, axis, false)?, owners[j - 1]);
+                let face = stock_plane(&vertices[j], &vertices[(j + 1) % n], &strip.req.size)?;
+                out.stock(strip.req.stock, side(&p, axis, false)?, face);
             }
         }
         out.body.parents.push(p);
@@ -296,7 +367,12 @@ fn fill(out: &mut Certified, strip: &Strip, sides: &[Side], near: bool) -> Resul
     Ok(())
 }
 
-pub(super) fn build(strip: &Strip, arcs: &[Arc], sides: &[Side]) -> Result<Certified> {
+pub(super) fn build(
+    strip: &Strip,
+    arcs: &[Arc],
+    sides: &[Side],
+    layers: usize,
+) -> Result<Certified> {
     let mut out = Certified {
         body: NurbsBody {
             parents: vec![],
@@ -305,8 +381,10 @@ pub(super) fn build(strip: &Strip, arcs: &[Arc], sides: &[Side]) -> Result<Certi
             embedded_edges: vec![],
         },
         bounds: vec![],
+        exit: strip.exit,
+        deviation: strip.deviation.clone(),
     };
-    annulus(&mut out, strip, arcs, sides)?;
+    annulus(&mut out, strip, arcs, sides, layers)?;
     for near in [true, false] {
         fill(&mut out, strip, sides, near)?;
     }

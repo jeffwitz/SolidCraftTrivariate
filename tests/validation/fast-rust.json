@@ -1,5 +1,13 @@
 [
   {
+    "target": "graph_crossings",
+    "test": "seam_across_degree_change"
+  },
+  {
+    "target": "graph_crossings",
+    "test": "invalid::non_affine_abscissa_and_hidden_contact"
+  },
+  {
     "target": "orthogonal_crossings",
     "test": "edit::restoring_height_restores_revision_bytes"
   },

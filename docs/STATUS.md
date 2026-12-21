@@ -453,6 +453,7 @@ entries below refer to their individual revisions, not the current PDF.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
+| [Rational graph crossings](capabilities/graph-crossings.md) | Through wells and blind side cut with rational walls sharing an affine abscissa. Exact curved joints and closed-span shape bound. | Explicit Rust library, same native revision and picks. Reject unproved order, degree, storage or shape. No arbitrary NURBS intersection or analysis qualification. |
 | [Orthogonal crossings](capabilities/orthogonal-crossings.md) | Through rectangular wells plus an inset blind lateral rectangle, regular exact affine spans. | Opt-in Rust library `NativeFeature::compile_orthogonal_crossing`, not a desktop command. Height and side depth only, preserve incidence or refuse. |
 | [Shared fitted assembly](capabilities/shared-thb-assembly.md) | Opt-in `SCT_THB_REUSE=1` on shared native fitted studies. | Check graph, scatter, integration inputs and neighbouring supports independently. Nine `test_shared_assembly` tests passed on `8a940fba`, including adaptive invalidation. No reuse of solutions or numerical factors. |
 | [Protected outer round](capabilities/protected-rim-layout.md) | Shared crossed sweeps, radius-only edit, certified diagonal and neighbouring transport. | Preserve ordered spans, oriented face maps and owners or refuse; revalidate actual THB inputs for [assembly reuse](capabilities/shared-thb-assembly.md). |

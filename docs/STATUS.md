@@ -19,10 +19,14 @@ geometry, analysis, defaults or thresholds.
   checked 61 pages at 1280, 1067 and 390 px. Also checked reading order
   and return from the appendix at 390 and 1440 px. Source navigation
   uses local files; the archive points to compiled chapters and Rustdoc.
-- Clean revision gate: `make docs-preview SPHINXBUILD=build/manualenv/bin/sphinx-build`.
-  Publication awaits review and merge, including the AGENTS reading path.
-  The separate desktop screenshot refresh remains open. No new owner
-  decision requested.
+- `make docs-preview SPHINXBUILD=build/manualenv/bin/sphinx-build` passed
+  on `30d93a0c` (33 local HTTP routes). Rechecked the extracted ZIP at
+  all three widths and followed the home → cell shape → certificate →
+  tutorial links at 390 and 1440 px. The owner approved integrating the
+  complete manual, including the AGENTS reading path. The public site
+  is rebuilt on push to `main`; check `BUILD-REVISION.txt` against that
+  merge, not against the offline preview. The separate desktop screenshot
+  refresh remains open. No new owner decision requested.
 
 **Capability · shared construction and field illustrations · 2026-12-21** —
 On `capability/native-manual`, [CAD to IGA](rtd/reference/cad-to-iga.rst)

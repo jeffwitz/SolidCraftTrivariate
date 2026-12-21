@@ -72,6 +72,10 @@ def publish(root, level, study_id, cli, field, info, audit, seconds):
         vtu=str(vtu),
         display_version=2,
     )
+    if audit.get("source"):
+        receipt.update(
+            native_parents=audit["parents"], step_sha256=audit["step_sha256"]
+        )
     archive = root / (stem + ".fieldcraft")
     export_archive(vtu, receipt, cli, archive, raw_stress=True)
     receipt.update(fieldcraft_archive=str(archive), archive_sha256=sha256(archive))

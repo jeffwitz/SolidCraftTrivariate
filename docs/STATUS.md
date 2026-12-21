@@ -1,5 +1,42 @@
 # Project status
 
+**Capability · first-hit oblique opening · 2026-12-21** —
+`capability/edge-exit` over `2c4bd6dc`. The [Rust constructor](capabilities/edge-exit.md)
+takes the stock, one closed sketch and a direction. It decides which face
+is reached first. A transverse crossing of the lower edge produces **one
+opening**, not two removals. The edge pulls back to `x = H/s` in the sketch
+(`x` measured from the side); the two contacts become shared seams. No
+exit face, split parameters or layout supplied by the caller. The older
+side-only API retains its stricter refusal. These are fresh static builds,
+not in-place edits, host commands or an alternative route on refusal.
+
+- Geometry: one certified polar turn, no drift along the edge, a single
+  transverse chord for mixed exits. Exact rational splits on quantized
+  input, otherwise a bounded wall correction including both lips, recorded
+  on the native regions. Refuse grazing, ambiguous cuts or missing proofs.
+  Maps: positive determinant and κ₂ ≤ 50 on closed spans. Analysis deferred.
+  Multiple chords, general directions and editable replay remain open.
+  No changes to owner decisions, formats or tolerances. No owner input needed.
+- Checked on `23b92797`: `cargo test --release --locked --offline --test side_exit --test edge_exit --test analysis_annulus --test analysis_rails --test native_nurbs_body_views --test canonical_sweeps -- --nocapture`
+  (32 active tests), plus both ignored `edge_exit` tests and the independent
+  [tensor check](capabilities/edge-exit.md#independent-checks). Fifty seeded
+  contours in five placements each; 15 named STEP readbacks and 1,215
+  closed spans checked from the saved tensors. The same sketch changes exit
+  when only the direction changes; a separate test varies only box height.
+  `make check-edge-generality`, `make check` and `make check-published-geometry`
+  passed (42 parity checks and 255 recipes).
+- Local review bundle `~/solidcraft-artifacts/edge-exit-23b92797`:
+  `cargo build --locked --offline --release --example side_exit`, then
+  `./side_exit NEW_DIRECTORY SLOPE` in the bundle for 3/4, 7/4, 2, 9/4
+  and 6. Empty PATH, no child executable in `strace -f -e trace=execve`.
+  Also ran `./side_exit NEW_DIRECTORY 19/10` outside the five viewer entries;
+  Open CASCADE readback and the independent closed-span audit passed.
+  `bash audit/replay.sh` and `bash audit/verify.sh` passed after ZIP extraction:
+  identical native files and STEP except header times, independent wall and
+  span bounds, one closed solid and shell per import with matching volume
+  and centroid in Open CASCADE and SolidCraft. `solidcraft edge/passage.step`
+  opened the central case as a boundary import only, not a native feature.
+
 **Capability · oblique exit on an adjacent face · 2026-12-21** —
 `capability/side-exit` over `a2f08a99` adds a [Rust constructor and replay
 instructions](capabilities/side-exit.md). It cuts one closed NURBS contour
@@ -10,8 +47,8 @@ parallel extrusion on quantized input, clipped at the selected face.
 
 - Geometry: constructive coverage, injectivity, positive closed-span
   determinant and κ₂ ≤ 50. Requires a certified polar correspondence and
-  no drift parallel to the shared edge. No general simple-loop support,
-  wraparound across the opposite face, editable feature or desktop command.
+  no drift parallel to the shared edge. This side-only entry point excludes
+  wraparound. No general simple-loop support, editable feature or desktop command.
   Field space, quadrature and stress qualification remain separate. No
   change to any existing route or owner decision; no blocker for this class.
 - Checks on `0ca6c82b`: `cargo test --release --locked --offline --test side_exit --test analysis_annulus --test analysis_rails --test native_nurbs_body_views --test canonical_sweeps`
@@ -485,6 +522,7 @@ entries below refer to their individual revisions, not the current PDF.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
+| [First-hit oblique opening](capabilities/edge-exit.md) | Box and one closed rational contour. Side, opposite or both faces across one transverse chord. | Rust `section_patches::side_exit::compile_oblique`; exact or bounded wall, regular closed spans, saved native volume and STEP. No host edit or field qualification. |
 | [Oblique side exit](capabilities/side-exit.md) | One closed rational contour on a box, parallel rulings to an adjacent face, regular strip and two conforming fills. | Rust `section_patches::side_exit::compile`, saved native body and STEP. Polar correspondence required. Static geometry only; no host command, edit or field. |
 | [Orthogonal crossings](capabilities/orthogonal-crossings.md) | Through rectangular wells plus an inset blind lateral rectangle, regular exact affine spans. | Opt-in Rust library `NativeFeature::compile_orthogonal_crossing`, not a desktop command. Height and side depth only, preserve incidence or refuse. |
 | [Shared fitted assembly](capabilities/shared-thb-assembly.md) | Opt-in `SCT_THB_REUSE=1` on shared native fitted studies. | Check graph, scatter, integration inputs and neighbouring supports independently. Nine `test_shared_assembly` tests passed on `8a940fba`, including adaptive invalidation. No reuse of solutions or numerical factors. |

@@ -9,6 +9,10 @@ result in memory, not a new file format. Use `NurbsBody::from_json` for the
 saved volume and `export_step` on that volume. This is a static construction,
 not an editable `NativeFeature`, host command or analysis admission.
 
+If the exit face should follow from the direction, use
+[`compile_oblique`](edge-exit.md) with the same request. It also admits
+a transverse crossing of the lower edge and an opposite-only exit.
+
 Generate all three sketches and their placements with Rust alone:
 
 ```sh

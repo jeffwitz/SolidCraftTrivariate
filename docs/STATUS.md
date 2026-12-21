@@ -1,5 +1,57 @@
 # Project status
 
+**Owner decision · U0-E · 2026-12-21** — [Deform before changing topology](decisions/2026-12-21-deform-before-repartition.md).
+For dimensional edits adapt the existing complex and its neighbours first.
+Only a demonstrated geometric or regularity necessity justifies changing
+connectivity. An unproved attempt alone does not. No silent replanning.
+The first protected path is the shared outer radius; extension to other
+dimensions is open. No further owner decision requested.
+
+Integration over `df60e560`: `make check CHECK_PLUGIN=1` passed with the
+U0-E contracts (65 active plugin tests); `EDGE_GENERALITY_BASE=df60e560 make check-edge-generality`
+passed. The #274 signature dependencies required an updated Rust notice
+inventory (`2589991d`); `python3 scripts/rust_notices.py` and
+`python3 scripts/check_mathjax_asset.py` passed. No project license change.
+
+**Capability · protected outer round layout · 2026-12-21** —
+[Procedure and verification](capabilities/protected-rim-layout.md) on
+`capability/protected-rim-layout` at `8a940fba` over
+[#276](https://github.com/jeffwitz/SolidCraftTrivariate/pull/276) (`415c90e0`). The opt-in shared
+SolidCraft and FieldCraft editors now distinguish the true round from the
+interior layout, recovered from all four lower miters and fully replayed.
+Move the center and three-sector junction along the bisector. On shrinkage
+also redistribute the longitudinal cuts and rebalance the exact arc split.
+A fixed cut had overstretched the last miter at R0.51; this was a partition
+problem, **not** a rejection of the requested solid. Keep the unprotected
+comparison below as an earlier control. No file format, threshold, default
+or solver change.
+
+- On the C5 R2 control, separate R2.1 and R0.51 edits kept all 64 parents,
+  6,574 hexes and 18,354 oriented joins with owners; 5,994 maps identical.
+  Both passed closed-cube proofs (det J > 0.02318 in mm coordinates and
+  κ₂(J) < 50), independent incidence and OCCT transfer. R2.1 restored R2
+  on reopening. These are engineering checks, not interval guarantees.
+- [Fitted assembly](capabilities/shared-thb-assembly.md), L0 Gauss 4 only:
+  both edits reused the graph, scatter and 5,866 gradient products;
+  580 maps changed and 128 additional supports required reintegration.
+  Matrices and loads matched uncached assembly; relative displacement
+  differences below 4e-14 in the local solves. Numerical factorization
+  was **not** shared. No extrapolation to adaptive L3 or stiffness conditioning.
+- `python -m unittest -v test_protected_rim test_cross_native test_cross_connectivity test_study_tree test_fitted_study`:
+  26 active, including 50 seeded transitions with transforms and the
+  shrinking-miter regression. All four gated tests also passed separately:
+  `SCT_CROSS_OCCT="$OCCT" python -m unittest -v test_protected_rim.Protected.test_edit`
+  and `SCT_CROSS_OCCT="$OCCT" python -m unittest -v test_cross_native.Parent.test_complete`
+  (growth and original depths), plus `python -m unittest -v test_study_tree`
+  after `cargo build --locked --offline --release --example fieldcraft_variant`.
+  `make check CHECK_PLUGIN=1` and `make check-published-geometry` passed
+  (67 fresh builds, 42 parity checks and 255/255 replays). No desktop campaign.
+
+Open: joint guide selection over a requested design range, very small
+rounds relative to fixed wall thickness, and adaptive reuse on full C5.
+Keep refusal if a protected construction cannot be proved. No owner
+decision required for this step.
+
 **Capability · oriented edit correspondence · 2026-12-21** —
 [Procedure](capabilities/crossing-connectivity.md) `91b5b7d5`,
 [reception and witnesses](results/crossing-connectivity.md) `079c38e8`
@@ -16,7 +68,7 @@ track repeated sheets separately from changes of pattern, and certify
 map quality and protected traces independently of structural similarity.
 No owner decision pending.
 
-[Draft #275](https://github.com/jeffwitz/SolidCraftTrivariate/pull/275):
+[PR #275](https://github.com/jeffwitz/SolidCraftTrivariate/pull/275):
 `079c38e8` passed seven focused tests (50 generated complexes and their
 permutations and transforms), six active native controls, `make check CHECK_PLUGIN=1`
 (65 active plugin tests) and `make check-published-geometry` (67 fresh
@@ -27,7 +79,7 @@ refusals). The optional OCCT transfer test was not rerun. Ruff and the
 **Capability · shared crossing · 2026-12-21** — [U3/U4](capabilities/canonical-crossing.md)
 now shares one wide native body across SolidCraft edits, STEP and fitted
 THB. [Guide](rtd/how-to/solidcraft-fieldcraft.rst#install-and-reopen-the-fitted-profile).
-Draft stack [#272](https://github.com/jeffwitz/SolidCraftTrivariate/pull/272)
+PR stack [#272](https://github.com/jeffwitz/SolidCraftTrivariate/pull/272)
 → [#273](https://github.com/jeffwitz/SolidCraftTrivariate/pull/273)
 → [#274](https://github.com/jeffwitz/SolidCraftTrivariate/pull/274) over
 `df60e560`. Dedicated profile only. The bounded Rust reader and the older
@@ -272,6 +324,8 @@ entries below refer to their individual revisions, not the current PDF.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
+| [Shared fitted assembly](capabilities/shared-thb-assembly.md) | Opt-in `SCT_THB_REUSE=1` on shared native fitted studies. | Check graph, scatter, integration inputs and neighbouring supports independently. Nine `test_shared_assembly` tests passed on `8a940fba`, including adaptive invalidation. No reuse of solutions or numerical factors. |
+| [Protected outer round](capabilities/protected-rim-layout.md) | Shared crossed sweeps, radius-only edit, certified diagonal and neighbouring transport. | Preserve ordered spans, oriented face maps and owners or refuse; revalidate actual THB inputs for [assembly reuse](capabilities/shared-thb-assembly.md). |
 | [Crossing edit diagnostic](capabilities/crossing-connectivity.md) | Five native replays, fixed logical axes, complete ordered hex sheets. | [Oriented witnesses](results/crossing-connectivity.md) distinguish parent contact, fine incidence, construction roles and coefficient reuse. No physical knot merge or solver change. |
 | [Certified straight sweep](capabilities/recipe-sweep.md) | Whole unedited sketch, polar solid or convex stock with one through or blind removal. | Reuses the rail, annulus and disk proofs. Rational section and cubic axial runs; [analytical qualification](results/sweep-oracles.md) `4bf301f3` / `3705f05f` passed all six cases at both orders. C⁰ counts are not mechanical comparisons. |
 | [C5 transverse mantle](results/transverse-mantle.md) | Whole H/A, 16 new systems, 24 archived control systems and eight FEM fields at 4,896 sites. | [Freeze](results/transverse-mantle-protocol.md) `9f6b318f`, solver `5d7b1d98`. **Adoption fails.** Ae new outer band tensor P 11.63 → 9.45%, U 11.06 → 9.49% vs As. Both prior panels still fail there, gain below FEM spread and mantle RMS up. Wall band unresolved. [Owner choice](blockers/2026-12-20-transverse-mantle.md): strengthen the local reference or test conforming subdivision. No THB, production or paper edits. |
@@ -1800,5 +1854,6 @@ Four items still need work. No owner decision is pending for this triage.
 | D9 — native feature storage | Flat immutable sidecar revisions `native-<uuid>-<sha256>.json`, identity claims in the companion folder, binding on first edit and controlled duplication; uniqueness per companion folder only; no clock or random permission; orphan cleanup deferred, never automatic while a revision may be referenced. See [decision](decisions/2026-12-07-native-history-storage.md). |
 | D10 — S4 fallback and clearance | A feature after treatments that cannot be built locally may fall back to a section rebuild reported `section_rebuild` (never `native_parent_edit`), only when every earlier operation is kept and replayed, the result is certified, selections stay coherent and geometric independence from the treated surfaces is proven (cuts meeting a fillet surface are excluded); a failed replay refuses atomically. No fixed clearance width: a certified positive separation between the new feature (with quantization and approximation uncertainty) and the supports that must be preserved. |
 | U0 — one compiled volume (owner-approved) | [Single geometric authority per revision](decisions/2026-12-20-single-compiled-volume.md); amends D6 for migrated constructors. The design recipe defines one native body; mechanical limits never select the partition. |
+| U0-E — dimensional edits (owner-approved) | [Deform before changing topology](decisions/2026-12-21-deform-before-repartition.md). Preserve oriented connectivity first. Require evidence, explicit lineage and recertification for any necessary change; otherwise refuse atomically. |
 | U1 — shared straight sweeps | [Explicit compiler](capabilities/canonical-sweeps.md) on the U0 branch. One multispan native parent per certified section chart, job-independent geometry. No host migration. |
 | D6 — persistent NURBS parents | Preserve the useful knot-placement strategy. Knot refinement and Bezier extraction must not split logical volumes. Make NURBS parents authoritative; compare differently refined faces through temporary common refinement. A persistent split requires an explicit geometric/topological reason and lineage. See [decision](decisions/2026-12-01-native-nurbs-parents.md) and [migration contract](capabilities/native-nurbs-volumes.md). |

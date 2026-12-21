@@ -128,7 +128,7 @@ class Sweep:
     def __init__(self, src, axis):
         self.stock = src
         self.axis = axis
-        self.pad = src.radius * Q(5, 8)
+        self.pad = src.layout_radius * Q(5, 8)
         self.eps = min(Q(1, 5000), src.depth / 1024)
         d = src.depth if axis else None
         self.profile = Profile(src.curves[axis], d, self.eps)
@@ -146,7 +146,7 @@ class Sweep:
                 ),
             )
         x, y, y0, y1, h = src.bounds
-        r = src.radius
+        r = src.layout_radius
         d = src.depth
         self.limits = (Q(0), h - r) if axis else (y0 + r, src.floor)
         # Every X slab must present the same subdivision to its neighbours.
@@ -228,14 +228,18 @@ class Sweep:
 
 
 def sections(src):
+    x0, x1, y0, y1, h = src.bounds
+    r = src.layout_radius
+    for size in (src.radius, r):
+        require(
+            0 < src.depth < size / 2
+            and y0 + size < src.floor < y1 - size
+            and h > size
+            and x0 + size < x1 - size,
+            "treatment overlaps",
+        )
     a, b = Sweep(src, 0), Sweep(src, 1)
     turns = sorted([t.bounds() for s in (a, b) for t in s.ends.values()])
-    x0, x1, y0, y1, h = src.bounds
-    r = src.radius
-    require(
-        0 < src.depth < r / 2 and y0 + r < src.floor < y1 - r and h > r,
-        "treatment overlaps",
-    )
     left = x0 + r
     right = x1 - r
     require(
@@ -270,6 +274,10 @@ def sections(src):
             yield from emit(u, m, depth + 1)
             yield from emit(m, v, depth + 1)
             return
+        require(
+            (u != left or x0 + src.radius < v) and (v != right or u < x1 - src.radius),
+            "round crosses fixed station",
+        )
         yield u, v, s, t
 
     for u, v in zip(ev, ev[1:]):

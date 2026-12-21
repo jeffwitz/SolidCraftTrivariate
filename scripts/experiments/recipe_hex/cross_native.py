@@ -1,7 +1,9 @@
 """One native, wide-integer revision for the certified crossed-sketch class."""
 
 from copy import deepcopy
+from dataclasses import replace
 from hashlib import sha256
+from itertools import product
 import json
 from math import isfinite
 from pathlib import Path
@@ -9,7 +11,7 @@ import re
 from tempfile import TemporaryDirectory
 import numpy as np
 
-from src.nurbs_body.compiled import assemble, extract
+from src.nurbs_body.compiled import assemble, boundary_faces, extract
 from src.exact.bernstein import Q
 from crossing_readback import complete
 from cross_archive import cells
@@ -51,6 +53,31 @@ def source(base, tag):
     if len(detail) == 3:
         meta["source_interval"] = detail[1:]
     return dict(feature=f, lineage=line, metadata=meta)
+
+
+def base_guide(body, stock):
+    """Propose the old layout size from the unmodified lower miters.
+
+    On the start cap each bisector first crosses the thin wall at d,
+    then the bulk at A. Use span vertices, NOT intermediate controls.
+    Neither this inference nor a digest substitutes for full replay.
+    """
+    points = set()
+    for item, face in boundary_faces(body):
+        if item["lineage"]["role"] != "cap_start":
+            continue
+        for i, j in product((0, -1), repeat=2):
+            x, y, z, w = face[i, j]
+            require(z == 0, "invalid start trace")
+            points.add((x / w, y / w))
+    x0, x1, y0, y1, _ = stock.bounds
+    guides = set()
+    for x, y in product((x0, x1), (y0, y1)):
+        cuts = sorted({abs(x - u) for u, v in points if abs(x - u) == abs(y - v)})
+        require(len(cuts) >= 3 and cuts[:2] == [0, stock.depth], "missing base miter")
+        guides.add(cuts[2])
+    require(len(guides) == 1, "inconsistent base miters")
+    return guides.pop()
 
 
 def definition(m):
@@ -162,6 +189,8 @@ def definition(m):
         and len(set([b["outer"]["id"], through["id"], req["profile"]["id"]])) == 3,
         "ambiguous source",
     )
+    if m.get("context") == CONTEXT:
+        stock = replace(stock, guide=base_guide(m["body"], stock))
     return x, stock
 
 
@@ -244,9 +273,53 @@ def geometry(stock):
     return blocks, owners, audit
 
 
-def compile_native(m, *, replay=False):
-    """Replay builds a proof witness only. Extract *stored* lattices in all consumers."""
+def same_layout(a, b):
+    """Check the ordered tensor partition, side maps and all design owners."""
+
+    def partition(body):
+        return [
+            {k: v for k, v in p.items() if k != "controls"} for p in body["parents"]
+        ]
+
+    return (
+        partition(a) == partition(b)
+        and a["interfaces"] == b["interfaces"]
+        and a["boundary_regions"] == b["boundary_regions"]
+    )
+
+
+def compile_edit(m, changes):
+    """Authenticate the entire operand before reusing even its guide."""
+    require(changes and m.get("context") == CONTEXT, "expected shared crossing edit")
+    compile_native(m, replay=True)
     x, stock = definition(m)
+    revised = revise(x, changes)
+    result = compile_native(revised, guide=stock.layout_radius)
+    if all(
+        a == b
+        for a, b in zip(design(x), design(revised), strict=True)
+        if "radius_mm" not in a[2]
+    ):
+        require(same_layout(m["body"], result[0]["body"]), "protected layout changed")
+    return result
+
+
+def compile_native(m, *, replay=False, guide=None):
+    """Replay builds a proof witness only. Extract *stored* lattices in all consumers."""
+    if replay:
+        require(
+            m.get("context") == CONTEXT
+            and m.get("body_digest") == digest(m.get("body")),
+            "stale crossing operand",
+        )
+    x, stock = definition(m)
+    if guide is not None:
+        require(
+            not replay and stock.guide is None and type(guide) in (int, Q),
+            "unexpected layout override",
+        )
+        stock = replace(stock, guide=Q(guide))
+    require((stock.layout_radius * 1000000).denominator == 1, "off lattice layout")
     blocks, owners, audit = geometry(stock)
     base = x["section"]["base"]
     body, order = assemble(
@@ -266,7 +339,6 @@ def compile_native(m, *, replay=False):
     if replay:
         require(
             x == m
-            and digest(m["body"]) == x["body_digest"]
             and encode({k: v for k, v in x.items() if k != "body"})
             == encode({k: v for k, v in m.items() if k != "body"}),
             "revision does not reproduce the certified body",

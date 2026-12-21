@@ -13,7 +13,14 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 EXP = ROOT / "scripts/experiments"
 sys.path[:0] = [str(EXP / "recipe_hex"), str(EXP), str(ROOT)]
-from cross_native import CONTEXT, compile_native, design, encode, revise  # noqa: E402
+from cross_native import (  # noqa: E402
+    CONTEXT,
+    compile_edit,
+    compile_native,
+    design,
+    encode,
+    revise as revise,
+)
 from profiles import require  # noqa: E402
 from src.nurbs_body.patch_step import step  # noqa: E402
 
@@ -35,13 +42,21 @@ def rows(m):
     ]
 
 
-def replay(data):
+def revision(data):
     m = json.loads(data)
     require(
         m.get("context") == CONTEXT and encode(m) == data,
         "unsupported or noncanonical crossing revision",
     )
-    compile_native(m, replay=True)
+    return m
+
+
+def replay(data, changes=None):
+    m = revision(data)
+    if changes:
+        m, _, _ = compile_edit(m, changes)
+    else:
+        compile_native(m, replay=True)
     return m, step(m["body"]).encode()
 
 
@@ -148,7 +163,9 @@ def publish(root, key, model, origin, volume):
     )
     store(root / (name + ".json"), signed(key, result))
     if origin is not None:
-        store(root / "cross-ready.json", signed(key, dict(request=origin, result=result)))
+        store(
+            root / "cross-ready.json", signed(key, dict(request=origin, result=result))
+        )
     return result
 
 
@@ -156,7 +173,8 @@ def register(source, keyfile):
     """Re-authenticate a transferred revision locally, not an edit or migration."""
     root = source.parent
     require(
-        not keyfile.resolve().is_relative_to(root.resolve()) and not source.is_symlink(),
+        not keyfile.resolve().is_relative_to(root.resolve())
+        and not source.is_symlink(),
         "separate private key and regular sidecar required",
     )
     key, _ = keys(keyfile)
@@ -228,11 +246,13 @@ def prepare(root, keyfile, request, *, migration=None):
             )
         m = json.loads(data)
     else:
-        m, _ = replay(data)
+        m = revision(data)
         require(request["changes"], "empty edit")
-        m = revise(m, request["changes"])
     require(m["uuid"] == uid, "UUID mismatch")
-    updated, _, proof = compile_native(m)
+    if migration:
+        updated, _, proof = compile_native(m)
+    else:
+        updated, _, proof = compile_edit(m, request["changes"])
     require(src.read_bytes() == data, "source changed during compilation")
     return publish(root, key, updated, request, proof["volume"])
 

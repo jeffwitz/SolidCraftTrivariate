@@ -46,6 +46,12 @@ coefficients and display in the result. Replaying a certificate is not an
 incremental edit optimization. No claim that varying an operation leaves the
 rest of this global partition unchanged or that this is a minimum atlas.
 
+Under [U0-E](../decisions/2026-12-21-deform-before-repartition.md),
+[protected outer round edits](protected-rim-layout.md)
+now keep an interior layout size separate from the requested radius. A
+radius-only edit preserves the oriented partition or fails atomically.
+Replaying earlier unpinned revisions still uses their own saved geometry.
+
 ## Qualification
 
 Use the [linked Python paths](linked-thb.md#integration-checks) and:
@@ -193,6 +199,10 @@ targets survived the edit. The driver rejected reuse of the old row.
   `c56166189eccef9ac58677afd71098f0e4e6ddc88680b323afb47a421ec9e5c3`.
 
 ### Edit propagation control
+
+The following inventory is the **unprotected** `f810f0e4` control. It is not
+the current radius-only edit policy. Retain it to test the distinction
+between a fresh layout and a deformation of the saved complex.
 
 **Interpretation corrected.** This section counts exactly reusable maps,
 not changed topology. The [coordinate-free check](../results/crossing-connectivity.md)

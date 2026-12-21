@@ -32,6 +32,13 @@ order, refinement or job limits. Budget may refuse a view, never influence
 which solid was built. Fields, including immersion as a control, are derived;
 no requirement to use geometry basis functions for displacement.
 
+## Dimensional edits
+
+[U0-E](2026-12-21-deform-before-repartition.md) governs changes to existing
+dimensions. Global planning at first construction does not grant permission
+to select a different topology at every edit. Replaying all operations and
+preserving the existing connectivity are compatible.
+
 ## Migration, not a blanket switch
 
 Start with [straight sweeps](../capabilities/canonical-sweeps.md). Admit

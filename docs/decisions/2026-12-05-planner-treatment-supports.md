@@ -26,6 +26,11 @@ constrains the partition; automatic subdivisions are built around it.
 - Fixture coordinates never enter production; sizes come from the edge
   geometry, the obstacles and a construction margin.
 
+For edits to existing dimensions, [U0-E](2026-12-21-deform-before-repartition.md)
+qualifies the freedom to reorganize automatic constructions: move them
+within the existing connectivity first. Do not equate automatic guides
+with permission to change incidence.
+
 ## Current implementation and limits
 
 See [P3 note, section 7](../plans/2026-12-05-p3-fold-allocation.md) and

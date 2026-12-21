@@ -35,6 +35,9 @@ pub struct TreatmentStep {
 #[derive(Clone, Debug)]
 pub struct SectionHistory {
     base: Json,
+    // The full orthogonal definition includes an off-section cut. No
+    // separately usable geometric revision exists for the section prefix.
+    pub(super) crossing: bool,
     pub(super) sweep: Option<std::sync::Arc<Compiled>>,
     steps: Vec<TreatmentStep>,
     /// Treated cap contours, built after the vertex treatments.
@@ -68,6 +71,7 @@ fn body_digest(body: &NurbsBody) -> String {
 impl PartialEq for SectionHistory {
     fn eq(&self, other: &Self) -> bool {
         self.sweep.as_ref().map(|s| s.local) == other.sweep.as_ref().map(|s| s.local)
+            && self.crossing == other.crossing
             && self.base == other.base
             && self.steps == other.steps
             && self.caps == other.caps
@@ -102,16 +106,21 @@ impl PartialEq for BuiltBody {
 }
 
 impl SectionHistory {
-    /// A history on a base recipe that builds a valid ring body.
-    pub fn new(base: Json) -> Result<Self> {
-        let history = Self {
+    pub(super) fn definition(base: Json, crossing: bool) -> Self {
+        Self {
             base,
+            crossing,
             sweep: None,
             steps: Vec::new(),
             caps: Vec::new(),
             built: BuiltBody::default(),
             replay: None,
-        };
+        }
+    }
+
+    /// A history on a base recipe that builds a valid ring body.
+    pub fn new(base: Json) -> Result<Self> {
+        let history = Self::definition(base, false);
         history.body()?;
         Ok(history)
     }
@@ -119,12 +128,8 @@ impl SectionHistory {
     pub(super) fn compile(base: Json) -> Result<Self> {
         let sweep = Some(std::sync::Arc::new(Compiled::new(&base)?));
         Ok(Self {
-            base,
             sweep,
-            steps: vec![],
-            caps: vec![],
-            built: BuiltBody::default(),
-            replay: None,
+            ..Self::definition(base, false)
         })
     }
 
@@ -349,6 +354,9 @@ impl SectionHistory {
     /// were certified when it was accepted; the host comparison of the
     /// rebuilt boundary still applies); every edit is certified.
     fn built(&self) -> Result<(NurbsBody, usize, bool)> {
+        if self.crossing {
+            return Err("the crossing requires its complete definition");
+        }
         if let Some(sweep) = &self.sweep {
             if !self.steps.is_empty() || self.caps.as_slice() != sweep.cap.as_slice() {
                 return Err("compiled sweep treatment mismatch");
@@ -521,6 +529,7 @@ impl SectionHistory {
         }
         let history = Self {
             base: value.field("base")?.clone(),
+            crossing: false,
             sweep: None,
             steps,
             caps,

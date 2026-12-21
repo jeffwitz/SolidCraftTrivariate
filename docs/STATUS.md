@@ -1,5 +1,25 @@
 # Project status
 
+**Capability · Rust orthogonal crossings · 2026-12-21** — On
+`capability/orthogonal-crossings` over `77dc4b8b`, the [library test](capabilities/orthogonal-crossings.md)
+compiles the complete design once for both STEP and fitted polynomial Q2.
+The blind side opening crosses one or more separated rectangular wells.
+The wells may line up in depth, meet the cut only partially, or split its
+floor. No sharp prefix body, cubic worker, fillet, bevel or implicit fallback.
+A change of height or side depth must preserve the oriented graph and
+face owners or leave the revision untouched. This is not a host rollout,
+a port of the cubic construction or a local stress qualification.
+
+- Verification entry: `cargo test --locked --offline --profile iter --test orthogonal_crossings --test transverse_profile_history --test canonical_sweeps`.
+  The crossing tests use a separate lattice and boundary oracle, original
+  sketch intervals and axes, edited selections, exact revision readback,
+  STEP shell generation and reactions. Run the built test binary from an
+  empty directory with an empty PATH to check runtime independence.
+- Open: migrate wide native coefficients and the cubic worker to Rust;
+  exercise the desktop, STEP import and undo/redo separately. Retain U0
+  retirement gates and the independent FEM and frozen radius studies below.
+  No changes to published assets or solver defaults. No owner decision needed.
+
 **Owner direction · U0-R · 2026-12-21** — [Rust in production](decisions/2026-12-21-rust-production.md).
 On `capability/rust-crossing-policy` over `9ef59a42`, the manual and home
 state the limits of the two shared analysis paths. The dedicated cubic
@@ -417,6 +437,7 @@ entries below refer to their individual revisions, not the current PDF.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
+| [Orthogonal crossings](capabilities/orthogonal-crossings.md) | Through rectangular wells plus an inset blind lateral rectangle, regular exact affine spans. | Opt-in Rust library `NativeFeature::compile_orthogonal_crossing`, not a desktop command. Height and side depth only, preserve incidence or refuse. |
 | [Shared fitted assembly](capabilities/shared-thb-assembly.md) | Opt-in `SCT_THB_REUSE=1` on shared native fitted studies. | Check graph, scatter, integration inputs and neighbouring supports independently. Nine `test_shared_assembly` tests passed on `8a940fba`, including adaptive invalidation. No reuse of solutions or numerical factors. |
 | [Protected outer round](capabilities/protected-rim-layout.md) | Shared crossed sweeps, radius-only edit, certified diagonal and neighbouring transport. | Preserve ordered spans, oriented face maps and owners or refuse; revalidate actual THB inputs for [assembly reuse](capabilities/shared-thb-assembly.md). |
 | [Crossing edit diagnostic](capabilities/crossing-connectivity.md) | Five native replays, fixed logical axes, complete ordered hex sheets. | [Oriented witnesses](results/crossing-connectivity.md) distinguish parent contact, fine incidence, construction roles and coefficient reuse. No physical knot merge or solver change. |
@@ -1938,5 +1959,6 @@ Four items still need work. No owner decision is pending for this triage.
 | D10 — S4 fallback and clearance | A feature after treatments that cannot be built locally may fall back to a section rebuild reported `section_rebuild` (never `native_parent_edit`), only when every earlier operation is kept and replayed, the result is certified, selections stay coherent and geometric independence from the treated surfaces is proven (cuts meeting a fillet surface are excluded); a failed replay refuses atomically. No fixed clearance width: a certified positive separation between the new feature (with quantization and approximation uncertainty) and the supports that must be preserved. |
 | U0 — one compiled volume (owner-approved) | [Single geometric authority per revision](decisions/2026-12-20-single-compiled-volume.md); amends D6 for migrated constructors. The design recipe defines one native body; mechanical limits never select the partition. |
 | U0-E — dimensional edits (owner-approved) | [Deform before changing topology](decisions/2026-12-21-deform-before-repartition.md). Preserve oriented connectivity first. Require evidence, explicit lineage and recertification for any necessary change; otherwise refuse atomically. |
+| U0-R — production language (owner direction) | [Rust through the runtime](decisions/2026-12-21-rust-production.md). Python is for prototypes, tests and offline tools, not a shipping fallback. The dedicated cubic crossing still requires migration. |
 | U1 — shared straight sweeps | [Explicit compiler](capabilities/canonical-sweeps.md) on the U0 branch. One multispan native parent per certified section chart, job-independent geometry. No host migration. |
 | D6 — persistent NURBS parents | Preserve the useful knot-placement strategy. Knot refinement and Bezier extraction must not split logical volumes. Make NURBS parents authoritative; compare differently refined faces through temporary common refinement. A persistent split requires an explicit geometric/topological reason and lineage. See [decision](decisions/2026-12-01-native-nurbs-parents.md) and [migration contract](capabilities/native-nurbs-volumes.md). |

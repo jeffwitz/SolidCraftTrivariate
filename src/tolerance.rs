@@ -9,6 +9,9 @@ pub const QUANTUM: RationalMeasure = RationalMeasure {
     denominator: 1_000_000,
 };
 
+/// Maximum spectral condition number of a closed shared unit span.
+pub const SHARED_MAX_KAPPA: usize = 50;
+
 /// Default certified approximation envelope: one micrometer.
 pub const APPROX: RationalMeasure = RationalMeasure {
     numerator: 1,

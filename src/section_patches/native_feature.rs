@@ -36,6 +36,7 @@ use crate::nurbs_body::NurbsBody;
 
 mod continuation;
 mod design_tree;
+mod orthogonal;
 use super::native_history::CrossingPolicy;
 pub use design_tree::{DesignKind, DesignRow};
 type Result<T> = std::result::Result<T, &'static str>;
@@ -319,12 +320,15 @@ impl NativeFeature {
         )
     }
 
-    /// None denotes an unmigrated constructor, not a failed extraction.
+    /// None denotes a non-product constructor, not a failed extraction.
     pub fn sweep_view(&self, budget: usize) -> Option<Result<crate::analysis_recipe::View>> {
         self.section.sweep.as_ref().map(|s| s.view(budget))
     }
 
     fn edit_state(&self) -> Result<NativeHistory> {
+        if self.section.crossing {
+            return Err("unsupported orthogonal crossing edit");
+        }
         if self.section.sweep.is_some() {
             return Err("replace the complete sweep definition");
         }
@@ -804,9 +808,9 @@ impl NativeFeature {
         &mut self,
         change: impl FnOnce(&mut SectionHistory) -> Result<()>,
     ) -> Result<()> {
+        let mut history = self.edit_state()?;
         let mut section = self.section.clone();
         change(&mut section)?;
-        let mut history = self.edit_state()?;
         history.rebase(section.body()?, Some(&SectionSource(&section)))?;
         self.section = section;
         self.history = history;
@@ -867,7 +871,9 @@ impl NativeFeature {
             ("body_digest", Json::String(digest(self.body()))),
             (
                 "context",
-                Json::String(if let Some(s) = &self.section.sweep {
+                Json::String(if self.section.crossing {
+                    orthogonal::CONTEXT.into()
+                } else if let Some(s) = &self.section.sweep {
                     s.context().into()
                 } else {
                     validation_context(self.edits(), self.history.crossing_policy)
@@ -900,6 +906,16 @@ impl NativeFeature {
         ])?;
         if value.field("schema")?.text()? != FEATURE_SCHEMA {
             return Err("native_feature_unknown_schema");
+        }
+        // A compiled crossing has no independently replayable section.
+        // A changed context must not send it to the incremental planner.
+        if value.field("context")?.text()? == orthogonal::CONTEXT
+            || (value.field("section")?.field("replay")? == &Json::Null
+                && value.field("edits")?.items()?.first().is_some_and(|e| {
+                    e.field("kind").and_then(Json::text) == Ok("transverse_profile_cut")
+                }))
+        {
+            return Self::read_crossing(value);
         }
         let section = SectionHistory::parse(value.field("section")?)?;
         if section.sweep.is_some() || matches!(value.field("context")?.text()?, CONTEXT | LOCAL) {
@@ -959,6 +975,12 @@ impl NativeFeature {
     /// then every native edit with the same fallback rules), for audits of
     /// the stored state.
     pub fn definition_body(&self) -> Result<NurbsBody> {
+        if self.section.crossing {
+            return super::orthogonal_crossing::compile(
+                self.section.base_recipe(),
+                self.crossing_request()?,
+            );
+        }
         if let Some(compiled) = &self.section.sweep {
             return SectionHistory::rebuild_sweep(
                 self.section.base_recipe().clone(),

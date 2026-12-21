@@ -201,7 +201,11 @@ pub(super) fn build(
         .patches(&p.id, matches!(op, EdgeOperation::Fillet { .. }), guide)?
         .into_iter()
         .map(|new| {
-            let cert = regular::certify(new.degrees, &new.controls, &q(50))?;
+            let cert = regular::certify(
+                new.degrees,
+                &new.controls,
+                &q(crate::tolerance::SHARED_MAX_KAPPA),
+            )?;
             Ok((new, cert))
         })
         .collect()

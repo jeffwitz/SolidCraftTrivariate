@@ -27,7 +27,11 @@ use std::collections::BTreeSet;
 /// Check the exact span weights, identities and projective closure of a persisted cutter.
 pub(crate) fn validate_profile(contour: &Json) -> Result<(), &'static str> {
     contour.keys(&["id", "nurbs_entities"])?;
-    input::contour(contour, &[]).map(|_| ())
+    profile_loop(contour).map(|_| ())
+}
+
+pub(crate) fn profile_loop(contour: &Json) -> Result<Loop, &'static str> {
+    input::contour(contour, &[])
 }
 
 pub(crate) const METHOD: &str = "exact_nurbs_collar_on_polygon_planner";

@@ -302,7 +302,7 @@ pub(crate) fn plan(base: &Json, native: Option<ring::Accept>) -> Result<View> {
         layers,
         radial_break: q(1) / q(4),
         max_elements: 4096,
-        max_kappa: q(50),
+        max_kappa: q(crate::tolerance::SHARED_MAX_KAPPA),
         speed_ratio: q(4),
         chart_budget: 32,
     };

@@ -1,5 +1,17 @@
 [
   {
+    "target": "orthogonal_crossings",
+    "test": "edit::restoring_height_restores_revision_bytes"
+  },
+  {
+    "target": "orthogonal_crossings",
+    "test": "exact_material_and_oriented_owners"
+  },
+  {
+    "target": "orthogonal_crossings",
+    "test": "no_prefix_no_fallback_no_mutation"
+  },
+  {
     "target": "nurbs_volume",
     "test": "curve_adapter_preserves_preexisting_discontinuities_when_refining_elsewhere"
   },

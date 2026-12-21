@@ -279,7 +279,7 @@ impl NativeFeature {
             return Ok(self.clone());
         }
         if self.section.crossing {
-            let mut request = self.crossing_request()?.clone();
+            let mut request = self.lateral_request()?.clone();
             let mut base = self.section.base_recipe().clone();
             match row.address {
                 Address::Height => base = resized(&base, row.address, lengths[0])?,

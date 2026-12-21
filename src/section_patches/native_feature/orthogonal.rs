@@ -54,7 +54,7 @@ impl NativeFeature {
         Ok(feature)
     }
 
-    pub(super) fn crossing_request(&self) -> Result<&TransverseProfileRequest> {
+    pub(super) fn lateral_request(&self) -> Result<&TransverseProfileRequest> {
         match self.edits() {
             [NativeEdit {
                 operation: NativeOperation::TransverseProfile { request },

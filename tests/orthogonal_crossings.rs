@@ -72,6 +72,7 @@ fn replay_edit_and_exchange() {
             oracle::verify(&changed, p, edited.body());
             check_selection(&changed, &edited);
             let saved = NativeFeature::from_json(&edited.to_json()).unwrap();
+            check_selection(&changed, &saved);
             assert_eq!(
                 saved
                     .with_design_lengths(i, &rows[i].ticks)
@@ -210,4 +211,38 @@ fn no_prefix_no_fallback_no_mutation() {
     }
     assert!(NativeFeature::from_json(&stale).is_err());
     assert_eq!(feature.revision(), original);
+}
+
+#[test]
+fn closed_quality_limit_and_distinct_connectivity_refusal() {
+    // One unit separates the slot from the first well in X. At a top
+    // clearance of 50 units the longest/shortest ratio is exactly 50.
+    let part = twin();
+    for p in COPIES {
+        let feature = part.compile(p).unwrap();
+        let tick_unit = feature.design_rows().unwrap()[0].ticks[0] / part.size[2] as i128;
+        let limit = (part.side[3] + 50) as i128 * tick_unit;
+        let accepted = feature.with_design_lengths(0, &[limit]).unwrap();
+        let saved = accepted.revision();
+        assert_eq!(
+            accepted.with_design_lengths(0, &[limit + 1]).unwrap_err(),
+            "orthogonal span fails closed shape bound"
+        );
+        assert_eq!(saved, accepted.revision());
+
+        // The floor passes through the back of a well. Both solids are
+        // admissible independently but the edit cannot preserve incidence.
+        let mut other = part.clone();
+        other.depth = part.wells[0][3] - 1;
+        let fresh = other.compile(p).unwrap();
+        oracle::verify(&other, p, fresh.body());
+        let original = feature.revision();
+        assert_eq!(
+            feature
+                .with_design_lengths(1, &[other.depth as i128 * tick_unit])
+                .unwrap_err(),
+            "orthogonal edit changes connectivity or ownership"
+        );
+        assert_eq!(original, feature.revision());
+    }
 }

@@ -978,7 +978,7 @@ impl NativeFeature {
         if self.section.crossing {
             return super::orthogonal_crossing::compile(
                 self.section.base_recipe(),
-                self.crossing_request()?,
+                self.lateral_request()?,
             );
         }
         if let Some(compiled) = &self.section.sweep {

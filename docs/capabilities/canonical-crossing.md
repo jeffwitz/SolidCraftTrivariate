@@ -62,3 +62,8 @@ second adds both full depth controls, coefficient replay and OCCT transfer
 of the original and moved shapes. Use the standalone STEP solid checker
 from the canonical sweep tests. These are storage/adapter cases, **not**
 50 new crossed-opening families. Retain the failed fitted peak checks.
+
+Retain the refusal exposed at `c09c7250`: removing the support groups before
+packing the transformed complex would make a periodic chain across rim
+miters. Cyclic knot chains are not among the admitted clamped parents. Move
+the support partition with the controls, never infer it by coordinate order.

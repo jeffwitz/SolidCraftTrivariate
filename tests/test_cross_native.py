@@ -54,10 +54,10 @@ def moved(bs):
     return [Block(c.key, move(c.net), c.boundary) for c in bs]
 
 
-def pack(bs):
+def pack(bs, group=lambda c: None):
     return assemble(
         bs,
-        lambda c: None,
+        group,
         lambda c: str(c.key),
         lambda *args: dict(feature="skin", lineage={}, metadata={}),
     )
@@ -150,7 +150,10 @@ class Parent(unittest.TestCase):
             with tempfile.TemporaryDirectory() as work:
                 p = Path(work) / "native.step"
                 for b, k in ((bs, 1), (moved(bs), 8)):
-                    body, order = pack(b)
+                    # Forgetting support cuts would close a periodic rim chain.
+                    with self.assertRaisesRegex(ValueError, "cyclic knots"):
+                        pack(b)
+                    body, order = pack(b, lambda c: c.key[0])
                     for c, n in zip(b, extract(body, order), strict=True):
                         self.assertTrue(np.array_equal(c.net, n))
                     p.write_text(step(body if k != 1 else x["body"]))

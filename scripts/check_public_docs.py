@@ -186,12 +186,15 @@ def static_audit(root: Path) -> dict:
     home_tree = root / "illustrations/construction-tree.svg"
     manual_tree = root / "manual/_images/construction-tree.svg"
     if not manual_tree.is_file() or home_tree.read_bytes() != manual_tree.read_bytes():
-        raise ValueError("Homepage and Sphinx manual must use the same construction-tree SVG")
+        raise ValueError("Site and feature-history reference must use the same construction-tree SVG")
     revision_lines = (root / "BUILD-REVISION.txt").read_text(encoding="utf-8").splitlines()
     revision = revision_lines[0].removeprefix("Source revision: ") if revision_lines else ""
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("BUILD-REVISION.txt does not contain a full Git SHA")
     entry = (root / "index.html").read_text(encoding="utf-8")
+    for plate in ("c5-native", "round-transport", "c5-pressure-l3"):
+        if f'src="./manual/_images/{plate}.png"' not in entry:
+            raise ValueError(f"Project home is missing the shared manual plate: {plate}")
     if f'project-home-{revision}' not in entry:
         raise ValueError("project home build marker differs from BUILD-REVISION.txt")
     return {"html_pages": len(html_files), "local_references": ref_count,
@@ -221,7 +224,7 @@ def http_audit(root: Path) -> dict:
         "/manual/reference/native-feature-history.html": "Native feature history",
         "/manual/reference/current-capabilities.html": "Current capabilities",
         "/manual/reference/singular-maps.html": "Singular maps and certified Rust elasticity",
-        "/manual/explanation/singular-maps.html": "Why a good solid can have a singular map",
+        "/manual/explanation/singular-maps.html": "Appendix: when the polynomial solver permits a boundary zero",
         "/manual/tutorials/compact-pocket.html": "Solve a compact pocket with a fillet",
         "/manual/how-to/diagnose-singular.html": "Diagnose a refused or sensitive native solve",
         "/manual/tutorials/first-volume.html": "One plate, one volume, one load",
@@ -229,6 +232,8 @@ def http_audit(root: Path) -> dict:
         "/manual/tutorials/shared-study.html": "Solve the shared crossing and check its archive",
         "/manual/how-to/choose-route.html": "Choose a solver from the files you have",
         "/manual/explanation/construction.html": "How two sketches become one curved solid",
+        "/manual/explanation/regular-maps.html": "scale-and-shape.svg",
+        "/manual/explanation/round-and-reuse.html": "round-transport.png",
         "/manual/explanation/immersion.html": "Where immersion and B-reps fit",
         "/manual/reference/cad-to-iga.html": "c5-extraction.png",
         "/manual/reference/physical-splines.html": "Immersed splines on a physical grid",

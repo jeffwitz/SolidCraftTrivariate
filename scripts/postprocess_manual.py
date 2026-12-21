@@ -15,7 +15,7 @@ def navigation(relative_page: Path) -> tuple[str, str]:
     nav = (
         '<nav class="sct-project-navigation" aria-label="Project documentation navigation">'
         f'<a class="sct-project-home" href="{project_root}index.html">Project home</a>'
-        f'<a href="{project_root}index.html#history">Construction tree</a>'
+        f'<a href="{project_root}index.html#history">Shared workflow</a>'
         f'<a href="{project_root}shapes.html">Geometry gallery</a>'
         f'<a href="{manual_root}reference/current-capabilities.html">Current capabilities</a>'
         f'<a href="{manual_root}index.html">Manual home</a></nav>'

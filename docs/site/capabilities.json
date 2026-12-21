@@ -1,7 +1,6 @@
 {
   "as_of": "2026-12-21",
   "main": "ec3b4f1e3739a780597a1ff1ddadba2b42bc3131",
-  "s44_qualified_tree": "c90090f",
   "columns": [
     "Capability",
     "Status",
@@ -17,7 +16,7 @@
       "Rust compiler and solver",
       "CLI; distinct from automatic preparation",
       "Through plate and blind pocket, STEP and exact span readback",
-      "One complete untreated extrusion with at most one top cut. Rational section and C¹ on compatible axial runs."
+      "One complete untreated extrusion with at most one top cut. Closed spans: det J > 0, κ₂(J) ≤ 50. Rational section and C¹ on compatible axial runs."
     ],
     [
       "Protected core insertion",
@@ -33,7 +32,7 @@
       "Wide native reader, dedicated worker",
       "Matched signed profile only",
       "Stored span replay, STEP checks and revision-bound studies",
-      "Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. Stored NURBS maps, C⁰ macro traces, L0–L3."
+      "Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. Closed spans: det J > 0, κ₂(J) ≤ 50. C⁰ macro traces, L0–L3."
     ],
     [
       "Oriented edit correspondence",
@@ -128,8 +127,8 @@
       "Integrated",
       "Available",
       "Isolated GUI; connected headless witness",
-      "50 generated quadrilateral prisms and named connected witness",
-      "Five parents first; nine-parent certified fallback; multi-span targets excluded."
+      "50 generated quadrilateral prisms and named connected witness (S4.4 production tree c90090f)",
+      "Separate compact construction: five parents or a regular nine-parent fill. Single-span targets only."
     ],
     [
       "Pocket opening treatment / depth replacement",

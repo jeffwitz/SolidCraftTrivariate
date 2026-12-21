@@ -49,12 +49,11 @@ it can refine even when every :math:`R_a` and :math:`P_a` stays fixed.
   On an admitted :doc:`straight sweep <certified-sweeps>` the section
   and axial basis use span coordinates. The product structure allows
   physical slopes to match along compatible runs.
-* **Physical grid** (``physical_q2_c1`` in ``result.json``). The solver
-  evaluates functions at :math:`x`, independently of the CAD interfaces.
-  This is a separate :doc:`immersed formulation <physical-splines>`.
 
-“THB” describes hierarchical spline refinement. “C¹” describes continuity.
-Neither identifies where the basis lives. Check the :doc:`field identifier
+Both routes check the :ref:`shape of every extracted cell
+<regular-span-certificate>` before using it. “THB” describes hierarchical
+spline refinement. “C¹” describes continuity. Neither identifies where
+the basis lives. Check the :doc:`field identifier
 <../how-to/check-field-contract>` and the :doc:`revision <shared-volume>`.
 
 .. contents:: Reading path
@@ -69,7 +68,7 @@ homogeneous linear elasticity in mm, N and MPa.
 Read sections 1–3 with a pencil. At the end you should be able to take
 a partial interface and say which regions touch, in which direction,
 and what a determinant certificate establishes. In 4–6 follow one basis
-function through a change of coordinates, a join and a singularity.
+function through a change of coordinates, a join and the span checks.
 Use sections 7–8 to check a study, and section 9 for further reading.
 
 1. Begin with the weak form
@@ -98,11 +97,16 @@ tensor strains. A matrix implementation using engineering shear stores
 twice those strains. Mixing conventions changes the energy even with
 perfect interface matching.
 
-There are three independent questions in this equation. **Where** is
-material integrated? **Which** functions may do virtual work? **How**
-are the two integrals evaluated? In a conventional isoparametric brick
-the same element answers all three. Keeping the questions separate is
-particularly useful when the element is a rational volume.
+On C5 the solver evaluates the left integral **inside the saved solid**.
+Every quadrature point starts in a unit cube and reaches the material
+through a certified CAD map. Its determinant scales the integration
+weight. Its inverse transpose converts the derivatives of the fitted
+functions to physical gradients. A collapsed direction would break that
+step. This is why the :doc:`cell shape <../explanation/regular-maps>`
+matters even when the visible surface looks perfect.
+
+The right integral uses only the loaded parts of the boundary. Refining
+the displacement need not change either the material or the load area.
 
 .. list-table:: Four objects to keep distinct
    :header-rows: 1
@@ -161,10 +165,9 @@ boundary set alone need not preserve its speed or the interior map.
   a design identity. At a T-junction the partners cover disjoint interiors
   of subregions. Measure the union and check overlap, since equal total
   area alone could hide a gap and a duplicated piece.
-* **Map quality.** A bound on the determinant may concern a closed span
-  or only its interior with a specified boundary zero. Record the zero set,
-  the order and which parameter directions collapse. A positive determinant
-  alone does not bound the condition number independently of the map.
+* **Map quality.** On the two shared examples certify strict orientation
+  and bounded distortion of each extracted map. A positive determinant
+  alone does not bound its condition number. See :ref:`regular-span-certificate`.
 * **Use.** A load needs an exterior region and an area map. A fitted
   gradient needs a derivative transformation. The two requests consume
   different parts of the evidence. Neither follows from a plausible
@@ -206,9 +209,9 @@ How the contract drives decisions
    * - Exterior lineage and complete selected regions
      - Sum the mapped surface integrals once per region.
      - Reject ambiguous selection. Re-resolve after an edit.
-   * - Positive numerator bound or classified boundary zeros
-     - Select ordinary or adapted integration for fitted gradients.
-     - Report a reversal or an incomplete proof separately.
+   * - Positive weights, positive determinant and bounded distortion over every closed span
+     - Use those same certified maps for the fitted integrals.
+     - Refuse the shared candidate. Distinguish a proven violation from an incomplete proof.
    * - Compatible transverse derivatives on an entire regular join
      - Constrain a fitted first derivative where the trace space permits.
      - Keep the value match in the selective fitted construction.
@@ -387,11 +390,21 @@ solution can have discontinuous strain. Equilibrium there requires
 matching tractions on opposite sides in the absence of an interface load.
 Requiring every stress component to agree would impose extra physics.
 
-6. When the Jacobian vanishes
-------------------------------
+.. _regular-span-certificate:
 
-Classify the geometry first
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+6. Certify the maps used by the fitted field
+---------------------------------------------
+
+In section 4 the physical derivative required an inverse Jacobian.
+Before assembly, certify that inverse on the **whole closed cube** of
+every extracted span. For the shared crossing and the compiled straight
+sweep this means positive weights, a strictly positive lower bound for
+``det J`` and a proven upper bound of **50** for ``κ₂(J)``. Evaluate J
+with respect to the local unit coordinates of the span, including on
+its faces, edges and corners. At a join check each side separately.
+
+Orientation
+~~~~~~~~~~~~
 
 With positive weights the denominator is bounded away from zero on a
 closed span. Differentiating the homogeneous projection gives
@@ -412,105 +425,56 @@ Subdivision can tighten the range. If the proof stops with neither
 conclusion, the result is indeterminate. Inserting a small positive
 floor under the determinant would erase the distinction.
 
-For a declared contact rail let :math:`s,t` measure inward distances.
-Express N and :math:`s+t` in the same Bernstein degree. If they share
-the zero coefficients along the rail and all other coefficients are
-positive, the minimum and maximum ratios bound their ratio off the rail.
-Include the bounds on W and the restriction scaling. This gives
-:math:`c(s+t)\le D\le C(s+t)` with strictly positive constants.
-The bound supplies an integration decision, not just a colour on a map.
+Distortion
+~~~~~~~~~~~
 
-.. figure:: ../_static/atlas/classes.svg
+.. figure:: ../_static/atlas/scale-and-shape.svg
    :class: atlas
-   :alt: Regular cells and boundary zero sets including edges, a vertex, collapsed edges and mixed configurations.
+   :alt: Half-size cube and slab with the same determinant, but condition numbers 1 and 64.
 
-   A rail is a line of singular parameter points. At a pole the whole
-   line represents one physical point. The location of a zero alone
-   cannot distinguish the two pole orders.
+   B and C both have volume factor 1/8. The inverse of C multiplies the
+   second component by 32 and divides the first by two. The determinant
+   test alone would allow both. The condition test excludes C.
 
-Test all active functions
-~~~~~~~~~~~~~~~~~~~~~~~~~
-
-For a fitted scalar function set
-:math:`g_i=\operatorname{cof}(J)\nabla_\xi\widehat N_i`.
-Its physical gradient is :math:`g_i/D`. The volume measure returns
-one factor D, so the absolute stiffness integrand is bounded by
+For an invertible, positively oriented J the spectral norm of its inverse
+is the reciprocal of the smallest singular value. The Frobenius norm
+bounds the spectral norm from above. Hence
 
 .. math::
 
-   C_{\rm mat}\frac{\|g_i\|\,\|g_j\|}{D}.
+   \kappa_2(J)^2=\|J\|_2^2\,\|J^{-1}\|_2^2
+   \leq \frac{\|J\|_F^2\,\|\operatorname{cof}J\|_F^2}{(\det J)^2}.
 
-Bounded cofactors and parameter gradients reduce this to an integrability
-test for :math:`1/D`. This is sufficient. When it fails, inspect the
-numerators of the actual constrained functions before drawing a conclusion.
+The `crossing certifier
+<https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/exact/box_bounds.py>`_
+encloses the derivative columns using rational Bernstein bounds. Their
+cross products give the cofactor columns. It combines upper bounds for
+the two squared norms with a strictly positive lower determinant bound.
+The `straight sweep
+<https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/src/exact/sweep.rs>`_
+uses the planar block and axial step to bound the same norm product.
+Both compare a **squared** upper bound with 2,500. The bound can exceed
+the actual squared condition number: for an identity matrix this Frobenius
+expression is 9 although the squared spectral condition number is 1.
 
-**Worked rail.** Take :math:`X(s,t,z)=(s,t(s+t),z)` on the unit cube.
-The map is increasing in t away from the single transverse corner,
-and :math:`D=s+2t`. The test function :math:`\widehat N=t` has
-:math:`\partial_y N=1/(s+2t)`. Its gradient is unbounded, yet the
-energy integral in a transverse square is finite. Split along the
-diagonal. On the first triangle :math:`(s,t)=(r,ra)` the Jacobian
-of this new change of variables is r. The transformed reciprocal is
-:math:`1/(1+2a)`. On the other triangle use :math:`(ra,r)` to
-obtain :math:`1/(a+2)`. Both are bounded.
+How to read a certificate
+~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. figure:: ../_static/atlas/duffy.svg
-   :class: atlas
-   :alt: Two triangular Duffy maps concentrate quadrature near one transverse corner of a volume.
+* A proof subdivision tightens the enclosure while retaining derivatives
+  in the original span coordinates. It adds no geometric cells. A sampled
+  maximum is a diagnostic, never a substitute for the upper bound.
+* A zero at a single corner violates these two profiles. If a bound is
+  inconclusive, the candidate is not certified either. That does not
+  prove the design impossible or justify changing its connectivity.
+* A passing bound says nothing about overlap between two different cells.
+  Check section coverage, oriented interfaces and the shell separately.
+  Then check the field and the integrals: a rational integrand generally
+  needs a quadrature study even on an excellent map.
 
-   Duffy rearranges quadrature and includes the radial measure. It adds
-   no displacement data and leaves the unbounded derivative in the example
-   unchanged.
-
-**Counterexample.** For :math:`X(s,t,z)=(s,st,z)` a whole face
-collapses to a line. Now :math:`D=s` and the same function has a
-derivative :math:`1/s`. Its energy contains
-:math:`\int_0^1 ds/s`, which diverges. Every finite interior Gauss
-rule returns finite numbers. Even prescribing a high order cannot
-make that function admissible.
-
-Integration choices for fitted fields
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. list-table::
-   :header-rows: 1
-   :widths: 23 37 40
-
-   * - Certified class
-     - Local reasoning
-     - Action before or during integration
-   * - Regular closed span
-     - Positive lower bound for D
-     - Tensor Gauss. Rational factors can still require order checks.
-   * - Simple rails
-     - Reciprocal grows like the inverse transverse distance
-     - Split multiple corner neighbourhoods, orient the inward axes, use two Duffy triangles per affected corner.
-   * - Isolated simple vertex
-     - Three inward distances enter the bound
-     - Split into three pyramids. The map :math:`(r,ra,rb)` contributes :math:`r^2`.
-   * - Simple pole
-     - A whole edge is one point
-     - Tie its trace for single-valued displacement, then apply transverse Duffy.
-   * - Quadratic pole
-     - :math:`D` scales as :math:`(s+t)^2`
-     - Tie the trace first. The along-edge derivative and the geometric edge tangent vanish linearly. Each cofactor numerator gains one power.
-   * - Mixed boundary zeros
-     - One radial bound may miss another vanishing direction
-     - Divide into corner boxes and ordered sectors. Verify numerator lower bounds for every ordering before using its power transform.
-
-The numerator cancellation at a quadratic pole is a property of the
-**reduced space**. Checking individual unconstrained functions and tying
-them only after integration can encounter divergent entries. For mixed
-zeros, :doc:`singular-maps` gives the coefficient inequalities and exact
-sector weights. Surface loads need a separate check on the two tangents
-and the selected physical area. A volume argument does not provide it.
-
-Read `Takacs and Jüttler on existence of stiffness integrals
-<https://doi.org/10.1016/j.cma.2011.08.023>`_ before
-`Duffy on singular quadrature <https://doi.org/10.1137/0719090>`_.
-The first question is whether the integral exists. Only then is it
-useful to ask how rapidly a rule approaches it.
-
+The :doc:`radius edit <../tutorials/crossing>` prints the upper bound
+``upper_kappa`` on the ratio, not its square. Compare that number with
+50. It is not a bound on the condition number of the assembled stiffness
+matrix.
 
 7. Read the fitted C5 study
 ----------------------------
@@ -552,10 +516,9 @@ interpreting differences between contours.
    approximation bounds, coverage evidence and region lineage. Compare
    total volume, boundary areas and load resultants independently where
    possible. Never let a display mesh decide which regions touch.
-#. **Admissibility.** Classify the actual restricted maps. Identify where
-   the determinant vanishes and what preimages coincide. For a fitted
-   space inspect the constrained basis before assembly. For a physical
-   space inspect the support plane, feature resolution and cut supports.
+#. **Admissibility.** Match each extracted net to the certified map.
+   Check the span domains and bounds in section 6. Inspect the constrained
+   displacement space before assembly, independently of map quality.
 #. **Kinematics.** Before clamping, test translation, rigid rotation and
    constant strain. Under an affine test check the physical gradient,
    not only displacement at nodes. Repeat on another partition of the
@@ -612,12 +575,19 @@ field spaces on fixed charts see :doc:`continuity-experiments`.
    <https://doi.org/10.1016/j.jcp.2012.08.051>`_ on Bernstein validity
    checks. Return to section 6 and distinguish a local determinant
    certificate from proof of global material coverage.
-#. Follow the stiffness-existence and Duffy references in section 6.
-   Then compare `generalized Duffy transforms
-   <https://doi.org/10.1007/s00466-009-0424-1>`_ and the ordered-sector
-   argument in :doc:`singular-maps`. Identify the power contributed by
-   each integration transformation.
 #. For fitted continuity follow :doc:`edge-continuity` and the
    analysis-suitable interface reference in section 5. Try replacing
    the constant transverse ratio by a linear one and count the degree
    of the resulting constraint.
+
+.. rubric:: If no fitted volume is available
+
+The weak form in section 1 is unchanged. With a separate physical grid
+(``physical_q2_c1``), the basis lives in space, not on the CAD maps.
+**Integration decides which part of each support belongs to the solid.**
+Only material contributes to stiffness; a void contributes nothing. The
+loaded surface still needs its own area and identity. See the
+:doc:`illustrated distinction <../explanation/immersion>` and the
+:doc:`immersed formulation <physical-splines>`. This requires a verified
+integration domain. It is not a general STEP solver or an automatic retry
+of a refused edit.

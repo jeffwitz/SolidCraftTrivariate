@@ -93,7 +93,8 @@ the ``_mm`` suffix on the dimension key. Enter **0.51 mm** in a user form,
 
 Expect the same counts, a positive determinant bound (about **0.02318**)
 and an upper condition bound near **49.84**. These bounds refer to the
-unit span maps, not to an elastic stiffness matrix. If the dimension or
+unit span maps, not to an elastic stiffness matrix. See :doc:`why size
+and distortion differ <../explanation/regular-maps>`. If the dimension or
 layout is refused, leave the original in place. Compiling a new recipe
 with a different initial partition is not an edit of that revision.
 

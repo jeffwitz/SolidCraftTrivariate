@@ -13,6 +13,14 @@ analysis space is only a chosen approximation space over it.
 
    Basis values on the same interval. Repeating the central knot allows a kink. Each panel sums to one at every parameter. This is a one-dimensional factor of the tensor basis.
 
+.. figure:: ../_static/atlas/refine.svg
+   :class: atlas
+   :alt: Uniform grids h0, h1 and h2 on the same square, with 9, 25 and 81 quadratic nodes.
+
+   Read this as a section of the **uniform polynomial field** at three
+   resolutions. It is not the local L0–L3 hierarchy of the
+   :doc:`fitted crossing <../explanation/fitted-thb>`.
+
 Bézier extraction
 -----------------
 

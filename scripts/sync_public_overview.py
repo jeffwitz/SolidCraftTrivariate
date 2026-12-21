@@ -23,7 +23,6 @@ def rendered(data):
     if len({row[0] for row in rows}) != len(rows):
         raise ValueError("duplicate capability")
     revision = (f"Implementation snapshot: main `{data['main']}`; "
-                f"S4.4 qualified production tree `{data['s44_qualified_tree']}`; "
                 f"status dated {data['as_of']}.")
     md_rows = [[f"[{row[0]}]({link})", *row[1:]]
                for row, link in zip(rows, evidence)]
@@ -32,8 +31,7 @@ def rendered(data):
         for row in [columns, ["---"] * len(columns), *md_rows])
     rst_rows = [[f"`{row[0]} <{link}>`_", *row[1:]]
                 for row, link in zip(rows, evidence)]
-    rst = (f"Implementation snapshot: main ``{data['main']}``; S4.4 qualified "
-           f"production tree ``{data['s44_qualified_tree']}``; status dated ``{data['as_of']}``.\n\n"
+    rst = (f"Implementation snapshot: main ``{data['main']}``; status dated ``{data['as_of']}``.\n\n"
            ".. list-table::\n   :header-rows: 1\n   :widths: 17 12 12 16 18 25\n\n"
            + "\n".join("   * - " + row[0] + "\n" +
                         "\n".join("     - " + cell for cell in row[1:])
@@ -45,8 +43,7 @@ def rendered(data):
         for row, link in zip(rows, evidence)
     ]
     table = (f'<p class="cap-snapshot">Implementation snapshot: main '
-             f'<code>{esc(data["main"])}</code>; S4.4 qualified production tree '
-             f'<code>{esc(data["s44_qualified_tree"])}</code>; status dated '
+             f'<code>{esc(data["main"])}</code>; status dated '
              f'{esc(data["as_of"])}.</p><div class="cap-scroll"><table class="cap-table">'
              '<thead><tr>' + "".join(f"<th>{esc(col)}</th>" for col in columns)
              + "</tr></thead><tbody>" + "\n".join(html_rows)

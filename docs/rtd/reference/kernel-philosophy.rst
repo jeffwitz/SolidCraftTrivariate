@@ -1,26 +1,26 @@
 The construction philosophy
 ===========================
 
-SolidCraft Trivariate's native-parent route builds an editable description of
-the **material volume**. A feature changes that description through a bounded
-construction, and the kernel checks the geometric obligations before accepting
-the candidate. The boundary shown in a CAD viewport is a view of that volume.
+**Build a volume that can be used twice.** The boundary displayed in CAD
+and the maps integrated by a fitted solver come from the same saved
+parents. This is how the :doc:`compiled sweep <certified-sweeps>` and
+:doc:`crossing <../explanation/construction>` work. A model that merely
+looks right in the viewer has not met that contract.
 
-This choice connects the project's three main ideas: use design operations to
-prepare useful volume maps, retain those maps as persistent NURBS parents, and
-make the reason a construction is accepted inspectable. The purpose of this
-guide is to explain that connection before introducing individual algorithms.
-Select any diagram to open its vector version at full size.
-
-.. note::
-
-   **Scope of this guide.** The main branch includes persistent parents,
-   prepared edge treatments, native cap edits, typed through cuts and
-   history replay within their admitted classes. The S4.4 compact pocket
-   workflow is integrated, within its bounded isolated and connected classes. General edge interactions and
-   IGA admissibility have separate qualification gates. See
-   :doc:`current-capabilities` and :doc:`native-feature-history`.
-   The development STATUS tracks exact qualification revisions.
+#. **Design for regular cells.** In a blind opening the wall ends but
+   the material continues below the floor. Leave room for full cells
+   there. The goal is not the smallest possible number of parents. Check
+   coverage, orientation and :doc:`distortion <../explanation/regular-maps>`.
+#. **Deform before changing topology.** Keep neighbours, orientation and
+   design identities. Move controls, redistribute lengths and repeat the
+   certificates. A change of topology requires a demonstrated obstruction,
+   not a failed search. The :doc:`protected outer round
+   <../explanation/round-and-reuse>` implements this rule for a radius
+   edit; it refuses an unproved change without replacing the body.
+#. **Refine the field, not the solid.** On the shared crossing, promote
+   local :doc:`displacement functions <../explanation/fitted-thb>` while
+   retaining the geometric maps. Reuse an integral only after checking
+   its geometric, field and quadrature dependencies.
 
 .. figure:: ../_static/kernel-figures/construction-philosophy.svg
    :target: ../_static/kernel-figures/construction-philosophy.svg
@@ -143,9 +143,9 @@ and does the union cover precisely the intended material without overlap?
 
 These questions require different arguments. A positive local Jacobian is not
 a global coverage proof. A closed STEP shell is not a proof of the interior
-parameterization. A correct total volume is not shape identity. Conversely,
-a declared boundary singularity can be compatible with valid CAD material
-when a construction-specific proof accounts for it.
+parameterization. A correct total volume is not shape identity. A separate
+proof for a different map class cannot replace the contract selected by the
+constructor.
 
 The result should identify the method, domain and limits of each claim.
 An exhausted proof budget is an indeterminate result, not a valid candidate.
@@ -171,20 +171,20 @@ coefficient field. Some constructions need a certified approximation or a
 typed refusal. :doc:`exact-arithmetic` explains the distinction with a
 rational circle example.
 
-Geometry now, analysis qualification explicitly
------------------------------------------------
+What the solver still has to establish
+---------------------------------------
 
-Trivariate geometry keeps a route toward analysis open. It does not select a
-field space, prove its approximation order or guarantee that a singular map is
-suitable for a particular integral.
+A uniform rescaling changes the determinant without changing directional
+distortion. Conversely a slender cell can preserve volume and be a poor
+coordinate system. For the two shared examples the
+:ref:`span certificate <regular-span-certificate>` therefore requires
+positive orientation **and** a bound on distortion,
+including at contacts. That test cannot establish coverage elsewhere.
 
-For each constructed body, distinguish **physical geometric validity**,
-**map regularity** and **analysis admissibility**. The first is required for CAD.
-The second describes the actual parameterization. The third is a separate
-qualification of a chosen geometry/field/integration combination.
-
-The existing IGA and THB studies remain useful evidence for their named
-families. They do not automatically qualify every new native-parent edit.
+Distinguish **geometric validity**, **map regularity** and **analysis
+admissibility**. A correct cover with well-conditioned span maps still
+requires the right field, trace constraints, loads and integration. A
+geometric certificate does not guarantee a good stress prediction.
 Follow :doc:`analysis` and :doc:`spline-fields` for those contracts.
 
 Read the evidence as a chain

@@ -7,10 +7,9 @@ How-to guides
   :doc:`automatic study <prepare-sweep>` on an existing history.
 * :ref:`Install the matched desktop <linked-fitted-thb>`, submit an edit and
   :doc:`reopen the active study <solidcraft-fieldcraft>`.
-* :doc:`Read a result <check-field-contract>`, :doc:`diagnose a refused
-  solve <diagnose-singular>` or :doc:`compare engines <compare-native-elasticity>`.
-* :doc:`Refine an immersed field <refine-physical>` deliberately. Do not
-  use these flags to request fitted THB.
+* :doc:`Read a result <check-field-contract>` or :doc:`compare engines
+  <compare-native-elasticity>`. If a radius edit fails, start with the
+  :ref:`checks on the extracted maps <regular-span-certificate>`.
 
 .. toctree::
    :maxdepth: 1
@@ -20,9 +19,14 @@ How-to guides
    prepare-sweep
    solidcraft-fieldcraft
    check-field-contract
-   diagnose-singular
-   refine-physical
    compare-native-elasticity
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Other profiles · not repairs for a refused shared edit
+
+   refine-physical
+   Polynomial Rust solver diagnostics <diagnose-singular>
 
 Find a recipe your executable supports
 --------------------------------------

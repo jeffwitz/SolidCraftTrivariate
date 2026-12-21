@@ -17,7 +17,7 @@ interior. No immersed grid is needed for either shared example below.
 | **Learn** · [Load a perforated plate](docs/rtd/tutorials/first-volume.rst) | Run without a desktop. Predict the reaction from the loaded area, not the solver. |
 | **Try an edit** · [Reduce an outer radius](docs/rtd/tutorials/crossing.rst) → [solve the shared revision](docs/rtd/tutorials/shared-study.rst) | Reopen the example above, compare oriented neighbours and verify a fitted FieldCraft receipt. |
 | **Do a task** · [Choose a route](docs/rtd/how-to/choose-route.rst) · [Connect SolidCraft and FieldCraft](docs/rtd/how-to/solidcraft-fieldcraft.rst) | Match the document, profile, job and actual field. |
-| **Understand** · [Sketches, cuts and turns](docs/rtd/explanation/construction.rst) → [deformation and reuse](docs/rtd/explanation/round-and-reuse.rst) → [fitted THB](docs/rtd/explanation/fitted-thb.rst) | Distinguish parents, curved hexahedra, field spans and free components. |
+| **Understand** · [Sketches, cuts and turns](docs/rtd/explanation/construction.rst) → [cell shape](docs/rtd/explanation/regular-maps.rst) → [deformation and reuse](docs/rtd/explanation/round-and-reuse.rst) → [fitted THB](docs/rtd/explanation/fitted-thb.rst) | Distinguish parents, curved hexahedra, field spans and free components. |
 | **Look up** · [Geometry and result keys](docs/rtd/reference/shared-volume.rst) · [Manual source map](docs/README.md) | Check what is authoritative and what a certificate proves. |
 
 **Working on the repository?** Start with [STATUS](docs/STATUS.md) and
@@ -47,7 +47,7 @@ historical benchmark, to determine the admitted inputs and refusals.
 - **Certified construction:** exact interface identities, material coverage and construction-specific validity checks; failures refuse atomically.
 - **Native feature history:** the geometric request, selection lineage and replay are independent of a particular display mesh or partition strategy. Immutable sidecar revisions hold checked native state.
 - **[Deform before repartition](docs/decisions/2026-12-21-deform-before-repartition.md):** preserve oriented connectivity on dimensional edits unless geometric or regularity constraints demonstrably require a change. The shared outer round is the first protected example.
-- **CAD/IGA separation:** geometric validity, map regularity and analysis admissibility are different. Boundary-parametric singularities may be admitted when certified; elasticity and field spaces are qualified separately.
+- **[Regular cells](docs/rtd/explanation/regular-maps.rst):** the compiled sweep and shared crossing require positive orientation and κ₂(J) ≤ 50 on every closed unit span. Coverage, map regularity and suitability of the displacement field are separate checks.
 
 [Construction philosophy](docs/rtd/reference/kernel-philosophy.rst) · [Persistent parents](docs/rtd/reference/persistent-volumes.rst) · [Native history](docs/rtd/reference/native-feature-history.rst) · [Exact interfaces](docs/rtd/reference/exact-interfaces.rst)
 
@@ -79,13 +79,13 @@ has its own scope; headless acceptance is not a desktop test. The snapshot
 records the implementation baseline, not the revision of the prose.
 
 <!-- capabilities:start -->
-Implementation snapshot: main `ec3b4f1e3739a780597a1ff1ddadba2b42bc3131`; S4.4 qualified production tree `c90090f`; status dated 2026-12-21.
+Implementation snapshot: main `ec3b4f1e3739a780597a1ff1ddadba2b42bc3131`; status dated 2026-12-21.
 
 | Capability | Status | Library | SolidCraft | Qualification | Scope and limits |
 | --- | --- | --- | --- | --- | --- |
-| [Compiled straight sweep](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-sweeps.md) | Opt-in storage | Rust compiler and solver | CLI; distinct from automatic preparation | Through plate and blind pocket, STEP and exact span readback | One complete untreated extrusion with at most one top cut. Rational section and C¹ on compatible axial runs. |
+| [Compiled straight sweep](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-sweeps.md) | Opt-in storage | Rust compiler and solver | CLI; distinct from automatic preparation | Through plate and blind pocket, STEP and exact span readback | One complete untreated extrusion with at most one top cut. Closed spans: det J > 0, κ₂(J) ≤ 50. Rational section and C¹ on compatible axial runs. |
 | [Protected core insertion](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/local-cavity.md) | Opt-in | Local removal from a compiled core | CLI | Generated core and collar checks | Retain the exterior. A non-level floor needs the volumetric field. No arbitrary cut through a multi-parent stock. |
-| [Shared crossing: CAD, STEP and fitted THB](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-crossing.md) | Opt-in | Wide native reader, dedicated worker | Matched signed profile only | Stored span replay, STEP checks and revision-bound studies | Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. Stored NURBS maps, C⁰ macro traces, L0–L3. |
+| [Shared crossing: CAD, STEP and fitted THB](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-crossing.md) | Opt-in | Wide native reader, dedicated worker | Matched signed profile only | Stored span replay, STEP checks and revision-bound studies | Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. Closed spans: det J > 0, κ₂(J) ≤ 50. C⁰ macro traces, L0–L3. |
 | [Oriented edit correspondence](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/crossing-connectivity.md) | Diagnostic | Independent face pairing | Offline comparison | Generated complexes and renumberings | Separate logical contacts from the complete labelled cell complex. Matching counts do not prove correspondence. |
 | [Protected outer radius edit](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/protected-rim-layout.md) | Shared profile | Reference layout and diagonal transport | Dedicated SolidCraft and FieldCraft editors | Generated edits and two independent edits of C5 | Re-certify the existing layout or refuse. No guaranteed radius interval or automatic repartition. |
 | [Reuse of fitted assembly](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/shared-thb-assembly.md) | Opt-in | Local integrated products and sparse assembly | Dedicated worker, off by default | Cold and cached matrix and load checks | Requires matching dependencies, not only geometry. No numerical factorization or solution reuse. |
@@ -97,7 +97,7 @@ Implementation snapshot: main `ec3b4f1e3739a780597a1ff1ddadba2b42bc3131`; S4.4 q
 | [Closed-profile subtractive extrusion](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/transverse-profile-cut.md) | Integrated, bounded profile | Native section and transverse operators | Rectangular stock with supported sketch attachments | Saved desktop lateral cut with four cubic splines; STEP readback | Single certified closed contour. Side cuts admit separable stock and a bounded rectangular crossing of a circular pocket wall and floor. For a separated pair of cubic projections see the dedicated shared crossing. No general spline Boolean. |
 | [Native feature history](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/decisions/2026-12-07-typed-native-operations.md) | Integrated | Available | Qualified, bounded scope | Isolated and named connected witnesses | Immutable sidecar, replace/replay, atomic refusal; no universal feature tree. |
 | [Exact STEP boundary](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/2026-12-08-step-face-orientations/README.md) | Integrated | Available | Qualified, bounded scope | OCCT closed-shell and orientation checks | Sewing, orientation and partial-region extraction; native parents unchanged. For compact crossing exchange see the separate bounded reduction. |
-| [Circular blind pocket](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-blind-pocket.md) | Integrated | Available | Isolated GUI; connected headless witness | 50 generated quadrilateral prisms and named connected witness | Five parents first; nine-parent certified fallback; multi-span targets excluded. |
+| [Circular blind pocket](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-blind-pocket.md) | Integrated | Available | Isolated GUI; connected headless witness | 50 generated quadrilateral prisms and named connected witness (S4.4 production tree c90090f) | Separate compact construction: five parents or a regular nine-parent fill. Single-span targets only. |
 | [Pocket opening treatment / depth replacement](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/2026-12-09-blind-pocket-depth-replacement/README.md) | Integrated | Available | Isolated GUI and headless | Native history replay and isolated host acceptance | Depth increase/decrease and replay; connected GUI remains unqualified. |
 | [Compact support of cap edits](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/plans/2026-12-07-s43-compact-cap-field.md) | Integrated, opt-in utility | Available as library API | Not wired to plugin or history default | 50-pose seeded invariance test; first certified band returned | Tries normalized bands 1/16, 1/8, 1/4, 3/8 in order; no monotonicity assumption; refuses if none certify. |
 | [G+Smo native parent export](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/gismo-native-parent-export.md) | Integrated | Optional CLI and library | Offline export | Asymmetric rational witness and whole-side interface tests | One XML geometry per persistent parent. Partial interfaces and mechanical analysis qualification are outside the native export contract. |
@@ -110,13 +110,20 @@ Implementation snapshot: main `ec3b4f1e3739a780597a1ff1ddadba2b42bc3131`; S4.4 q
 | [Circular pocket floor chamfer](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-pocket-floor-chamfer.md) | Integrated | Native exact conical chamfer | Deep circular rim of compact pockets | Connected native corpus and opening-fillet replay | Positive radial and axial setbacks with clearance. Five persistent parents. A single verified arc selects the circular design edge. |
 <!-- capabilities:end -->
 
-See the [capability reference](docs/rtd/reference/current-capabilities.rst), [development status](docs/STATUS.md) and [S4.4 report](https://github.com/jeffwitz/SolidCraftTrivariate/blob/78ea9c25089febc319b97990389af2b90202ff0d/docs/reviews/2026-12-09-s4-4-pocket-closeout/README.md). The 68 published gallery shapes include historical studies with different construction contracts; they are not a claim of universal feature support.
+See the [capability reference](docs/rtd/reference/current-capabilities.rst)
+and [development status](docs/STATUS.md). The gallery includes studies
+with different construction contracts; they are not interchangeable.
 
-## Why compact geometry matters
+## Why a smaller fillet need not cost a new partition
 
-![Comparison of nine and five persistent parents below the floor of a circular blind pocket](docs/site/illustrations/compact-pocket.svg)
+![Diagonal motion and redistribution along the contact](docs/rtd/reference/images/round-transport.png)
 
-Integrated S4.4 selects a single certified Coons disk fill first (five parents total), with a regular nine-parent construction as a certified fallback. Its independent mechanical study is limited to a frozen witness; it does not establish general admissibility of every singular map.
+Shortening the arc leaves more straight edge to fill. Move the centre and
+junction together, then distribute the extra length along the contact.
+The [protected edit](docs/rtd/explanation/round-and-reuse.rst) rechecks
+the span bounds and the oriented neighbours. The [fitted field](docs/rtd/explanation/fitted-thb.rst)
+can refine without changing these maps. Neither a low parent count nor
+a visually smooth surface is a certificate.
 
 ## Validation and research
 

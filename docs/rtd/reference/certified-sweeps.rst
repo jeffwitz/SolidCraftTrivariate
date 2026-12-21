@@ -131,8 +131,9 @@ each *closed* unit cube
 This rules out both an inversion and an arbitrarily compressed coordinate
 relative to the other two. It does not bound the condition number of the
 assembled stiffness matrix. Failure to obtain this certificate declines
-this particular analysis map. Some perfectly valid CAD maps have boundary
-singularities; see :doc:`singular-maps`.
+this particular map. See :ref:`regular-span-certificate` for how the
+upper bound is computed and :doc:`../explanation/regular-maps` for why
+a smaller cell need not be more distorted.
 
 **Analysis admissibility.** We still have to exhibit a conforming space,
 the correct essential conditions, well-defined integrals and a numerical

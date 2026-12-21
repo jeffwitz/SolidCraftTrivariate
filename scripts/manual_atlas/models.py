@@ -115,7 +115,6 @@ def render(model, name, eye):
 if __name__ == "__main__":
     for key, name, eye in [
         ("fieldcraft_x64_y64", "bracket", (1.2, 1.6, 1)),
-        ("plate_blind_pocket", "pocket", (1, -1.7, 1.8)),
         ("l_bracket_polygon_holes_and_pocket", "layered", (1, -1.7, 1.6)),
     ]:
         render(

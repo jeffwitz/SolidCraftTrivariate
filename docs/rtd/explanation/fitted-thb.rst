@@ -1,15 +1,16 @@
 How the field refines without changing the solid
 ================================================
 
-Imagine cutting the solid open **after** the solve. The CAD boundary
-has not changed. The field near the cut wall contains many more pieces
-than the field far from it. What did we subdivide?
+Return to the **original 2 mm fillet**. This time, keep the solid fixed
+and ask for more detail in the stress near the openings. The CAD boundary
+has not changed, but new lines appear on the cut walls. What did we
+subdivide?
 
 A macro is one curved hexahedron obtained by exact knot-span extraction
 from a :doc:`saved parent <construction>`. Its map takes a unit cube into
 the material. To integrate the stiffness we use the map's determinant for
-volume and its inverse transpose to turn reference gradients into physical
-gradients. Surface loads need the actual area factor of the selected face.
+volume and the Jacobian’s inverse transpose to turn reference gradients
+into physical gradients. Surface loads need the actual area factor of the selected face.
 None of these operations replaces the map by a 27-point approximation.
 
 Where do the unknowns live?

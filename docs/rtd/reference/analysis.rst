@@ -1,15 +1,12 @@
 Analysis on audited trivariate models
 =====================================
 
-For the shared CAD and IGA paths see :doc:`cad-to-iga` and
-:doc:`shared-volume`. Use :doc:`../how-to/choose-route` to distinguish
-the dedicated crossing, straight sweeps and the physical grid.
-For fitted Rust displacements, boundary zeros and integration rules,
-see :doc:`singular-maps`. The fixed-family examples below have
-their own field definitions.
+For the shared CAD and IGA paths start with :doc:`cad-to-iga` and
+:doc:`shared-volume`. Check the :ref:`span bounds <regular-span-certificate>`
+and the :doc:`fitted displacement space <../explanation/fitted-thb>` separately.
 
-The analysis layer consumes a geometric model only after its family audit has
-accepted it. This is a deliberate boundary: a valid volume representation,
+The fixed-family examples below have their own field definitions.
+They consume a geometric model only after its family audit has accepted it. This is a deliberate boundary: a valid volume representation,
 positive local Jacobians, complete face incidence, and an analysis-suitable
 field space are separate claims. A determinant certificate for the geometry
 does not by itself prove that an elasticity discretization is stable or

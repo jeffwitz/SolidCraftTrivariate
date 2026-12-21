@@ -1,5 +1,29 @@
 # Project status
 
+**Capability · regular maps first in the CAD/IGA manual · 2026-12-21** —
+On `capability/native-manual` over `027acb06`, follow [material](rtd/explanation/construction.rst)
+→ [cell shape](rtd/explanation/regular-maps.rst) → [protected radius edit](rtd/explanation/round-and-reuse.rst)
+→ [fitted displacement](rtd/explanation/fitted-thb.rst). The project home,
+Diátaxis paths, public capability snapshot and agent reading order now
+prioritize the regular shared volume. [CAD to IGA §6](rtd/reference/cad-to-iga.rst#regular-span-certificate)
+explains the positive determinant and κ₂(J) ≤ 50 certificates on closed
+unit spans of the compiled sweep and shared crossing. The polynomial Rust
+[boundary-zero appendix](rtd/explanation/singular-maps.rst) retains its URL
+but is not an alternative to those checks. No change to D4, U0-E,
+geometry, analysis, defaults or thresholds.
+
+- Ran `make check-docs-status`, `make docs-equations` and `make docs-html`
+  (Sphinx: `SPHINXBUILD=build/manualenv/bin/sphinx-build`). The manual
+  checks include the Next sequence and the equal-volume shape plate.
+  `build/manualenv/bin/python scripts/manual_atlas/browser.py --browser /usr/bin/google-chrome`
+  checked 61 pages at 1280, 1067 and 390 px. Also checked reading order
+  and return from the appendix at 390 and 1440 px. Source navigation
+  uses local files; the archive points to compiled chapters and Rustdoc.
+- Clean revision gate: `make docs-preview SPHINXBUILD=build/manualenv/bin/sphinx-build`.
+  Publication awaits review and merge, including the AGENTS reading path.
+  The separate desktop screenshot refresh remains open. No new owner
+  decision requested.
+
 **Capability · shared construction and field illustrations · 2026-12-21** —
 On `capability/native-manual`, [CAD to IGA](rtd/reference/cad-to-iga.rst)
 starts with the saved parents and their span edges. The plate and C5

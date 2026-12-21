@@ -125,8 +125,8 @@ Check the material, then save the parents
 2. **Map regularity.** Positive weights, derivative enclosures from rational
    Bernstein controls and subdivision must prove positive determinant and
    a spectral condition number at most 50 on **each closed unit cube**. A proof
-   split changes neither the brick count nor the field. Other profiles
-   can admit :doc:`declared singularities <singular-maps>`.
+   split changes neither the brick count nor the field. A cell pinched
+   at a single corner would fail the closed-cube test.
 3. **Storage.** Pack compatible complete neighbours into clamped NURBS
    parents. Keep partial contacts between parents. Re-extract each span,
    normalize the common homogeneous scale and compare the entire net,
@@ -149,5 +149,5 @@ Check the material, then save the parents
 The exterior and the two cut-wall views come from the :doc:`shared
 revision <../reference/shared-volume>`. The intervening section drawings
 explain the geometric construction; they are not meshes for analysis.
-Rebuild the solid in :doc:`../tutorials/crossing` or follow its
-:doc:`displacement field <fitted-thb>`.
+Next, check :doc:`whether the cells keep their shape <regular-maps>`
+as the radius decreases. To reproduce the edit, run :doc:`../tutorials/crossing`.

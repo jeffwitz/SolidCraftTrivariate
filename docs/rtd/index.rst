@@ -6,9 +6,9 @@ SolidCraft Trivariate
    :class: manual-hero
    :target: explanation/construction.html
 
-From the sketch to the stress field. Follow one design through a cut, a
-fillet edit and a solve. See which volumes move, which faces still meet
-and which integrals can be kept.
+Build one solid for CAD and isogeometric analysis (IGA). Keep its cells
+regular as the design changes. Refine the fitted displacement field
+without rebuilding the solid.
 
 Choose a route
 --------------
@@ -23,7 +23,8 @@ Choose a route
   or :doc:`diagnose a refusal <how-to/index>`.
 * **Explanation · Understand the construction**
   :doc:`Follow the illustrated cuts <explanation/construction>`,
-  :doc:`the deformation <explanation/round-and-reuse>` and
+  :doc:`the cell shapes <explanation/regular-maps>`,
+  :doc:`the radius edit <explanation/round-and-reuse>` and
   :doc:`the fitted field <explanation/fitted-thb>`.
   :doc:`More questions <explanation/index>`.
 * **Reference · Check a contract**
@@ -31,31 +32,37 @@ Choose a route
   :doc:`supported operations <reference/current-capabilities>` or
   :doc:`mathematical details <reference/index>`.
 
-One design, two views of the same volume
+Follow one fillet from sketch to stress
 ----------------------------------------
 
-The sketches and ordered operations say **what to build**. On the shared
-paths the compiler saves the resulting solid as a set of rational spline
-volumes. A CAD viewer receives its boundary. The solver integrates inside
-those same volumes. Neither needs to infer the interior from triangles.
+#. **Build the material.** The :doc:`two intersecting cuts
+   <explanation/construction>` leave narrow passages. Fit curved cells
+   around the openings, then save them as NURBS volumes. Their outside
+   faces supply CAD. Their interiors supply the maps for mechanics.
+#. **Check shape, not just size.** In the compiled sweep and crossing,
+   the Jacobian on each closed unit span must have a positive determinant
+   and a spectral condition number at most 50. :doc:`Two cells with the same volume
+   <explanation/regular-maps>` show why both tests matter.
+#. **Change the radius.** :doc:`Move the neighbours
+   <explanation/round-and-reuse>` before considering a different topology.
+   Recheck coverage, shape, oriented faces and design identities. Keep the
+   saved revision if the edit cannot be certified.
+#. **Resolve the stress.** :doc:`Refine the fitted displacement field
+   <explanation/fitted-thb>` on the **original** revision. This time the
+   geometry stays fixed. The field has its own coefficients and tests.
+   A good geometry alone does not establish stress accuracy.
 
-.. figure:: reference/images/revision.svg
-   :alt: The full design produces a certified volume. Oriented boundary faces go to STEP; exact span restrictions go to the fitted field. Neither output feeds the other.
+.. figure:: reference/images/c5-extraction.png
+   :class: plate
+   :alt: Same opening intersection at two resolutions. Parent outlines on the left and extracted spans on the right.
 
-   Read the two arrows out of the revision separately. A new load needs a
-   new study, not a new solid. A new radius needs a new certified revision,
-   not necessarily new neighbours.
+   The red curve is the same in both views. The fine grid is already
+   in the saved volume. Extracting it does not fit a new mesh to a skin.
 
-**Have a simple extrusion?** Start with the :doc:`straight sweep
-<reference/certified-sweeps>`. **Have two cuts that meet?** The part
-above, called **C5**, has a through hole, a blind side opening,
-an outer fillet and an entrance bevel. Its :doc:`shared profile
-<tutorials/shared-study>` is opt-in. It does not accept arbitrary shapes.
-
-**Have a boundary model instead?** :doc:`Immersion and B-reps
-<explanation/immersion>` explains the separate background field, existing
-controls and limits of surface-only input. A refused shared study never
-silently changes method.
+Have a different input? :doc:`Choose a route <how-to/choose-route>`
+before solving. A boundary alone does not supply these volume maps.
+See :doc:`immersion and B-reps <explanation/immersion>` for how a
+separate field can use material integration rather than fitted coordinates.
 
 .. toctree::
    :hidden:

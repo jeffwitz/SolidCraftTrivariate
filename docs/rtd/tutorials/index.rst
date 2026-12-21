@@ -52,12 +52,8 @@ Learn the shared volume
 Explore a specific question
 ----------------------------
 
-* How can five design parents give thirteen integration cells? Replay the
-  :doc:`compact-pocket` exercise with the certified C⁰ field.
 * Can I recover the original knots? Try the :doc:`curved strip <strip>`
   with the Rust CLI and a small prescribed THB hierarchy.
-* How do I build a **linked** sketch in the ordinary desktop? Follow
-  :doc:`pocket-study`. Its later comparisons are recorded studies.
 * What if two numerical solutions agree but are both wrong? Run the
   :doc:`torsion experiment <shaft>` with a known solution.
 
@@ -65,10 +61,19 @@ Explore a specific question
    :maxdepth: 1
    :hidden:
 
-   compact-pocket
    strip
-   pocket-study
    shaft
+
+.. rubric:: Separate lab · compact pockets with a polynomial field
+
+These two exercises use a different geometry and solver contract. Do not
+use their integration choices for the shared sweep or the crossing.
+
+.. toctree::
+   :maxdepth: 1
+
+   compact-pocket
+   pocket-study
 
 .. rubric:: Archived workstation only
 

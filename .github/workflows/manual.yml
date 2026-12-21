@@ -90,6 +90,8 @@ jobs:
           paths = ["index.html", "project.css", "illustrations/construction-tree.svg",
                    "BUILD-REVISION.txt", "manual/index.html", "manual/reference/native-feature-history.html",
                    "manual/reference/cad-to-iga.html", "manual/searchindex.js",
+                   "manual/explanation/regular-maps.html", "manual/_images/scale-and-shape.svg",
+                   "manual/explanation/round-and-reuse.html", "manual/_images/round-transport.png",
                    "manual/_images/c5-extraction.png", "manual/_images/c5-pressure-l0.png",
                    "manual/_images/c5-pressure-l3.png",
                    "manual/reference/current-capabilities.html", "manual/search.html",

@@ -7,26 +7,6 @@ registered document, start with :doc:`../tutorials/crossing` and
 compact plugin below. The two profiles are not interchangeable. Check
 :doc:`choose-route` if all you have is a STEP file or a result archive.
 
-Ordinary compact studies
--------------------------
-
-For an illustrated walkthrough follow :doc:`../tutorials/pocket-study`.
-
-In SolidCraft's Simulation workspace, choose the native body, material,
-support and traction faces. For certified boundary singularities select
-Rust and automatic integration. Run the study and open Results on the
-same revision. After editing geometry or loads, solve again.
-
-For interactive cuts install the optional FieldCraft 0.10.1 adaptation
-from the repository root with ``scripts/build_fieldcraft_post.sh``.
-Restart the compact desktop launcher without explicit FieldCraft overrides.
-In External Results select displacement magnitude, click Auto ×, then
-Section X, Y or Z. Move the slider or flip the retained side. Probe a
-visible face or cut. Original resets deformation and Off clears the plane.
-See the `desktop reception <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/fieldcraft-post/README.md>`_.
-Probes sample display data. For singular locations consult
-:doc:`../reference/singular-maps`.
-
 .. _linked-fitted-thb:
 
 Recompute a crossed opening with fitted THB
@@ -156,6 +136,26 @@ study with no result, use the second. For a detached run, use
    python3 scripts/fieldcraft_study.py --open-current "$profile" "$part"
    SCT_COMPANION="$profile/companion" python3 scripts/fieldcraft_study.py --fitted-thb "$part"
 
+
+Ordinary compact studies
+-------------------------
+
+For an illustrated walkthrough follow :doc:`../tutorials/pocket-study`.
+
+In SolidCraft's Simulation workspace, choose the native body, material,
+support and traction faces. For certified boundary singularities select
+Rust and automatic integration. Run the study and open Results on the
+same revision. After editing geometry or loads, solve again.
+
+For interactive cuts install the optional FieldCraft 0.10.1 adaptation
+from the repository root with ``scripts/build_fieldcraft_post.sh``.
+Restart the compact desktop launcher without explicit FieldCraft overrides.
+In External Results select displacement magnitude, click Auto ×, then
+Section X, Y or Z. Move the slider or flip the retained side. Probe a
+visible face or cut. Original resets deformation and Off clears the plane.
+See the `desktop reception <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/fieldcraft-post/README.md>`_.
+Probes sample display data. For singular locations consult
+:doc:`../reference/singular-maps`.
 
 Historical bracket workflow (0.48.1)
 -------------------------------------

@@ -4,10 +4,13 @@ Singular maps and certified Rust elasticity
 Scope
 -----
 
-Read :doc:`cad-to-iga` to compare fitted and physical gradients. The
-following quadrature table applies to **fitted** displacements.
-Check interior invertibility, finite energy and local stress accuracy
-separately. None of these checks subsumes the others.
+This appendix covers the **polynomial Rust solver**. It is not an
+alternative certification rule for a compiled straight sweep or a shared
+crossing. Those constructors require :ref:`regular-span-certificate`.
+Here the starting point is a different body with a declared boundary
+zero. Its volume stiffness requires a proof for the actual constrained
+field. Interior invertibility, finite energy and local stress accuracy
+are separate questions.
 
 ``certified-polynomial-q2-c0`` uses three displacement components and
 27 scalar nodal slots per temporary cell. The native NURBS degree and
@@ -124,6 +127,31 @@ bound alone is not a divergence proof [TJ11]_. In the table,
    :alt: A square split along its diagonal with quadrature points concentrated near the singular corner.
 
    An edge viewed in transverse section. Each radial line starts at the same corner. The two triangular maps cover the square up to their common diagonal. The axial coordinate is unchanged.
+
+Two rail integrals that behave differently
+-------------------------------------------
+
+**Worked rail.** Take :math:`X(s,t,z)=(s,t(s+t),z)` on the unit cube.
+The map is increasing in t away from the single transverse corner,
+and :math:`D=s+2t`. The test function :math:`\widehat N=t` has
+:math:`\partial_y N=1/(s+2t)`. Its gradient is unbounded, yet the
+energy integral in a transverse square is finite. Split along the
+diagonal. On the first triangle :math:`(s,t)=(r,ra)` the Jacobian
+of this new change of variables is r. The transformed reciprocal is
+:math:`1/(1+2a)`. On the other triangle use :math:`(ra,r)` to
+obtain :math:`1/(a+2)`. Both are bounded.
+
+**Counterexample.** For :math:`X(s,t,z)=(s,st,z)` a whole face
+collapses to a line. Now :math:`D=s` and the same function has a
+derivative :math:`1/s`. Its energy contains
+:math:`\int_0^1 ds/s`, which diverges. Every finite interior Gauss
+rule returns finite numbers. Even prescribing a high order cannot
+make that function admissible.
+
+Read `Takacs and Jüttler on existence of stiffness integrals
+<https://doi.org/10.1016/j.cma.2011.08.023>`_ before
+`Duffy on singular quadrature <https://doi.org/10.1137/0719090>`_.
+First show the integral exists, then test convergence of the rule.
 
 A pole changes the space
 ------------------------

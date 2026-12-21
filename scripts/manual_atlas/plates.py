@@ -1,6 +1,7 @@
 """Generate mathematical plates from analytical maps. Standard library only."""
 
 import argparse
+from fractions import Fraction
 from html import escape
 from math import cos, sin, pi, log10, sqrt
 from pathlib import Path
@@ -73,6 +74,32 @@ class Plate:
 
     def save(self):
         return "\n".join(self.svg + ["</svg>", ""])
+
+
+def scale_and_shape():
+    p = Plate(
+        "scale-and-shape",
+        "Size and shape of three affine cells   /   same scale",
+        ["A    Unit cube", "B    Half-size cube", "C    Thin slab"],
+        h=390,
+    )
+    half = Fraction(1, 2)
+    cells = [(1, 1, 1), (half, half, half), (2, Fraction(1, 32), 2)]
+    for x, lengths in zip(p.centers, cells, strict=True):
+        a, b, c = lengths
+        width, height = float(a) * 130, float(b) * 130
+        left, top = x - width / 2, 185 - height / 2
+        ratio = Fraction(max(lengths), min(lengths))
+        ink, fill = (GREEN, MINT) if ratio == 1 else (GOLD, PALE)
+        p.box(left, top, width, height, fill, ink, 1.4)
+        for k in (0.25, 0.5, 0.75):
+            X, Y = left + k * width, top + k * height
+            p.line([(X, top), (X, top + height)], ink, 1)
+            if height > 12:
+                p.line([(left, Y), (left + width, Y)], ink, 1)
+        p.text(x, 290, f"{a}  ×  {b}  ×  {c}", 18, INK)
+        p.text(x, 326, f"det J = {a * b * c}", 17)
+        p.text(x, 357, f"κ₂(J) = {ratio}", 19, ink, weight=700)
 
 
 def maps():
@@ -814,6 +841,7 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     for draw in (
+        scale_and_shape,
         maps,
         classes,
         integration,

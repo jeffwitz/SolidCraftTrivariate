@@ -20,7 +20,7 @@ def inspect(page, path, width):
         raise ValueError(
             f"{path} at {width}: overflow, broken images, math errors, invalid figures = {issues}"
         )
-    if path.name == "singular-maps.html":
+    if path.name in {"regular-maps.html", "singular-maps.html"}:
         page.locator(".atlas-expand").first.click()
         page.locator("dialog img").evaluate("img=>img.decode()")
         page.get_by_text("Zoom +", exact=True).click()

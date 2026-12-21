@@ -1,5 +1,23 @@
-Why a good solid can have a singular map
-=========================================
+.. _why-a-good-solid-can-have-a-singular-map:
+
+Appendix: when the polynomial solver permits a boundary zero
+=============================================================
+
+**The shared crossing and the compiled straight sweep require regular
+maps.** Even one zero of the determinant at a corner rules out a
+candidate for either constructor. Follow :doc:`regular-maps` for the
+required shape checks, then :doc:`round-and-reuse` to see how the
+constructor moves the cells around a fillet. Increasing the quadrature
+order cannot fix a collapsed map or make it pass the shared certificate.
+
+This appendix answers a different question. A :doc:`compact pocket
+<../tutorials/compact-pocket>` can come with a **declared** rank loss on
+its boundary. Can the specific Rust polynomial field still have finite
+elastic energy there? The following argument explains what must be proved
+for that field. It is not a fallback for either shared constructor.
+
+A defect in the coordinates or in the material?
+------------------------------------------------
 
 Imagine fitting a square parameter grid to a disk. Two boundary curves
 meet at each corner. On a smooth circle their tangents must lie on the

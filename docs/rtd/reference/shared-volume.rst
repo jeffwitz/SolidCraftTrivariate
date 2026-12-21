@@ -13,6 +13,13 @@ particular continuity class, or permission to solve any valid CAD model.
    support, material, space and quadrature. A display is a view of one of
    these records. It cannot replace its source.
 
+For the **compiled straight sweep and shared crossing**, every extracted
+unit cube has positive weights, ``det J > 0`` and ``κ₂(J) ≤ 50`` on the
+closed domain. See :ref:`regular-span-certificate` for what the bounds
+mean. During the protected radius edit the constructor must also preserve
+oriented connectivity and design owners. It either proves those properties
+again or leaves the previous revision untouched.
+
 Vocabulary and units
 ---------------------
 
@@ -79,9 +86,8 @@ What is saved and what is checked
   including common homogeneous scale, orientations and design owners.
   The crossing requires material coverage and closure **and** positive
   Jacobian with spectral condition number ≤ 50 on closed **unit span
-  cubes**. A failed bound refuses this profile. See :doc:`singular-maps`
-  for different map classes and :doc:`../explanation/construction` for
-  the proof domains.
+  cubes**. See :doc:`../explanation/construction` for the proof domains.
+  If a bound cannot be established, the candidate is not accepted.
 * STEP restricts exposed regions only. The compact crossing view can lower
   degrees exactly and, under a separate re-elevation bound, approximate
   high-degree polynomial spans for **exchange only**. Both STEP presets

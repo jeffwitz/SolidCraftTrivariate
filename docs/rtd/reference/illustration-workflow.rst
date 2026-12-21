@@ -88,6 +88,9 @@ The companion atlas under ``_static/atlas/`` uses three sources.
 * ``scripts/manual_atlas/plates.py`` evaluates analytical examples and the
   published S5.6 matrix sensitivity data. The ordinary figure targets
   regenerate and check these SVGs with the Python standard library.
+  For :doc:`../explanation/regular-maps`, ``scale_and_shape`` draws three
+  diagonal maps at one scale. It derives each determinant and ratio from
+  the same three rational lengths that define the cell.
 * ``scripts/manual_atlas/models.py`` evaluates tensor Bernstein products
   on the gallery's homogeneous controls and the S2 crossed-tool union.
   It divides by weight after summation. The camera fits each object

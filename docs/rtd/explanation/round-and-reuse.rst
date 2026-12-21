@@ -5,7 +5,8 @@ Suppose a designer changes only the outside radius. The useful question
 is not “how far did the controls move?” but **“can each cell still play
 the same role, with the same oriented neighbours?”** Two meshes with the
 same counts can answer no. Two meshes with different coordinates can
-answer yes.
+answer yes. The :doc:`shape tests <regular-maps>` have to pass again
+on the new cells, even when every neighbour stays the same.
 
 The extra length goes somewhere
 --------------------------------
@@ -129,6 +130,9 @@ solution. Changing stiffness requires new numerical work. A different
 load can change refinement decisions. Recompute the indicators; do not
 project the L0 counts onto L3 or confuse the map bound with the condition
 number of the constrained stiffness matrix.
+
+Next, hold the design fixed and :doc:`refine the displacement field
+<fitted-thb>`.
 
 :doc:`Try the edit <../tutorials/crossing>` ·
 `Detailed radius construction <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/protected-rim-layout.md>`_ ·

@@ -20,7 +20,7 @@ The source site includes a navigation page under `docs/site/manual/`. Packaging 
 |---|---|
 | Learn | [Three linked exercises](rtd/tutorials/index.rst): plate, radius edit, fitted study. Only the last needs the adapted FieldCraft CLI. |
 | Complete a task | [Choose a route](rtd/how-to/choose-route.rst), [prepare a sweep](rtd/how-to/prepare-sweep.rst), [use the desktop](rtd/how-to/solidcraft-fieldcraft.rst), [verify an existing result](rtd/how-to/check-field-contract.rst). |
-| Understand | [Crossing construction](rtd/explanation/construction.rst), [transport and reuse](rtd/explanation/round-and-reuse.rst), [fitted fields](rtd/explanation/fitted-thb.rst), [immersion and B-reps](rtd/explanation/immersion.rst). |
+| Understand | [Crossing construction](rtd/explanation/construction.rst), [closed-span regularity](rtd/explanation/regular-maps.rst), [transport and reuse](rtd/explanation/round-and-reuse.rst), [fitted fields](rtd/explanation/fitted-thb.rst), [immersion and B-reps](rtd/explanation/immersion.rst). |
 | Look up a fact | [Shared inputs and receipts](rtd/reference/shared-volume.rst), [public snapshot](rtd/reference/current-capabilities.rst), [geometry and mechanics](rtd/reference/index.rst). |
 
 ## For maintainers and agents
@@ -35,6 +35,7 @@ distinct from field supports, proof subdivisions and display triangles.
 |---|---|---|
 | Sweep from a complete definition | [CLI](../examples/compiled_sweep.rs), [solver selection](../scripts/solve_native.py) | [Shared sweeps](capabilities/canonical-sweeps.md) |
 | Crossed sketches, saved parents and protected edit | [Compiler](../scripts/experiments/recipe_hex/cross_native.py), [incidence](../scripts/experiments/recipe_hex/cross_incidence.py) | [Shared crossing](capabilities/canonical-crossing.md), [deformation](capabilities/protected-rim-layout.md) |
+| Closed-span regularity | [Straight sweep](../src/exact/sweep.rs), [crossing](../src/exact/box_bounds.py) | [Derivative bounds and their domain](rtd/reference/cad-to-iga.rst#regular-span-certificate) |
 | Host exchange and fitted solve | [Companion](../scripts/canonical_crossing.py), [worker](../scripts/experiments/recipe_field/live_thb.py), [assembly](../scripts/experiments/recipe_field/shared_assembly.py) | [Assembly checks](capabilities/shared-thb-assembly.md) |
 | Immersed controls | [Physical field](rtd/how-to/refine-physical.rst), [equations](rtd/reference/physical-splines.rst) | [Physical grid](capabilities/physical-grid.md) |
 
@@ -77,7 +78,7 @@ the geometry qualification corpus.
 | What are the requirements and acceptance criteria? | [Kernel specification](kernel-requirements.md) |
 | How does a sketch become a volumetric model? | [Illustrated construction](rtd/explanation/construction.rst), [extraction and field](rtd/reference/cad-to-iga.rst) |
 | Which native profiles and imported curves are supported? | [Primitive templates](gabarits-primitives-nurbs.md), [NURBS strip extrusion](nurbs-sketch.md), [crossed NURBS profiles](nurbs-cross.md), [intersecting cylinders](steinmetz.md) |
-| How is a partition selected? | [Current convex-host planner and measured results](convex-host-rings.md), [pocket partition comparison and lower bounds](partition-poche-comparaison.md), [curved sketch corpus](galerie-esquisses-courbes.md), [FieldCraft bracket comparison](results/fieldcraft-compact.md) |
+| How is a partition selected? | [Regular cells first](rtd/explanation/regular-maps.rst), [deform before repartitioning](decisions/2026-12-21-deform-before-repartition.md). Other profiles: [convex-host planner and measured results](convex-host-rings.md), [pocket partition comparison and lower bounds](partition-poche-comparaison.md), [curved sketch corpus](galerie-esquisses-courbes.md), [FieldCraft bracket comparison](results/fieldcraft-compact.md) |
 | Which properties have certificates? | [Construction and proof contract](rtd/reference/proof-contract.rst), [planar maps](planar-certificate.md), [annular maps](annular-certificate.md), [early interface contract](L1.md) |
 | Which edge treatments preserve the block topology? | [Four-block annulus](annulus-four-block-topology.md), [annulus edge states](annulus-original-edge-states.md), [bracket study](results/bracket-native-feasibility.md), [S3 pocket study](results/s3-native-edge-feasibility.md) |
 

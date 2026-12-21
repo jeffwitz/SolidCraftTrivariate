@@ -1,25 +1,28 @@
 Current capabilities
 ====================
 
+Start with the **compiled straight sweep** or **shared crossing**.
+Both require :ref:`regular-span-certificate`. Compare the
+:doc:`saved geometry and field identifiers <shared-volume>` before using
+a result from another row.
+
+.. figure:: images/c5-extraction.png
+   :class: plate
+   :alt: Same cut walls with parent boundaries on the left and exact span edges on the right.
+
+   The shared crossing stores the parents on the left. The solver uses
+   the spans on the right. Regularity is certified on each of those
+   spans, not inferred from the number of parents.
+
 The table below is generated from ``docs/site/capabilities.json``. It keeps
 library availability, SolidCraft integration, evidence and geometric scope
 separate. A library capability is not automatically a qualified host
 operation. Headless acceptance is not desktop GUI acceptance. A geometric
 certificate is not an IGA convergence proof.
 
-For the shared profiles, stored parents and solver receipts see
-:doc:`shared-volume`. For singular Rust maps and the scope of the
-corresponding numerical checks see :doc:`singular-maps`.
-
-.. figure:: ../_static/atlas/pocket.png
-   :class: atlas
-   :alt: A rectangular plate with a rounded blind cut.
-
-   The gallery model ``plate_blind_pocket`` has nine blocks. Its visible outline alone cannot establish its partition or its mechanical admission. Consult the corresponding class and evidence below.
-
 .. capabilities-start
 
-Implementation snapshot: main ``ec3b4f1e3739a780597a1ff1ddadba2b42bc3131``; S4.4 qualified production tree ``c90090f``; status dated ``2026-12-21``.
+Implementation snapshot: main ``ec3b4f1e3739a780597a1ff1ddadba2b42bc3131``; status dated ``2026-12-21``.
 
 .. list-table::
    :header-rows: 1
@@ -36,7 +39,7 @@ Implementation snapshot: main ``ec3b4f1e3739a780597a1ff1ddadba2b42bc3131``; S4.4
      - Rust compiler and solver
      - CLI; distinct from automatic preparation
      - Through plate and blind pocket, STEP and exact span readback
-     - One complete untreated extrusion with at most one top cut. Rational section and C¹ on compatible axial runs.
+     - One complete untreated extrusion with at most one top cut. Closed spans: det J > 0, κ₂(J) ≤ 50. Rational section and C¹ on compatible axial runs.
    * - `Protected core insertion <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/local-cavity.md>`_
      - Opt-in
      - Local removal from a compiled core
@@ -48,7 +51,7 @@ Implementation snapshot: main ``ec3b4f1e3739a780597a1ff1ddadba2b42bc3131``; S4.4
      - Wide native reader, dedicated worker
      - Matched signed profile only
      - Stored span replay, STEP checks and revision-bound studies
-     - Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. Stored NURBS maps, C⁰ macro traces, L0–L3.
+     - Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. Closed spans: det J > 0, κ₂(J) ≤ 50. C⁰ macro traces, L0–L3.
    * - `Oriented edit correspondence <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/crossing-connectivity.md>`_
      - Diagnostic
      - Independent face pairing
@@ -119,8 +122,8 @@ Implementation snapshot: main ``ec3b4f1e3739a780597a1ff1ddadba2b42bc3131``; S4.4
      - Integrated
      - Available
      - Isolated GUI; connected headless witness
-     - 50 generated quadrilateral prisms and named connected witness
-     - Five parents first; nine-parent certified fallback; multi-span targets excluded.
+     - 50 generated quadrilateral prisms and named connected witness (S4.4 production tree c90090f)
+     - Separate compact construction: five parents or a regular nine-parent fill. Single-span targets only.
    * - `Pocket opening treatment / depth replacement <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/2026-12-09-blind-pocket-depth-replacement/README.md>`_
      - Integrated
      - Available

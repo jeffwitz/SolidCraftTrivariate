@@ -24,3 +24,19 @@ fn reject_grazing_and_incomplete_hits_without_mutation() {
         .is_err());
     assert_eq!(before, valid.body().to_json().to_string());
 }
+
+#[test]
+fn reject_tangencies_to_an_active_chord_without_mutation() {
+    for p in PLACEMENTS {
+        let part = round();
+        let accepted = part.spatial(p, CUBE, [-1, -1, 6].map(q)).unwrap();
+        let saved = accepted.body().to_json().to_string();
+        // The circle spans [19,41] on both axes. Grazing either side
+        // of a projected bottom edge is not a two-face exit.
+        for d in [[-19, -10, 60], [-10, -41, 60], [-19, -18, 60]] {
+            let err = part.spatial(p, CUBE, d.map(q)).unwrap_err();
+            assert_eq!(err, "non-transverse box edge contact");
+        }
+        assert_eq!(saved, accepted.body().to_json().to_string());
+    }
+}

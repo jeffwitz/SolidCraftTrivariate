@@ -5,6 +5,8 @@
 mod moments;
 #[path = "counterexamples/vertex_exit.rs"]
 mod refusal;
+#[path = "regressions/first_hit_replay.rs"]
+mod replay;
 #[allow(dead_code)]
 #[path = "references/side_exit.rs"]
 mod source;
@@ -20,8 +22,15 @@ use solidcraft_trivariate::{
 use source::*;
 const CUBE: [i64; 3] = [60; 3];
 const CENTRAL: [i64; 3] = [-1, -1, 2];
-fn audit(part: &Sketch, p: Placement, size: [i64; 3], v: [i64; 3], s: &Certified) {
-    assert_eq!(s.exit(), Exit::AcrossVertex);
+fn audit(part: &Sketch, p: Placement, size: [i64; 3], v: [i64; 3], s: &Certified, hits: &[usize]) {
+    let exit = match hits {
+        [2] => Exit::Opposite,
+        [_] => Exit::Side,
+        [_, _] => Exit::AcrossEdge,
+        [_, _, _] => Exit::AcrossVertex,
+        _ => unreachable!(),
+    };
+    assert_eq!(s.exit(), exit);
     let saved = s.body().to_json().to_string();
     let b = NurbsBody::from_json(&parse(&saved).unwrap()).unwrap();
     assert_eq!(&b, s.body());
@@ -34,9 +43,13 @@ fn audit(part: &Sketch, p: Placement, size: [i64; 3], v: [i64; 3], s: &Certified
     }
     let err = s.deviation().to_f64().unwrap();
     assert!(err >= 0. && err <= approx_mm());
-    traces::verify(part, p, size, v, &b, s.deviation());
+    traces::verify(part, p, size, v, &b, s.deviation(), hits);
     let actual = moments::body_moments(&b);
-    let expected = moments::vertex_moments(part, p, size, v);
+    let expected = if hits.len() == 3 {
+        moments::vertex_moments(part, p, size, v)
+    } else {
+        moments::diagram_moments(part, p, size, v)
+    };
     // The symmetric difference in the sketch fits in a tube of radius
     // err about the source. Bound each arc length by its axis variations
     // (at most degree crossings per level) and use the full box height.
@@ -70,12 +83,15 @@ fn audit(part: &Sketch, p: Placement, size: [i64; 3], v: [i64; 3], s: &Certified
     }
 }
 fn invariant(part: &Sketch, size: [i64; 3], v: [i64; 3]) {
+    check(part, size, v, &[0, 1, 2]);
+}
+fn check(part: &Sketch, size: [i64; 3], v: [i64; 3], hits: &[usize]) {
     let build = |p| {
         part.spatial(p, size, v.map(q))
             .unwrap_or_else(|e| panic!("{} {v:?}: {e}", part.name))
     };
     let base = build(BASE);
-    audit(part, BASE, size, v, &base);
+    audit(part, BASE, size, v, &base, hits);
     for p in PLACEMENTS.into_iter().skip(1) {
         let s = build(p);
         assert_eq!(*s.deviation(), base.deviation() * q(p.scale));
@@ -85,7 +101,7 @@ fn invariant(part: &Sketch, size: [i64; 3], v: [i64; 3]) {
             assert_eq!(&x.det_lower * q(p.scale.pow(3)), y.det_lower);
             assert_eq!(x.kappa2_squared_upper, y.kappa2_squared_upper);
         }
-        audit(part, p, size, v, &s);
+        audit(part, p, size, v, &s, hits);
     }
 }
 #[test]
@@ -178,34 +194,112 @@ fn generated_invariance() {
         }
     });
 }
+fn readback(dir: &str, label: &str, solid: Certified, direct: bool) {
+    use std::{fs, path::Path, process::Command};
+    let dir = Path::new(dir);
+    fs::create_dir_all(dir).unwrap();
+    let json = dir.join(format!("{label}.json"));
+    fs::write(&json, solid.body().to_json().to_string()).unwrap();
+    let parsed = NurbsBody::from_json(&parse(&fs::read_to_string(json).unwrap()).unwrap()).unwrap();
+    let file = dir.join(format!("{label}.step"));
+    let step = if direct {
+        parsed.export_step_split_edges()
+    } else {
+        parsed.export_step()
+    };
+    fs::write(&file, step.unwrap()).unwrap();
+    assert_eq!(&parsed, solid.body());
+    let output = Command::new(std::env::var_os("SCT_SWEEP_OCCT").unwrap())
+        .arg(&file)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{label}: {output:?}");
+    let raw = String::from_utf8(output.stdout).unwrap();
+    let read = raw
+        .split_whitespace()
+        .map(|n| n.parse::<f64>().unwrap())
+        .collect::<Vec<_>>();
+    println!("{label}: {}", raw.trim());
+    moments::check_moments(read.try_into().unwrap(), moments::body_moments(&parsed));
+}
 #[test]
 #[ignore = "requires independent Open CASCADE reader SCT_SWEEP_OCCT"]
 fn occt_step() {
-    use std::{fs, path::Path, process::Command};
-    let dir = Path::new("build/vertex-exit-cases");
-    fs::create_dir_all(dir).unwrap();
     for (i, p) in PLACEMENTS.into_iter().enumerate() {
         for part in [freeform(), oval(), round()] {
             let solid = part.spatial(p, CUBE, CENTRAL.map(q)).unwrap();
-            let label = format!("{}-{i}", part.name);
-            let json = dir.join(format!("{label}.json"));
-            fs::write(&json, solid.body().to_json().to_string()).unwrap();
-            let parsed =
-                NurbsBody::from_json(&parse(&fs::read_to_string(json).unwrap()).unwrap()).unwrap();
-            let file = dir.join(format!("{label}.step"));
-            fs::write(&file, parsed.export_step().unwrap()).unwrap();
-            let output = Command::new(std::env::var_os("SCT_SWEEP_OCCT").unwrap())
-                .arg(&file)
-                .output()
+            readback(
+                "build/vertex-exit-cases",
+                &format!("{}-{i}", part.name),
+                solid,
+                false,
+            );
+        }
+    }
+}
+
+// Expected exit axes are independent of the kernel. At depth 60 the
+// absolute lateral displacements are (10,10), (75,15) or (30,10) mm
+// up to exchange; with equal unit drift a downstream side always wins.
+const DRIFT: [([i64; 3], &[usize]); 6] = [
+    ([-1, -1, 6], &[2]),
+    ([-5, -1, 4], &[0]),
+    ([-1, -5, 4], &[1]),
+    ([-3, -1, 6], &[0, 2]),
+    ([-1, -3, 6], &[1, 2]),
+    ([-1, -1, 1], &[0, 1]),
+];
+#[test]
+fn freeform_first_hit_diagram() {
+    for (v, hits) in DRIFT {
+        check(&freeform(), CUBE, v, hits);
+    }
+}
+#[test]
+#[ignore = "50 spatial diagrams in five placements"]
+fn generated_drift() {
+    let cases = generated().collect::<Vec<_>>();
+    assert_eq!(cases.len(), 50);
+    std::thread::scope(|scope| {
+        for (i, (v, hits)) in DRIFT.into_iter().enumerate() {
+            let cases = &cases;
+            scope.spawn(move || {
+                for k in (i..cases.len()).step_by(DRIFT.len()) {
+                    println!("drift {k}: {v:?}");
+                    check(&cases[k], CUBE, v, hits);
+                }
+            });
+        }
+    });
+}
+
+#[test]
+fn mixed_sign_chord_and_opposite() {
+    check(&freeform(), CUBE, [5, -6, 4], &[0, 1]);
+    check(&round(), CUBE, [1, 3, 6], &[1, 2]);
+    check(&round(), CUBE, [-5, 1, 4], &[0]);
+    check(&freeform(), CUBE, [1, 1, 8], &[2]);
+}
+
+#[test]
+#[ignore = "requires independent Open CASCADE reader SCT_SWEEP_OCCT"]
+fn occt_direct_drift() {
+    // Direct presentation does not propagate temporary knots across the
+    // whole volume. In particular a skew side/side chord can overflow that
+    // temporary representation after a change of scale.
+    for (i, p) in PLACEMENTS.into_iter().enumerate() {
+        let directions = DRIFT.iter().map(|&(v, _)| v).chain([[5, -6, 4]]);
+        for (j, v) in directions.enumerate() {
+            let solid = freeform()
+                .single_spline()
+                .spatial(p, CUBE, v.map(q))
                 .unwrap();
-            assert!(output.status.success(), "{label}: {output:?}");
-            let raw = String::from_utf8(output.stdout).unwrap();
-            let read = raw
-                .split_whitespace()
-                .map(|n| n.parse::<f64>().unwrap())
-                .collect::<Vec<_>>();
-            println!("{label}: {}", raw.trim());
-            moments::check_moments(read.try_into().unwrap(), moments::body_moments(&parsed));
+            readback(
+                "build/first-hit-cases",
+                &format!("drift-{j}-{i}"),
+                solid,
+                true,
+            );
         }
     }
 }

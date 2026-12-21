@@ -2,6 +2,7 @@
 //! The design input is one closed NURBS cycle, not a discretized tool.
 mod atlas;
 mod crossing;
+mod diagram;
 mod spatial;
 use super::{through_cut::validate_pocket_frame, PocketFrame};
 pub use crate::exact::sweep::Proof;
@@ -108,14 +109,11 @@ impl<'a> Strip<'a> {
         }
         // Strictly reserve material for both end fills; a ray is never
         // followed down to zero length, even at a closed-cell vertex.
-        let (exit, left, right) = if high < limit {
-            (Exit::Side, q(0), limit.clone().min(width.clone()))
-        } else if low > limit {
-            (Exit::Opposite, limit.clone(), width.clone())
-        } else if low < limit && limit < high {
-            (Exit::AcrossEdge, q(0), width.clone())
-        } else {
-            return Err("non-transverse box edge contact");
+        let exit = diagram::pair([0, 2], &low - &limit, &high - &limit)?.exit();
+        let (left, right) = match exit {
+            Exit::Side => (q(0), limit.clone().min(width.clone())),
+            Exit::Opposite => (limit.clone(), width.clone()),
+            _ => (q(0), width.clone()),
         };
         let (a, b) = ((left + low) / q(2), (high + right) / q(2));
         let corners = [

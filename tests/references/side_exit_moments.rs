@@ -237,6 +237,63 @@ pub fn vertex_moments(
             }
         }
     }
+    stock_minus(m, p, size)
+}
+
+/// Independent first moments by Green's theorem. Integrate the depth
+/// with respect to x starting at the downstream x wall. A column with
+/// x travel time s has height min(s, ty, H); the three primitives below
+/// integrate height, s*height, and half its square. Neither intersections
+/// with the sketch nor the planned face set enter this reference.
+#[allow(dead_code)]
+pub fn diagram_moments(
+    part: &Sketch,
+    p: Placement,
+    size: [i64; 3],
+    direction: [i64; 3],
+) -> [f64; 4] {
+    let [dx, dy, dz] = direction.map(|v| v as f64);
+    let (a, b) = (dx / dz, dy / dz);
+    let [w, l, h] = size.map(|n| n as f64);
+    let u = if a > 0. { w } else { 0. };
+    let v = if b > 0. { l } else { 0. };
+    let mut m = [0.; 4];
+    let panels = 1024;
+    for curve in &part.arcs {
+        for (t, weight) in (0..panels).flat_map(|i| {
+            rule().map(move |(t, w)| ((i as f64 + t) / panels as f64, w / panels as f64))
+        }) {
+            let mut c = [0.; 3];
+            let mut d = [0.; 3];
+            for (p, [f, g]) in curve.controls.iter().zip(basis(curve.degree, t)) {
+                for i in 0..3 {
+                    c[i] += p[i] as f64 * f;
+                    d[i] += p[i] as f64 * g;
+                }
+            }
+            let x = c[0] / c[2];
+            let y = c[1] / c[2];
+            let dy = weight * (d[1] - y * d[2]) / c[2];
+            let r = (u - x) / a;
+            let cut = r.min((v - y) / b).min(h);
+            let area = cut * (r - cut / 2.);
+            let first = cut * (r * r / 2. - cut * cut / 6.);
+            let depth = cut * cut * (r / 2. - cut / 3.);
+            for (s, value) in m.iter_mut().zip([
+                area,
+                u * area + a * (depth - first),
+                y * area + b * depth,
+                depth,
+            ]) {
+                *s -= a * dy * value;
+            }
+        }
+    }
+    stock_minus(m, p, size)
+}
+
+fn stock_minus(m: [f64; 4], p: Placement, size: [i64; 3]) -> [f64; 4] {
+    let [width, length, h] = size.map(|n| n as f64);
     let [v, x, y, z] = m.map(|x| x * m[0].signum());
     let stock = width * length * h;
     let volume = stock - v;

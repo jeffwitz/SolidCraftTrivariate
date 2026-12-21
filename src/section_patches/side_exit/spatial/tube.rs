@@ -20,7 +20,7 @@ fn certify(
         let mut lo = s.req.size[2].clone();
         let mut hi = q(0);
         for h in pair.iter().flatten() {
-            let d = s.depth(&xy(h))[axis].clone();
+            let d = s.map.depth(&xy(h))[axis].clone();
             lo = lo.min(d.clone());
             hi = hi.max(d);
         }
@@ -28,7 +28,7 @@ fn certify(
         let proof = match sweep::certify_spatial(
             &pair[0],
             &pair[1],
-            &s.v,
+            &s.map.v,
             axis,
             range,
             &q(SHARED_MAX_KAPPA),
@@ -49,7 +49,7 @@ fn sector(
     out: &mut Certified,
 ) -> Result<(NurbsVolume, usize)> {
     let [a, b] = &ends;
-    let middle = s.depth(&lerp(a, b, &(q(1) / q(2))));
+    let middle = s.map.depth(&lerp(a, b, &(q(1) / q(2))));
     let axis = (0..3).min_by_key(|&i| &middle[i]).unwrap();
     // The active region is an intersection of half planes. Containment
     // of both control hulls proves containment for the full ruled sector.
@@ -57,7 +57,7 @@ fn sector(
 
     let stations: Vec<_> = (0..=layers).map(|i| q(i) / q(layers)).collect();
     for h in inner.iter().chain(&outer) {
-        let times = s.depth(&xy(h));
+        let times = s.map.depth(&xy(h));
         if times.iter().any(|z| z < &times[axis]) {
             return Err("spatial sector straddles first hit");
         }
@@ -84,10 +84,15 @@ fn sector(
         };
         let mut net = vec![];
         for h in rows.iter().flatten() {
-            let d = &s.depth(&xy(h))[axis];
+            let d = &s.map.depth(&xy(h))[axis];
             for t in &stations {
                 let z = d * t * &h[2];
-                net.push([&h[0] + &s.v[0] * &z, &h[1] + &s.v[1] * &z, z, h[2].clone()]);
+                net.push([
+                    &h[0] + &s.map.v[0] * &z,
+                    &h[1] + &s.map.v[1] * &z,
+                    z,
+                    h[2].clone(),
+                ]);
             }
         }
         let n = inner.len() - 1;
@@ -129,11 +134,11 @@ pub(super) fn build(
         out.stock(
             s.req.stock,
             atlas::side(&p, 2, true)?,
-            (axis, axis == 2 || s.v[axis] > q(0)),
+            (axis, axis == 2 || s.map.v[axis] > q(0)),
         );
         out.body.parents.push(p);
     }
-    if hits.contains(&false) {
+    if hits != s.active.0 {
         return Err("incomplete spatial exit");
     }
     atlas::close_ring(out, arcs.len())

@@ -116,6 +116,7 @@ pub fn verify(
     v: [i64; 3],
     body: &NurbsBody,
     bound: &Q,
+    expected: &[usize],
 ) {
     let mut joins = BTreeMap::new();
     let mut hits = BTreeSet::new();
@@ -162,8 +163,16 @@ pub fn verify(
         }
     }
     assert_eq!(seen.len(), 6);
-    assert_eq!(hits.len(), 3);
-    assert_eq!(joins.len(), 3);
+    assert_eq!(hits, expected.iter().copied().collect());
+    assert_eq!(
+        joins.len(),
+        match hits.len() {
+            1 => 0,
+            2 => 2,
+            3 => 3,
+            _ => unreachable!(),
+        }
+    );
     let mut pairs = BTreeSet::new();
     for a in joins.values_mut() {
         a.sort();
@@ -171,7 +180,7 @@ pub fn verify(
         assert_ne!(a[0], a[1]);
         pairs.insert((a[0], a[1]));
     }
-    assert_eq!(pairs.len(), 3);
+    assert_eq!(pairs.len(), hits.len() * (hits.len() - 1) / 2);
     for mut t in tracks {
         t.sort();
         let mut end = q(0);

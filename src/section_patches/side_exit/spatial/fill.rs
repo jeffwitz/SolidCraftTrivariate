@@ -10,6 +10,7 @@ use crate::{
     },
     nurbs_body::geometry::{corner_key, full_orientation, pieces, FacePiece},
     nurbs_interface::BoundaryRegion,
+    nurbs_volume::NurbsVolume,
     section_patches::native::{knots, ratio},
     tolerance::SHARED_MAX_KAPPA,
 };
@@ -24,7 +25,7 @@ fn planes(s: &Sweep<'_>, a: &Point, b: &Point) -> Vec<Plane> {
     let left = |p: &Point, r: &Point| {
         let [x, y] = sub(r, p);
         let n = [-y, x];
-        ([n[0].clone(), n[1].clone(), -dot(&n, &s.v)], dot(&n, p))
+        ([n[0].clone(), n[1].clone(), -dot(&n, &s.map.v)], dot(&n, p))
     };
     let mut list = vec![left(&s.center, a), left(b, &s.center), left(b, a)];
     for i in 0..3 {
@@ -96,6 +97,49 @@ fn join(out: &mut Certified, open: &mut Open, face: FacePiece) -> Result<()> {
     Ok(())
 }
 
+// A wedge can be very long in the extrusion direction but thin at one
+// stock edge. Balance its local coordinates by exact knot insertion, not
+// by moving a boundary. The original six traces retain their domains.
+fn balance(p: NurbsVolume, out: &mut Certified) -> Result<NurbsVolume> {
+    let cap = q(SHARED_MAX_KAPPA);
+    let original = match regular::certify(p.degrees, &p.controls, &cap) {
+        Ok(proof) => {
+            out.bounds.push(proof);
+            return Ok(p);
+        }
+        Err(reason) => reason,
+    };
+    let half = ratio(&(q(1) / q(2)))?;
+    // One or two axes only. Halving all three changes size, not shape.
+    'trial: for axes in [1, 2, 4, 3, 5, 6] {
+        let mut refined = p.clone();
+        for axis in 0..3 {
+            if axes & (1 << axis) != 0 {
+                let Ok(next) = refined.insert_knot(axis, half, 1) else {
+                    continue 'trial;
+                };
+                refined = next;
+            }
+        }
+        let Ok(cells) = refined.extract_bezier() else {
+            continue;
+        };
+        if cells.len() + out.bounds.len() > MAX_EXTRACTED_CELLS {
+            break;
+        }
+        let mut bounds = vec![];
+        for cell in cells {
+            let Ok(proof) = regular::certify(cell.block.degrees, &cell.block.controls, &cap) else {
+                continue 'trial;
+            };
+            bounds.push(proof);
+        }
+        out.bounds.extend(bounds);
+        return Ok(refined);
+    }
+    Err(original)
+}
+
 pub(super) fn build(
     s: &Sweep<'_>,
     polygon: &[Point],
@@ -116,9 +160,9 @@ pub(super) fn build(
                 std::array::from_fn(|_| single.clone()),
                 &net,
             )?;
-            out.bounds
-                .push(regular::certify([1; 3], &p.controls, &q(SHARED_MAX_KAPPA))?);
-            for f in pieces(&p)? {
+            let faces = pieces(&p)?;
+            let p = balance(p, out)?;
+            for f in faces {
                 let j = ids[f.region.axis];
                 if f.region.upper || j < TUBE {
                     join(out, &mut open, f)?;

@@ -108,6 +108,37 @@ def enclose(h, w):
     return lower, norm * inverse
 
 
+def verified(h, w, depth=0):
+    # Multiplying independent suprema can combine opposite ends of a
+    # distorted cell. For a trilinear span only, correlate them on octants.
+    # All axes halve together: J_child = J_parent / 2. Hence kappa is
+    # unchanged and determinant lower bounds must be multiplied by eight.
+    lower, k2 = enclose(h, w)
+    if k2 <= 50**2 or len(w) != 2 or depth == 3:
+        return lower, k2
+
+    def point(u, v, t):
+        # Eight times the homogeneous value at (u,v,t)/2. This common
+        # gauge cancels; no floating-point coordinates enter the proof.
+        return tuple(
+            sum(
+                h[i, j][axis][k] * (2 - u, u)[i] * (2 - v, v)[k] * (2 - t, t)[j]
+                for i, j, k in product(range(2), repeat=3)
+            )
+            for axis in range(4)
+        )
+
+    grid = {p: point(*p) for p in product(range(3), repeat=3)}
+    bounds = []
+    for x, y, z in product(range(2), repeat=3):
+        sub = {
+            (i, j): list(zip(grid[x + i, y, z + j], grid[x + i, y + 1, z + j]))
+            for i, j in product(range(2), repeat=2)
+        }
+        bounds.append(verified(sub, sub[0, 0][3], depth + 1))
+    return 8 * min(a for a, _ in bounds), max(b for _, b in bounds)
+
+
 def spans(parent):
     a, n, b = parent["shape"]
     _, p, _ = degrees = parent["degrees"]
@@ -130,7 +161,7 @@ def spans(parent):
             ]
         w = h[0, 0][3]
         assert min(w) > 0 and all(x[3] == w for x in h.values())
-        yield enclose(h, w)
+        yield verified(h, w)
 
 
 def check(path):

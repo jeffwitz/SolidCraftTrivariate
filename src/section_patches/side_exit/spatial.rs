@@ -1,7 +1,8 @@
-//! First-hit partition of an oblique sweep in a box. A vertex in the
-//! polar kernel pulls the three exposed edges back to three *rays*.
+//! First-hit partition of an oblique sweep in a box.
 mod fill;
+mod rim;
 mod tube;
+use super::diagram::{Active, Diagram};
 use super::{
     atlas, crossing, q, rails, ring, validate_pocket_frame, xy, Arc, Certified, Cycle, Entity,
     Exit, PocketFrame, Point, Result, MAX_EXTRACTED_CELLS, Q,
@@ -27,7 +28,9 @@ pub struct SpatialRequest<'a> {
 struct Sweep<'a> {
     req: &'a SpatialRequest<'a>,
     cycle: Cycle,
-    v: Point,
+    map: Diagram,
+    active: Active,
+    bounds: [[Q; 2]; 2],
     center: Point,
 }
 
@@ -46,21 +49,12 @@ impl<'a> Sweep<'a> {
             return Err("invalid spatial stock, direction or contour budget");
         }
         let v = [dx / dz, dy / dz];
-        let center = std::array::from_fn(|i| {
-            let end = if v[i].is_positive() {
-                req.size[i].clone()
-            } else {
-                q(0)
-            };
-            end - &v[i] * &req.size[2]
-        });
-        if (0..2).any(|i| center[i] <= q(0) || center[i] >= req.size[i]) {
-            return Err("projected exit vertex outside entry");
-        }
+        let map = Diagram::new(&req.size, v);
         let cycle = rails::plan(req.removal, req.contour, &q(4), 32)?;
         if cycle.rails.iter().map(|r| r.charts.len()).sum::<usize>() > MAX_EXTRACTED_CELLS / 8 {
             return Err("spatial chart budget");
         }
+        let mut hull = vec![];
         for h in cycle
             .rails
             .iter()
@@ -71,29 +65,41 @@ impl<'a> Sweep<'a> {
             if (0..2).any(|i| p[i] <= q(0) || p[i] >= req.size[i]) {
                 return Err("spatial opening not interior to entry");
             }
+            hull.push(p);
+        }
+        let active = map.classify(&hull)?;
+        let bounds = std::array::from_fn(|i| {
+            let coords = hull.iter().map(|p| p[i].clone());
+            [coords.clone().min().unwrap(), coords.max().unwrap()]
+        });
+        let center = map.center(active, &bounds);
+        if (0..2).any(|i| center[i] <= q(0) || center[i] >= req.size[i]) {
+            return Err("projected exit outside entry");
         }
         Ok(Self {
             req,
             cycle,
-            v,
+            map,
+            active,
+            bounds,
             center,
         })
     }
 
-    // Signed displacement from the projected vertex towards each wall.
+    // Signed displacement from the polar centre towards each wall.
     fn margins(&self, i: usize) -> [Q; 2] {
         let mut d = [-&self.center[i], &self.req.size[i] - &self.center[i]];
-        if self.v[i].is_positive() {
+        if self.map.v[i].is_positive() {
             d.reverse()
         }
         d
     }
 
-    /// Invariant coordinates p=(X,Y)-vZ. The three switching rays are
-    /// towards the downstream corner and opposite to each lateral drift.
-    fn split(&self) -> Result<(Vec<Arc>, Q)> {
-        let [x, y] = &self.v;
-        let rays = [self.v.clone(), [-x, q(0)], [q(0), -y]];
+    /// Invariant coordinates p=(X,Y)-vZ. The active switching rays
+    /// come from the lower envelope, never from a requested topology.
+    fn split(&self, mut budget: usize) -> Result<(Vec<Arc>, Q)> {
+        let [x, y] = &self.map.v;
+        let rays = self.map.rays(self.active);
         // On side i the derivative has Frobenius norm |(v,1)| / |v_i|,
         // an upper bound on the Euclidean stretch. The opposite hit is a
         // translation. Convexity covers every intermediate fraction.
@@ -112,6 +118,11 @@ impl<'a> Sweep<'a> {
             || arcs.iter().any(|a| cuts(a).count() > 1)
         {
             arcs = ring::arcs(&self.cycle, 2)?;
+            // Measure the chord proxy denominator in the original chart.
+            // Pulling back from either half can double a local denominator.
+            if self.active.pair().is_some() {
+                budget /= 2;
+            }
         }
         // Pairwise angular order excludes extra roots, even for an
         // asymmetric concave profile. One turn is proved on the source.
@@ -137,6 +148,7 @@ impl<'a> Sweep<'a> {
                 &values,
                 axis,
                 &normal[axis],
+                budget,
                 &mut pieces,
                 |delta, du, a| {
                     let w = &self.req.size[0];
@@ -176,25 +188,15 @@ impl<'a> Sweep<'a> {
                 p[i] = &self.center[i] + &p[i] * inset;
             }
         }
-        if self.v[0].is_positive() != self.v[1].is_positive() {
+        if self.map.v[0].is_positive() != self.map.v[1].is_positive() {
             polygon.reverse()
         }
         polygon
     }
-
-    fn depth(&self, p: &Point) -> [Q; 3] {
-        let h = &self.req.size[2];
-        [
-            h + (&self.center[0] - &p[0]) / &self.v[0],
-            h + (&self.center[1] - &p[1]) / &self.v[1],
-            h.clone(),
-        ]
-    }
 }
 
-/// First-hit dispatch in the entry frame. Zero drift along the edge in
-/// the existing -X convention is exactly the planar problem. Otherwise
-/// require a three-face exit; a failed proof never changes constructor.
+/// Evaluate the first-hit diagram. A zero-drift request in the established
+/// -X frame retains the exact strip construction and its native layout.
 pub fn compile_spatial(req: &SpatialRequest<'_>) -> Result<Certified> {
     let [x, y, z] = &req.direction;
     if y.is_zero() && x.is_negative() {
@@ -208,10 +210,26 @@ pub fn compile_spatial(req: &SpatialRequest<'_>) -> Result<Certified> {
         });
     }
     let sweep = Sweep::new(req)?;
-    let (pieces, error) = sweep.split()?;
+    // A lateral chord can split two high-degree charts at once. Reserve
+    // bits for homogeneous gauges of temporary half-face restrictions.
+    // Rational roots remain exact, irrespective of the proxy budget.
+    let budget = if sweep.active.pair().is_some() {
+        crossing::MAX_PROXY_DENOMINATOR / 4
+    } else {
+        crossing::MAX_PROXY_DENOMINATOR
+    };
+    let (pieces, error) = sweep.split(budget)?;
     let mut reason = "no certified spatial correspondence";
-    for inset in [q(2) / q(3), q(3) / q(4), q(4) / q(5)] {
-        let polygon = sweep.polygon(&inset);
+    let exit = sweep.active.exit();
+    let rims = if exit == Exit::AcrossVertex {
+        [q(2) / q(3), q(3) / q(4), q(4) / q(5)]
+            .into_iter()
+            .map(|t| sweep.polygon(&t))
+            .collect()
+    } else {
+        rim::candidates(&sweep)
+    };
+    'rims: for polygon in rims {
         if ring::verify_fan(&pieces, &polygon, &sweep.center).is_err() {
             continue;
         }
@@ -224,7 +242,7 @@ pub fn compile_spatial(req: &SpatialRequest<'_>) -> Result<Certified> {
                 if arcs.len() * layers > MAX_EXTRACTED_CELLS {
                     break;
                 }
-                let mut out = atlas::empty(Exit::AcrossVertex, error.clone());
+                let mut out = atlas::empty(exit, error.clone());
                 if let Err(e) = tube::build(&sweep, &polygon, &arcs, &sides, layers, &mut out) {
                     reason = e;
                     if e != crate::exact::sweep::OBLIQUE_QUALITY {
@@ -232,7 +250,10 @@ pub fn compile_spatial(req: &SpatialRequest<'_>) -> Result<Certified> {
                     }
                     continue;
                 }
-                fill::build(&sweep, &polygon, &sides, &mut out)?;
+                if let Err(e) = fill::build(&sweep, &polygon, &sides, &mut out) {
+                    reason = e;
+                    continue 'rims;
+                }
                 return atlas::finish(out, req.frame);
             }
         }

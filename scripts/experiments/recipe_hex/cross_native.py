@@ -130,7 +130,33 @@ def definition(m):
                 "invalid controls",
             )
     x = dict(section=s, schema=m["schema"], uuid=m["uuid"], edits=[cut, fillet, bevel])
+    # Read decimal millimetres on the input lattice, not the binary64 ulp.
+    raw_height = b["height_mm"]
+    require(
+        type(raw_height) in (float, int)
+        and through["z_interval_mm"] == [0, raw_height],
+        "through extent",
+    )
+    b["height_mm"] = through["z_interval_mm"][1] = Q(str(raw_height))
     stock = from_feature(x)
+    b["height_mm"] = through["z_interval_mm"][1] = raw_height
+    for _, _, row in design(x):
+        require(
+            all(q > 0 and (q * 1000000).denominator == 1 for q in row.values()),
+            "positive lengths on the input lattice",
+        )
+    names = [
+        b["base_operation_id"],
+        through["operation_id"],
+        req["profile"]["id"] + "-op",
+    ]
+    require(len(set(names)) == 3, "duplicate operations")
+    for loop in (b["outer"], through, req["profile"]):
+        names.extend([loop["id"], *(e["id"] for e in loop["nurbs_entities"])])
+    require(
+        all(re.fullmatch(r"[a-zA-Z0-9._:#/+-]+", name) for name in names),
+        "unsupported design name",
+    )
     require(
         len(set(stock.lineage[1])) == 4
         and len(set([b["outer"]["id"], through["id"], req["profile"]["id"]])) == 3,
@@ -145,7 +171,7 @@ def design(m):
     d = bevel["operation"]
     r = cut["request"]
     return [
-        ("tree-height", b["base_operation_id"], dict(height_mm=Q(str(b["height_mm"])))),
+        ("tree-height", b["outer"]["id"], dict(height_mm=Q(str(b["height_mm"])))),
         (
             "tree-cut",
             r["profile"]["id"],

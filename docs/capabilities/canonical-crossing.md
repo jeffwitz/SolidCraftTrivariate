@@ -1,0 +1,64 @@
+# Shared crossing revision (U3 / U4, opt-in)
+
+Kind: Capability. The [U0 decision](../decisions/2026-12-20-single-compiled-volume.md)
+applies to the full ordered history admitted by [J3-R](recipe-hex.md) and
+[linked THB](linked-thb.md), not arbitrary STEP solids. Require the complete
++Z rectangular extrusion, a through polynomial cubic loop, a second blind
+polynomial cubic from −Y, the outer end fillet and the equal-setback
+**lateral opening** chamfer. Validate the frame, entry, entities, targets,
+clearances, orientation and original sketch/offset bounds. Positive lengths
+on the nanometre lattice. Reject extra operations, failed approximation,
+unsupported turns, singular or unproved charts and stale operands. No silent
+shortening, geometry simplification, profile fallback or paper change.
+
+## Authority and compatibility
+
+Use `native_feature_v1` with a `native_nurbs_body_v1` and a distinct certificate
+context. Use the same primitive common-gauge **integer** controls, compact
+sorted JSON digest, rational knots and interface rectangles. This is a
+**wide reader** in `src/nurbs_body/compiled.py` and `src/exact/clamped.py`;
+the older bounded Rust reader cannot open this numeric range. The dedicated
+profile is required. No new schema, floating-point coefficient fallback or
+persistent span list. The legacy base planner cache is null. The three edit
+records describe a single final repartition, not successive application or
+minimal change sets. Keep the original target, frame and sketch IDs. Source
+intervals and the distinction between ordinary and treated wall remain in
+boundary metadata. No embedded crease is introduced.
+
+After the whole-design support proof, pack only complete, equally oriented
+neighbours of like family and degree. Shared control rows must match exactly.
+Use C0 internal knots and leave partial joins between parents. Reproduce
+all native data on audit, not just the envelope. Replay supplies an ephemeral
+address permutation and tags. For **every** element require that the actual
+stored knot-span extraction equals its certified net in unit corner gauge.
+No extra approximation beyond the J3-R support certificates (`APPROX`).
+The positive determinant and κ₂ ≤ 50 certificates are on the extracted unit
+cubes, not on arbitrarily scaled global parent coordinates. The material and
+closure proofs are separate from regularity. Neither establishes accuracy of
+an elasticity solution. A failed bound refuses this profile, not all CAD.
+
+STEP uses the oriented restrictions of the saved parents. Merge rectangular
+runs within the same parent and design owner only; share oriented edges with
+exact common-degree trace checks. STEP coordinates are rounded for exchange,
+not used to build the maps. The fitted worker uses only the extracted nets,
+refuses an extra `hex.jsonl.gz`, and binds STEP, native revision, job,
+coefficients and display in the result. Replaying a certificate is not an
+incremental edit optimization. No claim that varying an operation leaves the
+rest of this global partition unchanged or that this is a minimum atlas.
+
+## Qualification
+
+Use the [linked Python paths](linked-thb.md#integration-checks) and:
+
+```bash
+python3 -m unittest -v test_cross_native
+SCT_CROSS_OCCT=/absolute/path/to/occt python3 -m unittest -v test_cross_native
+```
+
+The first command exercises 50 seeded wide-integer complexes and their
+translated, cyclically rotated, scaled images; all face symmetries, changed
+traces, missing spans, malformed knots, labels and failed atomic edits. The
+second adds both full depth controls, coefficient replay and OCCT transfer
+of the original and moved shapes. Use the standalone STEP solid checker
+from the canonical sweep tests. These are storage/adapter cases, **not**
+50 new crossed-opening families. Retain the failed fitted peak checks.

@@ -1,5 +1,7 @@
 # Project status
 
+**Capability · shared crossing** — [U3/U4](capabilities/canonical-crossing.md) extends the linked profile with wide native extraction. Opt-in only; host integration in progress. No mixed storage or local-edit guarantee.
+
 **Capability · linked fitted THB · 2026-12-21** — merged #268–270 into
 `main` through `f0b371fd`. The [fitted-only desktop](capabilities/linked-thb.md)
 now rebuilds a J3-R analysis partition from an audited native crossing,

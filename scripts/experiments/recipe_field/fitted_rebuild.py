@@ -29,7 +29,6 @@ def recipe(feature):
 
 
 def rebuild(root, feature):
-    stock = recipe(feature)
     from cross_native import CONTEXT, compile_native
 
     if feature.get("context") == CONTEXT:
@@ -48,6 +47,9 @@ def rebuild(root, feature):
         require(not (root / "hex.jsonl.gz").exists(), "second geometry in shared study")
         mesh = Mesh(blocks)
     else:
+        if any(p["id"].startswith("cross/") for p in feature["body"]["parents"]):
+            raise ValueError("unsupported native crossing context")
+        stock = recipe(feature)
         x0, x1, y0, y1, _ = map(float, stock.bounds)
         r = float(stock.radius)
         ref = reference(stock)

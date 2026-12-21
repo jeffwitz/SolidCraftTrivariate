@@ -12,22 +12,27 @@ import numpy as np
 
 
 def patches(body):
+    from src.exact.clamped import knot
+
+    counts = {
+        p["id"]: [(n - 1) // d for n, d in zip(p["shape"], p["degrees"])]
+        for p in body["parents"]
+    }
     groups = defaultdict(dict)
     for item, f in boundary_faces(body):
         r = item["region"]
         lineage = json.dumps(item["lineage"], sort_keys=True, separators=(",", ":"))
         key = r["parent"], r["axis"], r["upper"], item["feature"] + ":" + lineage
         groups[key][tuple(tuple(x[0]) for x in r["domain"])] = f
-    for (_, axis, hi, name), faces in groups.items():
-
-        def coords(k):
-            return sorted({x[k] for x in faces}, key=lambda p: p[0] / p[1])
-
+    for (pid, axis, hi, name), faces in groups.items():
         # Use the actual knot indices: missing strips must not be joined.
-        rows, cols = coords(0), coords(1)
-        if bool(hi) == (axis == 1):
-            rows.reverse()
-        left = {(rows.index(a), cols.index(b)): f for (a, b), f in faces.items()}
+        rows, cols = (
+            {tuple(knot(j, n)): j for j in range(n)}
+            for i, n in enumerate(counts[pid])
+            if i != axis
+        )
+        sign = -1 if bool(hi) == (axis == 1) else 1
+        left = {(sign * rows[a], cols[b]): f for (a, b), f in faces.items()}
         while left:
             i, j = min(left)
             n = i + 1

@@ -1,6 +1,40 @@
 # Project status
 
-**Capability · shared crossing** — [U3/U4](capabilities/canonical-crossing.md) extends the linked profile with wide native extraction. Opt-in only; host integration in progress. No mixed storage or local-edit guarantee.
+**Capability · shared crossing · 2026-12-21** — [U3/U4](capabilities/canonical-crossing.md)
+now shares one wide native body across SolidCraft edits, STEP and fitted
+THB. [Guide](rtd/how-to/solidcraft-fieldcraft.rst#install-and-reopen-the-fitted-profile).
+Draft stack [#272](https://github.com/jeffwitz/SolidCraftTrivariate/pull/272)
+→ [#273](https://github.com/jeffwitz/SolidCraftTrivariate/pull/273)
+→ [#274](https://github.com/jeffwitz/SolidCraftTrivariate/pull/274) over
+`df60e560`. Dedicated profile only. The bounded Rust reader and the older
+unpaired profile below are not readers for these wide revisions. Recompile
+on edit; replay on audit. Transient proof witnesses and a byte-identical
+input snapshot, no independent stored analysis atlas. No mixed storage,
+minimum partition or local-edit guarantee. No defaults or paper edits.
+
+- `e356e3f4`: seven crossing tests with OCCT (50 generated storage cases and
+  transformations, four complete STEP transfers). Keep the cyclic-chain
+  refusal, open shell at degree 24, failed rectangular plane conversion and
+  unlabelled crease regression. Native degrees remain intact.
+- `64f14674`: `make check CHECK_PLUGIN=1` (including policy and 65 active
+  plugin tests), `make check-published-geometry` (42 parity checks and
+  255/255 replays, 187 positive and 68 intentional refusals). Nominal 40 mm solve on 64 parents: 6,574 extracted hexes,
+  L3/q6 375,660 DOFs, archived 17,792 stress tensors reproduced within
+  2.72e-12 MPa. No change to the profile B peak failure.
+- `acc70b2f`: linked Python tests 4 + 45 + 14 active and Ruff. Standalone
+  adoption, depth edit, stale-row refusal, same 39 mm revision via the
+  detached editor. Independent key registration and L0/q4 solve. See
+  [document digests and qualification](capabilities/canonical-crossing.md#shared-desktop-reception-2026-12-21).
+  Initial manual check lacked generated inputs. Regenerated the catalogue;
+  `make docs-html` checked 52 manual and 1,908 Rustdoc pages.
+- `391767f8`: three additional single-operation edits passed (height,
+  radius, both bevel setbacks), including stale handles, full saved-file
+  audits, independent OCCT and host status. See the [propagation
+  counterexample](capabilities/canonical-crossing.md#edit-propagation-control):
+  R2 → R2.1 preserves only 8 of 6,574 exact span maps, no whole parent.
+  Next: isolate turn stations from rim sizing and certify a protected
+  transition, without changing the support or accepting an incompatible
+  trace. No owner decision needed for these controls. Review before merging.
 
 **Capability · linked fitted THB · 2026-12-21** — merged #268–270 into
 `main` through `f0b371fd`. The [fitted-only desktop](capabilities/linked-thb.md)

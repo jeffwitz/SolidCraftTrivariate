@@ -92,6 +92,9 @@ def export_archive(vtu, receipt, fieldcraft_cli, destination, *,
         if key in receipt:
             provenance[key] = receipt[key]
     if receipt.get("engine") == "fitted-thb":
+        if "native_parents" in receipt or "step_sha256" in receipt:
+            for key in ("native_parents", "step_sha256"):
+                provenance[key] = receipt[key]
         for key in ("geometry_sha256", "coefficients_sha256", "fitted_level", "hexes", "thb_spans", "jump_rms_mpa"):
             provenance[key] = receipt[key]
     if raw_stress:

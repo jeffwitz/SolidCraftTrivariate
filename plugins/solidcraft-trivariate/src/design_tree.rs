@@ -88,7 +88,7 @@ fn rows(feature: &NativeFeature, id: u64, revision: &str) -> Result<Vec<Value>, 
         .collect())
 }
 
-fn display(rows: &[Value], open: bool) -> Result<(), PluginError> {
+pub(super) fn display(rows: &[Value], open: bool) -> Result<(), PluginError> {
     let mut data = Vec::new();
     let multiple = rows
         .first()
@@ -166,10 +166,10 @@ fn reread() -> Result<String, PluginError> {
     Ok(json!({"operations":items}).to_string())
 }
 
-fn check_links(feature: &NativeFeature) -> Result<(), PluginError> {
+pub(super) fn unlinked(uuid: &str) -> Result<(), PluginError> {
     let raw = commands::run("parameters.list", "{}")?;
     let data: Value = serde_json::from_str(&raw).map_err(|e| bad(PANEL, e))?;
-    let prefix = format!("IGA {} ", feature.uuid());
+    let prefix = format!("IGA {uuid} ");
     let bound = data["parameters"]
         .as_array()
         .ok_or_else(|| bad(PANEL, "Paramètres indisponibles"))?
@@ -223,7 +223,7 @@ pub(super) fn command(entry: &str, args: &Value) -> Result<String, PluginError> 
     let records = import.feature.design_rows().map_err(|e| bad(PANEL, e))?;
     let row = records.get(index).ok_or_else(stale)?;
     let (expected, _, fields) = form(row.kind);
-    check_links(&import.feature)?;
+    unlinked(import.feature.uuid())?;
     if entry == "tree-open" {
         forms::open(expected, &row_params(row, key).to_string())?;
         return Ok("null".into());

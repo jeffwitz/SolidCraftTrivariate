@@ -266,6 +266,8 @@ def main():
                   "paraview": executable("paraview")})
     if args.fitted_thb:
         tools["fitted-only"] = True
+        if os.environ.get("SCT_CROSSING_SIGNING_KEY"):
+            tools["cross-key"] = Path(os.environ["SCT_CROSSING_SIGNING_KEY"])
     simulation_worker = simulation.Companion(companion, tools)
     if consumer_active:
         simulation_worker.start()

@@ -6,7 +6,7 @@ const REQUEST: &str = "simulation-request.json";
 const OPEN: &str = "simulation-open.json";
 const STATUS: &str = "simulation-status.json";
 
-fn read(path: &str) -> Result<Option<Value>, PluginError> {
+pub(super) fn read(path: &str) -> Result<Option<Value>, PluginError> {
     match files::read_file(GRANT, path) {
         Ok(bytes) => serde_json::from_slice(&bytes)
             .map(Some)
@@ -18,7 +18,7 @@ fn read(path: &str) -> Result<Option<Value>, PluginError> {
     }
 }
 
-fn write(path: &str, value: &Value) -> Result<(), PluginError> {
+pub(super) fn write(path: &str, value: &Value) -> Result<(), PluginError> {
     files::write_file(
         GRANT,
         path,
@@ -307,11 +307,11 @@ fn request(params: &Value, import: &SectionImport, state: &Value) -> Result<Valu
     Ok(signed_request(request))
 }
 
-fn same_result(status: &Value, import: &SectionImport, state: &Value) -> bool {
+fn same_result(status: &Value, reference: &FeatureReference, state: &Value) -> bool {
     state["study_id"].as_str().is_some()
         && status["study_id"] == state["study_id"]
-        && status["uuid"] == import.reference.uuid
-        && status["revision"] == import.reference.revision
+        && status["uuid"] == reference.uuid
+        && status["revision"] == reference.revision
 }
 
 fn result_not_ready_message(status: &Value, is_current_study: bool) -> String {
@@ -376,7 +376,7 @@ fn show_study(value: &Value) -> Result<(), PluginError> {
 
 pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, PluginError> {
     if entry == "design-tree" || entry.starts_with("tree-") {
-        return design_tree::command(entry, params);
+        return crossing::tree(entry, params);
     }
     let capture_key = match entry {
         "simulation-support" => Some("supports"),
@@ -389,18 +389,33 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
         return Ok(result.to_string());
     }
     let body = body_name(params)?;
-    let import = current(&body)?;
-    if entry == "publish-dimensions" || entry == "refresh-dimensions" {
-        return parameters::apply(&import, entry);
-    }
-    if matches!(entry, "simulation-solve" | "simulation-open") {
-        parameters::apply(&import, entry)?;
-    }
-    let mut state = draft(&import)?;
+    let shared = crossing::selected(&body)?;
+    let import = if shared.is_some() {
+        None
+    } else {
+        Some(current(&body)?)
+    };
+    let reference = if let Some(ref import) = import {
+        if entry == "publish-dimensions" || entry == "refresh-dimensions" {
+            return parameters::apply(import, entry);
+        }
+        if matches!(entry, "simulation-solve" | "simulation-open") {
+            parameters::apply(import, entry)?;
+        }
+        &import.reference
+    } else {
+        shared
+            .as_ref()
+            .ok_or_else(|| bad("Simulation", "Révision absente"))?
+    };
+    let path = format!("simulation-selection-{}.json", reference.uuid);
+    let mut state = read(&path)?
+        .filter(|v| v["revision"] == reference.revision)
+        .unwrap_or_else(|| json!({"revision":reference.revision}));
     if entry == "simulation-material" {
         let selected = material(params)?;
         update_study(&mut state, "material", selected.clone());
-        write(&draft_path(&import), &state)?;
+        write(&path, &state)?;
         let result = json!({"message":"Matériau défini.","material":selected});
         show_study(&result)?;
         return Ok(result.to_string());
@@ -424,15 +439,19 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
             }
             let req = if status["engines"] == json!(["fitted-thb"]) {
                 let (job, level) = fitted_job(params, &state)?;
-                signed_request(
-                    json!({"uuid":import.reference.uuid,"revision":import.reference.revision,
-                    "engine":"fitted-thb", "field":"recipe_fitted_thb", "fitted_level":level, "job":job}),
-                )
+                signed_request(json!({"uuid":reference.uuid,"revision":reference.revision,
+                    "engine":"fitted-thb", "field":"recipe_fitted_thb", "fitted_level":level, "job":job}))
             } else {
                 if params.get("fitted_level").is_some() {
                     return Err(bad("THB", "Ouvrez le profil de calcul IGA THB."));
                 }
-                request(params, &import, &state)?
+                request(
+                    params,
+                    import
+                        .as_ref()
+                        .ok_or_else(|| bad("Simulation", "IGA THB requise"))?,
+                    &state,
+                )?
             };
             if !status["engines"]
                 .as_array()
@@ -447,11 +466,11 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
                 ));
             }
             state["study_id"] = req["study_id"].clone();
-            write(&draft_path(&import), &state)?;
+            write(&path, &state)?;
             write(REQUEST, &req)?;
             json!({"message":"Calcul demandé. Consultez État du calcul.","engine":req["engine"],"study_id":req["study_id"]})
         }
-        "simulation-status" if same_result(&status, &import, &state) => {
+        "simulation-status" if same_result(&status, reference, &state) => {
             let mut shown = json!({"state":status["state"],"Moteur":status["engine"],"Message":status["message"]});
             for (key, label) in [
                 ("energy_n_mm", "Énergie (N·mm)"),
@@ -473,7 +492,7 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
         "simulation-status"
             if read(REQUEST)?
                 .as_ref()
-                .is_some_and(|req| same_result(req, &import, &state)) =>
+                .is_some_and(|req| same_result(req, reference, &state)) =>
         {
             json!({"state":"queued","message":"Calcul en attente de prise en charge."})
         }
@@ -481,7 +500,7 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
             json!({"message":"Aucun résultat actuel pour cette révision et ces conditions.","state":"uncomputed"})
         }
         "simulation-open"
-            if same_result(&status, &import, &state) && status["state"] == "complete" =>
+            if same_result(&status, reference, &state) && status["state"] == "complete" =>
         {
             if read(OPEN)?.is_some() {
                 return Err(bad("Résultats", "Ouverture déjà demandée."));
@@ -495,14 +514,14 @@ pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, 
             }
             write(
                 OPEN,
-                &json!({"uuid":import.reference.uuid,"revision":import.reference.revision,"study_id":state["study_id"],"viewer":viewer}),
+                &json!({"uuid":reference.uuid,"revision":reference.revision,"study_id":state["study_id"],"viewer":viewer}),
             )?;
             json!({"message":"Ouverture des champs de la solution courante."})
         }
         "simulation-open" => {
             return Err(bad(
                 "Résultats",
-                result_not_ready_message(&status, same_result(&status, &import, &state)),
+                result_not_ready_message(&status, same_result(&status, reference, &state)),
             ));
         }
         _ => return Err(bad("Simulation", "Commande inconnue.")),

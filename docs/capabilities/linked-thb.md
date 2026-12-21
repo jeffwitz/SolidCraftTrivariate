@@ -6,16 +6,19 @@ simplified solid. Not an accuracy, speed, or CAD identity claim.
 
 Input is one replayable native revision and a displacement job. Require the
 complete rectangular +Z extrusion, through cubic, blind cubic from the low-Y
-side, upper peripheral round and equal upper opening setbacks in the supported
+side, upper peripheral round and equal lateral opening setbacks in the supported
 frame and order. The existing rail, envelope, crossing and clearance proofs
 apply unchanged. No arbitrary STEP, second target, other history, altered
 semantic face, or partial load. Fix the complete start cap and load the
 remaining planar end cap with a nonzero constant vector. Positive E and
 −1 < ν < 1/2. Reject invalid or extra controls before solving. No assertion
 elision. Use QUANTUM and existing certified APPROX support rules, exact
-oriented joins and positive closed-map Jacobians with κ₂ ≤ 50. The atlas
-is regenerated from the recipe, NOT extracted from the older editable
-parents. It need not agree pointwise with the older independent approximations.
+oriented joins and positive closed-map Jacobians with κ₂ ≤ 50. The [shared profile](canonical-crossing.md) verifies the generated
+maps against the stored native lattice and solves on the latter's exact
+restrictions. A study snapshot of `feature.json` is the same revision, not
+a second parameterization. No separate `hex.jsonl.gz` is accepted there.
+The earlier unpaired profile still generates maps from the recipe rather
+than using its older parents. Neither is a fallback for the other.
 
 Reassemble the affine-corrected conforming quadratic space. L0–L3 are local
 levels, not regular h subdivisions. L1 marks walls, bevel and floor; L2
@@ -68,6 +71,7 @@ export FIELDCRAFT_EXTERNAL_CLI=$HOME/.local/share/solidcraft-trivariate/fieldcra
 python3 -m unittest test_fitted_study test_fitted_view test_live_thb test_native_simulation_bridge \
     test_solidcraft_compact_desktop test_study_tree test_field test_graded test_native_fieldcraft_archive
 python3 -m unittest test_physical_default test_physical_grid
+python3 -m unittest test_crossing_desktop
 ```
 
 Only for a **completed nominal pressure L3 Gauss 6** run, set `RUN` to its
@@ -95,7 +99,13 @@ np.testing.assert_equal(f['geometry_sha256'], HEX_SHA)
 ref, new = np.load(RESULTS / 'Tq6.npz'), np.load(run / 'solution.npz')
 np.testing.assert_array_equal(new['levels'], ref['levels'])
 np.testing.assert_allclose(new['u'], ref['u'], atol=1e-10, rtol=0)
-mesh = Mesh(b for b, _ in cells(run / 'hex.jsonl.gz', HEX_SHA))
+if f.get('native_parents'):
+    from cross_native import compile_native
+    assert not (run / 'hex.jsonl.gz').exists()
+    _, nets, _ = compile_native(read_json(run / 'feature.json'), replay=True)
+    mesh = Mesh(nets)
+else:
+    mesh = Mesh(b for b, _ in cells(run / 'hex.jsonl.gz', HEX_SHA))
 field = Field(Space(mesh, new['levels']), new['u'], physics(read_json(run / 'job.json'))[0])
 points, _ = probes(mesh, RESULTS)
 stress = sample(field, *points)
@@ -105,7 +115,7 @@ np.testing.assert_allclose(stress, expected, atol=1e-7, rtol=0)
 PY
 ```
 
-Desktop reception on the two audited copies (SHA-256 of the .sc files):
+Historical unpaired desktop reception on the two audited copies (SHA-256 of the .sc files):
 
 - 40 mm: `f4b35263416561950778f6b70ab5a89421abcaf70784f7a9499477d9c702c56e`.
   The plugin requested L3/q6. The standalone worker rebuilt 6,574 hexes,

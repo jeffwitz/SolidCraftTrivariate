@@ -53,11 +53,16 @@
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">From an exact sketch to a mechanical space</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#what-does-exact-buy-us">1. What does “exact” buy us?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#what-does-exact-buy-us">1. What does “exact” buy us?</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#one-solid-does-not-require-one-basis">One solid does not require one basis</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="#why-three-checks-rather-than-one-jacobian-test">2. Why three checks rather than one Jacobian test?</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#which-faces-are-smooth-and-why">3. Which faces are smooth, and why?</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#what-the-tests-establish">4. What the tests establish</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#why-not-require-c1-on-every-face">5. Why not require C¹ on every face?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#stop-a-treatment-at-two-complete-faces">6. Stop a treatment at two complete faces</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#which-side-of-the-arc-is-the-triangle">7. Which side of the arc is the triangle?</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html">From sketch rails to a global THB field</a></li>
@@ -163,6 +168,45 @@ on an unknown ideal shape before import. A general offset or rolling
 blend may require a separate certified approximation over a stated
 domain. An attractive plot or a small point sample is no such certificate.
 See <a class="reference internal" href="exact-arithmetic.html"><span class="doc">Exact arithmetic and rational geometry</span></a> and <a class="reference internal" href="exact-interfaces.html"><span class="doc">Exact interfaces without matching knot vectors</span></a>.</p>
+<section id="one-solid-does-not-require-one-basis">
+<h3>One solid does not require one basis<a class="headerlink" href="#one-solid-does-not-require-one-basis" title="Link to this heading"></a></h3>
+<p>The opt-in native sweep compiler plans the final cross-section <strong>before</strong>
+choosing its NURBS parents. Each section chart owns one parent, not one
+parent per integration cell. The recipe is the design definition. The
+compiled parents are the geometric authority for that revision. Replaying
+the definition when reading a file checks the whole body against its
+stored coefficients, topology and lineage. It is not a second partition
+for mechanics. Older constructors and the separate research trials have
+not all migrated to this contract.</p>
+<p>Consider a 17 mm extrusion with a blind cut ending 1 mm above the base.
+No division into 4 through 16 equal layers places that floor exactly. In
+this case the compiler takes one span below and three above, of heights
+1 mm and 16/3 mm respectively. There are 16 annular parents of full height
+and 12 short parents in the example in <a class="reference internal" href="../how-to/prepare-sweep.html"><span class="doc">Run a certified straight sweep</span></a>.
+Their total of 16 × 4 + 12 × 1 = <strong>76 spans</strong> is a way of reading 28
+parents. A partial interface joins each short perimeter wall to the lower
+part of a tall wall. The remaining upper part is exposed. Only the latter
+carries the cut’s physical wall identity.</p>
+<figure class="align-default" id="id2">
+<img alt="Cross-section with 12 short parents inside 16 full-height parents; axial cut and computed vertical displacement on the upper land." class="atlas" src="../_images/shared-volume.png" />
+<figcaption>
+<p><span class="caption-text">The gold plug closes the recess. The middle view omits partitions inside
+that plug. Dashed axial joins share slopes; the orange join shares only
+displacement. On the right, the white opening has no loaded top face.
+The plotted samples illustrate the solution, not a local error bound.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>Each quadratic axial parent stores double interior knots at the exact
+normalized stations. Re-extraction must recover the certified homogeneous
+coefficients, up to a single positive scale per span. This transfers the
+map bounds on <strong>local unit cubes</strong>; it does not assert the same condition
+bound for a whole parent in a different parameter scale. The solver uses
+the actual span height for gradients and integration. It may choose cubic
+displacements and share slopes inside each uniform run, without changing
+those quadratic geometry coefficients. At the floor the field shares
+values only. A job that cannot afford the extracted spans cannot request a
+different solid by lowering its budget.</p>
+</section>
 </section>
 <section id="why-three-checks-rather-than-one-jacobian-test">
 <h2>2. Why three checks rather than one Jacobian test?<a class="headerlink" href="#why-three-checks-rather-than-one-jacobian-test" title="Link to this heading"></a></h2>
@@ -235,16 +279,16 @@ can both be wrong</strong>.</p>
 </section>
 <section id="what-the-tests-establish">
 <h2>4. What the tests establish<a class="headerlink" href="#what-the-tests-establish" title="Link to this heading"></a></h2>
-<figure class="align-default" id="id2">
+<figure class="align-default" id="id3">
 <img alt="One slice of the Kirsch plate and two distinct one-sided stresses around 300 MPa at the top of each bore." class="atlas" src="../_images/12-kirsch.png" />
 <figcaption>
 <p><span class="caption-text">The circles in the left panel are direct stress samples. The ring marks
 an extra boundary station. Each pair on the right is read at the same
-physical position without averaging across the vertical C⁰ join.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+physical position without averaging across the vertical C⁰ join.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
 </figcaption>
 </figure>
-<table class="docutils align-default" id="id3">
-<caption><span class="caption-text">Independent tests of six designs, each solved at orders 8 and 12</span><a class="headerlink" href="#id3" title="Link to this table"></a></caption>
+<table class="docutils align-default" id="id4">
+<caption><span class="caption-text">Independent tests of six designs, each solved at orders 8 and 12</span><a class="headerlink" href="#id4" title="Link to this table"></a></caption>
 <colgroup>
 <col style="width: 23.0%" />
 <col style="width: 37.0%" />
@@ -290,13 +334,13 @@ and <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTr
 </section>
 <section id="why-not-require-c1-on-every-face">
 <h2>5. Why not require C¹ on every face?<a class="headerlink" href="#why-not-require-c1-on-every-face" title="Link to this heading"></a></h2>
-<figure class="align-default" id="id4">
+<figure class="align-default" id="id5">
 <a class="reference external image-reference" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/article/Figure/01-solid.pdf"><img alt="The stock, source sketches, single-sweep controls and planar turn fans on the crossed example." class="atlas" src="../_images/construction.png" />
 </a>
 <figcaption>
 <p><span class="caption-text">Figures 1–4 of the article. The crossed example is a separate construction. The sketches no longer
 give one unchanged section along a single sweep. Its 6,574 curved hexes
-are not an automatic straight-sweep result.</span><a class="headerlink" href="#id4" title="Link to this image"></a></p>
+are not an automatic straight-sweep result.</span><a class="headerlink" href="#id5" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 <p>On the two-cut part, simply imposing every first-trace equality on the
@@ -309,6 +353,64 @@ an accuracy advantage. Further enrichment improved a new outer panel but
 failed earlier panels. Substituting prisms in the fillet also failed the
 local test. Read the article’s comparison table and <a class="reference internal" href="field-contract.html"><span class="doc">Why the displacement field moved off the CAD patches</span></a>
 before attributing local accuracy to a small jump or a good reaction.</p>
+</section>
+<section id="stop-a-treatment-at-two-complete-faces">
+<h2>6. Stop a treatment at two complete faces<a class="headerlink" href="#stop-a-treatment-at-two-complete-faces" title="Link to this heading"></a></h2>
+<figure class="align-default" id="id6">
+<img alt="Quadrant cutaways and meridians of the same circular opening before treatment, with a bevel and with a round." class="atlas" src="../_images/local-rim.png" />
+<figcaption>
+<p><span class="caption-text">The teal lines are the two <strong>protected</strong> interfaces of one terminal
+span. Neither is divided. The transition happens inside the highlighted
+region, not across the whole height, the surrounding parents or the floor.</span><a class="headerlink" href="#id6" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>The stock here is 24 × 24 × 8 mm with one through bore of diameter 8 mm.
+On the opt-in native compiler the upper lip involves eight of the original
+64 cells. There is no need to project a new cut through the neighbouring
+faces. Use a common meridian pattern on all eight sectors. The existing
+angular parameter of the circular wall sweeps the two contact rails.
+Match the entire rational face of the existing cell underneath and the
+entire neighbouring face on the outside. This is stronger than preserving
+their point sets: a basis can use the same trace coefficients after degree
+elevation. Across the four-layer wall the lower three intervals retain
+their original parameter values. The neighbour’s link record may be split
+at an <strong>existing</strong> knot without inserting a single knot in that neighbour.</p>
+<p>A bevel replaces one terminal cell by two; this round uses five, avoiding
+a collapsed edge where the arc joins a tangent. Thus the complete bodies
+have 56 + 8 × 2 = 72 and 56 + 8 × 5 = 96 cells.
+These are two constructive choices, not a proof of minimum size. The
+method requires a common exact circle, clearance and certified regular
+maps. A failed local bound means <strong>stop</strong>, not “propagate the cut further”.</p>
+</section>
+<section id="which-side-of-the-arc-is-the-triangle">
+<h2>7. Which side of the arc is the triangle?<a class="headerlink" href="#which-side-of-the-arc-is-the-triangle" title="Link to this heading"></a></h2>
+<figure class="align-default" id="id7">
+<img alt="All-hex and mixed meridians. The orange triangle is material. Its apex is inside the solid, opposite the old sharp edge." class="atlas" src="../_images/prism-meridian.png" />
+<figcaption>
+<p><span class="caption-text">The two blue transitions keep the teal joins intact. Sweep the orange
+region along the bore to make a curved prism. The middle column is a
+transient experiment, not an editable mixed native body.</span><a class="headerlink" href="#id7" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>Putting the third vertex at the <strong>old sharp corner</strong> fails for a round.
+The arc and each of the two straight cutaway edges are tangent where they
+meet. Two independent reference directions would map to the same tangent
+line there. Instead put P at the <strong>centre of the arc</strong>. PA and PC are now
+radii, normal to the arc at A and C. The quarter disk is retained material.
+An exact rational cubic triangle maps its two legs affinely onto PA and PC,
+with positive determinant even at P. For the bevel an affine triangle works.</p>
+<p>This distinction matters in three dimensions. Around a circular bore the
+angular derivative is orthogonal to both directions of the section, with
+length equal to radius times angular speed. The constructor bounds that
+length away from zero and checks both transition cells separately. Even
+when the prism is regular a transition can still fail its certificate.
+A triangle is not a guarantee for a twisted rail or an arbitrary offset.</p>
+<p>On the example, the mixed option uses 56 unchanged cells, 16 new hexes and
+8 prisms. The round needs fewer charts this way, but the native bevel
+already takes just two hexes per sector. Count all the connecting cells,
+not just the one carrying the new surface. Neither topology is a universal
+choice. Both field checks use C⁰ displacement joins and the full volume;
+force balance alone cannot certify stress accuracy at the lip.</p>
 </section>
 </section>
 

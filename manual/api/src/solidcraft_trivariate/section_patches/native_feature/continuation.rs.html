@@ -131,7 +131,7 @@
 <a href=#128 id=128 data-nosnippet>128</a>            .zip(<span class="kw-2">&amp;</span>list)
 <a href=#129 id=129 data-nosnippet>129</a>            .take_while(|(a, b)| a == b)
 <a href=#130 id=130 data-nosnippet>130</a>            .count();
-<a href=#131 id=131 data-nosnippet>131</a>        <span class="kw">let </span><span class="kw-2">mut </span>next = <span class="self">self</span>.history.clone();
+<a href=#131 id=131 data-nosnippet>131</a>        <span class="kw">let </span><span class="kw-2">mut </span>next = <span class="self">self</span>.edit_state()<span class="question-mark">?</span>;
 <a href=#132 id=132 data-nosnippet>132</a>        <span class="kw">let </span>source = SectionSource(<span class="kw-2">&amp;</span><span class="self">self</span>.section);
 <a href=#133 id=133 data-nosnippet>133</a>        <span class="kw">if </span>start == previous.len() &amp;&amp; list.len() == start + <span class="number">1 </span>{
 <a href=#134 id=134 data-nosnippet>134</a>            next.push_operation(list.pop().unwrap(), <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>source))<span class="question-mark">?</span>;

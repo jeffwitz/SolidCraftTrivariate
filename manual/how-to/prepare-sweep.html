@@ -54,6 +54,9 @@
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Run a certified straight sweep</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#reproduce-the-simplest-automatic-job">Reproduce the simplest automatic job</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#compare-or-insist-on-a-route">Compare or insist on a route</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#compile-one-body-for-step-and-the-field-opt-in">Compile one body for STEP and the field (opt-in)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#treat-the-upper-lip-without-cutting-a-neighbouring-cell">Treat the upper lip without cutting a neighbouring cell</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#insert-a-pocket-inside-an-existing-collar">Insert a pocket inside an existing collar</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="check-field-contract.html">Identify the field and check a fitted seam</a></li>
@@ -101,7 +104,9 @@
 <p>See <a class="reference internal" href="../reference/certified-sweeps.html"><span class="doc">From an exact sketch to a mechanical space</span></a> for what the certificates prove.
 On an automatic Rust study at the initial resolution the driver now
 tries a fitted sweep <strong>first</strong>, including the desktop’s automatic profile.
-It does not replace the editable parents or a request for explicit THB.</p>
+It does not replace the editable parents or a request for explicit THB.
+To use one compiled native volume for both STEP and mechanics, go to
+<a class="reference internal" href="#shared-native-sweep"><span class="std std-ref">Compile one body for STEP and the field (opt-in)</span></a>. The first example uses the existing constructor.</p>
 <section id="reproduce-the-simplest-automatic-job">
 <h2>Reproduce the simplest automatic job<a class="headerlink" href="#reproduce-the-simplest-automatic-job" title="Link to this heading"></a></h2>
 <p>From the repository root, use Rust and Python with NumPy, SciPy and gmpy2.
@@ -168,6 +173,169 @@ or a physical THB request has its own contract. Read
 <a class="reference internal" href="check-field-contract.html"><span class="doc">Identify the field and check a fitted seam</span></a> before comparing different runs. The
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/recipe-sweep.md">capability specification</a>
 lists the exact search bounds and the qualification commands.</p>
+</section>
+<section id="compile-one-body-for-step-and-the-field-opt-in">
+<span id="shared-native-sweep"></span><h2>Compile one body for STEP and the field (opt-in)<a class="headerlink" href="#compile-one-body-for-step-and-the-field-opt-in" title="Link to this heading"></a></h2>
+<p>Choose this route <strong>when creating</strong> a straight extrusion, not by changing
+an analysis flag on an older feature. Use one complete, untreated sketch,
+with at most one top removal. The example uses a through hole. Run from
+the repository root, with the same dependencies as above:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>cargo<span class="w"> </span>build<span class="w"> </span>--locked<span class="w"> </span>--release<span class="w"> </span>--example<span class="w"> </span>compiled_sweep<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--example<span class="w"> </span>physical-grid-cells<span class="w"> </span>--example<span class="w"> </span>solve_polynomial_native
+<span class="nv">d</span><span class="o">=</span>build/shared-sweep
+mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span>
+<span class="nv">tool</span><span class="o">=</span>target/release/examples/compiled_sweep
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>compile<span class="w"> </span>plate<span class="w"> </span>&lt;<span class="w"> </span>tests/references/embedded_perforated_plate.recipe.json<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/feature.json"</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>step<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/feature.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/plate.step"</span>
+python3<span class="w"> </span>scripts/solve_native.py<span class="w"> </span>--engine<span class="w"> </span>rust<span class="w"> </span>--model<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/feature.json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--job<span class="w"> </span>docs/results/tutorial-pocket/job.json<span class="w"> </span>--preparation<span class="w"> </span>recipe<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/field"</span>
+python3<span class="w"> </span>-<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span><span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json, pathlib, sys</span>
+<span class="s">d = pathlib.Path(sys.argv[1])</span>
+<span class="s">body = json.loads((d/'feature.json').read_bytes())['body']</span>
+<span class="s">field = json.loads((d/'field/result.json').read_bytes())</span>
+<span class="s">print(len(body['parents']), field['native_sweep_spans'])</span>
+<span class="s">assert 'recipe_columns' not in field</span>
+<span class="s">PY</span>
+</pre></div>
+</div>
+<p>Expect <strong>16 native parents and 64 extracted spans</strong>. The second number
+counts four knot intervals per parent, not another 64 volumes in the CAD
+document. The STEP file describes the exterior; it is <strong>not</strong> the input of
+the solver. Keep the matching feature, job and release helper for field
+readback. An identical field basis name alone does not distinguish this
+route from the disposable columns above.</p>
+<p>To reproduce the blind cut with unequal steps and the illustration in the
+reference chapter, run the following after building the tools above. Only
+the last command requires Matplotlib.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">d</span><span class="o">=</span>build/shared-pocket
+mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span>
+<span class="nv">tool</span><span class="o">=</span>target/release/examples/compiled_sweep
+<span class="nv">PYTHONPATH</span><span class="o">=</span>scripts/experiments/recipe_hex<span class="w"> </span>python3<span class="w"> </span>-<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/recipe.json"</span><span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json, annulus</span>
+<span class="s">p = annulus.plate(3, 4, 0, 0)</span>
+<span class="s">p['height_mm'] = 17</span>
+<span class="s">p['operations'][0]['z_interval_mm'] = [1, 17]</span>
+<span class="s">print(json.dumps(p))</span>
+<span class="s">PY</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>compile<span class="w"> </span>floor<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/recipe.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/feature.json"</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>step<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/feature.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/solid.step"</span>
+cp<span class="w"> </span>docs/results/tutorial-pocket/job.json<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/job.json"</span>
+python3<span class="w"> </span>scripts/solve_native.py<span class="w"> </span>--engine<span class="w"> </span>rust<span class="w"> </span>--model<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/feature.json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--job<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/job.json"</span><span class="w"> </span>--preparation<span class="w"> </span>recipe<span class="w"> </span>--output<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/field"</span>
+<span class="nv">PYTHONPATH</span><span class="o">=</span>scripts<span class="w"> </span>python3<span class="w"> </span>scripts/manual_atlas/shared_sweep.py<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span>
+</pre></div>
+</div>
+<p>Open <code class="docutils literal notranslate"><span class="pre">build/shared-pocket/shared-volume.png</span></code>. This case has 28 parents
+and 76 spans. Only the upper land is loaded.
+Check the reaction against the area of a 24 mm square minus the ellipse
+of semi-axes 3 and 4 mm, multiplied by 1 MPa. This check does not validate
+local stresses. See <a class="reference internal" href="../reference/certified-sweeps.html"><span class="doc">From an exact sketch to a mechanical space</span></a> for the station rule.</p>
+<p>The Rust API accepts a whole replacement with <code class="docutils literal notranslate"><span class="pre">recompile_sweep</span></code> and
+leaves the old revision untouched on refusal. Redirect command output to a
+<strong>new</strong> file, never over the input. This is not a switch for the SolidCraft
+plug-in, incremental treatments, host undo or general selection migration.</p>
+</section>
+<section id="treat-the-upper-lip-without-cutting-a-neighbouring-cell">
+<h2>Treat the upper lip without cutting a neighbouring cell<a class="headerlink" href="#treat-the-upper-lip-without-cutting-a-neighbouring-cell" title="Link to this heading"></a></h2>
+<p>Use a circular opening, not the ellipse above. The identifier following
+<code class="docutils literal notranslate"><span class="pre">rim</span></code> belongs to the design operation. It is not a patch index. Supply
+an exact size in mm as numerator and denominator. For equal chamfer
+setbacks use <code class="docutils literal notranslate"><span class="pre">chamfer</span></code> instead of <code class="docutils literal notranslate"><span class="pre">fillet</span></code>. With the tools built as
+above, run from the project root:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">d</span><span class="o">=</span>build/local-opening
+<span class="nv">tool</span><span class="o">=</span>target/release/examples/compiled_sweep
+<span class="nv">PYTHONPATH</span><span class="o">=</span>scripts/experiments/recipe_hex<span class="w"> </span>python3<span class="w"> </span>scripts/manual_atlas/local_rim.py<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>rim<span class="w"> </span>bore<span class="w"> </span>fillet<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">1</span><span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/base.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/round.json"</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>step<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/round.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/round.step"</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>unrim<span class="w"> </span>bore<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/round.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/restored.json"</span>
+cmp<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/base.json"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/restored.json"</span>
+</pre></div>
+</div>
+<p>The script also creates <code class="docutils literal notranslate"><span class="pre">chamfer.json</span></code>, <code class="docutils literal notranslate"><span class="pre">fillet.json</span></code> and the cutaways
+in <code class="docutils literal notranslate"><span class="pre">local-rim.png</span></code>. The original, bevelled and rounded bodies are separate
+<strong>revisions</strong>. Each has one native lattice per parent. Removal restores
+the original revision. If the size cannot be certified, the command fails;
+never redirect it over a working revision. This operation is not enabled
+for general spline offsets or partial edge selections.</p>
+<p>Use the updated release helpers to run the treated revision:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">d</span><span class="o">=</span>build/local-opening
+python3<span class="w"> </span>scripts/solve_native.py<span class="w"> </span>--engine<span class="w"> </span>rust<span class="w"> </span>--model<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/round.json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--job<span class="w"> </span>docs/results/tutorial-pocket/job.json<span class="w"> </span>--preparation<span class="w"> </span>recipe<span class="w"> </span>--output<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/field"</span>
+</pre></div>
+</div>
+<p>For this R1 example expect <code class="docutils literal notranslate"><span class="pre">recipe_rational_volume_c0</span></code>, 96 extracted cells
+and a vertical reaction of about 497.460 N. This is the area of a 24 mm
+square minus a disk of radius 5 mm under 1 MPa. Neither the round nor the
+wall is loaded. On the treated body <strong>all</strong> displacement joins are C⁰;
+only the geometry edit is local. The solve does not preserve the bare
+sweep’s axial C¹ space, or certify the peak stress on the round.</p>
+<p>To reproduce the <strong>offline</strong> mixed meridian in the reference chapter,
+keep the three native revisions from the previous example and run:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">PYTHONPATH</span><span class="o">=</span>.:scripts/experiments/recipe_hex<span class="w"> </span>python3<span class="w"> </span>scripts/manual_atlas/prism_meridian.py<span class="w"> </span>build/local-opening
+</pre></div>
+</div>
+<p>The output is <code class="docutils literal notranslate"><span class="pre">prism-meridian.png</span></code>. The mixed calculation is an experiment,
+not a file conversion: <code class="docutils literal notranslate"><span class="pre">round.json</span></code> is still the all-hex native body.</p>
+</section>
+<section id="insert-a-pocket-inside-an-existing-collar">
+<h2>Insert a pocket inside an existing collar<a class="headerlink" href="#insert-a-pocket-inside-an-existing-collar" title="Link to this heading"></a></h2>
+<p>Unlike the earlier through-hole example, start with an already compiled
+<strong>solid</strong>, then insert the removal record. Do not compile the finished
+recipe as a new stock. The two procedures can produce different parameter
+maps for the same design. Run in a new directory:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">d</span><span class="o">=</span>build/local-cavity
+mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span>
+<span class="nv">tool</span><span class="o">=</span>target/release/examples/compiled_sweep
+<span class="nv">PYTHONPATH</span><span class="o">=</span>scripts/experiments/recipe_hex<span class="w"> </span>python3<span class="w"> </span>-<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span><span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json, pathlib, sys, annulus</span>
+<span class="s">d = pathlib.Path(sys.argv[1])</span>
+<span class="s">p = annulus.plate(3, 3, 0, 0)</span>
+<span class="s">p['height_mm'] = 8</span>
+<span class="s">cut = p['operations'].pop()</span>
+<span class="s">cut['z_interval_mm'] = [1.5, 8]</span>
+<span class="s">(d/'solid.recipe.json').write_text(json.dumps(p))</span>
+<span class="s">(d/'removal.json').write_text(json.dumps(cut))</span>
+<span class="s">PY</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>compile<span class="w"> </span>cavity<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/solid.recipe.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/solid.json"</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>insert<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/removal.json"</span><span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/solid.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/pocket.json"</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>rim<span class="w"> </span>bore<span class="w"> </span>chamfer<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/pocket.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/bevel.json"</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>rim<span class="w"> </span>bore<span class="w"> </span>fillet<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/pocket.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/fillet.json"</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>step<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/fillet.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/fillet.step"</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>unrim<span class="w"> </span>bore<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/fillet.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/restored-pocket.json"</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>uncut<span class="w"> </span>bore<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/restored-pocket.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/restored-stock.json"</span>
+cmp<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/restored-pocket.json"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/pocket.json"</span>
+cmp<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/restored-stock.json"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/solid.json"</span>
+python3<span class="w"> </span>scripts/manual_atlas/local_cavity.py<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span>
+</pre></div>
+</div>
+<figure class="align-default" id="id1">
+<img alt="Four revisions retaining eight blue parents; the new pocket floor ends inside the green ring." class="atlas" src="../_images/local-cavity.png" />
+<figcaption>
+<p><span class="caption-text">End the change inside the ring. At the wall the first station is
+1.5 mm high. At the protected interface it is still 2 mm. No floor
+knot was inserted into a blue parent. Both lip edits use the same pocket.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>The four central parents of this stock are replaced. The other eight,
+including their 32 spans, are unchanged. This is a fixed replacement
+region, not a search for the smallest one. The example uses regular curved
+hexes. If an opening or treatment reaches the protected sides, the command
+refuses the edit rather than enlarging the region or reverting to a global
+partition. See <a class="reference internal" href="../reference/certified-sweeps.html"><span class="doc">From an exact sketch to a mechanical space</span></a> for the certification
+and map distinction. This operation is not in the host plug-in.</p>
+<p>For the mechanical check use the native feature, not the STEP:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/solve_native.py<span class="w"> </span>--engine<span class="w"> </span>rust<span class="w"> </span>--model<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/fillet.json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--job<span class="w"> </span>docs/results/tutorial-pocket/job.json<span class="w"> </span>--preparation<span class="w"> </span>recipe<span class="w"> </span>--output<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/field"</span>
+</pre></div>
+</div>
+<p>Check for <code class="docutils literal notranslate"><span class="pre">recipe_rational_volume_c0</span></code> on 108 extracted cells. The reaction
+under 1 MPa on the upper land is (576 − π × 3.5²) N. The inclined
+interior faces are not product maps. The field uses the full physical
+Jacobian, not common layer heights. This force check does not qualify
+local stress peaks.</p>
 </section>
 </section>
 

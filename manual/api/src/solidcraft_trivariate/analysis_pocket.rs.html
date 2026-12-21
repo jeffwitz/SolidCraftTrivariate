@@ -222,15 +222,43 @@
 <a href=#219 id=219 data-nosnippet>219</a>        .to_integer()
 <a href=#220 id=220 data-nosnippet>220</a>        .to_usize()
 <a href=#221 id=221 data-nosnippet>221</a>        .ok_or(<span class="string">"floor index overflow"</span>)<span class="question-mark">?</span>;
-<a href=#222 id=222 data-nosnippet>222</a>    <span class="kw">let </span>admissible = |n: usize| {
-<a href=#223 id=223 data-nosnippet>223</a>        n &gt;= <span class="number">6 </span>&amp;&amp; n % <span class="number">2 </span>== <span class="number">0 </span>&amp;&amp; n / <span class="number">2 </span>&lt;= (req.max_elements - <span class="number">2 </span>* n * req.layers) / layers / <span class="number">3
-<a href=#224 id=224 data-nosnippet>224</a>    </span>};
-<a href=#225 id=225 data-nosnippet>225</a>    <span class="kw">let </span>(annulus, disk) =
-<a href=#226 id=226 data-nosnippet>226</a>        annulus::search(req, admissible, |s| finish(s, <span class="kw-2">&amp;</span>h, layers, <span class="kw-2">&amp;</span>req.max_kappa))<span class="question-mark">?</span>;
-<a href=#227 id=227 data-nosnippet>227</a>    <span class="prelude-val">Ok</span>(Mesh {
-<a href=#228 id=228 data-nosnippet>228</a>        annulus,
-<a href=#229 id=229 data-nosnippet>229</a>        floor: floor.clone(),
-<a href=#230 id=230 data-nosnippet>230</a>        disk,
-<a href=#231 id=231 data-nosnippet>231</a>    })
-<a href=#232 id=232 data-nosnippet>232</a>}
+<a href=#222 id=222 data-nosnippet>222</a>    plan_at(req, floor, layers, |<span class="kw">_</span>| <span class="prelude-val">Ok</span>(()))
+<a href=#223 id=223 data-nosnippet>223</a>}
+<a href=#224 id=224 data-nosnippet>224</a>
+<a href=#225 id=225 data-nosnippet>225</a><span class="doccomment">/// Keep a common station on all adjoining columns, but permit different
+<a href=#226 id=226 data-nosnippet>226</a>/// uniform steps above and below this geometric discontinuity.
+<a href=#227 id=227 data-nosnippet>227</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>plan_at(
+<a href=#228 id=228 data-nosnippet>228</a>    req: <span class="kw-2">&amp;</span>Request&lt;<span class="lifetime">'_</span>&gt;,
+<a href=#229 id=229 data-nosnippet>229</a>    floor: <span class="kw-2">&amp;</span>Q,
+<a href=#230 id=230 data-nosnippet>230</a>    layers: usize,
+<a href=#231 id=231 data-nosnippet>231</a>    accept: annulus::Accept,
+<a href=#232 id=232 data-nosnippet>232</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Mesh&gt; {
+<a href=#233 id=233 data-nosnippet>233</a>    <span class="kw">if </span>layers == <span class="number">0 </span>|| layers &gt;= req.layers {
+<a href=#234 id=234 data-nosnippet>234</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid floor station"</span>);
+<a href=#235 id=235 data-nosnippet>235</a>    }
+<a href=#236 id=236 data-nosnippet>236</a>    <span class="kw">let </span>h = floor / q(layers);
+<a href=#237 id=237 data-nosnippet>237</a>    <span class="kw">let </span>admissible = |n: usize| {
+<a href=#238 id=238 data-nosnippet>238</a>        n &gt;= <span class="number">6 </span>&amp;&amp; n % <span class="number">2 </span>== <span class="number">0 </span>&amp;&amp; n / <span class="number">2 </span>&lt;= (req.max_elements - <span class="number">2 </span>* n * req.layers) / layers / <span class="number">3
+<a href=#239 id=239 data-nosnippet>239</a>    </span>};
+<a href=#240 id=240 data-nosnippet>240</a>    <span class="kw">let </span>(annulus, disk) = annulus::search_at(req, <span class="prelude-val">Some</span>((layers, floor)), admissible, |s| {
+<a href=#241 id=241 data-nosnippet>241</a>        annulus::check_columns(s, accept)<span class="question-mark">?</span>;
+<a href=#242 id=242 data-nosnippet>242</a>        <span class="kw">let </span>d = finish(s, <span class="kw-2">&amp;</span>h, layers, <span class="kw-2">&amp;</span>req.max_kappa)<span class="question-mark">?</span>;
+<a href=#243 id=243 data-nosnippet>243</a>        d.validate_columns(accept)<span class="question-mark">?</span>;
+<a href=#244 id=244 data-nosnippet>244</a>        <span class="prelude-val">Ok</span>(d)
+<a href=#245 id=245 data-nosnippet>245</a>    })<span class="question-mark">?</span>;
+<a href=#246 id=246 data-nosnippet>246</a>    <span class="prelude-val">Ok</span>(Mesh {
+<a href=#247 id=247 data-nosnippet>247</a>        annulus,
+<a href=#248 id=248 data-nosnippet>248</a>        floor: floor.clone(),
+<a href=#249 id=249 data-nosnippet>249</a>        disk,
+<a href=#250 id=250 data-nosnippet>250</a>    })
+<a href=#251 id=251 data-nosnippet>251</a>}
+<a href=#252 id=252 data-nosnippet>252</a>
+<a href=#253 id=253 data-nosnippet>253</a><span class="kw">impl </span>Disk {
+<a href=#254 id=254 data-nosnippet>254</a>    <span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>validate_columns(<span class="kw-2">&amp;</span><span class="self">self</span>, accept: annulus::Accept) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
+<a href=#255 id=255 data-nosnippet>255</a>        <span class="kw">for </span>c <span class="kw">in </span><span class="self">self</span>.collar.iter().chain(<span class="kw-2">&amp;</span><span class="self">self</span>.core) {
+<a href=#256 id=256 data-nosnippet>256</a>            accept(c)<span class="question-mark">?</span>;
+<a href=#257 id=257 data-nosnippet>257</a>        }
+<a href=#258 id=258 data-nosnippet>258</a>        <span class="prelude-val">Ok</span>(())
+<a href=#259 id=259 data-nosnippet>259</a>    }
+<a href=#260 id=260 data-nosnippet>260</a>}
 </code></pre></div></section></main></body></html>

@@ -56,6 +56,10 @@
 <li class="toctree-l2"><a class="reference internal" href="refine-physical.html">Refine a physical spline field automatically</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Run a native analysis and inspect it in FieldCraft</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#current-native-studies">Current native studies</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#recompute-a-crossed-opening-with-fitted-thb">Recompute a crossed opening with fitted THB</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#install-and-reopen-the-fitted-profile">Install and reopen the fitted profile</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="#historical-bracket-workflow-0-48-1">Historical bracket workflow (0.48.1)</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#choose-the-domain-and-job">Choose the domain and job</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#inspect-the-result">Inspect the result</a></li>
@@ -118,6 +122,124 @@ visible face or cut. Original resets deformation and Off clears the plane.
 See the <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/fieldcraft-post/README.md">desktop reception</a>.
 Probes sample display data. For singular locations consult
 <a class="reference internal" href="../reference/singular-maps.html"><span class="doc">Singular maps and certified Rust elasticity</span></a>.</p>
+</section>
+<section id="recompute-a-crossed-opening-with-fitted-thb">
+<span id="linked-fitted-thb"></span><h2>Recompute a crossed opening with fitted THB<a class="headerlink" href="#recompute-a-crossed-opening-with-fitted-thb" title="Link to this heading"></a></h2>
+<p>Use the <strong>dedicated</strong> SolidCraft plugin and patched FieldCraft 0.10.1 described
+below. Neither a stock desktop nor opening a saved result archive by itself
+starts this solver. Check that the editor says <strong>IGA conforme · THB Q2 · sans
+immersion</strong> and offers L0 to L3. A grid or a subdivision count means you are
+in a different study.</p>
+<ol class="arabic simple">
+<li><p>Open the saved native document in the dedicated profile. To change the
+<strong>design</strong>, use the SolidCraft operation table. Refresh the history if the
+table is empty. For the crossed example, change the lateral cut depth from
+40 to 39 mm and save a copy. The through opening belongs to the extrusion.
+The two chamfer setbacks must remain equal. With the shared profile,
+the first submission queues certification. Wait for the companion to
+prepare the revision, then <strong>submit the same row and dimensions again</strong>
+to apply it. If necessary reopen the row. The displayed design does not
+change while the companion is working. Do not start a second request or
+close SolidCraft during a build.</p></li>
+<li><p>In Simulation use <strong>Calculer · IGA THB</strong>. The complete start cap is
+clamped. The uniform traction acts only on the remaining planar end cap.
+The pressure example uses E = 70,000 MPa, Poisson ratio 0.33 and traction
+(0, 0, −1) MPa. Use L0, Gauss 4 for a first check or L3, Gauss 6 for the
+refined field. Check <strong>État</strong>. The latter requires a large direct solve;
+leave the companion running. A refused build or solve is <strong>not</strong> retried
+on an immersed grid.</p></li>
+<li><p>Choose <strong>Résultats</strong> and FieldCraft. Check the level, number of unknowns,
+energy and vertical reaction before inspecting stresses. The panel loads
+the actual inputs of this result, not a set of defaults. If the design or
+loading changed, submit a new solve from SolidCraft.</p></li>
+<li><p>To try a <strong>variant without changing the design</strong>, edit the dimensions,
+material or traction in FieldCraft. <strong>Aperçu 3D</strong> previews geometry only.
+The visible contours still belong to the previous result. Choose
+<strong>Calculer</strong>, then <strong>Afficher les résultats</strong>. The new window uses its
+own input snapshot; no edit is written back to SolidCraft.</p></li>
+</ol>
+<p>For the <strong>shared</strong> profile the CAD revision stores the complete NURBS
+parents. The supported history is a rectangular extrusion with a through
+cubic opening, a crossing blind cubic cut, an upper outer fillet and an
+equal-setback chamfer on the <strong>lateral</strong> opening. The companion replays
+this ordered definition as a check. It requires exact equality of every
+extracted span with the certified map. Both the boundary and the THB
+integration maps come from the <strong>saved</strong> parents. There is no separate
+analysis atlas on disk. A study retains a snapshot of its input revision.
+A STEP alone is insufficient. Neither the old bounded Rust reader nor the
+stock plugin can edit this numeric range. The earlier unpaired THB profile
+uses a separate atlas and must not be used to open a shared revision.</p>
+<p>This is a full recompilation on edit, not a local replacement guarantee.
+Host checks include closure, volume, bounds and one witness per STEP patch.
+The host view is not the exact integer lattice. See the
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-crossing.md">scope and exchange bounds</a>
+and <a class="reference internal" href="prepare-sweep.html"><span class="doc">single native sweep path</span></a>. A complete solve does
+not certify a local stress maximum.</p>
+<section id="install-and-reopen-the-fitted-profile">
+<h3>Install and reopen the fitted profile<a class="headerlink" href="#install-and-reopen-the-fitted-profile" title="Link to this heading"></a></h3>
+<p>On Linux, use SolidCraft with its CLI, the WebAssembly build prerequisites
+(including <code class="docutils literal notranslate"><span class="pre">WASM_TOOLS</span></code>), Python 3.11+ with NumPy, SciPy, gmpy2, VTK and cryptography,
+and an LP64 MKL installation providing <code class="docutils literal notranslate"><span class="pre">libmkl_rt.so.3</span></code>. Use Python with
+assertions enabled. Set <code class="docutils literal notranslate"><span class="pre">MKLROOT</span></code> and use the same Python environment for
+both launchers. From the repository root, build the patched viewer and a
+separate plugin package. The example uses explicit guest ceilings for long
+native edits in this profile only; these are not mechanical solver limits.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">export</span><span class="w"> </span><span class="nv">LD_LIBRARY_PATH</span><span class="o">=</span><span class="s2">"</span><span class="nv">$MKLROOT</span><span class="s2">/lib:</span><span class="si">${</span><span class="nv">LD_LIBRARY_PATH</span><span class="k">:-</span><span class="si">}</span><span class="s2">"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">MKL_THREADING_LAYER</span><span class="o">=</span>GNU<span class="w"> </span><span class="nv">OMP_NUM_THREADS</span><span class="o">=</span><span class="m">3</span><span class="w"> </span><span class="nv">MKL_NUM_THREADS</span><span class="o">=</span><span class="m">3</span><span class="w"> </span><span class="nv">OPENBLAS_NUM_THREADS</span><span class="o">=</span><span class="m">1</span>
+bash<span class="w"> </span>scripts/build_fieldcraft_post.sh
+<span class="nv">profile</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/build/crossed-shared"</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/companion"</span>
+<span class="nv">reader</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/scripts/canonical_crossing.py"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">SCT_CROSSING_SIGNING_KEY</span><span class="o">=</span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/private.key"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">SCT_CROSSING_PUBLIC_KEY</span><span class="o">=</span><span class="k">$(</span><span class="s2">"</span><span class="nv">$reader</span><span class="s2">"</span><span class="w"> </span>key<span class="w"> </span><span class="s2">"</span><span class="nv">$SCT_CROSSING_SIGNING_KEY</span><span class="s2">"</span><span class="w"> </span>--create<span class="k">)</span>
+<span class="nb">test</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$SCT_CROSSING_PUBLIC_KEY</span><span class="s2">"</span>
+bash<span class="w"> </span>scripts/headless_plugin/build.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">"</span>
+python3<span class="w"> </span>scripts/headless_plugin/empty_document.py<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/empty.sc"</span>
+python3<span class="w"> </span>scripts/package_solidcraft_plugin.py<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/stage/solidcraft-trivariate"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/fitted"</span><span class="w"> </span>--guest-ms<span class="w"> </span><span class="m">300000</span><span class="w"> </span>--fuel<span class="w"> </span><span class="m">1000000000000</span><span class="w"> </span>--fitted-thb
+<span class="nb">export</span><span class="w"> </span><span class="nv">RUNOP_LIMITS</span><span class="o">=</span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/limits.json"</span>
+<span class="nb">printf</span><span class="w"> </span><span class="s1">'%s\n'</span><span class="w"> </span><span class="s1">'{"max_deadline_ms":300000,"max_fuel":1000000000000}'</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$RUNOP_LIMITS</span><span class="s2">"</span>
+</pre></div>
+</div>
+<p>Use a fresh profile. Create the private key <strong>once</strong>, outside the companion
+folder. Never transfer it. When rebuilding the guest in the same profile,
+read the public key with the same command <strong>without</strong> <code class="docutils literal notranslate"><span class="pre">--create</span></code>. The
+private key path must be set at launch. A different public key requires a
+matched plugin build and registration of the revisions with that profile.</p>
+<p>Copy the document to the profile and its matching <code class="docutils literal notranslate"><span class="pre">native-UUID-DIGEST.json</span></code>
+file to <code class="docutils literal notranslate"><span class="pre">$profile/companion</span></code>, preserving the sidecar name. Set <code class="docutils literal notranslate"><span class="pre">part</span></code>
+and <code class="docutils literal notranslate"><span class="pre">native</span></code> to the two absolute paths. For an <strong>already compiled</strong>
+document transferred to this machine, register the local projection:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="s2">"</span><span class="nv">$reader</span><span class="s2">"</span><span class="w"> </span>register<span class="w"> </span><span class="s2">"</span><span class="nv">$native</span><span class="s2">"</span><span class="w"> </span>--key<span class="w"> </span><span class="s2">"</span><span class="nv">$SCT_CROSSING_SIGNING_KEY</span><span class="s2">"</span>
+</pre></div>
+</div>
+<p>For an <strong>old bounded revision instead</strong>, migrate the copy with the original
+Rust CLI first. Use a new output name. The CLI plugin checks the previous
+import and the new revision. It never uses the imported surface as input to
+the builder. Audit before distributing a saved copy.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="s2">"</span><span class="nv">$reader</span><span class="s2">"</span><span class="w"> </span>migrate<span class="w"> </span><span class="s2">"</span><span class="nv">$native</span><span class="s2">"</span><span class="w"> </span>--key<span class="w"> </span><span class="s2">"</span><span class="nv">$SCT_CROSSING_SIGNING_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--kernel<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/target/release/solidcraft-trivariate"</span>
+python3<span class="w"> </span>scripts/headless_plugin/shared_crossing.py<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$part</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/shared.sc"</span>
+<span class="nv">part</span><span class="o">=</span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/shared.sc"</span>
+</pre></div>
+</div>
+<p>For either path, verify the saved result and launch the matched pair:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/check_native_feature_document.py<span class="w"> </span><span class="s2">"</span><span class="nv">$part</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--companion<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/companion"</span><span class="w"> </span>--kernel<span class="w"> </span><span class="s2">"</span><span class="nv">$reader</span><span class="s2">"</span>
+python3<span class="w"> </span>scripts/solidcraft_compact_desktop.py<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">"</span>/fitted/*.zip<span class="w"> </span><span class="s2">"</span><span class="nv">$part</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--profile<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">"</span><span class="w"> </span>--plugin-limits<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/limits.json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--trivariate-cli<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/target/release/solidcraft-trivariate"</span><span class="w"> </span>--fitted-thb
+</pre></div>
+</div>
+<p>To reopen only the last completed result for the <strong>saved document and
+selected study</strong>, use the first command below. To start a new detached
+study with no result, use the second. For a detached run, use
+<code class="docutils literal notranslate"><span class="pre">--open-fitted</span> <span class="pre">RUN_FOLDER</span></code> with its original directory, not the VTU.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/fieldcraft_study.py<span class="w"> </span>--open-current<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$part</span><span class="s2">"</span>
+<span class="nv">SCT_COMPANION</span><span class="o">=</span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/companion"</span><span class="w"> </span>python3<span class="w"> </span>scripts/fieldcraft_study.py<span class="w"> </span>--fitted-thb<span class="w"> </span><span class="s2">"</span><span class="nv">$part</span><span class="s2">"</span>
+</pre></div>
+</div>
+</section>
 </section>
 <section id="historical-bracket-workflow-0-48-1">
 <h2>Historical bracket workflow (0.48.1)<a class="headerlink" href="#historical-bracket-workflow-0-48-1" title="Link to this heading"></a></h2>

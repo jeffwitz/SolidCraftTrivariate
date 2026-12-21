@@ -15,7 +15,7 @@ import scipy
 
 # Leave headroom for overflow pages, indices and row headers. The rollback
 # journal is temporary and can require up to another database's worth of disk.
-LIMIT = 8 * 1024**3
+LIMIT = 12 * 1024**3
 
 
 def implementation():

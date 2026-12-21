@@ -157,6 +157,12 @@ engineering work, and do not publish a claim from capability tests.
   extend global propagation of Bezier cuts as the implementation of new
   native NURBS capabilities. Add a persistent parent split only for an
   explicit geometric or topological necessity and record its lineage.
+- For a dimensional edit, [deform before changing topology](docs/decisions/2026-12-21-deform-before-repartition.md)
+  (owner decision U0-E). Adapt neighbouring cells on the audited complex
+  first. Change connectivity only for a documented geometric or regularity
+  necessity under the admitted construction. Recheck orientation, owners,
+  coverage and map quality; an inconclusive proof alone is not permission
+  to repartition. Otherwise refuse atomically. Check numerical reuse separately.
 - Prefer preserving supports and minimizing logical volume count among
   geometrically valid constructions. Do not repartition to anticipate IGA or
   solver requirements; analysis qualification is deferred.

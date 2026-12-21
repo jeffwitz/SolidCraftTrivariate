@@ -8,6 +8,13 @@ a session with no prior context can resume.
 
 ## 0. Where things are
 
+2026-12-21: [U0-E](../decisions/2026-12-21-deform-before-repartition.md)
+is owner-approved. On dimensional changes deform the existing complex and
+its neighbourhood first. [Protected outer rounds](../capabilities/protected-rim-layout.md)
+(`8a940fba`) keep oriented incidence on growth and shrinkage or refuse.
+See [validation and limits](../STATUS.md) for the controls. Preserve the
+following *unprotected* comparison as historical evidence, not a fallback.
+
 2026-12-21: [shared crossing](../capabilities/canonical-crossing.md) is
 working in the dedicated desktop (#272–274). See [status](../STATUS.md)
 for the tests on each revision and the linked contract for the commands

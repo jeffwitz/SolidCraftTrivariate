@@ -85,6 +85,9 @@ canonical model is not an acceptable implementation of knot refinement.
 
 ## Persistent partition changes require evidence
 
+For dimensional edits apply [U0-E](2026-12-21-deform-before-repartition.md)
+first, including to a change in fine connectivity within unsplit parents.
+
 A split is a separate explicit operation, with its source parent, resulting
 parents, changed domains and geometric/topological reason recorded. Examples
 of admissible reasons include disconnected material or a demonstrated need

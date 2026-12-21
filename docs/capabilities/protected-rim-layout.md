@@ -6,6 +6,10 @@ crossing polynomial openings. This is a geometric construction, not a
 speed, solver accuracy or coverage claim. The earlier unprotected J3-R
 and connectivity controls are unchanged.
 
+This is the radius-only implementation of [U0-E](../decisions/2026-12-21-deform-before-repartition.md).
+The diagonal motion is a construction for this geometry, not a prescription
+for every edit. A failed deformation has no repartition fallback here.
+
 ## Design and layout
 
 * R is the requested physical radius. A is a layout size, in the same
@@ -25,8 +29,9 @@ and connectivity controls are unchanged.
 * Use A for the opening turn widths, subdivisions, internal webs and
   stations; R for all contacts, clearance, material, supports, STEP and
   load area. With other dimensions fixed, preserve ordered parent spans,
-  face maps including orientations and design owners or refuse. Changes
-  to other dimensions still require all proofs but may change the layout.
+  face maps including orientations and design owners or refuse. Other
+  dimensions still require all proofs. Preservation is not yet qualified
+  for them; a replay alone does not demonstrate compliance with U0-E.
 
 ## Diagonal transport
 

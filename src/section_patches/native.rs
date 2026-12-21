@@ -203,15 +203,21 @@ fn source_domain(
     };
     let [a, b] = [along(&piece.fraction[0]), along(&piece.fraction[1])];
     let (start, end) = if piece.forward { (a, b) } else { (b, a) };
-    let domain = object([
+    Ok(object([(
+        "source_domain",
+        interval_domain(entity, span, [start, end])?,
+    )]))
+}
+
+pub(super) fn interval_domain(entity: &str, span: usize, [start, end]: [Q; 2]) -> Result<Json> {
+    Ok(object([
         ("entity_id", Json::String(entity.into())),
         (
             "oriented_subinterval",
             Json::Array(vec![ratio_json(&start)?, ratio_json(&end)?]),
         ),
         ("source_span_index", Json::Number(span.to_string())),
-    ]);
-    Ok(object([("source_domain", domain)]))
+    ]))
 }
 
 fn parent_id(item: usize, layer: usize) -> String {

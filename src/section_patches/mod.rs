@@ -34,6 +34,7 @@ mod native_edit_json;
 mod native_feature;
 mod native_history;
 mod offset_fit;
+mod orthogonal_crossing;
 mod pocket_rim;
 mod sketch_input;
 mod through_cut;

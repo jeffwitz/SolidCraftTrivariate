@@ -110,8 +110,12 @@ impl Stations {
             let net: Vec<_> = (0..=2)
                 .flat_map(|i| rows.iter().map(move |r| r[i].clone()))
                 .collect();
-            let proof = regular::certify(degree, &encode_homogeneous_q(&net)?, &q(50))
-                .map_err(|_| "cavity bridge not certified")?;
+            let proof = regular::certify(
+                degree,
+                &encode_homogeneous_q(&net)?,
+                &q(crate::tolerance::SHARED_MAX_KAPPA),
+            )
+            .map_err(|_| "cavity bridge not certified")?;
             spans.push(Element { degree, net, proof });
         }
         Ok(spans)
@@ -211,8 +215,13 @@ impl Compiled {
         v.opening = Some(hole.operation);
         if index > 0 {
             v.floor_layer = Some(index);
-            let disk =
-                analysis_pocket::fill(inner, &(&stations.floor / q(index)), index, &q(50), None)?;
+            let disk = analysis_pocket::fill(
+                inner,
+                &(&stations.floor / q(index)),
+                index,
+                &q(crate::tolerance::SHARED_MAX_KAPPA),
+                None,
+            )?;
             analysis_recipe::append_disk(&mut v, disk, vec![]);
         }
         Self::assemble(recipe, v, &self.body.parents[..n])

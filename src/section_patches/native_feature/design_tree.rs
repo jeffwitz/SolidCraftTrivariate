@@ -156,6 +156,13 @@ fn interval(op: &Json, height: i128) -> Result<(i128, i128)> {
     Ok((a, b))
 }
 
+/// Use the same exact tick spelling on initial compilation and on edits.
+/// Otherwise reversing an edit can change the digest of the same dimensions.
+pub(super) fn canonical_through_extents(base: &Json) -> Result<Json> {
+    let height = ticks(&decimal(base.field("height_mm")?)?)?;
+    resized(base, Address::Height, height)
+}
+
 fn resized(base: &Json, address: Address, length: i128) -> Result<Json> {
     let old = ticks(&decimal(base.field("height_mm")?)?)?;
     let height = if address == Address::Height {
@@ -268,10 +275,20 @@ impl NativeFeature {
         if lengths.len() != row.ticks.len() || lengths.iter().any(|&v| v <= 0) {
             return Err("invalid_design_lengths");
         }
-        let mut next = self.clone();
         if lengths == row.ticks {
-            return Ok(next);
+            return Ok(self.clone());
         }
+        if self.section.crossing {
+            let mut request = self.lateral_request()?.clone();
+            let mut base = self.section.base_recipe().clone();
+            match row.address {
+                Address::Height => base = resized(&base, row.address, lengths[0])?,
+                Address::Edit(0) => request.depth = rational(lengths[0]),
+                _ => return Err("unsupported crossing dimension"),
+            }
+            return self.deform_crossing(base, request);
+        }
+        let mut next = self.clone();
         match row.address {
             Address::Height | Address::Profile(_) => {
                 let base = resized(self.section.base_recipe(), row.address, lengths[0])?;

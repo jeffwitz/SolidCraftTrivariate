@@ -204,9 +204,13 @@
 <a href=#201 id=201 data-nosnippet>201</a>        .patches(<span class="kw-2">&amp;</span>p.id, <span class="macro">matches!</span>(op, EdgeOperation::Fillet { .. }), guide)<span class="question-mark">?
 <a href=#202 id=202 data-nosnippet>202</a>        </span>.into_iter()
 <a href=#203 id=203 data-nosnippet>203</a>        .map(|new| {
-<a href=#204 id=204 data-nosnippet>204</a>            <span class="kw">let </span>cert = regular::certify(new.degrees, <span class="kw-2">&amp;</span>new.controls, <span class="kw-2">&amp;</span>q(<span class="number">50</span>))<span class="question-mark">?</span>;
-<a href=#205 id=205 data-nosnippet>205</a>            <span class="prelude-val">Ok</span>((new, cert))
-<a href=#206 id=206 data-nosnippet>206</a>        })
-<a href=#207 id=207 data-nosnippet>207</a>        .collect()
-<a href=#208 id=208 data-nosnippet>208</a>}
+<a href=#204 id=204 data-nosnippet>204</a>            <span class="kw">let </span>cert = regular::certify(
+<a href=#205 id=205 data-nosnippet>205</a>                new.degrees,
+<a href=#206 id=206 data-nosnippet>206</a>                <span class="kw-2">&amp;</span>new.controls,
+<a href=#207 id=207 data-nosnippet>207</a>                <span class="kw-2">&amp;</span>q(<span class="kw">crate</span>::tolerance::SHARED_MAX_KAPPA),
+<a href=#208 id=208 data-nosnippet>208</a>            )<span class="question-mark">?</span>;
+<a href=#209 id=209 data-nosnippet>209</a>            <span class="prelude-val">Ok</span>((new, cert))
+<a href=#210 id=210 data-nosnippet>210</a>        })
+<a href=#211 id=211 data-nosnippet>211</a>        .collect()
+<a href=#212 id=212 data-nosnippet>212</a>}
 </code></pre></div></section></main></body></html>

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["APPROX","DESKTOP_RESIDUAL","JET_PACKING_BITS","POLYNOMIAL_RESIDUAL","QUANTUM"],"fn":["approx_mm","host_match"]};
+window.SIDEBAR_ITEMS = {"constant":["APPROX","DESKTOP_RESIDUAL","JET_PACKING_BITS","POLYNOMIAL_RESIDUAL","QUANTUM","SHARED_MAX_KAPPA"],"fn":["approx_mm","host_match"]};

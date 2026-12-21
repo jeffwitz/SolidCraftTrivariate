@@ -29,7 +29,7 @@
     [
       "Shared crossing: CAD, STEP and fitted THB",
       "Opt-in",
-      "Wide native reader, dedicated worker",
+      "Wide native reader and fitted worker (Python required)",
       "Matched signed profile only",
       "Stored span replay, STEP checks and revision-bound studies",
       "Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. Closed spans: det J > 0, κ₂(J) ≤ 50. C⁰ macro traces, L0–L3."

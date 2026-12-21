@@ -82,6 +82,41 @@ class Parent(unittest.TestCase):
                 self.assertEqual(view.count("ADVANCED_FACE("), 10)
                 self.assertEqual(view.count("CLOSED_SHELL("), 1)
 
+    def test_do_not_hide_fold_under_one_label(self):
+        from src.exact.support import aligned
+
+        a = next(seeded(random.Random(53))).net[0]
+        b = a[::-1].copy()
+        b[:, :, 1] = 2 * a[-1:, :, 1] - b[:, :, 1]
+        self.assertTrue(aligned(a, b))
+        b[1, 0, 0] += Q(1, 1 << 201)
+        self.assertFalse(aligned(a, b))
+        self.assertFalse(aligned(a[:, ::-1], b[:, ::-1]))
+
+    def test_exchange_envelope(self):
+        from src.exact.support import exchange
+        from src.exact.bernstein import elevate
+
+        rng = random.Random(934)
+        for _ in range(50):
+            original = np.array(
+                [[Q(i), Q(rng.randrange(10)), Q(0), Q(1)] for i in range(9)]
+            )
+            row = elevate(original, 24)
+            row[1, 2] += Q(1, 1 << 64)
+            reduced, d = exchange(row, 24, Q(1, 1 << 49))
+            self.assertEqual(d, 16)
+            self.assertTrue(
+                np.array_equal(exchange(row[::-1], 24, Q(1, 1 << 49))[0], reduced[::-1])
+            )
+            self.assertTrue(np.array_equal(row[[0, -1]], reduced[[0, -1]]))
+            row[10, 2] += Q(1, 1000)
+            with self.assertRaisesRegex(ValueError, "binary64"):
+                exchange(row, 24, Q(1, 1 << 49))
+            row[1, 3] = Q(2)
+            with self.assertRaisesRegex(ValueError, "rational"):
+                exchange(row, 24, Q(1, 1 << 49))
+
     def test_oriented_trace(self):
         p = next(seeded(random.Random(423))).net[0]
         for x, y, z in product((False, True), repeat=3):

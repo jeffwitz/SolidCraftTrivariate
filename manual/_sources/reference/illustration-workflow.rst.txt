@@ -5,7 +5,7 @@ The construction guide uses SVG figures generated from versioned parameters.
 The figures are source-controlled explanations, so a change to an example,
 a label or the palette can be reviewed and regenerated with the page.
 
-This pipeline uses Python's standard library. It does not require an image
+The SVG pipeline uses Python's standard library. It does not require an image
 generation service, a geometry solve or a mechanical test campaign. The output
 is vector geometry and text, suitable for inspection at full size and reuse
 in a presentation. Labels and colors are shared across the guide.
@@ -16,6 +16,70 @@ in a presentation. Labels and colors are shared across the guide.
 
    An analytical plate. The fillet is sampled from a circular arc. The dashed outline gives the original corner. Compare with the sampled block surfaces in :doc:`analysis`.
 
+Rebuild the shared-volume sequence
+------------------------------------
+
+For :doc:`the first lesson <../tutorials/first-volume>`, use its activated
+Python environment with Matplotlib installed. This draws the section and
+samples the upper surface from the solved displacement coefficients:
+
+.. code-block:: bash
+
+   PYTHONPATH=scripts python scripts/manual_atlas/shared_sweep.py --plate build/plate-lesson
+   cp build/plate-lesson/through-plate.png docs/rtd/reference/images/
+
+Use the :doc:`pressure lesson <../tutorials/shared-study>` at L0, Gauss
+order 4. In a **fresh** ``pressure-l3`` folder repeat its preparation and
+solve with ``job['order'] = 6`` and ``calculate(root, 3, root.name,
+os.environ['FC'])``. Both studies must use the original C5 revision, not
+the edited radius. Do not copy a receipt between folders.
+
+``scripts/manual_atlas/shared_study.py`` verifies each archive, the load,
+the material and the common revision. It replays the saved construction
+in memory and compares the extracted geometry digest with both receipts.
+The committed views use the nominal inputs at kernel revision ``ec3b4f1e``
+(revision digest prefix ``6eb7e3e18cca``, geometry ``a28ec0f337f3``).
+
+* ``c5-native`` and ``c5-extraction`` evaluate the exposed restrictions
+  from the saved 64 parents. In the parent view, draw only changes of
+  parent or design surface. The companion view draws all exposed span
+  edges. Both use the same camera. Edge filtering is for display, not
+  an incidence test.
+* ``c5-pressure-l0`` and ``c5-pressure-l3`` use the saved coefficients
+  in ``solution.npz`` and the fitted basis on the re-extracted maps.
+  The stress panels sample the face limit from each incident material
+  cell on a 16 × 16 midpoint grid in face coordinates. Colours saturate
+  at 8 MPa. Neither the pixels nor this sampling grid are field DOFs.
+* ``c5-sketch``, ``c5-turns`` and ``c5-edges`` are geometric diagrams
+  from ``article/Figure`` (02, 04, 05). They explain sections and
+  contacts, not the saved partition. The straight-sweep reference uses
+  its own sections and analytical test (11, 12).
+
+The :doc:`radius diagram <../explanation/round-and-reuse>` is generated
+separately. ``scripts/manual_atlas/native_plates.py`` reads the nominal
+history, evaluates the rational meridians and extracts the end stations
+of one short rim at both radii. The red strip is a **counterfactual**:
+only the endpoints move. It is not the output of a successful edit.
+``images/revision.svg`` is a hand-drawn data-flow diagram, not a plot.
+
+For an optional refresh, use the Python environment from
+:doc:`../tutorials/crossing` and install Poppler's ``pdftoppm``. From
+the checkout root:
+
+.. code-block:: bash
+
+   python -m pip install matplotlib pillow vtk
+   export PYTHONPATH="$PWD:$PWD/scripts:$PWD/scripts/experiments/recipe_hex:$PWD/scripts/experiments/recipe_field:$PWD/scripts/experiments"
+   export MPLBACKEND=Agg
+   python scripts/manual_atlas/native_plates.py
+   python scripts/manual_atlas/shared_study.py build/cross-lesson/{pressure,pressure-l3}
+
+VTK needs an OpenGL context. Inspect the :doc:`construction
+<../explanation/construction>` and :doc:`field <../explanation/fitted-thb>`
+pages at page width and full size. In ``round-transport.png`` the first
+intervals read 3.51, 5.00 and 3.74 mm. The ordinary manual build consumes
+only committed illustrations and needs no solver or graphics stack.
+
 Mathematical plates and sampled models
 -----------------------------------------
 
@@ -24,6 +88,9 @@ The companion atlas under ``_static/atlas/`` uses three sources.
 * ``scripts/manual_atlas/plates.py`` evaluates analytical examples and the
   published S5.6 matrix sensitivity data. The ordinary figure targets
   regenerate and check these SVGs with the Python standard library.
+  For :doc:`../explanation/regular-maps`, ``scale_and_shape`` draws three
+  diagonal maps at one scale. It derives each determinant and ratio from
+  the same three rational lengths that define the cell.
 * ``scripts/manual_atlas/models.py`` evaluates tensor Bernstein products
   on the gallery's homogeneous controls and the S2 crossed-tool union.
   It divides by weight after summation. The camera fits each object

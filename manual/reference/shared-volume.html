@@ -1,0 +1,314 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shared volumes, files and field identifiers &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Current capabilities" href="current-capabilities.html" />
+    <link rel="prev" title="Technical reference" href="index.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Shared volumes, files and field identifiers</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#vocabulary-and-units">Vocabulary and units</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#construction-contracts">Construction contracts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#what-is-saved-and-what-is-checked">What is saved and what is checked</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#result-keys">Result keys</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html">From an exact sketch to a mechanical space</a></li>
+<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html">Composed volumes and shape preservation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html">When can two patches share a gradient?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spline-fields.html">Spline fields, extraction, and local refinement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="analysis.html">Analysis on audited trivariate models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html">Crossed-tool partial-interface mechanics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+<li class="toctree-l2"><a class="reference internal" href="physical-splines.html">Immersed splines on a physical grid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/singular-maps.html">Appendix: when the polynomial solver permits a boundary zero</a></li>
+<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Technical reference</a></li>
+      <li class="breadcrumb-item active">Shared volumes, files and field identifiers</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/reference/shared-volume.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="shared-volumes-files-and-field-identifiers">
+<h1>Shared volumes, files and field identifiers<a class="headerlink" href="#shared-volumes-files-and-field-identifiers" title="Link to this heading"></a></h1>
+<p><strong>Shared</strong> refers to the source of the maps. It does not imply a single
+NURBS block, a displacement coefficient at every geometry control, a
+particular continuity class, or permission to solve any valid CAD model.</p>
+<figure class="align-default" id="id1">
+<img alt="Ordered design, saved certified revision, exterior restrictions for exchange and interior restrictions for analysis." src="../_images/revision.svg" />
+<figcaption>
+<p><span class="caption-text">The <strong>design</strong> defines material. The <strong>revision</strong> fixes one certified
+parameterization of it. The <strong>study</strong> binds one revision to loads,
+support, material, space and quadrature. A display is a view of one of
+these records. It cannot replace its source.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>For the <strong>compiled straight sweep and shared crossing</strong>, every extracted
+unit cube has positive weights, <code class="docutils literal notranslate"><span class="pre">det</span> <span class="pre">J</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> and <code class="docutils literal notranslate"><span class="pre">κ₂(J)</span> <span class="pre">≤</span> <span class="pre">50</span></code> on the
+closed domain. See <a class="reference internal" href="cad-to-iga.html#regular-span-certificate"><span class="std std-ref">6. Certify the maps used by the fitted field</span></a> for what the bounds
+mean. During the protected radius edit the constructor must also preserve
+oriented connectivity and design owners. It either proves those properties
+again or leaves the previous revision untouched.</p>
+<section id="vocabulary-and-units">
+<h2>Vocabulary and units<a class="headerlink" href="#vocabulary-and-units" title="Link to this heading"></a></h2>
+<dl class="simple">
+<dt>Parent</dt><dd><p>A persistent rational tensor volume with degrees, knots, weighted
+controls, orientation and design lineage. Internal knots need not be
+CAD faces. See <a class="reference internal" href="persistent-volumes.html"><span class="doc">Persistent NURBS volumes</span></a>.</p>
+</dd>
+<dt>Span</dt><dd><p>A nonempty knot box. Extraction gives a rational Bézier restriction
+retaining the parent address. In the shared crossing this is the curved
+hexahedral <strong>macro</strong>. A partial neighbour has an interface rectangle
+and a coordinate map, not just a matching edge length.</p>
+</dd>
+<dt>Field span</dt><dd><p>A region for evaluation and integration of the displacement
+basis. At fitted level L there are <code class="docutils literal notranslate"><span class="pre">8^L</span></code> subspans per macro.
+Further proof or quadrature splits are not degrees of freedom.</p>
+</dd>
+<dt>Units</dt><dd><p>Design lengths in mm, traction and modulus in MPa, force in N,
+energy in N·mm. Quantized host lengths are multiples of 1 nm. The
+low-level crossing edit API takes integer nanometres. Rational knots
+are parameter coordinates, not physical lengths.</p>
+</dd>
+<dt>Exactness</dt><dd><p>Exact operations on quantized data include elevation, restriction
+and homogeneous trace comparison. For certified approximations the
+design support bound is at most <code class="docutils literal notranslate"><span class="pre">APPROX</span></code> (1 µm). <code class="docutils literal notranslate"><span class="pre">HOST_MATCH</span></code> is a
+separate check derived from the reported tessellation tolerance.
+Neither is a bound on solution error. See <a class="reference internal" href="proof-contract.html"><span class="doc">The construction and proof contract</span></a>.</p>
+</dd>
+</dl>
+</section>
+<section id="construction-contracts">
+<h2>Construction contracts<a class="headerlink" href="#construction-contracts" title="Link to this heading"></a></h2>
+<table class="docutils align-default" id="id2">
+<caption><span class="caption-text">Select by history and proof, never by exemplar name</span><a class="headerlink" href="#id2" title="Link to this table"></a></caption>
+<colgroup>
+<col style="width: 21.0%" />
+<col style="width: 41.0%" />
+<col style="width: 38.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Constructor</p></th>
+<th class="head"><p>Native geometry</p></th>
+<th class="head"><p>Mechanical scope</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-sweeps.md">Compiled sweep U1</a></p></td>
+<td><p>Complete untreated straight extrusion, zero or one top through or blind cut. Exact admissible sections, monotone stations and matched traces.</p></td>
+<td><p>Rational section, cubic axial field. Share physical slopes only across compatible runs. No silent downgrade of an explicit sweep.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/local-cavity.md">Protected insertion U2a</a></p></td>
+<td><p>One removal inside an admitted convex solid core. Retain the outer collar. An off-station floor can change the inner clocks.</p></td>
+<td><p>Volumetric C⁰. A local opening treatment is separate. A non-level join cannot use the simple product rule.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-crossing.md">Shared crossing U3/U4</a></p></td>
+<td><p>Rectangular +Z extrusion, through cubic loop, blind cubic from −Y, upper outer round, equal lateral entrance bevel. Separated turns and clear treatments in the supported frame.</p></td>
+<td><p>Dedicated fitted profile. Affine-corrected quadratic THB, C⁰ macro traces. Decline extra history, failed support bounds, missing owners or stale revisions.</p></td>
+</tr>
+</tbody>
+</table>
+<p>A protected <strong>local insertion</strong> changes the core topology. A protected
+<strong>radius edit</strong> of the crossing instead preserves the existing labelled
+cell complex. See <a class="reference internal" href="../explanation/round-and-reuse.html"><span class="doc">Why a smaller round need not change the mesh</span></a>. For more histories
+and the distinct host acceptance levels see <a class="reference internal" href="current-capabilities.html"><span class="doc">Current capabilities</span></a>.</p>
+</section>
+<section id="what-is-saved-and-what-is-checked">
+<h2>What is saved and what is checked<a class="headerlink" href="#what-is-saved-and-what-is-checked" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">native_feature_v1</span></code> contains the definition and <code class="docutils literal notranslate"><span class="pre">native_nurbs_body_v1</span></code>
+with parents, interfaces and boundary regions. Save the immutable
+<code class="docutils literal notranslate"><span class="pre">native-UUID-DIGEST.json</span></code> companion with a desktop document. Its UUID,
+revision and body digest are not interchangeable. The shared crossing
+uses a distinct context with wide integer controls. The ordinary bounded
+Rust reader does <strong>not</strong> open these integers.</p></li>
+<li><p>Replay checks the complete definition and all stored span restrictions,
+including common homogeneous scale, orientations and design owners.
+The crossing requires material coverage and closure <strong>and</strong> positive
+Jacobian with spectral condition number ≤ 50 on closed <strong>unit span
+cubes</strong>. See <a class="reference internal" href="../explanation/construction.html"><span class="doc">How two sketches become one curved solid</span></a> for the proof domains.
+If a bound cannot be established, the candidate is not accepted.</p></li>
+<li><p>STEP restricts exposed regions only. The compact crossing view can lower
+degrees exactly and, under a separate re-elevation bound, approximate
+high-degree polynomial spans for <strong>exchange only</strong>. Both STEP presets
+use floating coordinates. Neither changes the stored map nor supplies a
+new analysis input. The desktop additionally checks the signed revision,
+closed shell, support count, volume, bounds and surface witnesses.</p></li>
+<li><p>In the shared fitted run, <code class="docutils literal notranslate"><span class="pre">feature.json</span></code> is a snapshot of the same
+revision. <code class="docutils literal notranslate"><span class="pre">geometry.json</span></code> is the audit and <code class="docutils literal notranslate"><span class="pre">source.step</span></code> the derived
+projection. Verify <code class="docutils literal notranslate"><span class="pre">native_parents</span></code> and the revision binding before
+using the result. A second <code class="docutils literal notranslate"><span class="pre">hex.jsonl.gz</span></code> is <strong>refused</strong>.</p></li>
+</ul>
+</section>
+<section id="result-keys">
+<h2>Result keys<a class="headerlink" href="#result-keys" title="Link to this heading"></a></h2>
+<table class="docutils align-default" id="id3">
+<caption><span class="caption-text">Do not infer the route from the words Rust, native or THB</span><a class="headerlink" href="#id3" title="Link to this table"></a></caption>
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 39.0%" />
+<col style="width: 35.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Record</p></th>
+<th class="head"><p>Evidence</p></th>
+<th class="head"><p>Interpretation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Rust <code class="docutils literal notranslate"><span class="pre">result.json</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">field_basis</span> <span class="pre">=</span> <span class="pre">recipe_rational_axial_c1</span></code>, <code class="docutils literal notranslate"><span class="pre">native_sweep_spans</span></code>; no <code class="docutils literal notranslate"><span class="pre">recipe_columns</span></code></p></td>
+<td><p>Exact restrictions of the saved sweep for numerical integration</p></td>
+</tr>
+<tr class="row-odd"><td><p>Rust <code class="docutils literal notranslate"><span class="pre">result.json</span></code></p></td>
+<td><p>Same field name with <code class="docutils literal notranslate"><span class="pre">recipe_columns</span></code></p></td>
+<td><p>Temporary sweep preparation, not proof of shared storage</p></td>
+</tr>
+<tr class="row-even"><td><p>Rust <code class="docutils literal notranslate"><span class="pre">result.json</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">polynomial_Q2_C0</span></code> or <code class="docutils literal notranslate"><span class="pre">polynomial_Q2_selective_C1</span></code></p></td>
+<td><p>Fitted polynomial field. Check the promoted faces and the inter-parent subset separately.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Rust <code class="docutils literal notranslate"><span class="pre">result.json</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">field_basis</span> <span class="pre">=</span> <span class="pre">physical_q2_c1</span></code>, optional <code class="docutils literal notranslate"><span class="pre">thb</span></code></p></td>
+<td><p>Immersed Cartesian field on eligible native material</p></td>
+</tr>
+<tr class="row-even"><td><p>Fitted <code class="docutils literal notranslate"><span class="pre">fitted.json</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">engine</span> <span class="pre">=</span> <span class="pre">fitted-thb</span></code>, <code class="docutils literal notranslate"><span class="pre">field_basis</span> <span class="pre">=</span> <span class="pre">recipe_fitted_thb</span></code>, <code class="docutils literal notranslate"><span class="pre">native_parents</span></code>, <code class="docutils literal notranslate"><span class="pre">step_sha256</span></code></p></td>
+<td><p>Shared crossing; verify the complete input, archive and receipt before readback</p></td>
+</tr>
+</tbody>
+</table>
+<p>The dedicated worker accepts a homogeneous isotropic displacement job,
+positive Young’s modulus, −1 &lt; Poisson ratio &lt; 0.5, complete <code class="docutils literal notranslate"><span class="pre">start</span></code>
+clamp and one nonzero constant vector on the remaining planar <code class="docutils literal notranslate"><span class="pre">end</span></code>.
+No partial pressure mask, extra support, independent refinement steps or
+user chart file. L0–L3, Gauss 4 or 6. The linked form budgets 30,000 macros;
+the solver refuses more than 450,000 free components.</p>
+<p><code class="docutils literal notranslate"><span class="pre">hexes</span></code>, <code class="docutils literal notranslate"><span class="pre">thb_spans</span></code> and <code class="docutils literal notranslate"><span class="pre">free_dofs</span></code> count different things. Read
+<code class="docutils literal notranslate"><span class="pre">reactions_n</span></code> and <code class="docutils literal notranslate"><span class="pre">energy_n_mm</span></code> in the fitted receipt, not the Rust
+keys <code class="docutils literal notranslate"><span class="pre">reaction_force_n</span></code> and <code class="docutils literal notranslate"><span class="pre">strain_energy_n_mm</span></code>. The fitted run retains
+<code class="docutils literal notranslate"><span class="pre">job.json</span></code>, <code class="docutils literal notranslate"><span class="pre">solution.json</span></code> (including optional <code class="docutils literal notranslate"><span class="pre">reuse</span></code> diagnostics),
+<code class="docutils literal notranslate"><span class="pre">solution.npz</span></code> (coefficients, levels, indicators), a VTU and a FieldCraft
+archive. At L2/L3, inspect the separate L1 marking solve too. <code class="docutils literal notranslate"><span class="pre">fitted.log</span></code>
+records worker failures. A small <code class="docutils literal notranslate"><span class="pre">relative_residual</span></code> is not a peak test.</p>
+<p><a class="reference internal" href="../how-to/choose-route.html"><span class="doc">Choose a solver from the files you have</span></a> · <a class="reference internal" href="../how-to/check-field-contract.html"><span class="doc">Identify the field and check a study</span></a> ·
+<a class="reference internal" href="../tutorials/shared-study.html"><span class="doc">Solve the shared crossing and check its archive</span></a> · <a class="reference internal" href="../how-to/solidcraft-fieldcraft.html"><span class="doc">Run a native analysis and inspect it in FieldCraft</span></a></p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="Technical reference" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="current-capabilities.html" class="btn btn-neutral float-right" title="Current capabilities" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

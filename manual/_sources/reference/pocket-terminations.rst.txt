@@ -1,8 +1,8 @@
 Pocket-floor terminations: a coupled construction
 =================================================
 
-For the certified Rust displacement space, boundary zeros and integration
-rules, see :doc:`singular-maps`.
+This case concerns the end of a **vertical pocket edge**, not the
+:doc:`protected outer round <../explanation/round-and-reuse>`.
 
 The public native path has a tested rectangular blind-pocket fillet with
 one simple polygonal cap, one planar floor lineage, one unique pair of

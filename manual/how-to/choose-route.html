@@ -1,0 +1,246 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Choose a solver from the files you have &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Run a certified straight sweep" href="prepare-sweep.html" />
+    <link rel="prev" title="How-to guides" href="index.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">How-to guides</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Choose a solver from the files you have</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#start-with-the-model">Start with the model</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#select-the-study-not-just-the-executable">Select the study, not just the executable</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#check-for-reusable-work-on-a-second-solve">Check for reusable work on a second solve</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="prepare-sweep.html">Run a certified straight sweep</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-fieldcraft.html">Run a native analysis and inspect it in FieldCraft</a></li>
+<li class="toctree-l2"><a class="reference internal" href="check-field-contract.html">Identify the field and check a study</a></li>
+<li class="toctree-l2"><a class="reference internal" href="compare-native-elasticity.html">Compare rational displacement fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="refine-physical.html">Refine a physical spline field automatically</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnose-singular.html">Polynomial Rust solver diagnostics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#find-a-recipe-your-executable-supports">Find a recipe your executable supports</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#build-a-bracket-from-its-feature-history">Build a bracket from its feature history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#run-a-bonded-solid-with-automatic-joins">Run a bonded solid with automatic joins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#test-a-continuity-change-on-an-existing-part">Test a continuity change on an existing part</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#rebuild-the-manual-and-api">Rebuild the manual and API</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">How-to guides</a></li>
+      <li class="breadcrumb-item active">Choose a solver from the files you have</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/how-to/choose-route.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="choose-a-solver-from-the-files-you-have">
+<h1>Choose a solver from the files you have<a class="headerlink" href="#choose-a-solver-from-the-files-you-have" title="Link to this heading"></a></h1>
+<p>Work on copies. Identify the <strong>complete</strong> design and the question first:
+create a shared volume, solve a saved native feature, or inspect a past
+study? These are distinct operations. A picture of a round or a file
+extension cannot select a solver.</p>
+<section id="start-with-the-model">
+<h2>Start with the model<a class="headerlink" href="#start-with-the-model" title="Link to this heading"></a></h2>
+<table class="docutils align-default" id="id1">
+<caption><span class="caption-text">Shortest safe route</span><a class="headerlink" href="#id1" title="Link to this table"></a></caption>
+<colgroup>
+<col style="width: 23.0%" />
+<col style="width: 43.0%" />
+<col style="width: 34.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>You have</p></th>
+<th class="head"><p>Do this</p></th>
+<th class="head"><p>Check before continuing</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>An untreated straight sketch extrusion with at most one top removal</p></td>
+<td><p><a class="reference internal" href="prepare-sweep.html#shared-native-sweep"><span class="std std-ref">Compile the whole definition</span></a> and retain the new feature. For an example use <a class="reference internal" href="../tutorials/first-volume.html"><span class="doc">One plate, one volume, one load</span></a>.</p></td>
+<td><p>Is the opening through or blind? Does the shape meet the <a class="reference internal" href="../reference/certified-sweeps.html"><span class="doc">sweep criteria</span></a>?</p></td>
+</tr>
+<tr class="row-odd"><td><p>A compiled sweep needing a circular lip or a protected core insertion</p></td>
+<td><p>Follow the last two procedures in <a class="reference internal" href="prepare-sweep.html"><span class="doc">Run a certified straight sweep</span></a>. Use the volumetric field for a non-product result.</p></td>
+<td><p>A tilted inner station or a fillet is not a straight product. Do not force the axial field.</p></td>
+</tr>
+<tr class="row-even"><td><p>The complete two-cut design with upper round and side bevel</p></td>
+<td><p>To learn, <a class="reference internal" href="../tutorials/crossing.html"><span class="doc">compile and reopen C5</span></a>. For a live document use <a class="reference internal" href="solidcraft-fieldcraft.html#linked-fitted-thb"><span class="std std-ref">Recompute a crossed opening with fitted THB</span></a> and the matching sidecar.</p></td>
+<td><p>Require a shared revision and its matching sidecar. No omitted edge operation or automatic fallback.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Another native feature with a Rust displacement job</p></td>
+<td><p>Try <a class="reference internal" href="prepare-sweep.html"><span class="doc">automatic preparation</span></a> or select the <a class="reference internal" href="../tutorials/compact-pocket.html"><span class="doc">certified polynomial field</span></a> deliberately.</p></td>
+<td><p>Inspect the preparation and basis <strong>after</strong> the solve. Validate any declared singular sets for this field.</p></td>
+</tr>
+<tr class="row-even"><td><p>A surface, STEP, display mesh or saved result with no native input</p></td>
+<td><p>Look for the original design and sidecar, or inspect the existing result as a snapshot. See <a class="reference internal" href="../explanation/immersion.html"><span class="doc">Where immersion and B-reps fit</span></a>.</p></td>
+<td><p>No live shared solve from a skin. Even native immersion needs an admitted integration domain.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="select-the-study-not-just-the-executable">
+<h2>Select the study, not just the executable<a class="headerlink" href="#select-the-study-not-just-the-executable" title="Link to this heading"></a></h2>
+<ol class="arabic simple">
+<li><p>For a desktop design check that the host reports <strong>native</strong>, not
+<strong>native tool + host Boolean</strong> or <strong>host only</strong>. Save the document. Keep
+its companion and matching revision together. Resolve named supports by
+design identity, not proximity or STEP face number. If volume, bounding
+box or boundary checks fail, stop. Do not solve an older native body
+under a newer host picture.</p></li>
+<li><p>For an ordinary unrefined Rust study, <code class="docutils literal notranslate"><span class="pre">auto</span></code> can first try the
+straight sweep. Ineligibility <strong>before assembly</strong> can leave the study
+on the ordinary physical or fitted path. If testing a specific method,
+use <code class="docutils literal notranslate"><span class="pre">--preparation</span> <span class="pre">recipe</span></code> or <code class="docutils literal notranslate"><span class="pre">--preparation</span> <span class="pre">immersed</span></code> where
+supported. Do not treat a numerical failure as an eligibility decision.</p></li>
+<li><p>For local refinement choose <strong>one</strong> profile. <code class="docutils literal notranslate"><span class="pre">--thb-levels</span></code> on
+<code class="docutils literal notranslate"><span class="pre">solve_native.py</span></code> requests a <a class="reference internal" href="refine-physical.html"><span class="doc">physical hierarchy</span></a>.
+The dedicated <strong>L0–L3</strong> selector requests a <a class="reference internal" href="../explanation/fitted-thb.html"><span class="doc">fitted hierarchy</span></a>. Neither is the desktop <strong>h0–h2</strong> uniform
+subdivision control. Leave independent refinement steps empty for the
+dedicated worker.</p></li>
+<li><p>Use a fresh output folder. Inspect the <a class="reference internal" href="../reference/shared-volume.html"><span class="doc">receipt</span></a> before comparing reactions, energies or
+stresses. If a method is missing, keep the refusal. Do not manually
+replace the field name or strip a feature to obtain a solve.</p></li>
+</ol>
+</section>
+<section id="check-for-reusable-work-on-a-second-solve">
+<span id="reuse-fitted-assembly"></span><h2>Check for reusable work on a second solve<a class="headerlink" href="#check-for-reusable-work-on-a-second-solve" title="Link to this heading"></a></h2>
+<p>Optional, Linux, <strong>shared fitted profile only</strong>. Keep the original
+study folder intact. Reuse is off by default. For a small comparison
+start from the shell in <a class="reference internal" href="../tutorials/shared-study.html"><span class="doc">Solve the shared crossing and check its archive</span></a>, with <code class="docutils literal notranslate"><span class="pre">FC</span></code> and
+the thread settings still set. The following runs two <strong>new</strong> L0/q4 jobs,
+first with the same load, then with twice that traction. Set the environment
+variable before launching a desktop companion if using the UI instead.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">export</span><span class="w"> </span><span class="nv">SCT_THB_REUSE</span><span class="o">=</span><span class="m">1</span>
+python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json, os, pathlib, shutil</span>
+<span class="s">from fitted_study import calculate</span>
+<span class="s">root = pathlib.Path(os.environ['CASE'])</span>
+<span class="s">for factor in (1, 2):</span>
+<span class="s">    d = root.parent / f'load-{factor}'</span>
+<span class="s">    d.mkdir()</span>
+<span class="s">    shutil.copyfile(root/'feature.json', d/'feature.json')</span>
+<span class="s">    job = json.loads((root/'job.json').read_bytes())</span>
+<span class="s">    job['loads'][0]['vector_mpa'][2] *= factor</span>
+<span class="s">    (d/'job.json').write_text(json.dumps(job))</span>
+<span class="s">    r = calculate(d, 0, d.name, os.environ['FC'])</span>
+<span class="s">    print(d.name, r['reactions_n'], json.loads((d/'solution.json').read_bytes())['reuse'])</span>
+<span class="s">PY</span>
+<span class="nb">unset</span><span class="w"> </span>SCT_THB_REUSE
+</pre></div>
+</div>
+<p>The reaction should double. Compare <code class="docutils literal notranslate"><span class="pre">solution.json</span></code> with the cold run;
+check <code class="docutils literal notranslate"><span class="pre">marking.json</span></code> separately if using L2 or L3. <code class="docutils literal notranslate"><span class="pre">graph</span></code> and
+<code class="docutils literal notranslate"><span class="pre">scatter</span></code> describe the sparse plan. <code class="docutils literal notranslate"><span class="pre">stiffness</span></code> can be true on a
+load-only change. Then the assembled matrix is read directly: neither
+volume products nor scatter need to be read. In that case <code class="docutils literal notranslate"><span class="pre">products</span> <span class="pre">=</span> <span class="pre">0</span></code>
+and <code class="docutils literal notranslate"><span class="pre">scatter</span> <span class="pre">=</span> <span class="pre">false</span></code> do not imply reassembly. Otherwise
+<code class="docutils literal notranslate"><span class="pre">products</span></code> counts reused volume terms and <code class="docutils literal notranslate"><span class="pre">integrated</span></code> newly integrated
+terms. For the load, <code class="docutils literal notranslate"><span class="pre">traces</span></code> counts hits and <code class="docutils literal notranslate"><span class="pre">loaded</span></code> newly integrated
+traces. A previously populated cache can change the first line.</p>
+<p>Use a trusted private home directory. The disposable data live under
+<code class="docutils literal notranslate"><span class="pre">~/.cache/solidcraft-trivariate/thb-assembly</span></code>. The database limit is
+12 GiB; allow extra space for the rollback journal. Do not copy them into the
+model or the study. A changed implementation or missing entry can cause a
+cold assembly. On corruption, stop the worker, set <code class="docutils literal notranslate"><span class="pre">SCT_THB_REUSE=0</span></code> and
+restart in a new run directory. Never relax checks on the study itself.
+<a class="reference internal" href="../explanation/round-and-reuse.html"><span class="doc">Why the numerical factorization is not shared</span></a>.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="How-to guides" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="prepare-sweep.html" class="btn btn-neutral float-right" title="Run a certified straight sweep" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

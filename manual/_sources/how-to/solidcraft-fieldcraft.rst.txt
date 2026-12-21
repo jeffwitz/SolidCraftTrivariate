@@ -1,25 +1,11 @@
 Run a native analysis and inspect it in FieldCraft
 ==================================================
 
-For a complete illustrated walkthrough, follow :doc:`../tutorials/pocket-study`.
-
-Current native studies
-----------------------
-
-In SolidCraft's Simulation workspace, choose the native body, material,
-support and traction faces. For certified boundary singularities select
-Rust and automatic integration. Run the study and open Results on the
-same revision. After editing geometry or loads, solve again.
-
-For interactive cuts install the optional FieldCraft 0.10.1 adaptation
-from the repository root with ``scripts/build_fieldcraft_post.sh``.
-Restart the compact desktop launcher without explicit FieldCraft overrides.
-In External Results select displacement magnitude, click Auto ×, then
-Section X, Y or Z. Move the slider or flip the retained side. Probe a
-visible face or cut. Original resets deformation and Off clears the plane.
-See the `desktop reception <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/fieldcraft-post/README.md>`_.
-Probes sample display data. For singular locations consult
-:doc:`../reference/singular-maps`.
+For a **shared crossing** go to :ref:`linked-fitted-thb`. Without a
+registered document, start with :doc:`../tutorials/crossing` and
+:doc:`../tutorials/shared-study`. For a **linked pocket** use the ordinary
+compact plugin below. The two profiles are not interchangeable. Check
+:doc:`choose-route` if all you have is a STEP file or a result archive.
 
 .. _linked-fitted-thb:
 
@@ -65,11 +51,15 @@ cubic opening, a crossing blind cubic cut, an upper outer fillet and an
 equal-setback chamfer on the **lateral** opening. The companion replays
 this ordered definition as a check. It requires exact equality of every
 extracted span with the certified map. Both the boundary and the THB
-integration maps come from the **saved** parents. There is no separate
-analysis atlas on disk. A study retains a snapshot of its input revision.
-A STEP alone is insufficient. Neither the old bounded Rust reader nor the
-stock plugin can edit this numeric range. The earlier unpaired THB profile
-uses a separate atlas and must not be used to open a shared revision.
+integration maps come from the **saved** parents. Every study retains a
+snapshot of its input revision. A STEP surface alone is insufficient.
+Use the matching companion and plugin for the wide integer controls.
+
+To change **only the radius**, edit the outer fillet row, not the two
+setbacks. Enter the new radius in mm. Keep a copy of the previous revision.
+Expect the original oriented layout or a refusal. The interior guide is
+recovered on replay; do not set it to the new radius by hand. To see the
+oriented comparison outside the editor use :doc:`../tutorials/crossing`.
 
 This is a full recompilation on edit, not a local replacement guarantee.
 Host checks include closure, volume, bounds and one witness per STEP patch.
@@ -91,11 +81,15 @@ native edits in this profile only; these are not mechanical solver limits.
 
 .. code-block:: bash
 
+   set -e
    export LD_LIBRARY_PATH="$MKLROOT/lib:${LD_LIBRARY_PATH:-}"
    export MKL_THREADING_LAYER=GNU OMP_NUM_THREADS=3 MKL_NUM_THREADS=3 OPENBLAS_NUM_THREADS=1
+   cargo fetch --locked
+   cargo fetch --locked --manifest-path plugins/solidcraft-trivariate/Cargo.toml
+   cargo build --release --locked --offline --bin solidcraft-trivariate --example fieldcraft_variant
    bash scripts/build_fieldcraft_post.sh
    profile="$PWD/build/crossed-shared"
-   mkdir -p "$profile/companion"
+   mkdir -p build && mkdir "$profile" && mkdir "$profile/companion"
    reader="$PWD/scripts/canonical_crossing.py"
    export SCT_CROSSING_SIGNING_KEY="$profile/private.key"
    export SCT_CROSSING_PUBLIC_KEY=$("$reader" key "$SCT_CROSSING_SIGNING_KEY" --create)
@@ -122,19 +116,7 @@ document transferred to this machine, register the local projection:
 
    "$reader" register "$native" --key "$SCT_CROSSING_SIGNING_KEY"
 
-For an **old bounded revision instead**, migrate the copy with the original
-Rust CLI first. Use a new output name. The CLI plugin checks the previous
-import and the new revision. It never uses the imported surface as input to
-the builder. Audit before distributing a saved copy.
-
-.. code-block:: bash
-
-   "$reader" migrate "$native" --key "$SCT_CROSSING_SIGNING_KEY" \
-       --kernel "$PWD/target/release/solidcraft-trivariate"
-   python3 scripts/headless_plugin/shared_crossing.py "$profile" "$part" "$profile/shared.sc"
-   part="$profile/shared.sc"
-
-For either path, verify the saved result and launch the matched pair:
+Verify the registered revision and launch the matched pair:
 
 .. code-block:: bash
 
@@ -154,6 +136,26 @@ study with no result, use the second. For a detached run, use
    python3 scripts/fieldcraft_study.py --open-current "$profile" "$part"
    SCT_COMPANION="$profile/companion" python3 scripts/fieldcraft_study.py --fitted-thb "$part"
 
+
+Ordinary compact studies
+-------------------------
+
+For an illustrated walkthrough follow :doc:`../tutorials/pocket-study`.
+
+In SolidCraft's Simulation workspace, choose the native body, material,
+support and traction faces. For certified boundary singularities select
+Rust and automatic integration. Run the study and open Results on the
+same revision. After editing geometry or loads, solve again.
+
+For interactive cuts install the optional FieldCraft 0.10.1 adaptation
+from the repository root with ``scripts/build_fieldcraft_post.sh``.
+Restart the compact desktop launcher without explicit FieldCraft overrides.
+In External Results select displacement magnitude, click Auto ×, then
+Section X, Y or Z. Move the slider or flip the retained side. Probe a
+visible face or cut. Original resets deformation and Off clears the plane.
+See the `desktop reception <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/fieldcraft-post/README.md>`_.
+Probes sample display data. For singular locations consult
+:doc:`../reference/singular-maps`.
 
 Historical bracket workflow (0.48.1)
 -------------------------------------

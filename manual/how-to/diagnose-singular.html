@@ -9,7 +9,7 @@
   <title>Diagnose a refused or sensitive native solve &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,13 +21,13 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Run a certified straight sweep" href="prepare-sweep.html" />
-    <link rel="prev" title="How-to guides" href="index.html" /> 
+    <link rel="next" title="Explanation" href="../explanation/index.html" />
+    <link rel="prev" title="Refine a physical spline field automatically" href="refine-physical.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -50,16 +50,17 @@
               <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">How-to guides</a><ul class="current">
-<li class="toctree-l2 current"><a class="current reference internal" href="#">Diagnose a refused or sensitive native solve</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="choose-route.html">Choose a solver from the files you have</a></li>
+<li class="toctree-l2"><a class="reference internal" href="prepare-sweep.html">Run a certified straight sweep</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-fieldcraft.html">Run a native analysis and inspect it in FieldCraft</a></li>
+<li class="toctree-l2"><a class="reference internal" href="check-field-contract.html">Identify the field and check a study</a></li>
+<li class="toctree-l2"><a class="reference internal" href="compare-native-elasticity.html">Compare rational displacement fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="refine-physical.html">Refine a physical spline field automatically</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Polynomial Rust solver diagnostics</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#locate-the-first-failed-stage">Locate the first failed stage</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#isolate-integration-sensitivity">Isolate integration sensitivity</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="prepare-sweep.html">Run a certified straight sweep</a></li>
-<li class="toctree-l2"><a class="reference internal" href="check-field-contract.html">Identify the field and check a fitted seam</a></li>
-<li class="toctree-l2"><a class="reference internal" href="refine-physical.html">Refine a physical spline field automatically</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-fieldcraft.html">Run a native analysis and inspect it in FieldCraft</a></li>
-<li class="toctree-l2"><a class="reference internal" href="compare-native-elasticity.html">Compare rational displacement fields</a></li>
 <li class="toctree-l2"><a class="reference internal" href="index.html#find-a-recipe-your-executable-supports">Find a recipe your executable supports</a></li>
 <li class="toctree-l2"><a class="reference internal" href="index.html#build-a-bracket-from-its-feature-history">Build a bracket from its feature history</a></li>
 <li class="toctree-l2"><a class="reference internal" href="index.html#run-a-bonded-solid-with-automatic-joins">Run a bonded solid with automatic joins</a></li>
@@ -67,8 +68,8 @@
 <li class="toctree-l2"><a class="reference internal" href="index.html#rebuild-the-manual-and-api">Rebuild the manual and API</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
 </ul>
 
         </div>
@@ -98,6 +99,11 @@
              
   <section id="diagnose-a-refused-or-sensitive-native-solve">
 <h1>Diagnose a refused or sensitive native solve<a class="headerlink" href="#diagnose-a-refused-or-sensitive-native-solve" title="Link to this heading"></a></h1>
+<p>Use this guide for <code class="docutils literal notranslate"><span class="pre">certified-polynomial-q2-c0</span></code>. If the <strong>shared</strong>
+compiler refused an edit, keep the previous revision. Check the original
+span coordinates, the <a class="reference internal" href="../reference/cad-to-iga.html#regular-span-certificate"><span class="std std-ref">6. Certify the maps used by the fitted field</span></a> and the specific
+<a class="reference internal" href="../explanation/round-and-reuse.html"><span class="doc">layout constraints</span></a>. Quadrature
+settings in this guide cannot admit that edit.</p>
 <p>Keep the native revision, material, supports and load fixed. Record
 the selected field, h level, job quadrature order and output path.
 Use <a class="reference internal" href="../tutorials/compact-pocket.html"><span class="doc">Solve a compact pocket with a fillet</span></a> as a known input.</p>
@@ -159,8 +165,8 @@ FieldCraft’s color limits or deformation scale only changes the display.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="index.html" class="btn btn-neutral float-left" title="How-to guides" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="prepare-sweep.html" class="btn btn-neutral float-right" title="Run a certified straight sweep" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="refine-physical.html" class="btn btn-neutral float-left" title="Refine a physical spline field automatically" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../explanation/index.html" class="btn btn-neutral float-right" title="Explanation" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

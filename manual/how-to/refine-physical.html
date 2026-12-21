@@ -9,7 +9,7 @@
   <title>Refine a physical spline field automatically &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,13 +21,13 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Run a native analysis and inspect it in FieldCraft" href="solidcraft-fieldcraft.html" />
-    <link rel="prev" title="Identify the field and check a fitted seam" href="check-field-contract.html" /> 
+    <link rel="next" title="Diagnose a refused or sensitive native solve" href="diagnose-singular.html" />
+    <link rel="prev" title="Compare rational displacement fields" href="compare-native-elasticity.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -50,9 +50,11 @@
               <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">How-to guides</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="diagnose-singular.html">Diagnose a refused or sensitive native solve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="choose-route.html">Choose a solver from the files you have</a></li>
 <li class="toctree-l2"><a class="reference internal" href="prepare-sweep.html">Run a certified straight sweep</a></li>
-<li class="toctree-l2"><a class="reference internal" href="check-field-contract.html">Identify the field and check a fitted seam</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-fieldcraft.html">Run a native analysis and inspect it in FieldCraft</a></li>
+<li class="toctree-l2"><a class="reference internal" href="check-field-contract.html">Identify the field and check a study</a></li>
+<li class="toctree-l2"><a class="reference internal" href="compare-native-elasticity.html">Compare rational displacement fields</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Refine a physical spline field automatically</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#choose-a-calculation">Choose a calculation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#read-the-stress-diagnostic">Read the stress diagnostic</a></li>
@@ -64,8 +66,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#read-the-timings">Read the timings</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-fieldcraft.html">Run a native analysis and inspect it in FieldCraft</a></li>
-<li class="toctree-l2"><a class="reference internal" href="compare-native-elasticity.html">Compare rational displacement fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnose-singular.html">Polynomial Rust solver diagnostics</a></li>
 <li class="toctree-l2"><a class="reference internal" href="index.html#find-a-recipe-your-executable-supports">Find a recipe your executable supports</a></li>
 <li class="toctree-l2"><a class="reference internal" href="index.html#build-a-bracket-from-its-feature-history">Build a bracket from its feature history</a></li>
 <li class="toctree-l2"><a class="reference internal" href="index.html#run-a-bonded-solid-with-automatic-joins">Run a bonded solid with automatic joins</a></li>
@@ -73,8 +74,8 @@
 <li class="toctree-l2"><a class="reference internal" href="index.html#rebuild-the-manual-and-api">Rebuild the manual and API</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
 </ul>
 
         </div>
@@ -109,8 +110,11 @@ base clamp, one constant traction on a different complete feature
 and a homogeneous isotropic material. Use a displacement job with
 order at least four and no refinement steps. Keep the model and the
 job unchanged. You need Rust, NumPy and SciPy.</p>
-<p>See <a class="reference internal" href="check-field-contract.html"><span class="doc">Identify the field and check a fitted seam</span></a> to identify the displacement basis and
-<a class="reference internal" href="../reference/field-contract.html#crossed-field-maps"><span class="std std-ref">compare the two tips</span></a> before and after THB.</p>
+<p>These are <strong>immersed</strong> calculations on supported native material, not
+an import path for a free-standing B-rep. For shared C5 and fitted levels
+L0–L3 use <a class="reference internal" href="../tutorials/shared-study.html"><span class="doc">Solve the shared crossing and check its archive</span></a>. To compare field locations see
+<a class="reference internal" href="../explanation/immersion.html"><span class="doc">Where immersion and B-reps fit</span></a>.</p>
+<p>See <a class="reference internal" href="check-field-contract.html"><span class="doc">Identify the field and check a study</span></a> to identify the displacement basis.</p>
 <section id="choose-a-calculation">
 <h2>Choose a calculation<a class="headerlink" href="#choose-a-calculation" title="Link to this heading"></a></h2>
 <ul class="simple">
@@ -240,17 +244,6 @@ to the geometric bands before the final solve. The splits remain
 transverse to the sweep. Prefer the standard schedule when stresses
 vary along the sweep. The predictor changes the space.</p></li>
 </ul>
-<p>To try prediction on the archived crossed cut, choose a fresh output
-directory and run these commands from the project root.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">case_dir</span><span class="o">=</span>build/thb-prediction
-mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$case_dir</span><span class="s2">"</span>
-unzip<span class="w"> </span>-n<span class="w"> </span>docs/results/crossed-localization/inputs.zip<span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$case_dir</span><span class="s2">"</span>
-python3<span class="w"> </span>scripts/solve_native.py<span class="w"> </span>--engine<span class="w"> </span>rust<span class="w"> </span>--adaptive-thb<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--thb-schedule<span class="w"> </span>predict<span class="w"> </span>--thb-levels<span class="w"> </span><span class="m">5</span><span class="w"> </span>--max-dofs<span class="w"> </span><span class="m">90000</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--model<span class="w"> </span><span class="s2">"</span><span class="nv">$case_dir</span><span class="s2">/feature.json"</span><span class="w"> </span>--job<span class="w"> </span><span class="s2">"</span><span class="nv">$case_dir</span><span class="s2">/job.json"</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--output<span class="w"> </span><span class="s2">"</span><span class="nv">$case_dir</span><span class="s2">/result"</span>
-</pre></div>
-</div>
 <p>Check <code class="docutils literal notranslate"><span class="pre">thb_adaptivity.predicted</span></code>. At depths below four, on spatial
 seeds, with missing curvature bands or if the predicted initial grid
 exceeds the resource limits, the standard adaptive loop takes over.
@@ -342,10 +335,7 @@ solver and child process RSS values are high-water marks in KiB
 through that pass. They do not measure simultaneous memory use.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">seconds</span></code> field includes all pilots and the final solve. Record
 wall time around the full command separately to include certification
-and output. See <a class="reference internal" href="../reference/cad-to-iga.html#crossed-cut-elapsed"><span class="std std-ref">the four run times and free DOF counts</span></a>
-and the
-<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/adaptive-grid.md">crossed-cut study</a>
-for an independent whole-solid FEM check with 995,340 free DOFs.</p>
+and output.</p>
 </section>
 </section>
 
@@ -353,8 +343,8 @@ for an independent whole-solid FEM check with 995,340 free DOFs.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="check-field-contract.html" class="btn btn-neutral float-left" title="Identify the field and check a fitted seam" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="solidcraft-fieldcraft.html" class="btn btn-neutral float-right" title="Run a native analysis and inspect it in FieldCraft" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="compare-native-elasticity.html" class="btn btn-neutral float-left" title="Compare rational displacement fields" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="diagnose-singular.html" class="btn btn-neutral float-right" title="Diagnose a refused or sensitive native solve" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

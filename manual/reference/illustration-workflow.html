@@ -9,7 +9,7 @@
   <title>Reproducible explanatory figures &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,13 +21,13 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Command and recipe catalogue" href="catalog.html" />
+    <link rel="next" title="Native feature history and replay" href="native-feature-history.html" />
     <link rel="prev" title="The construction and proof contract" href="proof-contract.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -50,14 +50,11 @@
               <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
-<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html">From an exact sketch to a mechanical space</a></li>
-<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html">From sketch rails to a global THB field</a></li>
-<li class="toctree-l2"><a class="reference internal" href="field-contract.html">Why the displacement field moved off the CAD patches</a></li>
-<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="shared-volume.html">Shared volumes, files and field identifiers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
-<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html">From an exact sketch to a mechanical space</a></li>
 <li class="toctree-l2 current"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#start-with-four-different-objects">Start with four different objects</a></li>
 <li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#why-start-from-sketches-and-features">Why start from sketches and features?</a></li>
@@ -66,7 +63,7 @@
 <li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#exact-interfaces-do-not-require-identical-stored-grids">Exact interfaces do not require identical stored grids</a></li>
 <li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#construction-comes-with-explicit-obligations">Construction comes with explicit obligations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#exact-arithmetic-is-a-modeling-policy">Exact arithmetic is a modeling policy</a></li>
-<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#geometry-now-analysis-qualification-explicitly">Geometry now, analysis qualification explicitly</a></li>
+<li class="toctree-l3"><a class="reference internal" href="kernel-philosophy.html#what-the-solver-still-has-to-establish">What the solver still has to establish</a></li>
 <li class="toctree-l3 current"><a class="reference internal" href="kernel-philosophy.html#read-the-evidence-as-a-chain">Read the evidence as a chain</a><ul class="current">
 <li class="toctree-l4"><a class="reference internal" href="persistent-volumes.html">Persistent NURBS volumes</a></li>
 <li class="toctree-l4"><a class="reference internal" href="exact-interfaces.html">Exact interfaces without matching knot vectors</a></li>
@@ -79,6 +76,7 @@
 </li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
 <li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
@@ -86,6 +84,7 @@
 <li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="edge-continuity.html">When can two patches share a gradient?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
@@ -96,9 +95,11 @@
 <li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
 <li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+<li class="toctree-l2"><a class="reference internal" href="physical-splines.html">Immersed splines on a physical grid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/singular-maps.html">Appendix: when the polynomial solver permits a boundary zero</a></li>
+<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
 </ul>
 
         </div>
@@ -132,7 +133,7 @@
 <p>The construction guide uses SVG figures generated from versioned parameters.
 The figures are source-controlled explanations, so a change to an example,
 a label or the palette can be reviewed and regenerated with the page.</p>
-<p>This pipeline uses Python’s standard library. It does not require an image
+<p>The SVG pipeline uses Python’s standard library. It does not require an image
 generation service, a geometry solve or a mechanical test campaign. The output
 is vector geometry and text, suitable for inspection at full size and reuse
 in a presentation. Labels and colors are shared across the guide.</p>
@@ -142,13 +143,72 @@ in a presentation. Labels and colors are shared across the guide.</p>
 <p><span class="caption-text">An analytical plate. The fillet is sampled from a circular arc. The dashed outline gives the original corner. Compare with the sampled block surfaces in <a class="reference internal" href="analysis.html"><span class="doc">Analysis on audited trivariate models</span></a>.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
 </figcaption>
 </figure>
+<section id="rebuild-the-shared-volume-sequence">
+<h2>Rebuild the shared-volume sequence<a class="headerlink" href="#rebuild-the-shared-volume-sequence" title="Link to this heading"></a></h2>
+<p>For <a class="reference internal" href="../tutorials/first-volume.html"><span class="doc">the first lesson</span></a>, use its activated
+Python environment with Matplotlib installed. This draws the section and
+samples the upper surface from the solved displacement coefficients:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">PYTHONPATH</span><span class="o">=</span>scripts<span class="w"> </span>python<span class="w"> </span>scripts/manual_atlas/shared_sweep.py<span class="w"> </span>--plate<span class="w"> </span>build/plate-lesson
+cp<span class="w"> </span>build/plate-lesson/through-plate.png<span class="w"> </span>docs/rtd/reference/images/
+</pre></div>
+</div>
+<p>Use the <a class="reference internal" href="../tutorials/shared-study.html"><span class="doc">pressure lesson</span></a> at L0, Gauss
+order 4. In a <strong>fresh</strong> <code class="docutils literal notranslate"><span class="pre">pressure-l3</span></code> folder repeat its preparation and
+solve with <code class="docutils literal notranslate"><span class="pre">job['order']</span> <span class="pre">=</span> <span class="pre">6</span></code> and <code class="docutils literal notranslate"><span class="pre">calculate(root,</span> <span class="pre">3,</span> <span class="pre">root.name,</span>
+<span class="pre">os.environ['FC'])</span></code>. Both studies must use the original C5 revision, not
+the edited radius. Do not copy a receipt between folders.</p>
+<p><code class="docutils literal notranslate"><span class="pre">scripts/manual_atlas/shared_study.py</span></code> verifies each archive, the load,
+the material and the common revision. It replays the saved construction
+in memory and compares the extracted geometry digest with both receipts.
+The committed views use the nominal inputs at kernel revision <code class="docutils literal notranslate"><span class="pre">ec3b4f1e</span></code>
+(revision digest prefix <code class="docutils literal notranslate"><span class="pre">6eb7e3e18cca</span></code>, geometry <code class="docutils literal notranslate"><span class="pre">a28ec0f337f3</span></code>).</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">c5-native</span></code> and <code class="docutils literal notranslate"><span class="pre">c5-extraction</span></code> evaluate the exposed restrictions
+from the saved 64 parents. In the parent view, draw only changes of
+parent or design surface. The companion view draws all exposed span
+edges. Both use the same camera. Edge filtering is for display, not
+an incidence test.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">c5-pressure-l0</span></code> and <code class="docutils literal notranslate"><span class="pre">c5-pressure-l3</span></code> use the saved coefficients
+in <code class="docutils literal notranslate"><span class="pre">solution.npz</span></code> and the fitted basis on the re-extracted maps.
+The stress panels sample the face limit from each incident material
+cell on a 16 × 16 midpoint grid in face coordinates. Colours saturate
+at 8 MPa. Neither the pixels nor this sampling grid are field DOFs.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">c5-sketch</span></code>, <code class="docutils literal notranslate"><span class="pre">c5-turns</span></code> and <code class="docutils literal notranslate"><span class="pre">c5-edges</span></code> are geometric diagrams
+from <code class="docutils literal notranslate"><span class="pre">article/Figure</span></code> (02, 04, 05). They explain sections and
+contacts, not the saved partition. The straight-sweep reference uses
+its own sections and analytical test (11, 12).</p></li>
+</ul>
+<p>The <a class="reference internal" href="../explanation/round-and-reuse.html"><span class="doc">radius diagram</span></a> is generated
+separately. <code class="docutils literal notranslate"><span class="pre">scripts/manual_atlas/native_plates.py</span></code> reads the nominal
+history, evaluates the rational meridians and extracts the end stations
+of one short rim at both radii. The red strip is a <strong>counterfactual</strong>:
+only the endpoints move. It is not the output of a successful edit.
+<code class="docutils literal notranslate"><span class="pre">images/revision.svg</span></code> is a hand-drawn data-flow diagram, not a plot.</p>
+<p>For an optional refresh, use the Python environment from
+<a class="reference internal" href="../tutorials/crossing.html"><span class="doc">Change a fillet without rewiring the solid</span></a> and install Poppler’s <code class="docutils literal notranslate"><span class="pre">pdftoppm</span></code>. From
+the checkout root:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>matplotlib<span class="w"> </span>pillow<span class="w"> </span>vtk
+<span class="nb">export</span><span class="w"> </span><span class="nv">PYTHONPATH</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">:</span><span class="nv">$PWD</span><span class="s2">/scripts:</span><span class="nv">$PWD</span><span class="s2">/scripts/experiments/recipe_hex:</span><span class="nv">$PWD</span><span class="s2">/scripts/experiments/recipe_field:</span><span class="nv">$PWD</span><span class="s2">/scripts/experiments"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">MPLBACKEND</span><span class="o">=</span>Agg
+python<span class="w"> </span>scripts/manual_atlas/native_plates.py
+python<span class="w"> </span>scripts/manual_atlas/shared_study.py<span class="w"> </span>build/cross-lesson/<span class="o">{</span>pressure,pressure-l3<span class="o">}</span>
+</pre></div>
+</div>
+<p>VTK needs an OpenGL context. Inspect the <a class="reference internal" href="../explanation/construction.html"><span class="doc">construction</span></a> and <a class="reference internal" href="../explanation/fitted-thb.html"><span class="doc">field</span></a>
+pages at page width and full size. In <code class="docutils literal notranslate"><span class="pre">round-transport.png</span></code> the first
+intervals read 3.51, 5.00 and 3.74 mm. The ordinary manual build consumes
+only committed illustrations and needs no solver or graphics stack.</p>
+</section>
 <section id="mathematical-plates-and-sampled-models">
 <h2>Mathematical plates and sampled models<a class="headerlink" href="#mathematical-plates-and-sampled-models" title="Link to this heading"></a></h2>
 <p>The companion atlas under <code class="docutils literal notranslate"><span class="pre">_static/atlas/</span></code> uses three sources.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">scripts/manual_atlas/plates.py</span></code> evaluates analytical examples and the
 published S5.6 matrix sensitivity data. The ordinary figure targets
-regenerate and check these SVGs with the Python standard library.</p></li>
+regenerate and check these SVGs with the Python standard library.
+For <a class="reference internal" href="../explanation/regular-maps.html"><span class="doc">Why a small cell can be a good cell</span></a>, <code class="docutils literal notranslate"><span class="pre">scale_and_shape</span></code> draws three
+diagonal maps at one scale. It derives each determinant and ratio from
+the same three rational lengths that define the cell.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">scripts/manual_atlas/models.py</span></code> evaluates tensor Bernstein products
 on the gallery’s homogeneous controls and the S2 crossed-tool union.
 It divides by weight after summation. The camera fits each object
@@ -328,7 +388,7 @@ and the drawings themselves for meaning, occlusion and legibility.</p>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="proof-contract.html" class="btn btn-neutral float-left" title="The construction and proof contract" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="catalog.html" class="btn btn-neutral float-right" title="Command and recipe catalogue" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="native-feature-history.html" class="btn btn-neutral float-right" title="Native feature history and replay" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

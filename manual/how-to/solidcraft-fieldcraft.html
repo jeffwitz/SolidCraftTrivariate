@@ -9,7 +9,7 @@
   <title>Run a native analysis and inspect it in FieldCraft &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,13 +21,13 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Compare rational displacement fields" href="compare-native-elasticity.html" />
-    <link rel="prev" title="Refine a physical spline field automatically" href="refine-physical.html" /> 
+    <link rel="next" title="Identify the field and check a study" href="check-field-contract.html" />
+    <link rel="prev" title="Run a certified straight sweep" href="prepare-sweep.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -50,16 +50,14 @@
               <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">How-to guides</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="diagnose-singular.html">Diagnose a refused or sensitive native solve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="choose-route.html">Choose a solver from the files you have</a></li>
 <li class="toctree-l2"><a class="reference internal" href="prepare-sweep.html">Run a certified straight sweep</a></li>
-<li class="toctree-l2"><a class="reference internal" href="check-field-contract.html">Identify the field and check a fitted seam</a></li>
-<li class="toctree-l2"><a class="reference internal" href="refine-physical.html">Refine a physical spline field automatically</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Run a native analysis and inspect it in FieldCraft</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#current-native-studies">Current native studies</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#recompute-a-crossed-opening-with-fitted-thb">Recompute a crossed opening with fitted THB</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#install-and-reopen-the-fitted-profile">Install and reopen the fitted profile</a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="#ordinary-compact-studies">Ordinary compact studies</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#historical-bracket-workflow-0-48-1">Historical bracket workflow (0.48.1)</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#choose-the-domain-and-job">Choose the domain and job</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#inspect-the-result">Inspect the result</a></li>
@@ -67,7 +65,10 @@
 <li class="toctree-l3"><a class="reference internal" href="#if-the-operation-stops">If the operation stops</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="check-field-contract.html">Identify the field and check a study</a></li>
 <li class="toctree-l2"><a class="reference internal" href="compare-native-elasticity.html">Compare rational displacement fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="refine-physical.html">Refine a physical spline field automatically</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnose-singular.html">Polynomial Rust solver diagnostics</a></li>
 <li class="toctree-l2"><a class="reference internal" href="index.html#find-a-recipe-your-executable-supports">Find a recipe your executable supports</a></li>
 <li class="toctree-l2"><a class="reference internal" href="index.html#build-a-bracket-from-its-feature-history">Build a bracket from its feature history</a></li>
 <li class="toctree-l2"><a class="reference internal" href="index.html#run-a-bonded-solid-with-automatic-joins">Run a bonded solid with automatic joins</a></li>
@@ -75,8 +76,8 @@
 <li class="toctree-l2"><a class="reference internal" href="index.html#rebuild-the-manual-and-api">Rebuild the manual and API</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
 </ul>
 
         </div>
@@ -106,23 +107,11 @@
              
   <section id="run-a-native-analysis-and-inspect-it-in-fieldcraft">
 <h1>Run a native analysis and inspect it in FieldCraft<a class="headerlink" href="#run-a-native-analysis-and-inspect-it-in-fieldcraft" title="Link to this heading"></a></h1>
-<p>For a complete illustrated walkthrough, follow <a class="reference internal" href="../tutorials/pocket-study.html"><span class="doc">From a SolidCraft sketch to stresses in FieldCraft</span></a>.</p>
-<section id="current-native-studies">
-<h2>Current native studies<a class="headerlink" href="#current-native-studies" title="Link to this heading"></a></h2>
-<p>In SolidCraft’s Simulation workspace, choose the native body, material,
-support and traction faces. For certified boundary singularities select
-Rust and automatic integration. Run the study and open Results on the
-same revision. After editing geometry or loads, solve again.</p>
-<p>For interactive cuts install the optional FieldCraft 0.10.1 adaptation
-from the repository root with <code class="docutils literal notranslate"><span class="pre">scripts/build_fieldcraft_post.sh</span></code>.
-Restart the compact desktop launcher without explicit FieldCraft overrides.
-In External Results select displacement magnitude, click Auto ×, then
-Section X, Y or Z. Move the slider or flip the retained side. Probe a
-visible face or cut. Original resets deformation and Off clears the plane.
-See the <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/fieldcraft-post/README.md">desktop reception</a>.
-Probes sample display data. For singular locations consult
-<a class="reference internal" href="../reference/singular-maps.html"><span class="doc">Singular maps and certified Rust elasticity</span></a>.</p>
-</section>
+<p>For a <strong>shared crossing</strong> go to <a class="reference internal" href="#linked-fitted-thb"><span class="std std-ref">Recompute a crossed opening with fitted THB</span></a>. Without a
+registered document, start with <a class="reference internal" href="../tutorials/crossing.html"><span class="doc">Change a fillet without rewiring the solid</span></a> and
+<a class="reference internal" href="../tutorials/shared-study.html"><span class="doc">Solve the shared crossing and check its archive</span></a>. For a <strong>linked pocket</strong> use the ordinary
+compact plugin below. The two profiles are not interchangeable. Check
+<a class="reference internal" href="choose-route.html"><span class="doc">Choose a solver from the files you have</span></a> if all you have is a STEP file or a result archive.</p>
 <section id="recompute-a-crossed-opening-with-fitted-thb">
 <span id="linked-fitted-thb"></span><h2>Recompute a crossed opening with fitted THB<a class="headerlink" href="#recompute-a-crossed-opening-with-fitted-thb" title="Link to this heading"></a></h2>
 <p>Use the <strong>dedicated</strong> SolidCraft plugin and patched FieldCraft 0.10.1 described
@@ -164,11 +153,14 @@ cubic opening, a crossing blind cubic cut, an upper outer fillet and an
 equal-setback chamfer on the <strong>lateral</strong> opening. The companion replays
 this ordered definition as a check. It requires exact equality of every
 extracted span with the certified map. Both the boundary and the THB
-integration maps come from the <strong>saved</strong> parents. There is no separate
-analysis atlas on disk. A study retains a snapshot of its input revision.
-A STEP alone is insufficient. Neither the old bounded Rust reader nor the
-stock plugin can edit this numeric range. The earlier unpaired THB profile
-uses a separate atlas and must not be used to open a shared revision.</p>
+integration maps come from the <strong>saved</strong> parents. Every study retains a
+snapshot of its input revision. A STEP surface alone is insufficient.
+Use the matching companion and plugin for the wide integer controls.</p>
+<p>To change <strong>only the radius</strong>, edit the outer fillet row, not the two
+setbacks. Enter the new radius in mm. Keep a copy of the previous revision.
+Expect the original oriented layout or a refusal. The interior guide is
+recovered on replay; do not set it to the new radius by hand. To see the
+oriented comparison outside the editor use <a class="reference internal" href="../tutorials/crossing.html"><span class="doc">Change a fillet without rewiring the solid</span></a>.</p>
 <p>This is a full recompilation on edit, not a local replacement guarantee.
 Host checks include closure, volume, bounds and one witness per STEP patch.
 The host view is not the exact integer lattice. See the
@@ -184,11 +176,15 @@ assertions enabled. Set <code class="docutils literal notranslate"><span class="
 both launchers. From the repository root, build the patched viewer and a
 separate plugin package. The example uses explicit guest ceilings for long
 native edits in this profile only; these are not mechanical solver limits.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">export</span><span class="w"> </span><span class="nv">LD_LIBRARY_PATH</span><span class="o">=</span><span class="s2">"</span><span class="nv">$MKLROOT</span><span class="s2">/lib:</span><span class="si">${</span><span class="nv">LD_LIBRARY_PATH</span><span class="k">:-</span><span class="si">}</span><span class="s2">"</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">set</span><span class="w"> </span>-e
+<span class="nb">export</span><span class="w"> </span><span class="nv">LD_LIBRARY_PATH</span><span class="o">=</span><span class="s2">"</span><span class="nv">$MKLROOT</span><span class="s2">/lib:</span><span class="si">${</span><span class="nv">LD_LIBRARY_PATH</span><span class="k">:-</span><span class="si">}</span><span class="s2">"</span>
 <span class="nb">export</span><span class="w"> </span><span class="nv">MKL_THREADING_LAYER</span><span class="o">=</span>GNU<span class="w"> </span><span class="nv">OMP_NUM_THREADS</span><span class="o">=</span><span class="m">3</span><span class="w"> </span><span class="nv">MKL_NUM_THREADS</span><span class="o">=</span><span class="m">3</span><span class="w"> </span><span class="nv">OPENBLAS_NUM_THREADS</span><span class="o">=</span><span class="m">1</span>
+cargo<span class="w"> </span>fetch<span class="w"> </span>--locked
+cargo<span class="w"> </span>fetch<span class="w"> </span>--locked<span class="w"> </span>--manifest-path<span class="w"> </span>plugins/solidcraft-trivariate/Cargo.toml
+cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>--locked<span class="w"> </span>--offline<span class="w"> </span>--bin<span class="w"> </span>solidcraft-trivariate<span class="w"> </span>--example<span class="w"> </span>fieldcraft_variant
 bash<span class="w"> </span>scripts/build_fieldcraft_post.sh
 <span class="nv">profile</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/build/crossed-shared"</span>
-mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/companion"</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mkdir<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mkdir<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/companion"</span>
 <span class="nv">reader</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/scripts/canonical_crossing.py"</span>
 <span class="nb">export</span><span class="w"> </span><span class="nv">SCT_CROSSING_SIGNING_KEY</span><span class="o">=</span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/private.key"</span>
 <span class="nb">export</span><span class="w"> </span><span class="nv">SCT_CROSSING_PUBLIC_KEY</span><span class="o">=</span><span class="k">$(</span><span class="s2">"</span><span class="nv">$reader</span><span class="s2">"</span><span class="w"> </span>key<span class="w"> </span><span class="s2">"</span><span class="nv">$SCT_CROSSING_SIGNING_KEY</span><span class="s2">"</span><span class="w"> </span>--create<span class="k">)</span>
@@ -213,17 +209,7 @@ document transferred to this machine, register the local projection:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="s2">"</span><span class="nv">$reader</span><span class="s2">"</span><span class="w"> </span>register<span class="w"> </span><span class="s2">"</span><span class="nv">$native</span><span class="s2">"</span><span class="w"> </span>--key<span class="w"> </span><span class="s2">"</span><span class="nv">$SCT_CROSSING_SIGNING_KEY</span><span class="s2">"</span>
 </pre></div>
 </div>
-<p>For an <strong>old bounded revision instead</strong>, migrate the copy with the original
-Rust CLI first. Use a new output name. The CLI plugin checks the previous
-import and the new revision. It never uses the imported surface as input to
-the builder. Audit before distributing a saved copy.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="s2">"</span><span class="nv">$reader</span><span class="s2">"</span><span class="w"> </span>migrate<span class="w"> </span><span class="s2">"</span><span class="nv">$native</span><span class="s2">"</span><span class="w"> </span>--key<span class="w"> </span><span class="s2">"</span><span class="nv">$SCT_CROSSING_SIGNING_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--kernel<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/target/release/solidcraft-trivariate"</span>
-python3<span class="w"> </span>scripts/headless_plugin/shared_crossing.py<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$part</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/shared.sc"</span>
-<span class="nv">part</span><span class="o">=</span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/shared.sc"</span>
-</pre></div>
-</div>
-<p>For either path, verify the saved result and launch the matched pair:</p>
+<p>Verify the registered revision and launch the matched pair:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>scripts/check_native_feature_document.py<span class="w"> </span><span class="s2">"</span><span class="nv">$part</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--companion<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">/companion"</span><span class="w"> </span>--kernel<span class="w"> </span><span class="s2">"</span><span class="nv">$reader</span><span class="s2">"</span>
 python3<span class="w"> </span>scripts/solidcraft_compact_desktop.py<span class="w"> </span><span class="s2">"</span><span class="nv">$profile</span><span class="s2">"</span>/fitted/*.zip<span class="w"> </span><span class="s2">"</span><span class="nv">$part</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
@@ -240,6 +226,23 @@ study with no result, use the second. For a detached run, use
 </pre></div>
 </div>
 </section>
+</section>
+<section id="ordinary-compact-studies">
+<h2>Ordinary compact studies<a class="headerlink" href="#ordinary-compact-studies" title="Link to this heading"></a></h2>
+<p>For an illustrated walkthrough follow <a class="reference internal" href="../tutorials/pocket-study.html"><span class="doc">From a SolidCraft sketch to stresses in FieldCraft</span></a>.</p>
+<p>In SolidCraft’s Simulation workspace, choose the native body, material,
+support and traction faces. For certified boundary singularities select
+Rust and automatic integration. Run the study and open Results on the
+same revision. After editing geometry or loads, solve again.</p>
+<p>For interactive cuts install the optional FieldCraft 0.10.1 adaptation
+from the repository root with <code class="docutils literal notranslate"><span class="pre">scripts/build_fieldcraft_post.sh</span></code>.
+Restart the compact desktop launcher without explicit FieldCraft overrides.
+In External Results select displacement magnitude, click Auto ×, then
+Section X, Y or Z. Move the slider or flip the retained side. Probe a
+visible face or cut. Original resets deformation and Off clears the plane.
+See the <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/fieldcraft-post/README.md">desktop reception</a>.
+Probes sample display data. For singular locations consult
+<a class="reference internal" href="../reference/singular-maps.html"><span class="doc">Singular maps and certified Rust elasticity</span></a>.</p>
 </section>
 <section id="historical-bracket-workflow-0-48-1">
 <h2>Historical bracket workflow (0.48.1)<a class="headerlink" href="#historical-bracket-workflow-0-48-1" title="Link to this heading"></a></h2>
@@ -319,8 +322,8 @@ updated trivariate recipe, update its job and submit a new named case.</p></li>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="refine-physical.html" class="btn btn-neutral float-left" title="Refine a physical spline field automatically" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="compare-native-elasticity.html" class="btn btn-neutral float-right" title="Compare rational displacement fields" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="prepare-sweep.html" class="btn btn-neutral float-left" title="Run a certified straight sweep" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="check-field-contract.html" class="btn btn-neutral float-right" title="Identify the field and check a study" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

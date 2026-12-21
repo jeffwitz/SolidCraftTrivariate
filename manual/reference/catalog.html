@@ -9,7 +9,7 @@
   <title>Command and recipe catalogue &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -22,12 +22,12 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Construction from native sketches" href="construction.html" />
-    <link rel="prev" title="Reproducible explanatory figures" href="illustration-workflow.html" /> 
+    <link rel="prev" title="Native feature history and replay" href="native-feature-history.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -50,15 +50,13 @@
               <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
-<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html">From an exact sketch to a mechanical space</a></li>
-<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html">From sketch rails to a global THB field</a></li>
-<li class="toctree-l2"><a class="reference internal" href="field-contract.html">Why the displacement field moved off the CAD patches</a></li>
-<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="shared-volume.html">Shared volumes, files and field identifiers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
-<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html">From an exact sketch to a mechanical space</a></li>
 <li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Command and recipe catalogue</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#command-reference">Command reference</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#recipe-families">Recipe families</a></li>
@@ -70,6 +68,7 @@
 <li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="edge-continuity.html">When can two patches share a gradient?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
@@ -80,9 +79,11 @@
 <li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
 <li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+<li class="toctree-l2"><a class="reference internal" href="physical-splines.html">Immersed splines on a physical grid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/singular-maps.html">Appendix: when the polynomial solver permits a boundary zero</a></li>
+<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
 </ul>
 
         </div>
@@ -442,7 +443,7 @@ maps and topology.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="illustration-workflow.html" class="btn btn-neutral float-left" title="Reproducible explanatory figures" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="native-feature-history.html" class="btn btn-neutral float-left" title="Native feature history and replay" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="construction.html" class="btn btn-neutral float-right" title="Construction from native sketches" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

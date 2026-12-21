@@ -1,0 +1,258 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Change a fillet without rewiring the solid &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Solve the shared crossing and check its archive" href="shared-study.html" />
+    <link rel="prev" title="One plate, one volume, one load" href="first-volume.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Tutorials</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="index.html#learn-the-shared-volume">Learn the shared volume</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="first-volume.html">One plate, one volume, one load</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Change a fillet without rewiring the solid</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#start-with-the-design">1. Start with the design</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#reopen-and-shrink-the-round">2. Reopen and shrink the round</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#prove-more-than-equal-counts">3. Prove more than equal counts</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="shared-study.html">Solve the shared crossing and check its archive</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#explore-a-specific-question">Explore a specific question</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Tutorials</a></li>
+      <li class="breadcrumb-item active">Change a fillet without rewiring the solid</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/tutorials/crossing.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="change-a-fillet-without-rewiring-the-solid">
+<h1>Change a fillet without rewiring the solid<a class="headerlink" href="#change-a-fillet-without-rewiring-the-solid" title="Link to this heading"></a></h1>
+<p>Can we reduce an outer radius from 2 to 0.51 mm and still pair every
+cell and every oriented face with its predecessor? Test this on <strong>C5</strong>,
+the worked example with two intersecting cubic openings. We will build a
+revision, save it, reopen it, edit it and compare the two solids. No GUI,
+private key, installed companion, STEP import or mechanical solver is needed.
+For a smaller first run start with <a class="reference internal" href="first-volume.html"><span class="doc">One plate, one volume, one load</span></a>.</p>
+<figure class="align-default" id="id1">
+<img alt="Outside and inside of the rounded stock. The transverse opening meets the through wall along a closed red curve." class="plate" src="../_images/c5-native.png" />
+<figcaption>
+<p><span class="caption-text">Locate the outer round before changing it. The small bevel at the mouth
+of the lateral cut is a <strong>different operation</strong>. The cut ends inside the
+part. Hiding the stock lets us see how the two cut walls meet.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<section id="start-with-the-design">
+<h2>1. Start with the design<a class="headerlink" href="#start-with-the-design" title="Link to this heading"></a></h2>
+<p>Use Bash from the repository root and Python 3.11 or newer. Keep assertions
+on. Allow several minutes and space for two large JSON files (over 200 MB
+combined) plus temporary files. Use a fresh directory, not a desktop profile.
+If needed, prepare a virtual environment:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>build/cross-env
+<span class="nb">source</span><span class="w"> </span>build/cross-env/bin/activate
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'numpy&gt;=1.26'</span><span class="w"> </span>scipy<span class="w"> </span>gmpy2<span class="w"> </span>networkx
+</pre></div>
+</div>
+<p>Run the following blocks in <strong>one shell</strong>. The zip contains a source
+history, not a ready-to-use shared revision. Read its four editable rows.
+The through contour belongs to the base extrusion.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">export</span><span class="w"> </span><span class="nv">PYTHONPATH</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">:</span><span class="nv">$PWD</span><span class="s2">/scripts/experiments/recipe_hex"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">RUN</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/build/cross-lesson"</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mkdir<span class="w"> </span><span class="s2">"</span><span class="nv">$RUN</span><span class="s2">"</span>
+python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json, os</span>
+<span class="s">from pathlib import Path</span>
+<span class="s">from zipfile import ZipFile</span>
+<span class="s">from cross_native import compile_native, design, encode</span>
+<span class="s">from src.nurbs_body.patch_step import step</span>
+<span class="s">with ZipFile('docs/results/opening-bevel-fit/inputs.zip') as archive:</span>
+<span class="s">    source = json.loads(archive.read('feature.json'))</span>
+<span class="s">for name, owner, row in design(source):</span>
+<span class="s">    print(name, owner, {k: float(v) for k, v in row.items()}, flush=True)</span>
+<span class="s">part, cells, report = compile_native(source)</span>
+<span class="s">root = Path(os.environ['RUN'])</span>
+<span class="s">(root/'original.json').write_bytes(encode(part))</span>
+<span class="s">(root/'outside.step').write_text(step(part['body']))</span>
+<span class="s">print(report['parents'], len(cells), report['paired_faces'])</span>
+<span class="s">PY</span>
+</pre></div>
+</div>
+<p>Look for height <strong>50</strong>, depth <strong>40</strong>, radius <strong>2</strong> and equal setbacks
+<strong>0.25</strong> mm. Then identify <strong>64</strong> persistent parents, <strong>6,574</strong> extracted
+hexahedra and <strong>18,354</strong> paired faces. Open <code class="docutils literal notranslate"><span class="pre">outside.step</span></code> in a viewer
+if you wish. Put it aside: the next command needs only <code class="docutils literal notranslate"><span class="pre">original.json</span></code>.
+These are local scratch names, not registered desktop sidecar names.</p>
+</section>
+<section id="reopen-and-shrink-the-round">
+<h2>2. Reopen and shrink the round<a class="headerlink" href="#reopen-and-shrink-the-round" title="Link to this heading"></a></h2>
+<p>Predict which cells move. The circle must stay tangent to the top and the
+wall. Its centre moves towards the corner, but what happens to the <em>length</em>
+of the remaining straight part? See the two diagrams below after running
+this block. The low-level edit API takes <strong>integer nanometres</strong>, despite
+the <code class="docutils literal notranslate"><span class="pre">_mm</span></code> suffix on the dimension key. Enter <strong>0.51 mm</strong> in a user form,
+<strong>510000</strong> in this Python call. Do not edit the serialized controls.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json, os</span>
+<span class="s">from pathlib import Path</span>
+<span class="s">from cross_native import compile_edit, encode, same_layout</span>
+<span class="s">root = Path(os.environ['RUN'])</span>
+<span class="s">saved = (root/'original.json').read_bytes()</span>
+<span class="s">before = json.loads(saved)</span>
+<span class="s">after, cells, report = compile_edit(before, {'radius_mm': 510000})</span>
+<span class="s">assert saved == encode(before)</span>
+<span class="s">assert before['body_digest'] != after['body_digest']</span>
+<span class="s">assert same_layout(before['body'], after['body'])</span>
+<span class="s">assert report['lower_det'] &gt; 0 and report['upper_kappa'] &lt;= 50</span>
+<span class="s">print(report['parents'], len(cells), report['paired_faces'])</span>
+<span class="s">print(report['lower_det'], report['upper_kappa'])</span>
+<span class="s">(root/'smaller.json').write_bytes(encode(after))</span>
+<span class="s">PY</span>
+</pre></div>
+</div>
+<p>Expect the same counts, a positive determinant bound (about <strong>0.02318</strong>)
+and an upper condition bound near <strong>49.84</strong>. These bounds refer to the
+unit span maps, not to an elastic stiffness matrix. See <a class="reference internal" href="../explanation/regular-maps.html"><span class="doc">why size
+and distortion differ</span></a>. If the dimension or
+layout is refused, leave the original in place. Compiling a new recipe
+with a different initial partition is not an edit of that revision.</p>
+<figure class="align-default" id="id2">
+<img alt="The centre and inner junction both travel along the bisector. Redistributing the twelve intervals prevents two long end cells when the arc shrinks." class="atlas" src="../_images/round-transport.png" />
+<figcaption>
+<p><span class="caption-text">Less arc leaves <strong>more</strong> straight edge. Compare the first interval with
+the interior cuts fixed and after redistribution. The red strip is a
+rejected construction, not a permitted fallback.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+</section>
+<section id="prove-more-than-equal-counts">
+<h2>3. Prove more than equal counts<a class="headerlink" href="#prove-more-than-equal-counts" title="Link to this heading"></a></h2>
+<p>Reopen both files. Build an independent pairing of span faces, check it
+against the saved interfaces and ask for an oriented correspondence with
+no label changes. Only then count the unchanged rational maps.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json, os</span>
+<span class="s">from pathlib import Path</span>
+<span class="s">import numpy as np</span>
+<span class="s">from cross_native import compile_native, definition</span>
+<span class="s">from cross_incidence import generators, incidence</span>
+<span class="s">from cross_connectivity import compare</span>
+<span class="s">def inspect(name):</span>
+<span class="s">    m = json.loads((Path(os.environ['RUN'])/name).read_bytes())</span>
+<span class="s">    _, blocks, _ = compile_native(m, replay=True)</span>
+<span class="s">    graph = incidence(m['body'], blocks, generators(definition(m)[1]))</span>
+<span class="s">    return graph, blocks</span>
+<span class="s">a, old = inspect('original.json')</span>
+<span class="s">b, new = inspect('smaller.json')</span>
+<span class="s">match = next(w for w in compare(a, b)['fine'] if not w['changes'])</span>
+<span class="s">pairs = [(i+k, j+k) for i, j, n in match['cell_runs'] for k in range(n)]</span>
+<span class="s">assert len(pairs) == len(a) == len(b)</span>
+<span class="s">print('Equal nets:', sum(np.array_equal(old[i].net, new[j].net) for i, j in pairs))</span>
+<span class="s">PY</span>
+</pre></div>
+</div>
+<p>Expect <strong>5,994</strong> equal nets, not 6,574. A moved map need not have changed
+neighbours. An unmoved map can have a changed displacement basis. Neither
+count tells you which integrals can be reused. Continue with
+<a class="reference internal" href="../explanation/round-and-reuse.html"><span class="doc">Why a smaller round need not change the mesh</span></a> or <a class="reference internal" href="shared-study.html"><span class="doc">solve the original revision</span></a>. The script has not installed or signed a document.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="first-volume.html" class="btn btn-neutral float-left" title="One plate, one volume, one load" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="shared-study.html" class="btn btn-neutral float-right" title="Solve the shared crossing and check its archive" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

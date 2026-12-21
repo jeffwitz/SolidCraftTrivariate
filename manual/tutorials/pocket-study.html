@@ -9,7 +9,7 @@
   <title>From a SolidCraft sketch to stresses in FieldCraft &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,13 +21,13 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Which solution is right? A shaft with an exact 3D field" href="shaft.html" />
-    <link rel="prev" title="Tutorials" href="index.html" /> 
+    <link rel="next" title="Historical bracket tutorial (0.48.1)" href="solidcraft-plugin.html" />
+    <link rel="prev" title="Solve a compact pocket with a fillet" href="compact-pocket.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -49,34 +49,39 @@
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <ul class="current">
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Tutorials</a><ul class="current">
-<li class="toctree-l2 current"><a class="current reference internal" href="#">From a SolidCraft sketch to stresses in FieldCraft</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#before-you-start">Before you start</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#constrain-the-plate">Constrain the plate</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#extrude-and-cut-the-pocket">Extrude and cut the pocket</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#round-the-opening">Round the opening</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#link-the-design-dimensions">Link the design dimensions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#transfer-the-saved-study">Transfer the saved study</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#change-the-height-in-fieldcraft">Change the height in FieldCraft</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#load-and-solve-the-variant">Load and solve the variant</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#inspect-stress-and-displacement">Inspect stress and displacement</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#compare-the-same-section-with-independent-fem">Compare the same section with independent FEM</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#why-spend-fewer-unknowns-on-seams">Why spend fewer unknowns on seams?</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#try-automatic-continuity">Try automatic continuity</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#compare-at-a-similar-number-of-unknowns">Compare at a similar number of unknowns</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#what-the-cad-partition-still-controls">What the CAD partition still controls</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#how-reliable-is-the-fem-reference">How reliable is the FEM reference?</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#does-local-thb-refinement-help">Does local THB refinement help?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#learn-the-shared-volume">Learn the shared volume</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html#explore-a-specific-question">Explore a specific question</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="strip.html">Build and load a curved strip</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shaft.html">Which solution is right? A shaft with an exact 3D field</a></li>
+<li class="toctree-l3"><a class="reference internal" href="compact-pocket.html">Solve a compact pocket with a fillet</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">From a SolidCraft sketch to stresses in FieldCraft</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#before-you-start">Before you start</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#constrain-the-plate">Constrain the plate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#extrude-and-cut-the-pocket">Extrude and cut the pocket</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#round-the-opening">Round the opening</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#link-the-design-dimensions">Link the design dimensions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#transfer-the-saved-study">Transfer the saved study</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#change-the-height-in-fieldcraft">Change the height in FieldCraft</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#load-and-solve-the-variant">Load and solve the variant</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#inspect-stress-and-displacement">Inspect stress and displacement</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#compare-the-same-section-with-independent-fem">Compare the same section with independent FEM</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#why-spend-fewer-unknowns-on-seams">Why spend fewer unknowns on seams?</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#try-automatic-continuity">Try automatic continuity</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#compare-at-a-similar-number-of-unknowns">Compare at a similar number of unknowns</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#what-the-cad-partition-still-controls">What the CAD partition still controls</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#how-reliable-is-the-fem-reference">How reliable is the FEM reference?</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#does-local-thb-refinement-help">Does local THB refinement help?</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#check-the-two-h2-solves-without-the-desktop">Check the two h2 solves without the desktop</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="shaft.html">Which solution is right? A shaft with an exact 3D field</a></li>
-<li class="toctree-l2"><a class="reference internal" href="compact-pocket.html">Solve a compact pocket with a fillet</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">Historical bracket tutorial (0.48.1)</a></li>
-<li class="toctree-l2"><a class="reference internal" href="index.html#build-and-load-a-curved-strip">Build and load a curved strip</a></li>
+<li class="toctree-l3"><a class="reference internal" href="solidcraft-plugin.html">Historical bracket tutorial (0.48.1)</a></li>
+</ul>
+</li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
 </ul>
 
         </div>
@@ -129,28 +134,43 @@ number of displacement coefficients. Click any screenshot to enlarge it.</p>
 <li><p><a class="reference internal" href="#what-the-cad-partition-still-controls" id="id29">What the CAD partition still controls</a></p></li>
 <li><p><a class="reference internal" href="#how-reliable-is-the-fem-reference" id="id30">How reliable is the FEM reference?</a></p></li>
 <li><p><a class="reference internal" href="#does-local-thb-refinement-help" id="id31">Does local THB refinement help?</a></p></li>
+<li><p><a class="reference internal" href="#check-the-two-h2-solves-without-the-desktop" id="id32">Check the two h2 solves without the desktop</a></p></li>
 </ul>
 </nav>
 <section id="before-you-start">
 <h2><a class="toc-backref" href="#id16" role="doc-backlink">Before you start</a><a class="headerlink" href="#before-you-start" title="Link to this heading"></a></h2>
-<p>Use SolidCraft 0.63 with its CLI and the Trivariate 0.6.18 plugin. The original 0.52
-screenshots show the English compact ribbon on Linux and successive saved
-stages of the example, including copies used to demonstrate constraints.</p>
+<p>Use the <strong>ordinary compact profile</strong>. This lesson uses a linked blind
+pocket and the Rust polynomial displacement field at <strong>h2</strong>. It is not
+the <a class="reference internal" href="../how-to/solidcraft-fieldcraft.html#linked-fitted-thb"><span class="std std-ref">fitted crossing profile</span></a> with levels L0–L3.
+Steps 1–30 form the walkthrough. The later comparisons use archived
+reference runs. For a terminal-only check of the two h2 solves, skip to
+<a class="reference internal" href="#pocket-h2-replay"><span class="std std-ref">Check the two h2 solves without the desktop</span></a>.</p>
+<p>The Linux reference setup uses SolidCraft 0.63 with its matching CLI and
+the plugin built from the same checkout as the tools (0.6.28 at the time
+of this revision). The illustrations show the <strong>older 0.52</strong> English
+compact ribbon and saved intermediate documents. Follow command names and
+values, not pixel positions.</p>
 <p>For the study, use the optional FieldCraft 0.10.1 adaptation. The stock viewer
 lacks the IGA study panel. With the desktop build dependencies, the Rust WASM
-target, wasm-tools, Python 3.10+, NumPy, SciPy, VTK and Zenity installed, run
-the following from the repository root. Set <code class="docutils literal notranslate"><span class="pre">WASM_TOOLS</span></code> to the path of your
-wasm-tools executable.</p>
-<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>mkdir<span class="w"> </span>-p<span class="w"> </span>build/desktop-en
+target, wasm-tools, Python 3.11+, NumPy, SciPy, VTK and Zenity installed, run
+the following from the repository root. Set <code class="docutils literal notranslate"><span class="pre">WASM_TOOLS</span></code> to your executable
+and use a <strong>new</strong> profile and output directory. The script builds a plugin,
+not the CAD host. Use the same Python environment for both programs.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>cargo<span class="w"> </span>fetch<span class="w"> </span>--locked
+cargo<span class="w"> </span>fetch<span class="w"> </span>--locked<span class="w"> </span>--manifest-path<span class="w"> </span>plugins/solidcraft-trivariate/Cargo.toml
+mkdir<span class="w"> </span>-p<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mkdir<span class="w"> </span>build/desktop-en
 bash<span class="w"> </span>scripts/headless_plugin/build.sh<span class="w"> </span>build/desktop-en<span class="w"> </span>--english-ribbon
 bash<span class="w"> </span>scripts/build_fieldcraft_post.sh
+<span class="nv">packages</span><span class="o">=(</span>build/desktop-en/dist/solidcraft-trivariate-*.zip<span class="o">)</span>
+<span class="o">[[</span><span class="w"> </span><span class="si">${#</span><span class="nv">packages</span><span class="p">[@]</span><span class="si">}</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>-f<span class="w"> </span><span class="si">${</span><span class="nv">packages</span><span class="p">[0]</span><span class="si">}</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span>
 <span class="nv">LC_ALL</span><span class="o">=</span>C.UTF-8<span class="w"> </span><span class="nv">LANGUAGE</span><span class="o">=</span>en<span class="w"> </span>python3<span class="w"> </span>scripts/solidcraft_compact_desktop.py<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>build/desktop-en/dist/solidcraft-trivariate-0.6.18.zip<span class="w"> </span>--profile<span class="w"> </span>build/desktop-en/profile
+<span class="w">  </span><span class="s2">"</span><span class="si">${</span><span class="nv">packages</span><span class="p">[0]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>--new-document<span class="w"> </span>--profile<span class="w"> </span>build/desktop-en/profile
 </pre></div>
 </div>
-<p>Leave the application language set to <strong>System</strong> in this profile. Start a new
-document in millimetres. If the ribbon is narrow, expand the <strong>SolidCraft
-Trivariate</strong> group to see the remaining commands.</p>
+<p>To prepare the profile without opening a window, append <code class="docutils literal notranslate"><span class="pre">--prepare-only</span></code>
+to the final command. For the lesson launch it without that option and keep
+the companion running. Leave the language set to <strong>System</strong>. Use millimetres.
+If the ribbon is narrow, expand the <strong>SolidCraft Trivariate</strong> group to see the remaining commands.</p>
 <p>Keep SolidCraft’s companion directory with the document. These instructions
 use a single native body and its linked dimensions. If you already have the
 linked example, skip to <a class="reference internal" href="#pocket-transfer"><span class="std std-ref">Transfer the saved study</span></a>.</p>
@@ -344,14 +364,17 @@ the reconstructed NURBS parents.</p>
 <p>Set <strong>E</strong> to <strong>70000 MPa</strong> and <strong>Poisson ν</strong> to <strong>0.33</strong>. Choose <strong>Start
 face</strong> for <strong>Clamp</strong> and <strong>End face</strong> for <strong>Traction</strong>. Enter <strong>0, 0, −1</strong> in
 the three XYZ fields in MPa. This loads the top face downwards. Set
-<strong>Quadrature</strong> to <strong>8</strong>. Rust selects Gauss or Duffy locally. Select <strong>h2</strong>, leave automatic continuity off and click <strong>Solve</strong>
-in the study panel.</p>
+<strong>Quadrature</strong> to <strong>8</strong>. Rust selects Gauss or Duffy locally. Select <strong>h2</strong>
+(four subdivisions), explicitly <strong>uncheck Automatic C¹ where compatible</strong>
+even if the form opened with it checked, then click <strong>Solve</strong>. Do not rely
+on a previous study’s saved settings.</p>
 <figure class="align-default">
 <a class="reference internal image-reference" href="../_images/iga-pocket-20.png"><img alt="Material, end faces, traction vector and quadrature for the Rust solve." src="../_images/iga-pocket-20.png" style="width: 100%;" />
 </a>
 </figure>
-<p>Start with <strong>h0</strong> for a quick preview. Each level halves the mechanical
-cell widths along all three axes. Switching levels invalidates the previous
+<p>Do <strong>not</strong> substitute an automatic h0 preview for this comparison. It may
+choose a different field. In the fitted h2 calculation each bisection
+halves all three parameter intervals. Switching levels invalidates the previous
 solution and keeps all five design volumes. Quadrature controls integration
 within cells. Zooming only changes the view.</p>
 <p><strong>21. Check the solution</strong></p>
@@ -576,6 +599,8 @@ can fall outside this test even when the surfaces coincide perfectly.</p>
 <p>On this pocket, 1,936 of 2,256 internal cell faces pass at h2. All promoted
 faces lie within parents. The transitions between different parents remain
 C⁰. The five design volumes and the 832 mechanical cells are unchanged.</p>
+<p>The field counts can be checked below. The FEM errors and jump measures
+come from the earlier comparison, not from either viewer panel.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>h2 result</p></th>
@@ -979,8 +1004,42 @@ remains sensitive to the FEM mesh at the sharp corner. This experiment
 uses the Rust command line. See the
 <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/tutorial-pocket/thb.md">THB reproduction instructions</a>.</p>
 <p>For the integration rules behind this study, see
-<a class="reference internal" href="../explanation/singular-maps.html"><span class="doc">Why a good solid can have a singular map</span></a>. To repeat a solve from the command line,
+<a class="reference internal" href="../explanation/singular-maps.html"><span class="doc">Appendix: when the polynomial solver permits a boundary zero</span></a>. To repeat a solve from the command line,
 follow <a class="reference internal" href="compact-pocket.html"><span class="doc">Solve a compact pocket with a fillet</span></a>.</p>
+</section>
+<section id="check-the-two-h2-solves-without-the-desktop">
+<span id="pocket-h2-replay"></span><h2><a class="toc-backref" href="#id32" role="doc-backlink">Check the two h2 solves without the desktop</a><a class="headerlink" href="#check-the-two-h2-solves-without-the-desktop" title="Link to this heading"></a></h2>
+<p>Use a fresh Bash session at the project root, a current Rust toolchain
+and Python 3 with NumPy and SciPy. This uses the <strong>saved variant and job</strong>
+from steps 19–21, not your original sketch. It checks the two solves,
+not the links in your CAD document or the historical FEM comparisons.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>cargo<span class="w"> </span>fetch<span class="w"> </span>--locked
+cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>--locked<span class="w"> </span>--offline<span class="w"> </span>--example<span class="w"> </span>solve_polynomial_native
+<span class="nv">src</span><span class="o">=</span>docs/results/tutorial-pocket
+<span class="k">for</span><span class="w"> </span>mode<span class="w"> </span><span class="k">in</span><span class="w"> </span>no-auto-continuity<span class="w"> </span>auto-continuity<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>python3<span class="w"> </span>scripts/solve_native.py<span class="w"> </span>--engine<span class="w"> </span>rust<span class="w"> </span>--field<span class="w"> </span>certified-polynomial-q2-c0<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--desktop<span class="w"> </span>--h-level<span class="w"> </span><span class="m">2</span><span class="w"> </span>--<span class="s2">"</span><span class="nv">$mode</span><span class="s2">"</span><span class="w"> </span>--model<span class="w"> </span><span class="s2">"</span><span class="nv">$src</span><span class="s2">/feature.json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--job<span class="w"> </span><span class="s2">"</span><span class="nv">$src</span><span class="s2">/job.json"</span><span class="w"> </span>--output<span class="w"> </span><span class="s2">"build/lesson-</span><span class="nv">$mode</span><span class="s2">"</span>
+<span class="k">done</span>
+python3<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json, math, pathlib</span>
+<span class="s">for mode, free, basis in [('no-auto-continuity', 21912, 'polynomial_Q2_C0'),</span>
+<span class="s">                          ('auto-continuity', 5280, 'polynomial_Q2_selective_C1')]:</span>
+<span class="s">    r = json.loads(pathlib.Path(f'build/lesson-{mode}/result.json').read_bytes())</span>
+<span class="s">    assert r['field_basis'] == basis and r['free_dofs'] == free</span>
+<span class="s">    assert r['analysis_subdivisions'] == 4 and r['q'] == 8</span>
+<span class="s">    print(basis, free, r['strain_energy_n_mm'], r['reaction_force_n'])</span>
+<span class="s">    assert math.isclose(r['reaction_force_n'][2], 60.4534364, rel_tol=1e-6)</span>
+<span class="s">    if mode == 'auto-continuity':</span>
+<span class="s">        assert r['c1_faces'] == 1936 and r['c1_interparent_faces'] == 0</span>
+<span class="s">PY</span>
+</pre></div>
+</div>
+<p>Both reactions are about <strong>+60.45 N</strong> along z. Expect about 0.00287965
+and 0.00287739 N·mm, respectively. <code class="docutils literal notranslate"><span class="pre">--desktop</span></code> here selects the Rust
+study rules, not a window. The explicit h2 setting keeps both fields
+fitted. If you see a physical grid, check the selected resolution and
+<a class="reference internal" href="../how-to/check-field-contract.html"><span class="doc">field identifier</span></a>.</p>
 </section>
 </section>
 
@@ -988,8 +1047,8 @@ follow <a class="reference internal" href="compact-pocket.html"><span class="doc
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="index.html" class="btn btn-neutral float-left" title="Tutorials" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="shaft.html" class="btn btn-neutral float-right" title="Which solution is right? A shaft with an exact 3D field" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="compact-pocket.html" class="btn btn-neutral float-left" title="Solve a compact pocket with a fillet" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="solidcraft-plugin.html" class="btn btn-neutral float-right" title="Historical bracket tutorial (0.48.1)" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

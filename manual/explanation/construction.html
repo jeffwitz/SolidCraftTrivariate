@@ -1,0 +1,276 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How two sketches become one curved solid &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Why a small cell can be a good cell" href="regular-maps.html" />
+    <link rel="prev" title="Explanation" href="index.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Explanation</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">How two sketches become one curved solid</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#read-the-history-before-choosing-a-partition">Read the history before choosing a partition</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#follow-a-brick-to-a-turning-point">Follow a brick to a turning point</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#finish-two-different-edges">Finish two different edges</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#check-the-material-then-save-the-parents">Check the material, then save the parents</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="regular-maps.html">Why a small cell can be a good cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="round-and-reuse.html">Why a smaller round need not change the mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-thb.html">How the field refines without changing the solid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#what-is-being-counted">What is being counted?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#why-retain-a-source-face-after-refinement">Why retain a source face after refinement?</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Explanation</a></li>
+      <li class="breadcrumb-item active">How two sketches become one curved solid</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/explanation/construction.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="how-two-sketches-become-one-curved-solid">
+<h1>How two sketches become one curved solid<a class="headerlink" href="#how-two-sketches-become-one-curved-solid" title="Link to this heading"></a></h1>
+<p>Look through the hole from above. Light passes all the way through. Now
+look into the opening on the side. Part of the wall is missing where the
+holes meet, but you can still see the floor at the back. How can we fill
+<strong>only the material</strong> with regular curved bricks, including at the ends of
+those gaps?</p>
+<figure class="align-default" id="id1">
+<img alt="Curved hexahedra on the outside of the stock and a second view showing the through wall, blind wall, floor, round and bevel." class="plate" src="../_images/c5-native.png" />
+<figcaption>
+<p><span class="caption-text"><strong>1 · Read the solid from both sides.</strong> The right view hides the
+stock to reveal the surviving cut surfaces. The floor is at the far
+end of the blind cut, mostly hidden from this direction.
+The round belongs to the outside of the stock, the bevel to the entrance.
+Lines on a wall are cell edges, not extra sketch entities.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>This example, <strong>C5</strong>, uses two closed cubic contours on perpendicular
+planes. Each is swept in a straight line. The crossing, the upper round
+and the lateral bevel must be present in the <strong>same final solid</strong>. In the
+shared construction, a change to an earlier operation replays the whole
+definition. A successful solve of a simpler prefix would load a different
+part.</p>
+<section id="read-the-history-before-choosing-a-partition">
+<h2>Read the history before choosing a partition<a class="headerlink" href="#read-the-history-before-choosing-a-partition" title="Link to this heading"></a></h2>
+<figure class="align-default" id="id2">
+<img alt="Cubic controls in the x-y and x-z planes, bands at four projection reversals and a section through both openings before edge treatments." class="plate" src="../_images/c5-sketch.png" />
+<figcaption>
+<p><span class="caption-text"><strong>2 · Pick an x station.</strong> Read the two corresponding intervals in the
+sketches. In a section normal to x, the first removes a strip through
+the height. The second removes a strip only as far as the blind floor.
+Their overlap is void once, not twice. The narrow shaded bands mark
+the turning regions explained below.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>Use local axes. The through sketch lies in the x–y plane and is extruded
+along z. The blind profile lies in x–z and cuts from low y towards the
+back. Call its stopping coordinate the floor, even though that surface is
+vertical on screen. For a point to be material it must be in the stock,
+outside the through column, and either outside the lateral column or
+behind its floor. Next account for the two edge treatments.</p>
+<p>This test is more informative than a list of faces. It tells us which
+side of an intersection to keep, where material returns, and which of
+the final surfaces belongs to which operation.
+At the blind floor, a free wall can end and a contact between two
+pieces of material can begin. Resolve those transitions in one section
+plan so the neighbours on both sides use the same contact region.</p>
+</section>
+<section id="follow-a-brick-to-a-turning-point">
+<h2>Follow a brick to a turning point<a class="headerlink" href="#follow-a-brick-to-a-turning-point" title="Link to this heading"></a></h2>
+<p><strong>Away from a turn</strong> put stations at the ends of the intervals where
+the two profiles have an unambiguous order. Between consecutive stations
+<code class="docutils literal notranslate"><span class="pre">a</span></code> and <code class="docutils literal notranslate"><span class="pre">b</span></code>, combine an interval in y and one in z. Omit the pairs
+that fall in the openings. The retained brick maps the unit cube by:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>x = a + (b − a) u
+y = y₀(x) + v Δy(x)
+z = z₀(x) + w Δz(x)
+det J = (b − a) Δy(x) Δz(x)
+</pre></div>
+</div>
+<p>Think of sliding a section from left to right. At the leftmost point of
+a loop, the two branches meet. Continuing the same formula through the
+turn would squeeze a row to zero width. Adding more stations close to the
+turn would still leave a collapsed end.</p>
+<figure class="align-default" id="id3">
+<img alt="Details of the through fan and lateral fan. A dashed boundary meets ordinary lanes. In the third panel additional tiles fill the blind core." class="plate" src="../_images/c5-turns.png" />
+<figcaption>
+<p><span class="caption-text"><strong>3 · Change coordinates, not the wall.</strong> Follow the outside chain into
+the fan. Compare B and C: the outline of the side opening is identical
+but the empty region in B has become a filled plug behind the floor in C.</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p><strong>At the turn</strong> keep the curve’s own parameter. Four quadrilaterals join
+its split edge to a rectangular chain. Each planar tile has coordinates
+<code class="docutils literal notranslate"><span class="pre">Q(u,v)</span> <span class="pre">=</span> <span class="pre">(X,Y)</span></code>. Lift it through a regular interval of the other sketch:
+<code class="docutils literal notranslate"><span class="pre">z</span> <span class="pre">=</span> <span class="pre">z₀(X)</span> <span class="pre">+</span> <span class="pre">w</span> <span class="pre">Δz(X)</span></code>. Now <code class="docutils literal notranslate"><span class="pre">det</span> <span class="pre">J</span> <span class="pre">=</span> <span class="pre">Δz(X)</span> <span class="pre">det</span> <span class="pre">DQ</span></code>. The fan has no zero-width end. For the other profile exchange the
+roles of y and z and restore orientation. This is why the four turn bands
+must be separated. Two simultaneous turns are not covered by this argument.
+Shear still matters even with a positive determinant.</p>
+</section>
+<section id="finish-two-different-edges">
+<h2>Finish two different edges<a class="headerlink" href="#finish-two-different-edges" title="Link to this heading"></a></h2>
+<figure class="align-default" id="id4">
+<img alt="Three quadrilateral sectors in a quarter disk, a miter between perpendicular rim sweeps and the normal section of the equal-setback bevel." class="plate" src="../_images/c5-edges.png" />
+<figcaption>
+<p><span class="caption-text"><strong>4 · Read the contacts.</strong> The meridian shows the actual round section.
+The miter and the normal section of the bevel are explanatory sketches.
+A setback measured along a normal is not a scaling about a convenient
+centre.</span><a class="headerlink" href="#id4" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<ul class="simple">
+<li><p><strong>Round.</strong> Split the quarter disk into two arc sectors and a core. Sweep
+these three quads along each rim to the diagonal miter. Matching contacts
+on both incident walls keep the circular cylinders exact on the quantized
+design. Change the radius with the <a class="reference internal" href="round-and-reuse.html"><span class="doc">neighbourhood</span></a>.</p></li>
+<li><p><strong>Bevel.</strong> Move the entrance along the normal of the original lateral
+sketch and taper that displacement to zero over the same axial setback.
+A cubic curve need not have a rational unit normal. Certify the wall and
+the offset against the source, including joins, rather than calling the
+whole result exact. The entrance layer must clear the intersection.</p></li>
+</ul>
+<p>A graph of a cubic over x need not itself be polynomial. Even before
+beveling, the constructor checks the graph approximation against the
+original restricted curve over its <strong>whole interval</strong>. The cumulative
+support error must fit the approximation allowance. Exact extraction
+later reproduces that certified geometry; it cannot erase its design error.</p>
+</section>
+<section id="check-the-material-then-save-the-parents">
+<h2>Check the material, then save the parents<a class="headerlink" href="#check-the-material-then-save-the-parents" title="Link to this heading"></a></h2>
+<ol class="arabic simple">
+<li><p><strong>Geometric validity.</strong> Check the ordered sections, floor, contact
+loops, support identities and closure. Opposite traces cancel on
+paired faces. The specified exterior has winding one in material and
+zero outside. Positive local orientations then give one preimage in
+material away from the faces. Identify the common traces by incidence.
+A volume sum alone could hide a gap and an overlap of equal size.</p></li>
+<li><p><strong>Map regularity.</strong> Positive weights, derivative enclosures from rational
+Bernstein controls and subdivision must prove positive determinant and
+a spectral condition number at most 50 on <strong>each closed unit cube</strong>. A proof
+split changes neither the brick count nor the field. A cell pinched
+at a single corner would fail the closed-cube test.</p></li>
+<li><p><strong>Storage.</strong> Pack compatible complete neighbours into clamped NURBS
+parents. Keep partial contacts between parents. Re-extract each span,
+normalize the common homogeneous scale and compare the entire net,
+orientations and boundary owners. The nominal example stores <strong>64
+parents</strong>; its <strong>6,574 hexes</strong> are restrictions of those parents.</p></li>
+<li><p><strong>Analysis admissibility.</strong> Still check the chosen field, integration,
+constraints and loads. A viewer uses the oriented exposed restrictions;
+the <a class="reference internal" href="fitted-thb.html"><span class="doc">fitted field</span></a> uses the volume restrictions.
+Neither uses a second fit of the skin.</p></li>
+</ol>
+<figure class="align-default" id="id5">
+<img alt="The two cut walls, with parent and design boundaries at left, and with every extracted span edge at right." class="plate" src="../_images/c5-extraction.png" />
+<figcaption>
+<p><span class="caption-text"><strong>5 · Read one saved revision twice.</strong> On the left, follow a parent
+up the through wall. On the right count the fine edges inside it.
+Both views use the same control nets and camera. Hiding internal
+span edges does not remove a surface or move the red intersection.</span><a class="headerlink" href="#id5" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>The exterior and the two cut-wall views come from the <a class="reference internal" href="../reference/shared-volume.html"><span class="doc">shared
+revision</span></a>. The intervening section drawings
+explain the geometric construction; they are not meshes for analysis.
+Next, check <a class="reference internal" href="regular-maps.html"><span class="doc">whether the cells keep their shape</span></a>
+as the radius decreases. To reproduce the edit, run <a class="reference internal" href="../tutorials/crossing.html"><span class="doc">Change a fillet without rewiring the solid</span></a>.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="Explanation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="regular-maps.html" class="btn btn-neutral float-right" title="Why a small cell can be a good cell" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

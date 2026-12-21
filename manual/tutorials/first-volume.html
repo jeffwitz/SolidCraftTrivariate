@@ -1,0 +1,220 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>One plate, one volume, one load &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Change a fillet without rewiring the solid" href="crossing.html" />
+    <link rel="prev" title="Tutorials" href="index.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Tutorials</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="index.html#learn-the-shared-volume">Learn the shared volume</a><ul class="current">
+<li class="toctree-l3 current"><a class="current reference internal" href="#">One plate, one volume, one load</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#predict-the-force">1. Predict the force</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#compile-the-design-once">2. Compile the design once</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#ask-the-solver-for-the-fitted-field">3. Ask the solver for the fitted field</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="crossing.html">Change a fillet without rewiring the solid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared-study.html">Solve the shared crossing and check its archive</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#explore-a-specific-question">Explore a specific question</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Tutorials</a></li>
+      <li class="breadcrumb-item active">One plate, one volume, one load</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/tutorials/first-volume.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="one-plate-one-volume-one-load">
+<h1>One plate, one volume, one load<a class="headerlink" href="#one-plate-one-volume-one-load" title="Link to this heading"></a></h1>
+<p>Make a plate with a through hole. Write its skin for a CAD viewer, then
+compute a displacement field <strong>without reading that skin back</strong>. Finally,
+check the solver’s reaction with a pencil. No desktop, plugin or proprietary
+solver is needed. This is the opt-in <strong>compiled sweep</strong> path.</p>
+<section id="predict-the-force">
+<h2>1. Predict the force<a class="headerlink" href="#predict-the-force" title="Link to this heading"></a></h2>
+<p>Open <code class="docutils literal notranslate"><span class="pre">tests/references/embedded_perforated_plate.recipe.json</span></code>. Find the
+40 × 40 mm square, the 12 mm extrusion and the bore from 0 to 12 mm. Its
+radius is 5 mm. The three entries in a planar control are weighted x,
+weighted y and weight. Divide by the last entry before measuring positions.</p>
+<p>We fix the bottom and push down with 1 MPa on the flat top. Since 1 MPa
+is 1 N/mm², the upward reaction should be 40² − π × 5², about <strong>1,521.46 N</strong>.
+Loading the missing disk as well would give 1,600 N. This is a useful way to
+catch a plausible-looking but incorrect face selection.</p>
+</section>
+<section id="compile-the-design-once">
+<h2>2. Compile the design once<a class="headerlink" href="#compile-the-design-once" title="Link to this heading"></a></h2>
+<p>Use Bash in a fresh checkout, a recent stable Rust toolchain and Python
+3.11+ with venv. Run all blocks in the same shell from the repository root.
+The first build downloads dependencies. Keep the default Cargo target directory.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>build/plate-env
+<span class="nb">source</span><span class="w"> </span>build/plate-env/bin/activate
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>numpy<span class="w"> </span>scipy<span class="w"> </span>gmpy2
+cargo<span class="w"> </span>build<span class="w"> </span>--locked<span class="w"> </span>--release<span class="w"> </span>--example<span class="w"> </span>compiled_sweep<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--example<span class="w"> </span>physical-grid-cells<span class="w"> </span>--example<span class="w"> </span>solve_polynomial_native
+</pre></div>
+</div>
+<p>Use a new directory so a failed run cannot overwrite the only copy of a
+model. Stop on any error. The job filename refers to a different exercise;
+we borrow its job settings, boundary conditions and material, not its solid.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">d</span><span class="o">=</span>build/plate-lesson
+mkdir<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span>
+<span class="nv">tool</span><span class="o">=</span>target/release/examples/compiled_sweep
+cp<span class="w"> </span>docs/results/tutorial-pocket/job.json<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/job.json"</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>compile<span class="w"> </span>plate<span class="w"> </span>&lt;<span class="w"> </span>tests/references/embedded_perforated_plate.recipe.json<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/feature.json"</span>
+<span class="s2">"</span><span class="nv">$tool</span><span class="s2">"</span><span class="w"> </span>step<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/feature.json"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/plate.step"</span>
+python<span class="w"> </span>-<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span><span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json, pathlib, sys</span>
+<span class="s">d = pathlib.Path(sys.argv[1])</span>
+<span class="s">body = json.loads((d/'feature.json').read_bytes())['body']</span>
+<span class="s">print('Volume parents:', len(body['parents']))</span>
+<span class="s">assert len(body['parents']) == 16</span>
+<span class="s">PY</span>
+</pre></div>
+</div>
+<p>Count <strong>16 parents</strong>. A parent is a volume map with its own control lattice
+and knots. Inspect <code class="docutils literal notranslate"><span class="pre">plate.step</span></code> if you have a viewer. The interior
+partition need not be visible on that surface. Keep <code class="docutils literal notranslate"><span class="pre">feature.json</span></code>.</p>
+</section>
+<section id="ask-the-solver-for-the-fitted-field">
+<h2>3. Ask the solver for the fitted field<a class="headerlink" href="#ask-the-solver-for-the-fitted-field" title="Link to this heading"></a></h2>
+<p>Read <code class="docutils literal notranslate"><span class="pre">job.json</span></code>. The support fixes all three translations on <code class="docutils literal notranslate"><span class="pre">start</span></code>;
+the vector on <code class="docutils literal notranslate"><span class="pre">end</span></code> is (0, 0, −1) MPa. We require the certified path
+explicitly so that a different method cannot mask a failed exercise.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>scripts/solve_native.py<span class="w"> </span>--engine<span class="w"> </span>rust<span class="w"> </span>--preparation<span class="w"> </span>recipe<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--model<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/feature.json"</span><span class="w"> </span>--job<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/job.json"</span><span class="w"> </span>--output<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/field"</span>
+python<span class="w"> </span>-<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/field/result.json"</span><span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json, math, sys</span>
+<span class="s">with open(sys.argv[1]) as f:</span>
+<span class="s">    r = json.load(f)</span>
+<span class="s">print(r['field_basis'], r['native_sweep_spans'], r['free_dofs'])</span>
+<span class="s">print('Reaction [N]:', r['reaction_force_n'], 'Residual:', r['relative_residual'])</span>
+<span class="s">assert r['field_basis'] == 'recipe_rational_axial_c1'</span>
+<span class="s">assert r['native_sweep_spans'] == 64 and 'recipe_columns' not in r</span>
+<span class="s">assert math.isclose(r['reaction_force_n'][2], 40**2 - math.pi*5**2, rel_tol=1e-6)</span>
+<span class="s">PY</span>
+</pre></div>
+</div>
+<p>Why <strong>64 spans</strong> now? Each parent has four knot intervals along the
+extrusion. The solver integrates restrictions of those same 16 volumes.
+It did not create 64 new CAD features. The displacement field can share
+physical slopes on compatible axial joins; a parent boundary does not by
+itself promise that continuity.</p>
+<figure class="align-default" id="id1">
+<img alt="Sixteen parent footprints on the loaded cap, four layers on each side of the through hole, and the solved displacement over the upper cap." class="plate" src="../_images/through-plate.png" />
+<figcaption>
+<p><span class="caption-text"><strong>Read your result.</strong> Left: every coloured patch carries the traction,
+including the ring around the bore. Middle: the centre section shows
+four axial intervals per column. There is no material under the hole.
+Right: the colour is downward displacement on the top surface, in
+micrometres, not stress. The white disk was neither loaded nor solved.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>If the assertion fails, check the feature and job paths, the sign of the
+traction and the revision of the helpers. Do not edit the reported field
+name. A balanced resultant checks a load, <strong>not</strong> the stress at the hole.
+Next <a class="reference internal" href="crossing.html"><span class="doc">change an outer round</span></a>, <a class="reference internal" href="../how-to/prepare-sweep.html"><span class="doc">give a hole a floor</span></a> or <a class="reference internal" href="shaft.html"><span class="doc">verify stress against an exact field</span></a>.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="Tutorials" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="crossing.html" class="btn btn-neutral float-right" title="Change a fillet without rewiring the solid" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -6,10 +6,10 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Identify the field and check a fitted seam &mdash; SolidCraft Trivariate</title>
+  <title>Identify the field and check a study &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,13 +21,13 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Refine a physical spline field automatically" href="refine-physical.html" />
-    <link rel="prev" title="Run a certified straight sweep" href="prepare-sweep.html" /> 
+    <link rel="next" title="Compare rational displacement fields" href="compare-native-elasticity.html" />
+    <link rel="prev" title="Run a native analysis and inspect it in FieldCraft" href="solidcraft-fieldcraft.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -50,18 +50,18 @@
               <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">How-to guides</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="diagnose-singular.html">Diagnose a refused or sensitive native solve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="choose-route.html">Choose a solver from the files you have</a></li>
 <li class="toctree-l2"><a class="reference internal" href="prepare-sweep.html">Run a certified straight sweep</a></li>
-<li class="toctree-l2 current"><a class="current reference internal" href="#">Identify the field and check a fitted seam</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#identify-the-space-that-ran">Identify the space that ran</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#reproduce-the-fitted-join-counts">Reproduce the fitted join counts</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#read-the-two-sides-at-one-station">Read the two sides at one station</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#replot-the-same-stations-without-solving">Replot the same stations without solving</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solidcraft-fieldcraft.html">Run a native analysis and inspect it in FieldCraft</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Identify the field and check a study</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#check-a-shared-fitted-run">Check a shared fitted run</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#identify-a-rust-field">Identify a Rust field</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#check-the-right-quantity-at-a-join">Check the right quantity at a join</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="refine-physical.html">Refine a physical spline field automatically</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-fieldcraft.html">Run a native analysis and inspect it in FieldCraft</a></li>
 <li class="toctree-l2"><a class="reference internal" href="compare-native-elasticity.html">Compare rational displacement fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="refine-physical.html">Refine a physical spline field automatically</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnose-singular.html">Polynomial Rust solver diagnostics</a></li>
 <li class="toctree-l2"><a class="reference internal" href="index.html#find-a-recipe-your-executable-supports">Find a recipe your executable supports</a></li>
 <li class="toctree-l2"><a class="reference internal" href="index.html#build-a-bracket-from-its-feature-history">Build a bracket from its feature history</a></li>
 <li class="toctree-l2"><a class="reference internal" href="index.html#run-a-bonded-solid-with-automatic-joins">Run a bonded solid with automatic joins</a></li>
@@ -69,8 +69,8 @@
 <li class="toctree-l2"><a class="reference internal" href="index.html#rebuild-the-manual-and-api">Rebuild the manual and API</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
 </ul>
 
         </div>
@@ -88,7 +88,7 @@
   <ul class="wy-breadcrumbs">
       <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
           <li class="breadcrumb-item"><a href="index.html">How-to guides</a></li>
-      <li class="breadcrumb-item active">Identify the field and check a fitted seam</li>
+      <li class="breadcrumb-item active">Identify the field and check a study</li>
       <li class="wy-breadcrumbs-aside">
             <a href="../_sources/how-to/check-field-contract.rst.txt" rel="nofollow"> View page source</a>
       </li>
@@ -98,13 +98,30 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="identify-the-field-and-check-a-fitted-seam">
-<h1>Identify the field and check a fitted seam<a class="headerlink" href="#identify-the-field-and-check-a-fitted-seam" title="Link to this heading"></a></h1>
-<p>Read <a class="reference internal" href="../reference/field-contract.html"><span class="doc">Why the displacement field moved off the CAD patches</span></a> before interpreting the plots.
-These checks use the archived solid with two intersecting cuts. They
-run independently of any CAD or display application.</p>
-<section id="identify-the-space-that-ran">
-<h2>Identify the space that ran<a class="headerlink" href="#identify-the-space-that-ran" title="Link to this heading"></a></h2>
+  <section id="identify-the-field-and-check-a-study">
+<h1>Identify the field and check a study<a class="headerlink" href="#identify-the-field-and-check-a-study" title="Link to this heading"></a></h1>
+<p>Find the study directory and first check which <strong>receipt</strong> it contains.
+A <code class="docutils literal notranslate"><span class="pre">.fieldcraft</span></code> display archive alone is not a set of solver inputs.</p>
+<section id="check-a-shared-fitted-run">
+<h2>Check a shared fitted run<a class="headerlink" href="#check-a-shared-fitted-run" title="Link to this heading"></a></h2>
+<ol class="arabic simple">
+<li><p>For <code class="docutils literal notranslate"><span class="pre">fitted.json</span></code> check <code class="docutils literal notranslate"><span class="pre">engine</span> <span class="pre">=</span> <span class="pre">fitted-thb</span></code>, <code class="docutils literal notranslate"><span class="pre">field_basis</span> <span class="pre">=</span>
+<span class="pre">recipe_fitted_thb</span></code> and <code class="docutils literal notranslate"><span class="pre">continuity</span> <span class="pre">=</span> <span class="pre">C0</span> <span class="pre">macro</span> <span class="pre">traces</span></code>. Verify
+<code class="docutils literal notranslate"><span class="pre">native_parents</span></code> and <code class="docutils literal notranslate"><span class="pre">step_sha256</span></code> against the saved revision.
+Check revision and job against the
+intended inputs; a valid receipt for a different part is not a match.</p></li>
+<li><p>In the <a class="reference internal" href="solidcraft-fieldcraft.html"><span class="doc">dedicated desktop</span></a> reopen only
+after the companion verifies the archive, views and coefficients.
+For a terminal example follow <a class="reference internal" href="../tutorials/shared-study.html"><span class="doc">Solve the shared crossing and check its archive</span></a>. Never
+add a second mesh, reassign a parent or edit a hash to force readback.</p></li>
+<li><p>Compare <code class="docutils literal notranslate"><span class="pre">fitted_level</span></code>, <code class="docutils literal notranslate"><span class="pre">hexes</span></code>, <code class="docutils literal notranslate"><span class="pre">thb_spans</span></code> and <code class="docutils literal notranslate"><span class="pre">free_dofs</span></code>.
+Check the reaction against the traction times the <strong>remaining</strong>
+loaded area. Read <a class="reference internal" href="../reference/shared-volume.html"><span class="doc">Shared volumes, files and field identifiers</span></a> for units and
+filenames. Use the fitted worker to verify this field.</p></li>
+</ol>
+</section>
+<section id="identify-a-rust-field">
+<h2>Identify a Rust field<a class="headerlink" href="#identify-a-rust-field" title="Link to this heading"></a></h2>
 <p>Open the study’s <code class="docutils literal notranslate"><span class="pre">result.json</span></code> and look at <code class="docutils literal notranslate"><span class="pre">field_basis</span></code> first.
 The engine name, model hash and <code class="docutils literal notranslate"><span class="pre">continuity</span> <span class="pre">=</span> <span class="pre">auto</span></code> alone are
 insufficient. Compare the archived feature and mechanical job, including
@@ -112,13 +129,14 @@ loads, clamp, order, support extension and refinement limits.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">recipe_rational_axial_c1</span></code> is a <a class="reference internal" href="prepare-sweep.html"><span class="doc">certified straight sweep</span></a>. <code class="docutils literal notranslate"><span class="pre">degree</span></code> describes the section and axial field;
 <code class="docutils literal notranslate"><span class="pre">c1_faces</span></code> and <code class="docutils literal notranslate"><span class="pre">c0_only_faces</span></code> count analysis interfaces, not
-permanent CAD parents. The parent jump measurement below does not
-apply to this result. An immersed result can carry a
+permanent CAD parents. An immersed result can carry a
 <code class="docutils literal notranslate"><span class="pre">recipe_unavailable</span></code> reason if the sweep was declined.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">physical_q2_c1</span></code> is the immersed field. Look for <code class="docutils literal notranslate"><span class="pre">thb</span></code> and
 <code class="docutils literal notranslate"><span class="pre">thb_adaptivity</span></code> to distinguish a hierarchy and its selection method.
 An h level of zero is compatible with local THB. The face counts
 describe a single field crossing every paired face.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">polynomial_Q2_C0</span></code> is the fitted C⁰ control. Reproduce the pair
+with <a class="reference internal" href="../tutorials/pocket-study.html#pocket-h2-replay"><span class="std std-ref">Check the two h2 solves without the desktop</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">polynomial_Q2_selective_C1</span></code> is fitted. The face counts record the
 actual selected constraints. <code class="docutils literal notranslate"><span class="pre">c1_interparent_faces</span></code> is a subset of
 <code class="docutils literal notranslate"><span class="pre">c1_faces</span></code>. A value of zero there can coexist with many internal
@@ -136,165 +154,21 @@ to run the uniform and THB calculations. To force a fitted reference
 outside desktop mode, specify the certified polynomial field.
 Use <code class="docutils literal notranslate"><span class="pre">--no-auto-continuity</span></code> in place of <code class="docutils literal notranslate"><span class="pre">--auto-continuity</span></code> for C⁰.</p>
 </section>
-<section id="reproduce-the-fitted-join-counts">
-<h2>Reproduce the fitted join counts<a class="headerlink" href="#reproduce-the-fitted-join-counts" title="Link to this heading"></a></h2>
-<p>Run from the repository root with Rust, Python 3, NumPy and SciPy.
-Use a fresh output directory. The archive includes a historical
-uniform immersed field. The command solves the same mechanical job
-with the fitted field at order 16.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">d</span><span class="o">=</span>build/field-contract
-mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span>
-python3<span class="w"> </span>-m<span class="w"> </span>zipfile<span class="w"> </span>-e<span class="w"> </span>docs/results/crossed-localization/inputs.zip<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span>
-cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>--locked<span class="w"> </span>--offline<span class="w"> </span>--example<span class="w"> </span>solve_polynomial_native
-python3<span class="w"> </span>scripts/solve_native.py<span class="w"> </span>--engine<span class="w"> </span>rust<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--model<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/feature.json"</span><span class="w"> </span>--job<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/job.json"</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--field<span class="w"> </span>certified-polynomial-q2-c0<span class="w"> </span>--auto-continuity<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--output<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">/fitted"</span>
-</pre></div>
-</div>
-<p>Inspect both traces at 12 by 12 interior Gauss stations on every
-paired face. The script aligns oriented subfaces, checks the physical
-points and evaluates each displacement derivative independently.
-Run in the same shell.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">PYTHONPATH</span><span class="o">=</span>scripts<span class="w"> </span>python3<span class="w"> </span>-<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span><span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
-<span class="s">import json</span>
-<span class="s">import sys</span>
-<span class="s">from pathlib import Path</span>
-<span class="s">import numpy as np</span>
-<span class="s">from native_analysis.traction_jump import measure</span>
-<span class="s">from native_analysis.sample_nodal_fields import evaluate</span>
-
-<span class="s">d = Path(sys.argv[1])</span>
-<span class="s">body = json.loads((d / "feature.json").read_text())["body"]</span>
-<span class="s">job = json.loads((d / "job.json").read_text())</span>
-<span class="s">r = json.loads((d / "fitted/result.json").read_text())</span>
-<span class="s">assert r["field_basis"] == "polynomial_Q2_selective_C1"</span>
-<span class="s">parents = {p["id"]: p for p in body["parents"]}</span>
-<span class="s">g = (np.polynomial.legendre.leggauss(6)[0] + 1) / 2</span>
-<span class="s">count = 0</span>
-<span class="s">for c in r["sampled_cells"]:</span>
-<span class="s">    p = parents[c["native_parent_id"]]</span>
-<span class="s">    _, _, _, jac = evaluate(p, c, g, job["material"], stresses=True, trace=True)</span>
-<span class="s">    det = np.linalg.det(jac)</span>
-<span class="s">    assert np.isfinite(det).all() and (det &gt; 0).all()</span>
-<span class="s">    count += det.size</span>
-<span class="s">print("interior diagnostic points", count)</span>
-<span class="s">print("assembly panels and points", r["volume_integration_subcells"],</span>
-<span class="s">      r["volume_quadrature_points"])</span>
-<span class="s">pairs = measure(body, r, job["material"], order=12)["faces"]</span>
-<span class="s">print("q, free DOFs, residual", r["q"], r["free_dofs"], r["relative_residual"])</span>
-<span class="s">print("all, C1, C0", len(pairs), r["c1_faces"], r["c0_only_faces"])</span>
-<span class="s">print("between parents, C1", sum(p["between_parents"] for p in pairs),</span>
-<span class="s">      r["c1_interparent_faces"])</span>
-<span class="s">smooth = {tuple(sorted((tuple(k[:3]), tuple(k[3:]))))</span>
-<span class="s">          for k in r["c1_cell_pairs"]}</span>
-<span class="s">inter = [p for p in pairs if p["between_parents"]]</span>
-<span class="s">for tag in [True, False]:</span>
-<span class="s">    group = [p for p in inter</span>
-<span class="s">             if (tuple(sorted((p["first"], p["second"]))) in smooth) == tag]</span>
-<span class="s">    print("C1 enforced, count, max VM gap (MPa)", tag, len(group),</span>
-<span class="s">          max(p["vm_jump_mpa"] for p in group))</span>
-<span class="s">peak = max(pairs, key=lambda p: p["vm_jump_mpa"])</span>
-<span class="s">print("two face keys, jump in MPa", peak["first"], peak["second"],</span>
-<span class="s">      peak["vm_jump_mpa"])</span>
-<span class="s">print("largest displacement gap in mm", max(p["max_u_jump_mm"] for p in pairs))</span>
-<span class="s">PY</span>
-</pre></div>
-</div>
-<p>At <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/commit/ae67954d0d037ea4bca716c88f32a88b5a94d398">ae67954d</a>
-this gives 1,258 face pairs, of which 761 are C¹. Among the 530
-pairs between distinct parents, 164 are C¹. The largest sampled von
-Mises gap on those 164 smooth joins is about 0.0000011 MPa.
-The finite-precision probe reports a small nonzero value even there.
-The largest sampled
-displacement gap is below 10⁻¹⁷ mm. The largest sampled difference
-in von Mises stress is about <strong>71,587 MPa</strong> on the fitted polynomial
-trial. This is a failure diagnostic. The face keys are local to the
-replay and cannot identify design entities after a new partition.</p>
-</section>
-<section id="read-the-two-sides-at-one-station">
-<h2>Read the two sides at one station<a class="headerlink" href="#read-the-two-sides-at-one-station" title="Link to this heading"></a></h2>
-<p>The screen finds cell 549 on its upper first-parameter face and cell
-569 on its lower first-parameter face. Both use the same local tangent
-ordering. Take the last and seventh Gauss abscissae of the 12-point
-rule on the unit interval, respectively. Their common physical point
-is approximately (20.749158, 7.879993329, 49.125283063) mm. Do not
-round the parameters before evaluation.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">PYTHONPATH</span><span class="o">=</span>scripts<span class="w"> </span>python3<span class="w"> </span>-<span class="w"> </span><span class="s2">"</span><span class="nv">$d</span><span class="s2">"</span><span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
-<span class="s">import json</span>
-<span class="s">import sys</span>
-<span class="s">from pathlib import Path</span>
-<span class="s">import numpy as np</span>
-<span class="s">from native_analysis.sample_nodal_fields import evaluate</span>
-
-<span class="s">d = Path(sys.argv[1])</span>
-<span class="s">b = json.loads((d / "feature.json").read_text())["body"]</span>
-<span class="s">mat = json.loads((d / "job.json").read_text())["material"]</span>
-<span class="s">r = json.loads((d / "fitted/result.json").read_text())</span>
-<span class="s">parents = {p["id"]: p for p in b["parents"]}</span>
-<span class="s">g = (np.polynomial.legendre.leggauss(12)[0] + 1) / 2</span>
-<span class="s">sides = []</span>
-<span class="s">for index, end in [(549, 1), (569, 0)]:</span>
-<span class="s">    c = r["sampled_cells"][index]</span>
-<span class="s">    p = parents[c["native_parent_id"]]</span>
-<span class="s">    xi = np.array([[end, g[-1], g[6]]])</span>
-<span class="s">    x, u, s, jac = evaluate(p, c, xi, mat, stresses=True,</span>
-<span class="s">                            point_cloud=True, trace=True)</span>
-<span class="s">    dev = s[0] - np.trace(s[0]) * np.eye(3) / 3</span>
-<span class="s">    print("det J and condition number", np.linalg.det(jac[0]),</span>
-<span class="s">          np.linalg.cond(jac[0]))</span>
-<span class="s">    print(index, x[0], np.sqrt(1.5) * np.linalg.norm(dev))</span>
-<span class="s">    sides.append((x, u))</span>
-<span class="s">for left, right in zip(*sides):</span>
-<span class="s">    np.testing.assert_allclose(left, right, rtol=0, atol=1e-10)</span>
-<span class="s">PY</span>
-</pre></div>
-</div>
-<p>The ratios of largest to smallest singular value are about 10,757,000
-and 16.1 in the two unit-cell frames. Both determinants are positive.
-The one-sided values are about 71,589 and 1.38 MPa. This check is on
-the polynomial field. The rational trials have their own coefficients.
-For the matrices, boundary checks and field-specific limitations, see
-the <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/physical-grid.md">physical profile</a>
-and <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/automatic-q2-continuity.md">selective fitted profile</a>.</p>
-</section>
-<section id="replot-the-same-stations-without-solving">
-<span id="replot-fields"></span><h2>Replot the same stations without solving<a class="headerlink" href="#replot-the-same-stations-without-solving" title="Link to this heading"></a></h2>
-<p>The <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/tree/main/docs/reviews/field-contract">display archive</a>
-contains the numerical values behind the sections and the seam.
-It is small enough to use without a volume mesh. Run from the repository
-root with Python 3, NumPy, SciPy and Matplotlib.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">PYTHONPATH</span><span class="o">=</span>scripts:scripts/experiments<span class="w"> </span><span class="nv">MPLBACKEND</span><span class="o">=</span>Agg<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>python3<span class="w"> </span>scripts/experiments/crossed_localization/field_maps.py<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>docs/reviews/field-contract/stress-views.npz.xz<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--images<span class="w"> </span>build/field-contract/figures
-</pre></div>
-</div>
-<p>The separate <code class="docutils literal notranslate"><span class="pre">field-pilots.png</span></code> image shows two unaccepted fitted
-initial vectors for diagnosis. See <a class="reference internal" href="../reference/field-contract.html#chart-thb-trial"><span class="std std-ref">What happens if we refine the fitted charts instead?</span></a> before using it.</p>
-<p>The script also evaluates the archived transverse THB field at the four
-tip windows. No stress smoothing, FEM solve or adaptive marking runs.
-The section samples are stored to 0.0001 MPa, the face samples to
-0.00001 MPa. Full raster maxima keep their original precision. Use the original fields for derivative or convergence
-checks. For a table of matched values in the first section, run</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">PYTHONPATH</span><span class="o">=</span>scripts:scripts/experiments:scripts/experiments/crossed_localization<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>python3<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
-<span class="s">from pathlib import Path</span>
-<span class="s">import numpy as np</span>
-<span class="s">from field_maps import rasters</span>
-
-<span class="s">path = Path("docs/reviews/field-contract/stress-views.npz.xz")</span>
-<span class="s">cut = rasters(path)["section0"]</span>
-<span class="s">row, col = np.unravel_index(np.nanargmax(cut["f"]), cut["f"].shape)</span>
-<span class="s">print("FEM station (mm)", cut["x"][col], cut["y"], cut["z"][row])</span>
-<span class="s">for key in ["f", "native", "enriched", "polynomial", "q", "adaptive"]:</span>
-<span class="s">    print(key, cut[key][row, col], "MPa")</span>
-<span class="s">PY</span>
-</pre></div>
-</div>
-<p>This reads every field at the <strong>FEM station</strong>. The rings in the
-section plots locate each field’s own largest sampled value. The
-offset profiles in the reference follow a different set of points.</p>
+<section id="check-the-right-quantity-at-a-join">
+<h2>Check the right quantity at a join<a class="headerlink" href="#check-the-right-quantity-at-a-join" title="Link to this heading"></a></h2>
+<ol class="arabic simple">
+<li><p>Take a pair of faces from the saved connectivity. Use the orientation
+and the common parameter <strong>region</strong> to evaluate the same physical
+point from both sides. A mismatch in position invalidates the probe.</p></li>
+<li><p>Compare the displacement traces first. C⁰ constrains their values,
+not the entire displacement gradient. For a promoted physical C¹ join
+compare gradients after applying the inverse map on each side.</p></li>
+<li><p>For equilibrium, compare the two stress tensors acting on <strong>one</strong>
+unit normal. With outward normals instead, add the two tractions.
+A difference of von Mises values is not a traction residual. A small
+sampled residual does not prove that the wall stress is accurate.</p></li>
+</ol>
+<p>For the individual checks and their limits see <a class="reference internal" href="../reference/cad-to-iga.html"><span class="doc">From CAD volumes to an IGA field</span></a>.</p>
 </section>
 </section>
 
@@ -302,8 +176,8 @@ offset profiles in the reference follow a different set of points.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="prepare-sweep.html" class="btn btn-neutral float-left" title="Run a certified straight sweep" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="refine-physical.html" class="btn btn-neutral float-right" title="Refine a physical spline field automatically" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="solidcraft-fieldcraft.html" class="btn btn-neutral float-left" title="Run a native analysis and inspect it in FieldCraft" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="compare-native-elasticity.html" class="btn btn-neutral float-right" title="Compare rational displacement fields" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

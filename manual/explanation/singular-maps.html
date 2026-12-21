@@ -6,10 +6,10 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Why a good solid can have a singular map &mdash; SolidCraft Trivariate</title>
+  <title>Appendix: when the polynomial solver permits a boundary zero &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,13 +21,13 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Which model does the solver see?" href="plugin-boundaries.html" />
-    <link rel="prev" title="Why combine offset bands and immersed THB?" href="offset-thb.html" /> 
+    <link rel="next" title="Singular maps and certified Rust elasticity" href="../reference/singular-maps.html" />
+    <link rel="prev" title="Immersed splines on a physical grid" href="../reference/physical-splines.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -50,19 +50,40 @@
               <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
-<li class="toctree-l1 current"><a class="reference internal" href="index.html">Explanation</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="offset-thb.html">Why combine offset bands and immersed THB?</a></li>
-<li class="toctree-l2 current"><a class="current reference internal" href="#">Why a good solid can have a singular map</a><ul>
+<li class="toctree-l1"><a class="reference internal" href="index.html">Explanation</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../reference/index.html">Technical reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../reference/shared-volume.html">Shared volumes, files and field identifiers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/current-capabilities.html">Current capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/certified-sweeps.html">From an exact sketch to a mechanical space</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/kernel-philosophy.html">The construction philosophy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/catalog.html">Command and recipe catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/construction.html">Construction from native sketches</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/composed-volumes.html">Composed volumes and shape preservation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/operations.html">Boolean operations and edge treatments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/cad-to-iga.html">From CAD volumes to an IGA field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/edge-continuity.html">When can two patches share a gradient?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/automatic-continuity.html">Automatic displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/interface-fields.html">Recovering parents and choosing interface continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/continuity-experiments.html">Selecting displacement continuity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/spline-fields.html">Spline fields, extraction, and local refinement</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/analysis.html">Analysis on audited trivariate models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/crossed-mechanics.html">Crossed-tool partial-interface mechanics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/fitted-bending.html">Fitted crossed-tool bending</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/verification.html">Verification and evidence scope</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/physical-splines.html">Immersed splines on a physical grid</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Appendix: when the polynomial solver permits a boundary zero</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#a-defect-in-the-coordinates-or-in-the-material">A defect in the coordinates or in the material?</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#one-solid-two-parameterizations">One solid, two parameterizations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#why-missing-the-edge-with-gauss-points-is-insufficient">Why missing the edge with Gauss points is insufficient</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#reading-guide">Reading guide</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="plugin-boundaries.html">Which model does the solver see?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="index.html#why-count-cells-supports-and-unknowns-separately">Why count cells, supports and unknowns separately?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="index.html#why-retain-a-source-face-after-refinement">Why retain a source face after refinement?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="index.html#why-a-block-count-cannot-select-a-partition-by-itself">Why a block count cannot select a partition by itself</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/singular-maps.html">Singular maps and certified Rust elasticity</a></li>
 </ul>
 </li>
 </ul>
@@ -81,8 +102,8 @@
           <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
-          <li class="breadcrumb-item"><a href="index.html">Explanation</a></li>
-      <li class="breadcrumb-item active">Why a good solid can have a singular map</li>
+          <li class="breadcrumb-item"><a href="../reference/index.html">Technical reference</a></li>
+      <li class="breadcrumb-item active">Appendix: when the polynomial solver permits a boundary zero</li>
       <li class="wy-breadcrumbs-aside">
             <a href="../_sources/explanation/singular-maps.rst.txt" rel="nofollow"> View page source</a>
       </li>
@@ -92,8 +113,20 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="why-a-good-solid-can-have-a-singular-map">
-<h1>Why a good solid can have a singular map<a class="headerlink" href="#why-a-good-solid-can-have-a-singular-map" title="Link to this heading"></a></h1>
+  <section id="appendix-when-the-polynomial-solver-permits-a-boundary-zero">
+<span id="why-a-good-solid-can-have-a-singular-map"></span><h1>Appendix: when the polynomial solver permits a boundary zero<a class="headerlink" href="#appendix-when-the-polynomial-solver-permits-a-boundary-zero" title="Link to this heading"></a></h1>
+<p><strong>The shared crossing and the compiled straight sweep require regular
+maps.</strong> Even one zero of the determinant at a corner rules out a
+candidate for either constructor. Follow <a class="reference internal" href="regular-maps.html"><span class="doc">Why a small cell can be a good cell</span></a> for the
+required shape checks, then <a class="reference internal" href="round-and-reuse.html"><span class="doc">Why a smaller round need not change the mesh</span></a> to see how the
+constructor moves the cells around a fillet. Increasing the quadrature
+order cannot fix a collapsed map or make it pass the shared certificate.</p>
+<p>This appendix answers a different question. A <a class="reference internal" href="../tutorials/compact-pocket.html"><span class="doc">compact pocket</span></a> can come with a <strong>declared</strong> rank loss on
+its boundary. Can the specific Rust polynomial field still have finite
+elastic energy there? The following argument explains what must be proved
+for that field. It is not a fallback for either shared constructor.</p>
+<section id="a-defect-in-the-coordinates-or-in-the-material">
+<h2>A defect in the coordinates or in the material?<a class="headerlink" href="#a-defect-in-the-coordinates-or-in-the-material" title="Link to this heading"></a></h2>
 <p>Imagine fitting a square parameter grid to a disk. Two boundary curves
 meet at each corner. On a smooth circle their tangents must lie on the
 same line. The two derivatives can no longer span a plane. Extruding the
@@ -110,6 +143,7 @@ several regular volumes. See <a class="reference internal" href="../reference/po
 Classical IGA connects design and analysis through spline maps <a class="reference internal" href="#iga05" id="id1"><span>[IGA05]</span></a>.
 Here the geometry stays rational while the certified displacement field
 uses polynomial shape functions.</p>
+</section>
 <section id="one-solid-two-parameterizations">
 <h2>One solid, two parameterizations<a class="headerlink" href="#one-solid-two-parameterizations" title="Link to this heading"></a></h2>
 <p>Compare the identity map of the unit cube with this map from the
@@ -189,8 +223,8 @@ Background on geometry, bases and refinement.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="offset-thb.html" class="btn btn-neutral float-left" title="Why combine offset bands and immersed THB?" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="plugin-boundaries.html" class="btn btn-neutral float-right" title="Which model does the solver see?" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="../reference/physical-splines.html" class="btn btn-neutral float-left" title="Immersed splines on a physical grid" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../reference/singular-maps.html" class="btn btn-neutral float-right" title="Singular maps and certified Rust elasticity" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

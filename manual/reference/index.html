@@ -9,7 +9,7 @@
   <title>Technical reference &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,13 +21,13 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="From CAD volumes to an IGA field" href="cad-to-iga.html" />
-    <link rel="prev" title="Compare rational displacement fields" href="../how-to/compare-native-elasticity.html" /> 
+    <link rel="next" title="Shared volumes, files and field identifiers" href="shared-volume.html" />
+    <link rel="prev" title="Where immersion and B-reps fit" href="../explanation/immersion.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -50,15 +50,13 @@
               <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Technical reference</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
-<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html">From an exact sketch to a mechanical space</a></li>
-<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html">From sketch rails to a global THB field</a></li>
-<li class="toctree-l2"><a class="reference internal" href="field-contract.html">Why the displacement field moved off the CAD patches</a></li>
-<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="shared-volume.html">Shared volumes, files and field identifiers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
-<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html">From an exact sketch to a mechanical space</a></li>
 <li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
 <li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
@@ -66,6 +64,7 @@
 <li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="edge-continuity.html">When can two patches share a gradient?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
@@ -76,9 +75,11 @@
 <li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
 <li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+<li class="toctree-l2"><a class="reference internal" href="physical-splines.html">Immersed splines on a physical grid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/singular-maps.html">Appendix: when the polynomial solver permits a boundary zero</a></li>
+<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
 </ul>
 
         </div>
@@ -107,27 +108,54 @@
              
   <section id="technical-reference">
 <h1>Technical reference<a class="headerlink" href="#technical-reference" title="Link to this heading"></a></h1>
-<p>Start with <a class="reference internal" href="cad-to-iga.html"><span class="doc">From CAD volumes to an IGA field</span></a> for the mathematical path from a volume
-contract to displacement, stress and verification. Read <a class="reference internal" href="field-contract.html"><span class="doc">Why the displacement field moved off the CAD patches</span></a>
-for the choice of approximation space, stress maps and limits of the default.</p>
-<p>Start with <a class="reference internal" href="certified-sweeps.html"><span class="doc">From an exact sketch to a mechanical space</span></a> for the illustrated straight-sweep method.
-Follow <a class="reference internal" href="atlas-protocol.html"><span class="doc">From sketch rails to a global THB field</span></a> for the rounded two-cut example, from sketch
-rails to a direct comparison of fitted and immersed stresses against FEM.</p>
-<p>Find a chapter by shape, or jump to the <a class="reference internal" href="current-capabilities.html"><span class="doc">Current capabilities</span></a>
-and the <a class="reference internal" href="catalog.html"><span class="doc">Command and recipe catalogue</span></a>. The <a class="reference internal" href="kernel-philosophy.html"><span class="doc">The construction philosophy</span></a> guide connects
-design operations to persistent NURBS volumes.</p>
+<p>Start with the <a class="reference internal" href="shared-volume.html"><span class="doc">saved revision</span></a> or check a
+<a class="reference internal" href="current-capabilities.html"><span class="doc">supported class</span></a>. For the mathematics
+follow <a class="reference internal" href="cad-to-iga.html"><span class="doc">From CAD volumes to an IGA field</span></a> from the saved maps to the displacement field.</p>
+<figure class="align-default" id="id1">
+<img alt="Ordered operations give one certified revision, with separate paths to the boundary and the fitted study." class="plate" src="../_images/revision.svg" />
+<figcaption>
+<p><span class="caption-text">Read the two branches from the same NURBS volumes. Export restricts
+the exterior. Analysis uses the interiors too. Check the
+<a class="reference internal" href="cad-to-iga.html#regular-span-certificate"><span class="std std-ref">closed-span bounds</span></a> before assembly.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p class="rubric">Illustrated topics</p>
 <div class="atlas-index docutils container">
 <div class="atlas-card docutils container">
-<a class="reference external image-reference" href="cad-to-iga.html"><img alt="Three partitions of one material domain" src="../_images/material-partition.svg" />
+<a class="reference external image-reference" href="shared-volume.html"><img alt="Curved hexahedra surrounding two intersecting cuts" src="../_images/c5-native.png" />
 </a>
-<p><a class="reference internal" href="cad-to-iga.html"><span class="doc">From CAD to IGA</span></a></p>
-<p>Geometry contracts, singularities and physical spline fields.</p>
+<p><a class="reference internal" href="shared-volume.html"><span class="doc">Shared revision</span></a></p>
+<p>One set of parents for STEP and fitted integration.</p>
 </div>
 <div class="atlas-card docutils container">
-<a class="reference external image-reference" href="field-contract.html"><img alt="Fitted and required slopes on an artificial join" src="../_images/variable-speed-join.svg" />
+<a class="reference external image-reference" href="certified-sweeps.html"><img alt="Section maps and stations of a blind recess" src="../_images/shared-volume.png" />
 </a>
-<p><a class="reference internal" href="field-contract.html"><span class="doc">Fitted or immersed?</span></a></p>
-<p>Compare the same two cuts with FEM before and after THB.</p>
+<p><a class="reference internal" href="certified-sweeps.html"><span class="doc">Straight sweep</span></a></p>
+<p>Trace a wall through a floor and check derivative sharing.</p>
+</div>
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="cad-to-iga.html"><img alt="Boundaries of parents compared with extracted knot spans" src="../_images/c5-extraction.png" />
+</a>
+<p><a class="reference internal" href="cad-to-iga.html"><span class="doc">From CAD to IGA</span></a></p>
+<p>Distinguish sharing the volume from sharing the basis.</p>
+</div>
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="cad-to-iga.html#regular-span-certificate"><img alt="Equal volumes, different distortion" src="../_images/scale-and-shape.svg" />
+</a>
+<p><a class="reference internal" href="cad-to-iga.html#regular-span-certificate"><span class="std std-ref">Closed-span bounds</span></a></p>
+<p>Check orientation and conditioning in local coordinates.</p>
+</div>
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="../explanation/round-and-reuse.html"><img alt="A moving round and redistributed intervals along its contacts" src="../_images/round-transport.png" />
+</a>
+<p><a class="reference internal" href="../explanation/round-and-reuse.html"><span class="doc">Protected radius edit</span></a></p>
+<p>Distinguish an oriented match from reusable stiffness entries.</p>
+</div>
+<div class="atlas-card docutils container">
+<a class="reference external image-reference" href="../explanation/fitted-thb.html"><img alt="Refined spans and sampled wall stresses on the same saved volume" src="../_images/c5-pressure-l3.png" />
+</a>
+<p><a class="reference internal" href="../explanation/fitted-thb.html"><span class="doc">Fitted THB</span></a></p>
+<p>Follow a refined displacement field on fixed CAD volumes.</p>
 </div>
 <div class="atlas-card docutils container">
 <a class="reference external image-reference" href="composed-volumes.html"><img alt="A material point follows a shared envelope" src="../_images/composition-map.svg" />
@@ -178,240 +206,57 @@ design operations to persistent NURBS volumes.</p>
 <p>Compare single and double knots.</p>
 </div>
 <div class="atlas-card docutils container">
-<a class="reference external image-reference" href="singular-maps.html"><img alt="Singular maps" src="../_images/classes.svg" />
+<a class="reference external image-reference" href="../tutorials/first-volume.html"><img alt="Loaded plate, intervals around a bore and calculated displacement" src="../_images/through-plate.png" />
 </a>
-<p><a class="reference internal" href="singular-maps.html"><span class="doc">Singular maps</span></a></p>
-<p>Locate rank loss and choose a rule.</p>
-</div>
-<div class="atlas-card docutils container">
-<a class="reference external image-reference" href="../explanation/singular-maps.html"><img alt="Duffy integration" src="../_images/duffy.svg" />
-</a>
-<p><a class="reference internal" href="../explanation/singular-maps.html"><span class="doc">Duffy integration</span></a></p>
-<p>Inspect the quadrature near one rail.</p>
-</div>
-<div class="atlas-card docutils container">
-<a class="reference external image-reference" href="../tutorials/compact-pocket.html"><img alt="Pocket study" src="../_images/magnitude.png" />
-</a>
-<p><a class="reference internal" href="../tutorials/compact-pocket.html"><span class="doc">Pocket study</span></a></p>
-<p>Replay a native history and solve it.</p>
+<p><a class="reference internal" href="../tutorials/first-volume.html"><span class="doc">Check a resultant</span></a></p>
+<p>Relate the loaded area to the support reaction.</p>
 </div>
 </div>
-<p class="rubric">Mechanical example</p>
-<figure class="align-default" id="id1">
-<img alt="An L bracket with one bore on each wing and a curved internal corner." class="atlas" src="../_images/bracket.png" />
-<figcaption>
-<p><span class="caption-text">FieldCraft bracket, sampled from ten rational blocks. Orange marks both bore walls and the inside fillet. See <a class="reference internal" href="analysis.html"><span class="doc">Analysis on audited trivariate models</span></a> for the mechanical study.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
-</figcaption>
-</figure>
 <p class="rubric">Chapter directory</p>
 <div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Construction and exchange</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#begin-with-the-weak-form">1. Begin with the weak form</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#a-geometric-contract-is-usable-evidence">2. A geometric contract is usable evidence</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#follow-a-t-junction-through-conformation">3. Follow a T-junction through conformation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#where-a-fitted-displacement-loses-accuracy">4. Where a fitted displacement loses accuracy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#recovering-a-derivative-across-a-join">5. Recovering a derivative across a join</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#when-the-jacobian-vanishes">6. When the Jacobian vanishes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#put-the-displacement-basis-in-physical-space">7. Put the displacement basis in physical space</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#the-price-of-immersion">8. The price of immersion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#integrate-with-the-geometry-assemble-on-the-grid">9. Integrate with the geometry, assemble on the grid</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#worked-example-two-intersecting-cuts">10. Worked example · two intersecting cuts</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#a-checklist-for-the-next-solid">11. A checklist for the next solid</a></li>
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html#annotated-reading-sequence">12. Annotated reading sequence</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="certified-sweeps.html">From an exact sketch to a mechanical space</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html#what-does-exact-buy-us">1. What does “exact” buy us?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html#why-three-checks-rather-than-one-jacobian-test">2. Why three checks rather than one Jacobian test?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html#which-faces-are-smooth-and-why">3. Which faces are smooth, and why?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html#what-the-tests-establish">4. What the tests establish</a></li>
-<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html#why-not-require-c1-on-every-face">5. Why not require C¹ on every face?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html#stop-a-treatment-at-two-complete-faces">6. Stop a treatment at two complete faces</a></li>
-<li class="toctree-l2"><a class="reference internal" href="certified-sweeps.html#which-side-of-the-arc-is-the-triangle">7. Which side of the arc is the triangle?</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="atlas-protocol.html">From sketch rails to a global THB field</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#two-partitions-of-the-same-material">Two partitions of the same material</a></li>
-<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#construct-and-check-the-material">1. Construct and check the material</a></li>
-<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#construct-the-approximation-space">2. Construct the approximation space</a></li>
-<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#compare-like-with-like">3. Compare like with like</a></li>
-<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#decide-whether-the-result-is-usable">4. Decide whether the result is usable</a></li>
-<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#which-route-should-i-use">Which route should I use?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html#evidence-and-replay">Evidence and replay</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="field-contract.html">Why the displacement field moved off the CAD patches</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="field-contract.html#what-the-name-of-the-method-promises">1. What the name of the method promises</a></li>
-<li class="toctree-l2"><a class="reference internal" href="field-contract.html#three-questions-about-the-jacobian">2. Three questions about the Jacobian</a></li>
-<li class="toctree-l2"><a class="reference internal" href="field-contract.html#a-straight-line-that-defeats-a-rational-q2-field">3. A straight line that defeats a rational Q2 field</a></li>
-<li class="toctree-l2"><a class="reference internal" href="field-contract.html#where-physical-c1-is-possible">4. Where physical C¹ is possible</a></li>
-<li class="toctree-l2"><a class="reference internal" href="field-contract.html#what-failed-on-the-two-intersecting-cuts">5. What failed on the two intersecting cuts</a></li>
-<li class="toctree-l2"><a class="reference internal" href="field-contract.html#what-immersion-fixes-and-what-it-leaves-open">6. What immersion fixes and what it leaves open</a></li>
-<li class="toctree-l2"><a class="reference internal" href="field-contract.html#what-would-qualify-a-general-fitted-alternative">7. What would qualify a general fitted alternative?</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="singular-maps.html#scope">Scope</a></li>
-<li class="toctree-l2"><a class="reference internal" href="singular-maps.html#exact-geometry-test">Exact geometry test</a></li>
-<li class="toctree-l2"><a class="reference internal" href="singular-maps.html#from-a-certificate-to-an-integration-rule">From a certificate to an integration rule</a></li>
-<li class="toctree-l2"><a class="reference internal" href="singular-maps.html#a-pole-changes-the-space">A pole changes the space</a></li>
-<li class="toctree-l2"><a class="reference internal" href="singular-maps.html#mixed-corners">Mixed corners</a></li>
-<li class="toctree-l2"><a class="reference internal" href="singular-maps.html#evidence-and-limits">Evidence and limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="singular-maps.html#further-reading">Further reading</a></li>
-</ul>
-</li>
+<li class="toctree-l1"><a class="reference internal" href="shared-volume.html">Shared volumes, files and field identifiers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
-<li class="toctree-l1"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html#three-distinct-representations">Three distinct representations</a></li>
-<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html#the-s4-4-witness">The S4.4 witness</a></li>
+<li class="toctree-l1"><a class="reference internal" href="certified-sweeps.html">From an exact sketch to a mechanical space</a></li>
+<li class="toctree-l1"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
+<li class="toctree-l1"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
+<li class="toctree-l1"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="composed-volumes.html">Composed volumes and shape preservation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
 </ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#start-with-four-different-objects">Start with four different objects</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#why-start-from-sketches-and-features">Why start from sketches and features?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#prepare-the-place-where-a-feature-will-act">Prepare the place where a feature will act</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#keep-representation-changes-separate-from-material-changes">Keep representation changes separate from material changes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#exact-interfaces-do-not-require-identical-stored-grids">Exact interfaces do not require identical stored grids</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#construction-comes-with-explicit-obligations">Construction comes with explicit obligations</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#exact-arithmetic-is-a-modeling-policy">Exact arithmetic is a modeling policy</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#geometry-now-analysis-qualification-explicitly">Geometry now, analysis qualification explicitly</a></li>
-<li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html#read-the-evidence-as-a-chain">Read the evidence as a chain</a></li>
+</div>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Mechanics and verification</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
+<li class="toctree-l1"><a class="reference internal" href="edge-continuity.html">When can two patches share a gradient?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
+<li class="toctree-l1"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
+<li class="toctree-l1"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a></li>
+<li class="toctree-l1"><a class="reference internal" href="spline-fields.html">Spline fields, extraction, and local refinement</a></li>
+<li class="toctree-l1"><a class="reference internal" href="analysis.html">Analysis on audited trivariate models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="crossed-mechanics.html">Crossed-tool partial-interface mechanics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
+<li class="toctree-l1"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
+<li class="toctree-l1"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
 </ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="catalog.html#command-reference">Command reference</a></li>
-<li class="toctree-l2"><a class="reference internal" href="catalog.html#recipe-families">Recipe families</a></li>
+</div>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Immersed analysis</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="physical-splines.html">Immersed splines on a physical grid</a></li>
 </ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="construction.html">Construction from native sketches</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="construction.html#from-a-recipe-to-persistent-parents">From a recipe to persistent parents</a></li>
-<li class="toctree-l2"><a class="reference internal" href="construction.html#sketch-arrangements-and-separators">Sketch arrangements and separators</a></li>
-<li class="toctree-l2"><a class="reference internal" href="construction.html#multiple-holes-and-partition-choice">Multiple holes and partition choice</a></li>
-<li class="toctree-l2"><a class="reference internal" href="construction.html#extrusion-layers-and-cross-axis-construction">Extrusion, layers, and cross-axis construction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="construction.html#topology-interfaces-and-conformity">Topology, interfaces, and conformity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="construction.html#from-design-features-to-volume-maps">From design features to volume maps</a></li>
-<li class="toctree-l2"><a class="reference internal" href="construction.html#reproducing-a-build">Reproducing a build</a></li>
-<li class="toctree-l2"><a class="reference internal" href="construction.html#revolve-a-section">Revolve a section</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="geometry.html#rational-tensor-product-maps">Rational tensor-product maps</a></li>
-<li class="toctree-l2"><a class="reference internal" href="geometry.html#nurbs-span-extraction-and-exact-simplification">NURBS span extraction and exact simplification</a></li>
-<li class="toctree-l2"><a class="reference internal" href="geometry.html#certificates-and-their-domains">Certificates and their domains</a></li>
-<li class="toctree-l2"><a class="reference internal" href="geometry.html#exact-polygonal-input-contract">Exact polygonal input contract</a></li>
-<li class="toctree-l2"><a class="reference internal" href="geometry.html#local-validity-is-not-global-coverage">Local validity is not global coverage</a></li>
-<li class="toctree-l2"><a class="reference internal" href="geometry.html#analysis-export">Analysis export</a></li>
-<li class="toctree-l2"><a class="reference internal" href="geometry.html#bernstein-bounds-and-rational-maps">Bernstein bounds and rational maps</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="composed-volumes.html">Composed volumes and shape preservation</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html#one-address-two-maps">One address, two maps</a></li>
-<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html#what-does-preserve-mean">What does “preserve” mean?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html#a-real-fillet-inside-a-fixed-box">A real fillet inside a fixed box</a></li>
-<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html#changing-a-fillet-radius-by-construction">Changing a fillet radius by construction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html#why-the-part-cannot-fold-over-itself">Why the part cannot fold over itself</a></li>
-<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html#what-the-mechanical-solver-integrates">What the mechanical solver integrates</a></li>
-<li class="toctree-l2"><a class="reference internal" href="composed-volumes.html#reproduce-the-check">Reproduce the check</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="operations.html#boolean-construction">Boolean construction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="operations.html#relation-to-volumetric-untrimming">Relation to volumetric untrimming</a></li>
-<li class="toctree-l2"><a class="reference internal" href="operations.html#edge-treatments">Edge treatments</a></li>
-<li class="toctree-l2"><a class="reference internal" href="operations.html#exact-simplification-and-geometric-identity">Exact simplification and geometric identity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="operations.html#verification-layers">Verification layers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="operations.html#native-commands-for-the-reference-solids">Native commands for the reference solids</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#current-native-workflow">Current native workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#edit-an-operation-in-the-history-panel">Edit an operation in the history panel</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#preview-an-edit-in-solidcraft-0-63">Preview an edit in SolidCraft 0.63</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#native-opening-and-perimeter-edits">Native opening and perimeter edits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#persistent-parent-vertical-edge-workflow">Persistent-parent vertical edge workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#compact-sketch-ribbon">Compact sketch ribbon</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#sketch-and-extrusion">Sketch and extrusion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#intersecting-oblique-pockets">Intersecting oblique pockets</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#native-rendering-checks">Native rendering checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html#selecting-bracket-rails-for-a-native-edge-edit">Selecting bracket rails for a native edge edit</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html#current-revision-bound-studies">Current revision-bound studies</a></li>
-<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html#historical-bracket-exchange">Historical bracket exchange</a></li>
-<li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html#validation">Validation</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="edge-continuity.html">When can two patches share a gradient?</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html#part-1-why-share-a-gradient">Part 1. Why share a gradient?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html#part-2-build-the-constraints-from-geometry">Part 2. Build the constraints from geometry</a></li>
-<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html#part-3-moving-a-mixed-volume-through-an-internal-crease">Part 3. Moving a mixed volume through an internal crease</a></li>
-<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html#part-4-change-the-parameterization-of-the-volume-itself">Part 4. Change the parameterization of the volume itself</a></li>
-<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html#when-one-layer-ends-at-a-void">When one layer ends at a void</a></li>
-<li class="toctree-l2"><a class="reference internal" href="edge-continuity.html#can-a-kink-come-from-the-fit-itself">Can a kink come from the fit itself?</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html#run-one-load-case">Run one load case</a></li>
-<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html#read-the-results">Read the results</a></li>
-<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html#selection-before-assembly">Selection before assembly</a></li>
-<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html#inspecting-a-decision">Inspecting a decision</a></li>
-<li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html#why-the-rules-depend-on-the-interface">Why the rules depend on the interface</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="interface-fields.html#a-recovered-support">A recovered support</a></li>
-<li class="toctree-l2"><a class="reference internal" href="interface-fields.html#three-different-field-constraints">Three different field constraints</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="continuity-experiments.html">Selecting displacement continuity</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html#which-derivatives-can-be-shared">Which derivatives can be shared?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html#accuracy-per-unknown-on-the-cube">Accuracy per unknown on the cube</a></li>
-<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html#refinement-across-construction-supports">Refinement across construction supports</a></li>
-<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html#local-refinement-near-a-reentrant-edge">Local refinement near a reentrant edge</a></li>
-<li class="toctree-l2"><a class="reference internal" href="continuity-experiments.html#the-curved-gallery-pocket">The curved gallery pocket</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="spline-fields.html">Spline fields, extraction, and local refinement</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="spline-fields.html#bezier-extraction">Bézier extraction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="spline-fields.html#thb-pilot-and-its-limits">THB pilot and its limits</a></li>
-<li class="toctree-l2"><a class="reference internal" href="spline-fields.html#s2-context-and-references">S2 context and references</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="analysis.html">Analysis on audited trivariate models</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="analysis.html#foundational-and-coupling-references">Foundational and coupling references</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="crossed-mechanics.html">Crossed-tool partial-interface mechanics</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html#model-field-and-loading">Model, field, and loading</a></li>
-<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html#numerical-parity">Numerical parity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html#scope-and-failure-interpretation">Scope and failure interpretation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="crossed-mechanics.html#method-context">Method context</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="fitted-bending.html#field-construction">Field construction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="fitted-bending.html#reproduce-the-comparison">Reproduce the comparison</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="solver-design.html#marking-and-transfer">Marking and transfer</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solver-design.html#nearly-incompressible-materials">Nearly incompressible materials</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solver-design.html#design-derivatives">Design derivatives</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solver-design.html#executable-checks">Executable checks</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="verification.html">Verification and evidence scope</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="verification.html#geometric-and-algebraic-checks">Geometric and algebraic checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="verification.html#step-exchange-and-readback">STEP exchange and readback</a></li>
-<li class="toctree-l2"><a class="reference internal" href="verification.html#mechanics-and-the-method-of-manufactured-solutions">Mechanics and the Method of Manufactured Solutions</a></li>
-<li class="toctree-l2"><a class="reference internal" href="verification.html#singular-fillet-caveat">Singular fillet caveat</a></li>
-<li class="toctree-l2"><a class="reference internal" href="verification.html#independent-mechanics-comparisons">Independent mechanics comparisons</a></li>
-<li class="toctree-l2"><a class="reference internal" href="verification.html#development-cadence">Development cadence</a></li>
-<li class="toctree-l2"><a class="reference internal" href="verification.html#primary-verification-reference">Primary verification reference</a></li>
-</ul>
-</li>
+</div>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Specialist appendix · polynomial Rust field only</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/singular-maps.html">Appendix: when the polynomial solver permits a boundary zero</a></li>
+<li class="toctree-l1"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
 </ul>
 </div>
 <p>The <a class="reference external" href="../api/solidcraft_trivariate/index.html">Rust crate reference</a> contains
@@ -426,8 +271,8 @@ oracles used to qualify them.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="../how-to/compare-native-elasticity.html" class="btn btn-neutral float-left" title="Compare rational displacement fields" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="cad-to-iga.html" class="btn btn-neutral float-right" title="From CAD volumes to an IGA field" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="../explanation/immersion.html" class="btn btn-neutral float-left" title="Where immersion and B-reps fit" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="shared-volume.html" class="btn btn-neutral float-right" title="Shared volumes, files and field identifiers" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

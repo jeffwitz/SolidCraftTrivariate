@@ -7,6 +7,11 @@ made similar errors. Here you can subtract a known solution at every
 sample. Try predicting which method will best resolve the last 2 mm
 before looking at the error maps.
 
+This is a **verification experiment** on a circular bar, not a way of
+loading the C5 worker. The Python scripts read files emitted by specific
+Rust tests. Run each group in order and allow for several full solves.
+For a short exercise with a known resultant see :doc:`first-volume`.
+
 **You will need** the repository, Rust and the Python scientific
 environment described in step 3. This is a reproducible command-line
 tutorial. The spatial traction is supplied by the verification driver.

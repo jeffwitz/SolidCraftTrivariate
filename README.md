@@ -5,8 +5,14 @@ figures and capability registry are maintained beside it. The complete
 scientific manual is compiled from `docs/rtd/` and the Rust API is generated
 from this checkout; generated HTML is not committed to the source repository.
 
-The home page, Sphinx manual and Rustdoc use one source illustration:
-`docs/site/illustrations/construction-tree.svg`. The SVG is analytic and
+The home page uses the manual’s C5 plates from `docs/rtd/reference/images/`.
+In the checkout, link chapters directly as `../rtd/<section>/<chapter>.rst`.
+Packaging points the chapters to their Sphinx pages, `../../src/lib.rs` to
+Rustdoc and the illustrations to their copies in `manual/_images/`. Keep
+construction, regularity, deformation and fitted refinement in that order.
+
+The separate feature-history reference uses the source illustration
+`docs/site/illustrations/construction-tree.svg`. This SVG is analytic and
 pedagogical, not a viewport capture. It uses a visible illustrative 0.75 mm
 opening radius; the qualified isolated headless witness uses 0.0625 mm.
 Those values must remain distinguished in captions and reports.
@@ -77,6 +83,8 @@ not rewrite those assets.
 
 Pull requests build the full site and attach a ZIP artifact without writing
 to `gh-pages`. The workflow publishes the complete package only from an
-authorized push to `main`. It overlays active site files without deleting
-unrelated historical files, then checks the deployed HTTP content against
-the built artifact.
+authorized push to `main`. The generated `manual/` subtree is replaced, including its
+search index, sources and images. Other site files are overlaid without
+deleting unrelated historical files. The workflow compares the deployed
+revision, entry points, CAD-to-IGA chapter, search index and study plates
+with the verified artifact.

@@ -13,27 +13,42 @@ number of displacement coefficients. Click any screenshot to enlarge it.
 Before you start
 ----------------
 
-Use SolidCraft 0.63 with its CLI and the Trivariate 0.6.18 plugin. The original 0.52
-screenshots show the English compact ribbon on Linux and successive saved
-stages of the example, including copies used to demonstrate constraints.
+Use the **ordinary compact profile**. This lesson uses a linked blind
+pocket and the Rust polynomial displacement field at **h2**. It is not
+the :ref:`fitted crossing profile <linked-fitted-thb>` with levels L0–L3.
+Steps 1–30 form the walkthrough. The later comparisons use archived
+reference runs. For a terminal-only check of the two h2 solves, skip to
+:ref:`pocket-h2-replay`.
+
+The Linux reference setup uses SolidCraft 0.63 with its matching CLI and
+the plugin built from the same checkout as the tools (0.6.28 at the time
+of this revision). The illustrations show the **older 0.52** English
+compact ribbon and saved intermediate documents. Follow command names and
+values, not pixel positions.
 
 For the study, use the optional FieldCraft 0.10.1 adaptation. The stock viewer
 lacks the IGA study panel. With the desktop build dependencies, the Rust WASM
-target, wasm-tools, Python 3.10+, NumPy, SciPy, VTK and Zenity installed, run
-the following from the repository root. Set ``WASM_TOOLS`` to the path of your
-wasm-tools executable.
+target, wasm-tools, Python 3.11+, NumPy, SciPy, VTK and Zenity installed, run
+the following from the repository root. Set ``WASM_TOOLS`` to your executable
+and use a **new** profile and output directory. The script builds a plugin,
+not the CAD host. Use the same Python environment for both programs.
 
-.. code-block:: sh
+.. code-block:: bash
 
-   mkdir -p build/desktop-en
+   cargo fetch --locked
+   cargo fetch --locked --manifest-path plugins/solidcraft-trivariate/Cargo.toml
+   mkdir -p build && mkdir build/desktop-en
    bash scripts/headless_plugin/build.sh build/desktop-en --english-ribbon
    bash scripts/build_fieldcraft_post.sh
+   packages=(build/desktop-en/dist/solidcraft-trivariate-*.zip)
+   [[ ${#packages[@]} == 1 && -f ${packages[0]} ]] || exit 1
    LC_ALL=C.UTF-8 LANGUAGE=en python3 scripts/solidcraft_compact_desktop.py \
-     build/desktop-en/dist/solidcraft-trivariate-0.6.18.zip --profile build/desktop-en/profile
+     "${packages[0]}" --new-document --profile build/desktop-en/profile
 
-Leave the application language set to **System** in this profile. Start a new
-document in millimetres. If the ribbon is narrow, expand the **SolidCraft
-Trivariate** group to see the remaining commands.
+To prepare the profile without opening a window, append ``--prepare-only``
+to the final command. For the lesson launch it without that option and keep
+the companion running. Leave the language set to **System**. Use millimetres.
+If the ribbon is narrow, expand the **SolidCraft Trivariate** group to see the remaining commands.
 
 Keep SolidCraft's companion directory with the document. These instructions
 use a single native body and its linked dimensions. If you already have the
@@ -272,15 +287,18 @@ Load and solve the variant
 Set **E** to **70000 MPa** and **Poisson ν** to **0.33**. Choose **Start
 face** for **Clamp** and **End face** for **Traction**. Enter **0, 0, −1** in
 the three XYZ fields in MPa. This loads the top face downwards. Set
-**Quadrature** to **8**. Rust selects Gauss or Duffy locally. Select **h2**, leave automatic continuity off and click **Solve**
-in the study panel.
+**Quadrature** to **8**. Rust selects Gauss or Duffy locally. Select **h2**
+(four subdivisions), explicitly **uncheck Automatic C¹ where compatible**
+even if the form opened with it checked, then click **Solve**. Do not rely
+on a previous study's saved settings.
 
 .. figure:: pocket-study/iga-pocket-20.png
    :alt: Material, end faces, traction vector and quadrature for the Rust solve.
    :width: 100%
 
-Start with **h0** for a quick preview. Each level halves the mechanical
-cell widths along all three axes. Switching levels invalidates the previous
+Do **not** substitute an automatic h0 preview for this comparison. It may
+choose a different field. In the fitted h2 calculation each bisection
+halves all three parameter intervals. Switching levels invalidates the previous
 solution and keeps all five design volumes. Quadrature controls integration
 within cells. Zooming only changes the view.
 
@@ -519,6 +537,9 @@ can fall outside this test even when the surfaces coincide perfectly.
 On this pocket, 1,936 of 2,256 internal cell faces pass at h2. All promoted
 faces lie within parents. The transitions between different parents remain
 C⁰. The five design volumes and the 832 mechanical cells are unchanged.
+
+The field counts can be checked below. The FEM errors and jump measures
+come from the earlier comparison, not from either viewer panel.
 
 .. list-table::
    :header-rows: 1
@@ -895,3 +916,43 @@ uses the Rust command line. See the
 For the integration rules behind this study, see
 :doc:`../explanation/singular-maps`. To repeat a solve from the command line,
 follow :doc:`compact-pocket`.
+
+
+.. _pocket-h2-replay:
+
+Check the two h2 solves without the desktop
+--------------------------------------------
+
+Use a fresh Bash session at the project root, a current Rust toolchain
+and Python 3 with NumPy and SciPy. This uses the **saved variant and job**
+from steps 19–21, not your original sketch. It checks the two solves,
+not the links in your CAD document or the historical FEM comparisons.
+
+.. code-block:: bash
+
+   cargo fetch --locked
+   cargo build --release --locked --offline --example solve_polynomial_native
+   src=docs/results/tutorial-pocket
+   for mode in no-auto-continuity auto-continuity; do
+     python3 scripts/solve_native.py --engine rust --field certified-polynomial-q2-c0 \
+       --desktop --h-level 2 --"$mode" --model "$src/feature.json" \
+       --job "$src/job.json" --output "build/lesson-$mode"
+   done
+   python3 - <<'PY'
+   import json, math, pathlib
+   for mode, free, basis in [('no-auto-continuity', 21912, 'polynomial_Q2_C0'),
+                             ('auto-continuity', 5280, 'polynomial_Q2_selective_C1')]:
+       r = json.loads(pathlib.Path(f'build/lesson-{mode}/result.json').read_bytes())
+       assert r['field_basis'] == basis and r['free_dofs'] == free
+       assert r['analysis_subdivisions'] == 4 and r['q'] == 8
+       print(basis, free, r['strain_energy_n_mm'], r['reaction_force_n'])
+       assert math.isclose(r['reaction_force_n'][2], 60.4534364, rel_tol=1e-6)
+       if mode == 'auto-continuity':
+           assert r['c1_faces'] == 1936 and r['c1_interparent_faces'] == 0
+   PY
+
+Both reactions are about **+60.45 N** along z. Expect about 0.00287965
+and 0.00287739 N·mm, respectively. ``--desktop`` here selects the Rust
+study rules, not a window. The explicit h2 setting keeps both fields
+fitted. If you see a physical grid, check the selected resolution and
+:doc:`field identifier <../how-to/check-field-contract>`.

@@ -1,8 +1,10 @@
 Geometry representation and certificates
 ========================================
 
-For the certified Rust displacement space, boundary zeros and integration
-rules, see :doc:`singular-maps`.
+For the compiled straight sweep and the shared crossing start with the
+:ref:`regular-span-certificate`. It bounds distortion as well as proving
+orientation on closed unit spans. This page separates the general map
+identities from construction-specific requirements.
 
 Rational tensor-product maps
 ----------------------------

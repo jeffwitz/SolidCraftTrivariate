@@ -1,0 +1,267 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Why a smaller round need not change the mesh &mdash; SolidCraft Trivariate</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../_static/atlas.js?v=2205093e"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="How the field refines without changing the solid" href="fitted-thb.html" />
+    <link rel="prev" title="Why a small cell can be a good cell" href="regular-maps.html" /> 
+<link rel="stylesheet" href="../_static/project-navigation.css">
+</head>
+
+<body class="wy-body-for-nav">
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+ 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            SolidCraft Trivariate
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Explanation</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="construction.html">How two sketches become one curved solid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="regular-maps.html">Why a small cell can be a good cell</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Why a smaller round need not change the mesh</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#the-extra-length-goes-somewhere">The extra length goes somewhere</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#two-lengths-instead-of-one">Two lengths instead of one</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#what-stays-the-same">What stays the same?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#why-a-fixed-map-can-still-need-new-integration">Why a fixed map can still need new integration</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-thb.html">How the field refines without changing the solid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#what-is-being-counted">What is being counted?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="index.html#why-retain-a-source-face-after-refinement">Why retain a source face after refinement?</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">SolidCraft Trivariate</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Explanation</a></li>
+      <li class="breadcrumb-item active">Why a smaller round need not change the mesh</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/explanation/round-and-reuse.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="why-a-smaller-round-need-not-change-the-mesh">
+<h1>Why a smaller round need not change the mesh<a class="headerlink" href="#why-a-smaller-round-need-not-change-the-mesh" title="Link to this heading"></a></h1>
+<p>Suppose a designer changes only the outside radius. The useful question
+is not “how far did the controls move?” but <strong>“can each cell still play
+the same role, with the same oriented neighbours?”</strong> Two meshes with the
+same counts can answer no. Two meshes with different coordinates can
+answer yes. The <a class="reference internal" href="regular-maps.html"><span class="doc">shape tests</span></a> have to pass again
+on the new cells, even when every neighbour stays the same.</p>
+<section id="the-extra-length-goes-somewhere">
+<h2>The extra length goes somewhere<a class="headerlink" href="#the-extra-length-goes-somewhere" title="Link to this heading"></a></h2>
+<p>Take a normal section at a right-angled corner. Measure inward from the
+wall and downward from the top. A circle tangent to both planes has its
+centre at <strong>(R, R)</strong>. Moving just one coordinate would lose a tangency.
+The three quads also share an interior vertex, at <strong>(3R/5, 3R/5)</strong>. Both
+points travel along the bisector. The second is <em>not</em> the circle centre.</p>
+<figure class="align-default" id="id1">
+<img alt="Across the round the two centres move on the diagonal. Along it the first interval grows from 3.51 to 5.00 mm with fixed inner cuts, but only to 3.74 mm after redistribution." class="plate" src="../_images/round-transport.png" />
+<figcaption>
+<p><span class="caption-text"><strong>Two views of one edit, R2 to R0.51.</strong> Left: the drawing points up,
+so downward distances have negative vertical coordinates. Circles mark
+centres, squares mark the inner junctions. Right: the
+dark first interval is one of twelve on the short rim. Grey is the
+original. Red fixes all interior cuts and concentrates the extra length
+at the ends. Green distributes it. The red row explains a failed idea;
+it is not an allowed result.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>A uniform rescaling changes all three singular values of a map derivative
+by the same factor. Their ratio, the spectral condition number, stays
+unchanged. This edit is <strong>not</strong> a uniform rescaling: the round gets
+narrower across the edge while the distance between the two miters grows
+along it. Leaving the neighbouring cuts fixed stretches just the two end
+cells. A good normal section alone cannot certify a three-dimensional map.</p>
+</section>
+<section id="two-lengths-instead-of-one">
+<h2>Two lengths instead of one<a class="headerlink" href="#two-lengths-instead-of-one" title="Link to this heading"></a></h2>
+<p><strong>R</strong> is the requested physical radius. It sets actual contacts, clearance,
+material, the boundary sent to CAD and the area that can carry pressure.
+<strong>A</strong> is the interior layout size. It fixes the pattern of subdivisions,
+webs and turn regions. Initially A normally equals R. An initial layout
+can also be specified independently. On reopening, recover it from the
+span vertices of <strong>all four lower miters</strong> and check by full replay. It
+is not a hidden radius in the last solver run.</p>
+<p>For this particular right-angle construction:</p>
+<ol class="arabic simple">
+<li><p>Rebuild the meridian, not just the arc. Move the adjacent trace inward
+by R − A. Move its three levels down by zero, half that difference and
+the full difference. Keep the far trace of the next cell fixed.</p></li>
+<li><p>When R is smaller than A, keep each station’s <strong>fraction</strong> of the old
+contact interval. An interval from a to b now runs from a + (R − A) to
+b − (R − A). Apply the same fractions to the neighbouring traces. Also
+move the seam between the two arc sectors. Splitting an exact arc at a
+different parameter does not change the circle. For growth, move the
+endpoints and incident traces without crossing a fixed station.</p></li>
+<li><p>Check clearance including <strong>twice the thin wall thickness strictly
+below both R and A</strong>. Recertify the complete material, approximation
+bounds and closed-span quality. Moving guides only proposes a candidate.
+These examples are not a guarantee for every smaller radius.</p></li>
+</ol>
+</section>
+<section id="what-stays-the-same">
+<h2>What stays the same?<a class="headerlink" href="#what-stays-the-same" title="Link to this heading"></a></h2>
+<p>The owner rule <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/decisions/2026-12-21-deform-before-repartition.md">U0-E</a>
+requires deformation before repartition for dimensional edits. It does
+not say that adding a new hole should preserve topology. Nor must the
+implementation be incremental: full replay can preserve connectivity.</p>
+<ul class="simple">
+<li><p><strong>Logical contacts.</strong> Pair the parents, contact sides, orientations and
+design owners. This can survive the loss of a repeated layer.</p></li>
+<li><p><strong>Fine partition.</strong> Pair the individual cell types, roles, oriented
+joins and boundary labels. In the <a class="reference internal" href="../tutorials/crossing.html"><span class="doc">radius exercise</span></a>, 6,574 cells and 18,354 oriented joins
+correspond one for one. The counts alone would not prove this.</p></li>
+<li><p><strong>Geometry.</strong> Compare complete rational nets only after establishing
+correspondence. Moving a wall can change a net without changing any
+neighbour. Proof boxes and quadrature subcells are not new CAD cells.</p></li>
+</ul>
+<p>A bad candidate, an exhausted budget or an inconclusive proof does not
+establish that a new topology is necessary. A capability allowing a
+change must justify the obstruction, record affected incidence and
+lineage, and revalidate the result. The protected radius-only editor has
+<strong>no repartition branch</strong>. It preserves or refuses, leaving the previous
+revision byte-identical. Do not infer this protection for depth or height.</p>
+</section>
+<section id="why-a-fixed-map-can-still-need-new-integration">
+<h2>Why a fixed map can still need new integration<a class="headerlink" href="#why-a-fixed-map-can-still-need-new-integration" title="Link to this heading"></a></h2>
+<p>Think of one hex next to the moving band. Its own controls are unchanged,
+but the gradient used by the <a class="reference internal" href="fitted-thb.html"><span class="doc">affine correction</span></a> depends
+on edge directions at a shared vertex. If an adjacent edge moves, even
+that hex can need different shape gradients. A geometry digest alone is
+not a safe key for the local stiffness contribution.</p>
+<table class="docutils align-default" id="id2">
+<caption><span class="caption-text">Independent checks before sharing work in the fitted profile</span><a class="headerlink" href="#id2" title="Link to this table"></a></caption>
+<colgroup>
+<col style="width: 28.0%" />
+<col style="width: 40.0%" />
+<col style="width: 32.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Candidate</p></th>
+<th class="head"><p>What has to agree</p></th>
+<th class="head"><p>What can still change</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Sparse block pattern and scatter plan</p></td>
+<td><p>Ordered discrete supports and numbering, not just parent adjacency</p></td>
+<td><p>Every coefficient</p></td>
+</tr>
+<tr class="row-odd"><td><p>Integrated gradient products</p></td>
+<td><p>Map, subspan, quadrature, extraction, correction and neighbouring stencil</p></td>
+<td><p>Linear isotropic material</p></td>
+</tr>
+<tr class="row-even"><td><p>Unit load integrals</p></td>
+<td><p>Loaded face, integration inputs and trace basis</p></td>
+<td><p>Traction vector</p></td>
+</tr>
+<tr class="row-odd"><td><p>Assembled stiffness</p></td>
+<td><p>Actual space, supports, integration, geometry and material inputs</p></td>
+<td><p>Right-hand side at fixed space</p></td>
+</tr>
+</tbody>
+</table>
+<p>In the <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md">protected engineering checks</a>,
+R2 → R2.1 and R2 → R0.51 were <strong>separate</strong> edits from the same start.
+Both retained all 18,354 oriented joins. Of 6,574 nets, 580 changed.
+Of the remaining 5,994, another 128 had changed dependencies. That left
+<strong>5,866</strong> reusable volume products at <strong>L0, Gauss 4</strong>. The cold assembly
+was the check on the entire matrix and load, not just the count.</p>
+<p>These are not timings. The optional <a class="reference internal" href="../how-to/choose-route.html"><span class="doc">assembly cache</span></a> does not save a numerical factorization or a
+solution. Changing stiffness requires new numerical work. A different
+load can change refinement decisions. Recompute the indicators; do not
+project the L0 counts onto L3 or confuse the map bound with the condition
+number of the constrained stiffness matrix.</p>
+<p>Next, hold the design fixed and <a class="reference internal" href="fitted-thb.html"><span class="doc">refine the displacement field</span></a>.</p>
+<p><a class="reference internal" href="../tutorials/crossing.html"><span class="doc">Try the edit</span></a> ·
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/protected-rim-layout.md">Detailed radius construction</a> ·
+<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/shared-thb-assembly.md">Assembly checks</a></p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="regular-maps.html" class="btn btn-neutral float-left" title="Why a small cell can be a good cell" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="fitted-thb.html" class="btn btn-neutral float-right" title="How the field refines without changing the solid" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright .</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

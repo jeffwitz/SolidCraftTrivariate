@@ -9,7 +9,7 @@
   <title>Explanation &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,13 +21,13 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Why combine offset bands and immersed THB?" href="offset-thb.html" />
-    <link rel="prev" title="Verification and evidence scope" href="../reference/verification.html" /> 
+    <link rel="next" title="How two sketches become one curved solid" href="construction.html" />
+    <link rel="prev" title="Diagnose a refused or sensitive native solve" href="../how-to/diagnose-singular.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -50,16 +50,20 @@
               <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Explanation</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="offset-thb.html">Why combine offset bands and immersed THB?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Why a good solid can have a singular map</a></li>
-<li class="toctree-l2"><a class="reference internal" href="plugin-boundaries.html">Which model does the solver see?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#why-count-cells-supports-and-unknowns-separately">Why count cells, supports and unknowns separately?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#why-retain-a-source-face-after-refinement">Why retain a source face after refinement?</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#why-a-block-count-cannot-select-a-partition-by-itself">Why a block count cannot select a partition by itself</a></li>
+<li class="toctree-l2"><a class="reference internal" href="construction.html">How two sketches become one curved solid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="regular-maps.html">Why a small cell can be a good cell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="round-and-reuse.html">Why a smaller round need not change the mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted-thb.html">How the field refines without changing the solid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#what-is-being-counted">What is being counted?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#why-retain-a-source-face-after-refinement">Why retain a source face after refinement?</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="plugin-boundaries.html">Which model does the solver see?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="immersion.html">Where immersion and B-reps fit</a></li>
 </ul>
 </li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Technical reference</a></li>
 </ul>
 
         </div>
@@ -88,79 +92,53 @@
              
   <section id="explanation">
 <h1>Explanation<a class="headerlink" href="#explanation" title="Link to this heading"></a></h1>
-<p>The <a class="reference internal" href="../reference/kernel-philosophy.html"><span class="doc">construction philosophy</span></a> introduces
-the native-parent architecture: design intent, persistent rational volume maps,
-local modification and explicit proof obligations. Its diagrams show why a
-knot span, a parent volume and a design face must remain different objects.</p>
-<p>The questions below explain the earlier geometry-to-analysis studies. Their
-recorded field results apply to the stated families; they are not an automatic
-analysis qualification of every new native-parent construction.</p>
+<p>What should change when a fillet shrinks? Its contacts must move, but
+neighbouring cells can often stay connected. What should change when
+the stress varies rapidly? The displacement field, not the CAD model.
+Follow these two changes on the same part.</p>
 <div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">From the sketch to a fitted field</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="offset-thb.html">Why combine offset bands and immersed THB?</a></li>
-<li class="toctree-l1"><a class="reference internal" href="singular-maps.html">Why a good solid can have a singular map</a></li>
-<li class="toctree-l1"><a class="reference internal" href="plugin-boundaries.html">Which model does the solver see?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="construction.html">How two sketches become one curved solid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="regular-maps.html">Why a small cell can be a good cell</a></li>
+<li class="toctree-l1"><a class="reference internal" href="round-and-reuse.html">Why a smaller round need not change the mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fitted-thb.html">How the field refines without changing the solid</a></li>
 </ul>
 </div>
-<section id="why-count-cells-supports-and-unknowns-separately">
-<h2>Why count cells, supports and unknowns separately?<a class="headerlink" href="#why-count-cells-supports-and-unknowns-separately" title="Link to this heading"></a></h2>
-<p>Imagine drilling a circular hole through a plate. Several rational maps can
-surround the hole, each with a nonsingular parameterization. Two neighboring
-cells can share a complete face and still have different transverse
-derivatives there. Their traces suffice to join continuous displacement
-values. Matching physical gradients requires more information about both
-maps.</p>
-<p>A NURBS patch can group several compatible Bézier spans. With a knot of
-multiplicity equal to its degree, the field can remain C⁰ across the knot.
-This grouping reduces the number of design objects even when assembly still
-integrates exactly the same spans. Recovering the original knot vector can
-change the field dimension. Removing a redundant geometry knot is a separate
-operation with a coefficient-level re-insertion test.</p>
 <figure class="align-default" id="id1">
-<img alt="Successive square subdivisions add nodes to an unchanged domain." class="atlas" src="../_images/refine.svg" />
+<img alt="Parent boundaries and individual span edges on the cut walls of one native revision." class="plate" src="../_images/c5-extraction.png" />
 <figcaption>
-<p><span class="caption-text">A two-dimensional section of uniform Q2 C⁰ refinement. Each split halves the span length. Counts are for this section before constraints. In a volume the third direction also refines.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+<p><span class="caption-text"><strong>64 parents, 6,574 curved cells.</strong> The neighbours have not changed
+between the drawings. On the right each knot span is visible. The red
+curve belongs to the design, not to the field.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
 </figcaption>
 </figure>
-<p>Consider the S3 plate. Of its 191 full faces, 62 pairs reconstruct a single
-Bézier parent. A weaker first-derivative test admits 73 interfaces for the
-selected C¹ field. The free field dimension drops from 2,679 to 1,710 on
-the recorded test, while relative energy-norm error changes from 3.6405%
-to 3.6417%. This measurement explains why the library exposes the choice
-of field. A different load can reveal a much larger loss of accuracy.
-<a class="reference external" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/inherited-continuity/README.md">S3 measurements and counterexamples</a></p>
+<section id="what-is-being-counted">
+<h2>What is being counted?<a class="headerlink" href="#what-is-being-counted" title="Link to this heading"></a></h2>
+<p>A <strong>parent</strong> stores a rational volume. A <strong>cell</strong> here is a restriction
+of that volume to one span. A <strong>field span</strong> is where we evaluate one
+piece of the displacement approximation. At L0 there is one per cell.
+At L3 the example has <strong>49,218 field spans</strong> but still 6,574 geometric
+cells. A <strong>free component</strong> is an independent displacement coefficient
+after coupling and constraints. It need not belong to a single span.</p>
 </section>
 <section id="why-retain-a-source-face-after-refinement">
 <h2>Why retain a source face after refinement?<a class="headerlink" href="#why-retain-a-source-face-after-refinement" title="Link to this heading"></a></h2>
 <p>A traction is prescribed on a face of the designed part. Refining a field
 may split its integration domain into many leaf faces. Without the mapping
 back to the named face, a solver could integrate a different load after each
-edit. The strip package saves the recipe-derived model and refinement plan.
-Replaying the package reconstructs each exterior leaf’s source selection
-before either a clamp or a traction is applied.</p>
-<p>The reference chapters describe the separate tests for
-<a class="reference internal" href="../reference/geometry.html"><span class="doc">geometric validity</span></a>,
-<a class="reference internal" href="../reference/spline-fields.html"><span class="doc">basis nesting</span></a> and
-<a class="reference internal" href="../reference/verification.html"><span class="doc">mechanical error</span></a>.</p>
-</section>
-<section id="why-a-block-count-cannot-select-a-partition-by-itself">
-<h2>Why a block count cannot select a partition by itself<a class="headerlink" href="#why-a-block-count-cannot-select-a-partition-by-itself" title="Link to this heading"></a></h2>
-<p>A separator between two polygonal holes determines the vertices available
-to both surrounding quad rings. A wide separation margin can still place
-one vertex almost on the extension of a hole edge. That cell becomes nearly
-flat at its corner. For a planar Jacobian with singular values
-<span class="math notranslate nohighlight"><mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg xmlns="http://www.w3.org/2000/svg" width="11.263ex" height="1.846ex" role="img" focusable="false" viewBox="0 -666 4978.2 816" aria-hidden="true" style="vertical-align: -0.339ex;"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><path data-c="1D460" d="M131 289Q131 321 147 354T203 415T300 442Q362 442 390 415T419 355Q419 323 402 308T364 292Q351 292 340 300T328 326Q328 342 337 354T354 372T367 378Q368 378 368 379Q368 382 361 388T336 399T297 405Q249 405 227 379T204 326Q204 301 223 291T278 274T330 259Q396 230 396 163Q396 135 385 107T352 51T289 7T195 -10Q118 -10 86 19T53 87Q53 126 74 143T118 160Q133 160 146 151T160 120Q160 94 142 76T111 58Q109 57 108 57T107 55Q108 52 115 47T146 34T201 27Q237 27 263 38T301 66T318 97T323 122Q323 150 302 164T254 181T195 196T148 231Q131 256 131 289Z"></path></g><g data-mml-node="mn" transform="translate(502,-150) scale(0.707)"><path data-c="31" d="M213 578L200 573Q186 568 160 563T102 556H83V602H102Q149 604 189 617T245 641T273 663Q275 666 285 666Q294 666 302 660V361L303 61Q310 54 315 52T339 48T401 46H427V0H416Q395 3 257 3Q121 3 100 0H88V46H114Q136 46 152 46T177 47T193 50T201 52T207 57T213 61V578Z"></path></g></g><g data-mml-node="mo" transform="translate(1183.3,0)"><path data-c="2265" d="M83 616Q83 624 89 630T99 636Q107 636 253 568T543 431T687 361Q694 356 694 346T687 331Q685 329 395 192L107 56H101Q83 58 83 76Q83 77 83 79Q82 86 98 95Q117 105 248 167Q326 204 378 228L626 346L360 472Q291 505 200 548Q112 589 98 597T83 616ZM84 -118Q84 -108 99 -98H678Q694 -104 694 -118Q694 -130 679 -138H98Q84 -131 84 -118Z"></path></g><g data-mml-node="msub" transform="translate(2239.1,0)"><g data-mml-node="mi"><path data-c="1D460" d="M131 289Q131 321 147 354T203 415T300 442Q362 442 390 415T419 355Q419 323 402 308T364 292Q351 292 340 300T328 326Q328 342 337 354T354 372T367 378Q368 378 368 379Q368 382 361 388T336 399T297 405Q249 405 227 379T204 326Q204 301 223 291T278 274T330 259Q396 230 396 163Q396 135 385 107T352 51T289 7T195 -10Q118 -10 86 19T53 87Q53 126 74 143T118 160Q133 160 146 151T160 120Q160 94 142 76T111 58Q109 57 108 57T107 55Q108 52 115 47T146 34T201 27Q237 27 263 38T301 66T318 97T323 122Q323 150 302 164T254 181T195 196T148 231Q131 256 131 289Z"></path></g><g data-mml-node="mn" transform="translate(502,-150) scale(0.707)"><path data-c="32" d="M109 429Q82 429 66 447T50 491Q50 562 103 614T235 666Q326 666 387 610T449 465Q449 422 429 383T381 315T301 241Q265 210 201 149L142 93L218 92Q375 92 385 97Q392 99 409 186V189H449V186Q448 183 436 95T421 3V0H50V19V31Q50 38 56 46T86 81Q115 113 136 137Q145 147 170 174T204 211T233 244T261 278T284 308T305 340T320 369T333 401T340 431T343 464Q343 527 309 573T212 619Q179 619 154 602T119 569T109 550Q109 549 114 549Q132 549 151 535T170 489Q170 464 154 447T109 429Z"></path></g></g><g data-mml-node="mo" transform="translate(3422.4,0)"><path data-c="3E" d="M84 520Q84 528 88 533T96 539L99 540Q106 540 253 471T544 334L687 265Q694 260 694 250T687 235Q685 233 395 96L107 -40H101Q83 -38 83 -20Q83 -19 83 -17Q82 -10 98 -1Q117 9 248 71Q326 108 378 132L626 250L378 368Q90 504 86 509Q84 513 84 520Z"></path></g><g data-mml-node="mn" transform="translate(4478.2,0)"><path data-c="30" d="M96 585Q152 666 249 666Q297 666 345 640T423 548Q460 465 460 320Q460 165 417 83Q397 41 362 16T301 -15T250 -22Q224 -22 198 -16T137 16T82 83Q39 165 39 320Q39 494 96 585ZM321 597Q291 629 250 629Q208 629 178 597Q153 571 145 525T137 333Q137 175 145 125T181 46Q209 16 250 16Q290 16 318 46Q347 76 354 130T362 333Q362 478 354 524T321 597Z"></path></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>s</mi><mn>1</mn></msub><mo>≥</mo><msub><mi>s</mi><mn>2</mn></msub><mo>&gt;</mo><mn>0</mn></math></mjx-assistive-mml></mjx-container></span>, the condition number <span class="math notranslate nohighlight"><mjx-container class="MathJax" jax="SVG" style="position: relative;"><svg xmlns="http://www.w3.org/2000/svg" width="5.229ex" height="2.262ex" role="img" focusable="false" viewBox="0 -750 2311.1 1000" aria-hidden="true" style="vertical-align: -0.566ex;"><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="msub"><g data-mml-node="mi"><path data-c="1D460" d="M131 289Q131 321 147 354T203 415T300 442Q362 442 390 415T419 355Q419 323 402 308T364 292Q351 292 340 300T328 326Q328 342 337 354T354 372T367 378Q368 378 368 379Q368 382 361 388T336 399T297 405Q249 405 227 379T204 326Q204 301 223 291T278 274T330 259Q396 230 396 163Q396 135 385 107T352 51T289 7T195 -10Q118 -10 86 19T53 87Q53 126 74 143T118 160Q133 160 146 151T160 120Q160 94 142 76T111 58Q109 57 108 57T107 55Q108 52 115 47T146 34T201 27Q237 27 263 38T301 66T318 97T323 122Q323 150 302 164T254 181T195 196T148 231Q131 256 131 289Z"></path></g><g data-mml-node="mn" transform="translate(502,-150) scale(0.707)"><path data-c="31" d="M213 578L200 573Q186 568 160 563T102 556H83V602H102Q149 604 189 617T245 641T273 663Q275 666 285 666Q294 666 302 660V361L303 61Q310 54 315 52T339 48T401 46H427V0H416Q395 3 257 3Q121 3 100 0H88V46H114Q136 46 152 46T177 47T193 50T201 52T207 57T213 61V578Z"></path></g></g><g data-mml-node="TeXAtom" data-mjx-texclass="ORD" transform="translate(905.6,0)"><g data-mml-node="mo"><path data-c="2F" d="M423 750Q432 750 438 744T444 730Q444 725 271 248T92 -240Q85 -250 75 -250Q68 -250 62 -245T56 -231Q56 -221 230 257T407 740Q411 750 423 750Z"></path></g></g><g data-mml-node="msub" transform="translate(1405.6,0)"><g data-mml-node="mi"><path data-c="1D460" d="M131 289Q131 321 147 354T203 415T300 442Q362 442 390 415T419 355Q419 323 402 308T364 292Q351 292 340 300T328 326Q328 342 337 354T354 372T367 378Q368 378 368 379Q368 382 361 388T336 399T297 405Q249 405 227 379T204 326Q204 301 223 291T278 274T330 259Q396 230 396 163Q396 135 385 107T352 51T289 7T195 -10Q118 -10 86 19T53 87Q53 126 74 143T118 160Q133 160 146 151T160 120Q160 94 142 76T111 58Q109 57 108 57T107 55Q108 52 115 47T146 34T201 27Q237 27 263 38T301 66T318 97T323 122Q323 150 302 164T254 181T195 196T148 231Q131 256 131 289Z"></path></g><g data-mml-node="mn" transform="translate(502,-150) scale(0.707)"><path data-c="32" d="M109 429Q82 429 66 447T50 491Q50 562 103 614T235 666Q326 666 387 610T449 465Q449 422 429 383T381 315T301 241Q265 210 201 149L142 93L218 92Q375 92 385 97Q392 99 409 186V189H449V186Q448 183 436 95T421 3V0H50V19V31Q50 38 56 46T86 81Q115 113 136 137Q145 147 170 174T204 211T233 244T261 278T284 308T305 340T320 369T333 401T340 431T343 464Q343 527 309 573T212 619Q179 619 154 602T119 569T109 550Q109 549 114 549Q132 549 151 535T170 489Q170 464 154 447T109 429Z"></path></g></g></g></g></svg><mjx-assistive-mml unselectable="on" display="inline"><math xmlns="http://www.w3.org/1998/Math/MathML"><msub><mi>s</mi><mn>1</mn></msub><mrow data-mjx-texclass="ORD"><mo>/</mo></mrow><msub><mi>s</mi><mn>2</mn></msub></math></mjx-assistive-mml></mjx-container></span> measures
-directional distortion. Sampling it in 3D on a thin extrusion can chiefly
-measure thickness. Report the planar value, corner angles and certified
-volume determinant alongside the number of cells and the sample grid.</p>
-<p>The native polygonal planner compares a bounded set of construction
-candidates. A low count is an optimum only when a lower bound is reached
-under the same interface and layering rules. Hinz and Buffa investigate
-a complementary question: given the boundary contours and a parametric
-multipatch domain, how can an elliptic PDE produce a valid interior map?
-That approach provides a comparison for map quality once topology has
-been chosen.
-<a class="reference external" href="https://doi.org/10.1007/s00366-024-01997-x">Hinz and Buffa (2024)</a>.</p>
+edit. The named area must remain the union of the loaded leaf faces,
+without gaps or duplicate tractions. Compare the integrated resultant
+with the known load in <a class="reference internal" href="../tutorials/first-volume.html"><span class="doc">One plate, one volume, one load</span></a>.</p>
+<p>For the design decisions see <a class="reference internal" href="../reference/kernel-philosophy.html"><span class="doc">The construction philosophy</span></a>.
+For the equations and proof domains see <a class="reference internal" href="../reference/cad-to-iga.html"><span class="doc">From CAD volumes to an IGA field</span></a>.</p>
+<div class="toctree-wrapper compound">
+<p class="caption" role="heading"><span class="caption-text">Other inputs and applications</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="plugin-boundaries.html">Which model does the solver see?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="immersion.html">Where immersion and B-reps fit</a></li>
+</ul>
+</div>
 </section>
 </section>
 
@@ -168,8 +146,8 @@ been chosen.
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="../reference/verification.html" class="btn btn-neutral float-left" title="Verification and evidence scope" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="offset-thb.html" class="btn btn-neutral float-right" title="Why combine offset bands and immersed THB?" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="../how-to/diagnose-singular.html" class="btn btn-neutral float-left" title="Diagnose a refused or sensitive native solve" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="construction.html" class="btn btn-neutral float-right" title="How two sketches become one curved solid" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

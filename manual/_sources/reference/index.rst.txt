@@ -1,39 +1,81 @@
 Technical reference
 ===================
 
-Start with :doc:`cad-to-iga` for the mathematical path from a volume
-contract to displacement, stress and verification. Read :doc:`field-contract`
-for the choice of approximation space, stress maps and limits of the default.
+Start with the :doc:`saved revision <shared-volume>` or check a
+:doc:`supported class <current-capabilities>`. For the mathematics
+follow :doc:`cad-to-iga` from the saved maps to the displacement field.
 
-Start with :doc:`certified-sweeps` for the illustrated straight-sweep method.
-Follow :doc:`atlas-protocol` for the rounded two-cut example, from sketch
-rails to a direct comparison of fitted and immersed stresses against FEM.
+.. figure:: images/revision.svg
+   :class: plate
+   :alt: Ordered operations give one certified revision, with separate paths to the boundary and the fitted study.
 
-Find a chapter by shape, or jump to the :doc:`current-capabilities`
-and the :doc:`catalog`. The :doc:`kernel-philosophy` guide connects
-design operations to persistent NURBS volumes.
+   Read the two branches from the same NURBS volumes. Export restricts
+   the exterior. Analysis uses the interiors too. Check the
+   :ref:`closed-span bounds <regular-span-certificate>` before assembly.
+
+.. rubric:: Illustrated topics
 
 .. container:: atlas-index
 
    .. container:: atlas-card
 
-      .. image:: ../_static/atlas/material-partition.svg
-         :alt: Three partitions of one material domain
+      .. image:: images/c5-native.png
+         :alt: Curved hexahedra surrounding two intersecting cuts
+         :target: shared-volume.html
+
+      :doc:`Shared revision <shared-volume>`
+
+      One set of parents for STEP and fitted integration.
+
+   .. container:: atlas-card
+
+      .. image:: images/shared-volume.png
+         :alt: Section maps and stations of a blind recess
+         :target: certified-sweeps.html
+
+      :doc:`Straight sweep <certified-sweeps>`
+
+      Trace a wall through a floor and check derivative sharing.
+
+   .. container:: atlas-card
+
+      .. image:: images/c5-extraction.png
+         :alt: Boundaries of parents compared with extracted knot spans
          :target: cad-to-iga.html
 
       :doc:`From CAD to IGA <cad-to-iga>`
 
-      Geometry contracts, singularities and physical spline fields.
+      Distinguish sharing the volume from sharing the basis.
 
    .. container:: atlas-card
 
-      .. image:: ../_static/atlas/variable-speed-join.svg
-         :alt: Fitted and required slopes on an artificial join
-         :target: field-contract.html
+      .. image:: ../_static/atlas/scale-and-shape.svg
+         :alt: Equal volumes, different distortion
+         :target: cad-to-iga.html#regular-span-certificate
 
-      :doc:`Fitted or immersed? <field-contract>`
+      :ref:`Closed-span bounds <regular-span-certificate>`
 
-      Compare the same two cuts with FEM before and after THB.
+      Check orientation and conditioning in local coordinates.
+
+   .. container:: atlas-card
+
+      .. image:: images/round-transport.png
+         :alt: A moving round and redistributed intervals along its contacts
+         :target: ../explanation/round-and-reuse.html
+
+      :doc:`Protected radius edit <../explanation/round-and-reuse>`
+
+      Distinguish an oriented match from reusable stiffness entries.
+
+   .. container:: atlas-card
+
+      .. image:: images/c5-pressure-l3.png
+         :alt: Refined spans and sampled wall stresses on the same saved volume
+         :target: ../explanation/fitted-thb.html
+
+      :doc:`Fitted THB <../explanation/fitted-thb>`
+
+      Follow a refined displacement field on fixed CAD volumes.
 
    .. container:: atlas-card
 
@@ -117,55 +159,25 @@ design operations to persistent NURBS volumes.
 
    .. container:: atlas-card
 
-      .. image:: ../_static/atlas/classes.svg
-         :alt: Singular maps
-         :target: singular-maps.html
+      .. image:: images/through-plate.png
+         :alt: Loaded plate, intervals around a bore and calculated displacement
+         :target: ../tutorials/first-volume.html
 
-      :doc:`Singular maps <singular-maps>`
+      :doc:`Check a resultant <../tutorials/first-volume>`
 
-      Locate rank loss and choose a rule.
-
-   .. container:: atlas-card
-
-      .. image:: ../_static/atlas/duffy.svg
-         :alt: Duffy integration
-         :target: ../explanation/singular-maps.html
-
-      :doc:`Duffy integration <../explanation/singular-maps>`
-
-      Inspect the quadrature near one rail.
-
-   .. container:: atlas-card
-
-      .. image:: ../_static/atlas/magnitude.png
-         :alt: Pocket study
-         :target: ../tutorials/compact-pocket.html
-
-      :doc:`Pocket study <../tutorials/compact-pocket>`
-
-      Replay a native history and solve it.
-
-.. rubric:: Mechanical example
-
-.. figure:: ../_static/atlas/bracket.png
-   :class: atlas
-   :alt: An L bracket with one bore on each wing and a curved internal corner.
-
-   FieldCraft bracket, sampled from ten rational blocks. Orange marks both bore walls and the inside fillet. See :doc:`analysis` for the mechanical study.
+      Relate the loaded area to the support reaction.
 
 .. rubric:: Chapter directory
 
 .. toctree::
-   :maxdepth: 2
+   :maxdepth: 1
+   :caption: Construction and exchange
 
-   cad-to-iga
-   certified-sweeps
-   atlas-protocol
-   field-contract
-   singular-maps
+   shared-volume
    current-capabilities
-   native-feature-history
+   certified-sweeps
    kernel-philosophy
+   native-feature-history
    catalog
    construction
    geometry
@@ -173,6 +185,12 @@ design operations to persistent NURBS volumes.
    operations
    solidcraft-plugin
    fieldcraft-plugin
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Mechanics and verification
+
+   cad-to-iga
    edge-continuity
    automatic-continuity
    interface-fields
@@ -183,6 +201,19 @@ design operations to persistent NURBS volumes.
    fitted-bending
    solver-design
    verification
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Immersed analysis
+
+   physical-splines
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Specialist appendix · polynomial Rust field only
+
+   ../explanation/singular-maps
+   singular-maps
 
 The `Rust crate reference <../api/solidcraft_trivariate/index.html>`_ contains
 the public modules, type definitions, methods and function signatures from

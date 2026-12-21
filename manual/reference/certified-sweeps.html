@@ -9,7 +9,7 @@
   <title>From an exact sketch to a mechanical space &mdash; SolidCraft Trivariate</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
-      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=8894f8f4" />
+      <link rel="stylesheet" type="text/css" href="../_static/kernel-guide.css?v=70d2ca72" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
@@ -21,13 +21,13 @@
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="From sketch rails to a global THB field" href="atlas-protocol.html" />
-    <link rel="prev" title="From CAD volumes to an IGA field" href="cad-to-iga.html" /> 
+    <link rel="next" title="The construction philosophy" href="kernel-philosophy.html" />
+    <link rel="prev" title="Current capabilities" href="current-capabilities.html" /> 
 <link rel="stylesheet" href="../_static/project-navigation.css">
 </head>
 
 <body class="wy-body-for-nav">
-<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Construction tree</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
+<nav class="sct-project-navigation" aria-label="Project documentation navigation"><a class="sct-project-home" href="../../index.html">Project home</a><a href="../../index.html#history">Shared workflow</a><a href="../../shapes.html">Geometry gallery</a><a href="../reference/current-capabilities.html">Current capabilities</a><a href="../index.html">Manual home</a></nav>
  
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
@@ -50,8 +50,10 @@
               <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Technical reference</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="shared-volume.html">Shared volumes, files and field identifiers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">From an exact sketch to a mechanical space</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#what-does-exact-buy-us">1. What does “exact” buy us?</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#one-solid-does-not-require-one-basis">One solid does not require one basis</a></li>
@@ -65,12 +67,8 @@
 <li class="toctree-l3"><a class="reference internal" href="#which-side-of-the-arc-is-the-triangle">7. Which side of the arc is the triangle?</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="atlas-protocol.html">From sketch rails to a global THB field</a></li>
-<li class="toctree-l2"><a class="reference internal" href="field-contract.html">Why the displacement field moved off the CAD patches</a></li>
-<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
-<li class="toctree-l2"><a class="reference internal" href="current-capabilities.html">Current capabilities</a></li>
-<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
 <li class="toctree-l2"><a class="reference internal" href="kernel-philosophy.html">The construction philosophy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="native-feature-history.html">Native feature history and replay</a></li>
 <li class="toctree-l2"><a class="reference internal" href="catalog.html">Command and recipe catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="construction.html">Construction from native sketches</a></li>
 <li class="toctree-l2"><a class="reference internal" href="geometry.html">Geometry representation and certificates</a></li>
@@ -78,6 +76,7 @@
 <li class="toctree-l2"><a class="reference internal" href="operations.html">Boolean operations and edge treatments</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solidcraft-plugin.html">SolidCraft viewport and sketch bridge</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fieldcraft-plugin.html">FieldCraft analysis exchange</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad-to-iga.html">From CAD volumes to an IGA field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="edge-continuity.html">When can two patches share a gradient?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="automatic-continuity.html">Automatic displacement continuity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="interface-fields.html">Recovering parents and choosing interface continuity</a></li>
@@ -88,9 +87,11 @@
 <li class="toctree-l2"><a class="reference internal" href="fitted-bending.html">Fitted crossed-tool bending</a></li>
 <li class="toctree-l2"><a class="reference internal" href="solver-design.html">Adaptive solves, pressure and design derivatives</a></li>
 <li class="toctree-l2"><a class="reference internal" href="verification.html">Verification and evidence scope</a></li>
+<li class="toctree-l2"><a class="reference internal" href="physical-splines.html">Immersed splines on a physical grid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/singular-maps.html">Appendix: when the polynomial solver permits a boundary zero</a></li>
+<li class="toctree-l2"><a class="reference internal" href="singular-maps.html">Singular maps and certified Rust elasticity</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation</a></li>
 </ul>
 
         </div>
@@ -126,11 +127,8 @@ now a useful construction line <em>inside</em> the solid. A solver must transmit
 displacements across that line. It must not apply pressure there. A
 triangulated preview cannot make that distinction for us. The design
 operation, its depth and the identity of the stock can.</p>
-<p>This chapter follows the three test cases in the
-<a class="reference download internal" download="" href="../_downloads/8667fb820037f2221061268afde548dd/article.pdf"><code class="xref download docutils literal notranslate"><span class="pre">research</span> <span class="pre">article</span></code></a> (Figs. 11–12).
-For the execution steps, see <a class="reference internal" href="../how-to/prepare-sweep.html"><span class="doc">Run a certified straight sweep</span></a>. For the harder
-case of two intersecting cuts, read <a class="reference internal" href="atlas-protocol.html"><span class="doc">From sketch rails to a global THB field</span></a> and the crossed
-construction in the article. Its round and bevel are not silently removed
+<p>For the execution steps, see <a class="reference internal" href="../how-to/prepare-sweep.html"><span class="doc">Run a certified straight sweep</span></a>. For the harder
+case of two intersecting cuts, follow the <a class="reference internal" href="../explanation/construction.html"><span class="doc">illustrated construction</span></a> and <a class="reference internal" href="shared-volume.html"><span class="doc">Shared volumes, files and field identifiers</span></a>. Its round and bevel are not silently removed
 to fit this simpler class.</p>
 <figure class="align-default" id="id1">
 <img alt="Actual section maps for shaft, annulus and closed bottom. Green axial joins share slopes; orange joins at the floor share values only." class="atlas" src="../_images/11-sweeps.png" />
@@ -175,9 +173,8 @@ choosing its NURBS parents. Each section chart owns one parent, not one
 parent per integration cell. The recipe is the design definition. The
 compiled parents are the geometric authority for that revision. Replaying
 the definition when reading a file checks the whole body against its
-stored coefficients, topology and lineage. It is not a second partition
-for mechanics. Older constructors and the separate research trials have
-not all migrated to this contract.</p>
+stored coefficients, topology and lineage. Mechanics integrates on exact restrictions
+of those parents.</p>
 <p>Consider a 17 mm extrusion with a blind cut ending 1 mm above the base.
 No division into 4 through 16 equal layers places that floor exactly. In
 this case the compiler takes one span below and three above, of heights
@@ -233,8 +230,9 @@ each <em>closed</em> unit cube</p>
 <p>This rules out both an inversion and an arbitrarily compressed coordinate
 relative to the other two. It does not bound the condition number of the
 assembled stiffness matrix. Failure to obtain this certificate declines
-this particular analysis map. Some perfectly valid CAD maps have boundary
-singularities; see <a class="reference internal" href="singular-maps.html"><span class="doc">Singular maps and certified Rust elasticity</span></a>.</p>
+this particular map. See <a class="reference internal" href="cad-to-iga.html#regular-span-certificate"><span class="std std-ref">6. Certify the maps used by the fitted field</span></a> for how the
+upper bound is computed and <a class="reference internal" href="../explanation/regular-maps.html"><span class="doc">Why a small cell can be a good cell</span></a> for why
+a smaller cell need not be more distorted.</p>
 <p><strong>Analysis admissibility.</strong> We still have to exhibit a conforming space,
 the correct essential conditions, well-defined integrals and a numerical
 solve that passes its checks. An equilibrium residual can be tiny even
@@ -334,34 +332,27 @@ and <a class="reference external" href="https://github.com/jeffwitz/SolidCraftTr
 </section>
 <section id="why-not-require-c1-on-every-face">
 <h2>5. Why not require C¹ on every face?<a class="headerlink" href="#why-not-require-c1-on-every-face" title="Link to this heading"></a></h2>
-<figure class="align-default" id="id5">
-<a class="reference external image-reference" href="https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/article/Figure/01-solid.pdf"><img alt="The stock, source sketches, single-sweep controls and planar turn fans on the crossed example." class="atlas" src="../_images/construction.png" />
-</a>
-<figcaption>
-<p><span class="caption-text">Figures 1–4 of the article. The crossed example is a separate construction. The sketches no longer
-give one unchanged section along a single sweep. Its 6,574 curved hexes
-are not an automatic straight-sweep result.</span><a class="headerlink" href="#id5" title="Link to this image"></a></p>
-</figcaption>
-</figure>
-<p>On the two-cut part, simply imposing every first-trace equality on the
-original corrected space leaves at most 2,116 independent scalar modes
-before supports. On the mixed backing only three axial joins were selected.
-The central pressure tensor difference to graded FEM fell from 6.563% for
-quadratic C⁰ to 3.252% for cubic C¹. <strong>Cubic C⁰ gave 3.014%</strong> on the same
-sites. Here the richer degree mattered; C¹ removed modes without proving
-an accuracy advantage. Further enrichment improved a new outer panel but
-failed earlier panels. Substituting prisms in the fillet also failed the
-local test. Read the article’s comparison table and <a class="reference internal" href="field-contract.html"><span class="doc">Why the displacement field moved off the CAD patches</span></a>
-before attributing local accuracy to a small jump or a good reaction.</p>
+<p>An axial run has one transverse section and a common physical axial
+coordinate. These allow the two rows of slope data on a matching section
+to be related by a scale factor. Now tilt an internal station. An axial
+step on one side need not represent the same physical increment along
+the whole join. Matching raw parameter derivatives would enforce the
+wrong equation. Check the <a class="reference internal" href="edge-continuity.html"><span class="doc">physical derivative</span></a>
+or keep a value constraint. A blind floor must also distinguish the
+free part from the part backed by material.</p>
+<p>The <a class="reference internal" href="../explanation/construction.html"><span class="doc">shared crossing</span></a> is not a single
+product. Its <a class="reference internal" href="../explanation/fitted-thb.html"><span class="doc">fitted THB field</span></a> uses C⁰
+macro traces and checks affine reproduction independently of continuity.
+A good reaction alone does not establish local accuracy in either case.</p>
 </section>
 <section id="stop-a-treatment-at-two-complete-faces">
 <h2>6. Stop a treatment at two complete faces<a class="headerlink" href="#stop-a-treatment-at-two-complete-faces" title="Link to this heading"></a></h2>
-<figure class="align-default" id="id6">
+<figure class="align-default" id="id5">
 <img alt="Quadrant cutaways and meridians of the same circular opening before treatment, with a bevel and with a round." class="atlas" src="../_images/local-rim.png" />
 <figcaption>
 <p><span class="caption-text">The teal lines are the two <strong>protected</strong> interfaces of one terminal
 span. Neither is divided. The transition happens inside the highlighted
-region, not across the whole height, the surrounding parents or the floor.</span><a class="headerlink" href="#id6" title="Link to this image"></a></p>
+region, not across the whole height, the surrounding parents or the floor.</span><a class="headerlink" href="#id5" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 <p>The stock here is 24 × 24 × 8 mm with one through bore of diameter 8 mm.
@@ -384,12 +375,12 @@ maps. A failed local bound means <strong>stop</strong>, not “propagate the cut
 </section>
 <section id="which-side-of-the-arc-is-the-triangle">
 <h2>7. Which side of the arc is the triangle?<a class="headerlink" href="#which-side-of-the-arc-is-the-triangle" title="Link to this heading"></a></h2>
-<figure class="align-default" id="id7">
+<figure class="align-default" id="id6">
 <img alt="All-hex and mixed meridians. The orange triangle is material. Its apex is inside the solid, opposite the old sharp edge." class="atlas" src="../_images/prism-meridian.png" />
 <figcaption>
 <p><span class="caption-text">The two blue transitions keep the teal joins intact. Sweep the orange
 region along the bore to make a curved prism. The middle column is a
-transient experiment, not an editable mixed native body.</span><a class="headerlink" href="#id7" title="Link to this image"></a></p>
+transient experiment, not an editable mixed native body.</span><a class="headerlink" href="#id6" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 <p>Putting the third vertex at the <strong>old sharp corner</strong> fails for a round.
@@ -418,8 +409,8 @@ force balance alone cannot certify stress accuracy at the lip.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="cad-to-iga.html" class="btn btn-neutral float-left" title="From CAD volumes to an IGA field" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="atlas-protocol.html" class="btn btn-neutral float-right" title="From sketch rails to a global THB field" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="current-capabilities.html" class="btn btn-neutral float-left" title="Current capabilities" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="kernel-philosophy.html" class="btn btn-neutral float-right" title="The construction philosophy" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

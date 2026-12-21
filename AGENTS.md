@@ -47,13 +47,23 @@ records set the admitted class. Desktop controls and old trials can change.
   `exact-arithmetic.rst` and `exact-interfaces.rst` in the same directory.
   Trace a region to its parent, orientation and design identity. Inspect
   `src/nurbs_body/views.rs`. Keep temporary cuts out of the design history.
-* **Regularity and fields (4–6).** Read `singular-maps.rst`,
-  `edge-continuity.rst`, `docs/decisions/2026-11-30-cad-first-singular-geometry.md`
-  and `docs/capabilities/automatic-q2-continuity.md`. Check the actual map
-  class and basis against `src/nurbs_body/map_class.rs` and
-  `src/extracted_space/quadrature.rs`. A quadrature rule cannot repair a
-  nonintegrable function or make a compressed fitted gradient accurate.
-* **Physical space and verification (7–12).** Consult
+* **Regularity and fields (4–6).** Start with `shared-volume.rst` and
+  `docs/rtd/explanation/regular-maps.rst`. For the compiled straight sweep
+  and shared crossing check the closed-span proofs in `src/exact/sweep.rs`
+  and `src/exact/box_bounds.py` against `docs/capabilities/canonical-sweeps.md`
+  and `docs/capabilities/canonical-crossing.md`. Preserve the layout on the
+  protected edit or refuse it (`docs/capabilities/protected-rim-layout.md`).
+* **Fitted studies and verification (7–9).** Follow `shared-volume.rst`,
+  `docs/rtd/explanation/fitted-thb.rst`, `docs/capabilities/canonical-crossing.md`
+  and `docs/capabilities/linked-thb.md` for the shared crossing. Check the
+  actual study revision, field, quadrature and one-sided stresses.
+* **Polynomial Rust field only.** For declared boundary zeros consult
+  `singular-maps.rst`, `edge-continuity.rst`,
+  `docs/decisions/2026-11-30-cad-first-singular-geometry.md` and
+  `docs/capabilities/automatic-q2-continuity.md`. Check `src/nurbs_body/map_class.rs`
+  and `src/extracted_space/quadrature.rs`. These integration rules cannot
+  rescue a refused shared span.
+* **Physical grid (`docs/rtd/reference/physical-splines.rst`).** Consult
   `docs/capabilities/physical-grid.md` and `docs/reviews/physical-grid.md`
   before changing defaults or reviving a fitted stress correction. Check
   `scripts/solve_native.py`, `scripts/physical_desktop.py` and

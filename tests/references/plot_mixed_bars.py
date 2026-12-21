@@ -127,11 +127,9 @@ def main():
         color="#476762",
         fontsize=9,
     )
-    fig.savefig(
-        Path(__file__).resolve().parents[2]
-        / "docs/rtd/_static/atlas/split-support.png",
-        dpi=136,
-    )
+    folder = Path(__file__).resolve().parents[2] / "build/mixed-bars"
+    folder.mkdir(parents=True, exist_ok=True)
+    fig.savefig(folder / "split-support.png", dpi=136)
     print("energy", shared["strain_energy_n_mm"], sep["strain_energy_n_mm"])
 
 

@@ -129,3 +129,9 @@ body .sct-project-navigation {
 .rst-content .math mjx-assistive-mml {
   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
 }
+
+/* The wide construction plates share the same scale as their captions. */
+.rst-content figure img.plate {width:100%;max-height:none}
+.rst-content img.manual-hero {background:#fff;border-radius:12px;width:100%}
+.rst-content #solidcraft-trivariate:has(.manual-hero)>section {margin-top:0}
+.rst-content #solidcraft-trivariate:has(.manual-hero)>section:last-child {padding-bottom:1px}

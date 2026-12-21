@@ -2,6 +2,7 @@
 """Build a revision-stamped, self-contained gallery and Sphinx HTML archive."""
 import argparse
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import zipfile
@@ -46,9 +47,15 @@ def main():
     shutil.copytree(MANUAL, out / "manual")
     entry = out / "index.html"
     content = entry.read_text(encoding="utf-8")
+    # The unbuilt site links to the readable sources. Resolve those same
+    # links and illustrations to the local Sphinx and Rustdoc outputs.
+    content = re.sub(r'href="\.\./rtd/([\w/-]+)\.rst"', r'href="./manual/\1.html"', content)
+    content = content.replace('href="../../src/lib.rs"', 'href="./manual/api/solidcraft_trivariate/index.html"')
+    content = content.replace('src="../rtd/reference/images/', 'src="./manual/_images/')
     marker = "@@BUILD_SHA@@"
-    if content.count(marker) != 2:
-        raise SystemExit("Project homepage must contain exactly two build SHA markers")
+    if content.count(marker) != 2 or f"<!--{marker}-->" not in content:
+        raise SystemExit("Project homepage needs a revision marker in metadata and a build comment")
+    content = content.replace(f"<!--{marker}-->", f'<p class="hero-note">Source revision <code>{revision}</code></p>')
     entry.write_text(content.replace(marker, revision), encoding="utf-8")
     shutil.copyfile(LAUNCHER, out / "LANCER-LE-SITE.py")
     (out / "BUILD-REVISION.txt").write_text(

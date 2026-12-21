@@ -54,13 +54,17 @@ jobs:
         with:
           name: solidcraft-public-site
           path: ${{ runner.temp }}/public-site
-      - name: Overlay the complete site while retaining unrelated historical files
+      - name: Replace the generated manual and overlay the other site files
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          rsync -a "$RUNNER_TEMP/public-site/" ./
+          site="$RUNNER_TEMP/public-site"
+          test -s "$site/manual/reference/cad-to-iga.html"
+          test -s "$site/manual/searchindex.js"
+          rsync -a --delete "$site/manual/" ./manual/
+          rsync -a --exclude='/manual' "$site/" ./
           git add -f -A -- .
           if ! git diff --cached --quiet; then
             git commit -m "Publish public documentation from ${GITHUB_SHA}"
@@ -84,7 +88,12 @@ jobs:
           owner, repo = os.environ["GITHUB_REPOSITORY"].split("/")
           base = f"https://{owner.lower()}.github.io/{repo}/"
           paths = ["index.html", "project.css", "illustrations/construction-tree.svg",
-                   "manual/index.html", "manual/reference/native-feature-history.html",
+                   "BUILD-REVISION.txt", "manual/index.html", "manual/reference/native-feature-history.html",
+                   "manual/reference/cad-to-iga.html", "manual/searchindex.js",
+                   "manual/explanation/regular-maps.html", "manual/_images/scale-and-shape.svg",
+                   "manual/explanation/round-and-reuse.html", "manual/_images/round-transport.png",
+                   "manual/_images/c5-extraction.png", "manual/_images/c5-pressure-l0.png",
+                   "manual/_images/c5-pressure-l3.png",
                    "manual/reference/current-capabilities.html", "manual/search.html",
                    "manual/api/solidcraft_trivariate/index.html", "experiments.json"]
           expected = {p: hashlib.sha256((root / p).read_bytes()).digest() for p in paths}

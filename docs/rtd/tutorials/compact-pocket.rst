@@ -1,6 +1,11 @@
 Solve a compact pocket with a fillet
 ======================================
 
+This is a **polynomial fitted control**, not the compiled straight sweep,
+the wide-integer :doc:`shared crossing <shared-study>` or an immersed grid.
+Compare the *mechanical* partition with the saved parents. For the linked
+variant and its different load case see :doc:`pocket-study`.
+
 You will replay a saved native feature, load its top face and inspect
 the difference between design volumes and analysis cells. Start in a
 clean checkout with Cargo, Python 3 and unzip. The initial fetch needs

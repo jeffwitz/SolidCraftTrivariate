@@ -47,7 +47,7 @@ why this test of partition independence cannot certify peak stress.
 
 ## Curved control case
 
-![Two sections of the same rounded model](../rtd/_static/atlas/mixed-sections.png)
+![Two sections of the same rounded model](mixed-figures/mixed-sections.png)
 
 The orange lines in the upper middle view extend subdivisions into a
 neighbouring region. The partial integration route omits them. At X = 0

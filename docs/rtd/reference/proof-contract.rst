@@ -4,8 +4,9 @@ The construction and proof contract
 See :doc:`cad-to-iga` for a worked example of how this evidence selects
 integration domains, field constraints and quadrature.
 
-For the certified Rust displacement space, boundary zeros and integration
-rules, see :doc:`singular-maps`.
+For the compiled straight sweep and the shared crossing, require the
+:ref:`regular-span-certificate` on **every closed span**. A failed or
+incomplete proof cannot be repaired by changing the quadrature.
 
 A kernel operation must establish what material its candidate represents
 before publishing it. The central claim is a construction with stated
@@ -142,7 +143,8 @@ check cannot by itself decide every CAD case, and a singular construction
 must name its singular set and supporting argument. Conversely, the current
 native prepared-edge capability certifies regular closed spans and declares
 an empty singular set; D4 is not its fallback for a failed candidate.
-Analysis remains a separate qualification in either case.
+Analysis remains a separate qualification in either case. For the
+polynomial Rust solver alone see the :doc:`appendix <singular-maps>`.
 
 Evidence, replay and development cadence
 ----------------------------------------

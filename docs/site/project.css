@@ -23,3 +23,7 @@
 .doc-card h3 span{font-size:13px}.doc-card p{color:#53645a;font-size:13px;line-height:1.55;margin:6px 0 0}
 .cap-snapshot{color:var(--muted);font-size:12px;margin:.6rem 0}
 @media(max-width:650px){.documentation-cards{grid-template-columns:1fr}}
+.hero-note code,.cap-snapshot code{overflow-wrap:anywhere}
+.hero-figure img{border-radius:12px}.pillars{scroll-margin-top:18px}
+.pillars a{color:inherit;text-decoration:underline;text-decoration-color:#8fbaad;text-underline-offset:4px}
+.pillars a:hover,.pillars a:focus-visible{color:var(--green);text-decoration-color:currentColor}

@@ -32,7 +32,7 @@ This calculation does not establish a global U-spline or T-spline
 displacement basis, or a method for independently generating an equally
 effective hierarchy from a new mixed part.
 
-![FEM, earlier atlas and mixed atlas on the same sections](../rtd/_static/atlas/matched-five.png)
+![FEM, earlier atlas and mixed atlas on the same sections](mixed-figures/matched-five.png)
 
 ## Stress at fixed distances from the wall
 
@@ -57,7 +57,7 @@ pass on both planes. The two THB results were evaluated after the
 committed at b4f47fc3, including the check on B. Both planes were known
 from previous studies.
 
-![Profiles of von Mises stress and signed differences](../rtd/_static/atlas/matched-profiles.png)
+![Profiles of von Mises stress and signed differences](mixed-figures/matched-profiles.png)
 
 ## Why the crosses on the maps can point to the other tip
 
@@ -74,7 +74,7 @@ masks or gates changed.
 | A | 15.2199 | 15.1365 | 15.1561 | 0 | 0.03044 |
 | B | 14.7679 | 14.7775 | 14.7961 | 0.255 | 0.02920 |
 
-![Right tip in both sections with errors on separate scales](../rtd/_static/atlas/matched-tip.png)
+![Right tip in both sections with errors on separate scales](mixed-figures/matched-tip.png)
 
 The two central columns share a scale of ±0.25 MPa. The last column
 magnifies the difference between the two immersed calculations to

@@ -1,6 +1,12 @@
 Diagnose a refused or sensitive native solve
 =============================================
 
+Use this guide for ``certified-polynomial-q2-c0``. If the **shared**
+compiler refused an edit, keep the previous revision. Check the original
+span coordinates, the :ref:`regular-span-certificate` and the specific
+:doc:`layout constraints <../explanation/round-and-reuse>`. Quadrature
+settings in this guide cannot admit that edit.
+
 Keep the native revision, material, supports and load fixed. Record
 the selected field, h level, job quadrature order and output path.
 Use :doc:`../tutorials/compact-pocket` as a known input.

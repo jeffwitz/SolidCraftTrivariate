@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 374" role="img" aria-labelledby="head desc">
+  <title id="head">One compiled revision, two derived views</title>
+  <desc id="desc">The definition determines the material. From the same certified NURBS volumes, restrict the outside for STEP or extract the inside for fitted mechanics. A dimensional edit replays the definition against the previous layout.</desc>
+  <defs>
+    <style>text{font:17px sans-serif;fill:#33524d}.h{font:bold 20px sans-serif;fill:#153c36}.t{font:bold 15px sans-serif;letter-spacing:1px;fill:#9d4821}.line{fill:none;stroke:#206f5c;stroke-width:3;marker-end:url(#arrow)}</style>
+    <marker id="arrow" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3"><path d="M0 0L6 3L0 6Z" fill="#206f5c"/></marker>
+  </defs>
+  <rect x="12" y="106" width="205" height="136" rx="13" fill="#faf1e6"/>
+  <rect x="276" y="81" width="284" height="187" rx="13" fill="#dcefe6" stroke="#206f5c" stroke-width="2"/>
+  <rect x="649" y="12" width="249" height="140" rx="13" fill="#e9f1f5"/>
+  <rect x="649" y="198" width="249" height="140" rx="13" fill="#e9f1f5"/>
+  <g text-anchor="middle">
+    <text class="t" x="114" y="136">DESIGN</text><text class="h" x="114" y="167">What to build</text>
+    <text x="114" y="197">Sketches · targets</text><text x="114" y="221">Ordered operations</text>
+    <text class="t" x="418" y="114">SAVED REVISION</text><text class="h" x="418" y="148">One certified solid</text>
+    <text x="418" y="184">NURBS parents and knots</text><text x="418" y="211">Oriented interfaces</text><text x="418" y="238">Boundary owners</text>
+    <text class="t" x="773" y="42">OUTSIDE</text><text class="h" x="773" y="75">CAD · STEP</text>
+    <text x="773" y="105">Restrict exposed faces</text><text x="773" y="129">Check the host view</text>
+    <text class="t" x="773" y="228">INSIDE</text><text class="h" x="773" y="261">Fitted analysis</text>
+    <text x="773" y="291">Extract exact spans</text><text x="773" y="315">Build field · integrate</text>
+    <text x="272" y="355">Edit a dimension: deform the layout first</text>
+  </g>
+  <path class="line" d="M217 174H270"/><path class="line" d="M561 148H601V81H643"/>
+  <path class="line" d="M561 202H601V268H643"/><path class="line" stroke-dasharray="7 5" d="M418 270V316H114V248"/>
+</svg>

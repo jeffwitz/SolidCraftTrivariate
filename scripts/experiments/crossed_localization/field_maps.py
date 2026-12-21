@@ -603,7 +603,7 @@ if __name__ == "__main__":
     )
     parser.add_argument("--pack", type=Path, help="write the display archive")
     parser.add_argument(
-        "--images", type=Path, default=RESULTS.parent / "rtd/reference/images"
+        "--images", type=Path, default=RESULTS.parent.parent / "build/field-maps"
     )
     parser.add_argument("--trials", type=Path, nargs=2, metavar=("C0", "THB"))
     args = parser.parse_args()

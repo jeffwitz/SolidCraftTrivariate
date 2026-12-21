@@ -48,10 +48,10 @@ levels split in all three directions. The masks cover complete supports
 and keep clamp pairs together. Only the displacement space changes.
 The 622 certified charts stay intact.
 
-![Physical THB cells in the geometry pilot and the final run](../rtd/reference/physical-thb-grid.png)
+![Physical THB cells in the geometry pilot and the final run](physical-thb-grid.png)
 
 The inspection plane and the tip zoom were selected for plotting only.
-The [theory](../rtd/reference/cad-to-iga.rst#place-the-next-functions-without-a-reference-solution)
+The [theory](../rtd/reference/physical-splines.rst#place-the-next-functions-without-a-reference-solution)
 explains why an indicator based on internal traction jumps alone would
 be ineffective here. The pilot has no access to the FEM fields, tip
 locations or profile samples. This is a known case from prior work.

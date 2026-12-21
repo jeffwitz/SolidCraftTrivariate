@@ -36,7 +36,7 @@ Counting **all** working faces gives 215 / 344 / 560 instead of
 265 / 314 / 479. That count includes same-piece closure cuts and uses
 a different denominator.
 
-![The 62 joints on the two sides of the terminating layer](../rtd/_static/global-bridge.svg)
+![The 62 joints on the two sides of the terminating layer](mixed-figures/global-bridge.svg)
 
 The plate isolates the middle layer. In the local sweep frame the
 plane at depth −19 mm cuts the material behind the opening. The solid

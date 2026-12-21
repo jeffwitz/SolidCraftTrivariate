@@ -108,3 +108,30 @@ class Desktop(unittest.TestCase):
             )
         with self.assertRaises(ValueError):
             c.prepare(self.root, self.root / "key", request)
+
+    def test_registration_requires_replay_and_original_identity(self):
+        self.source["context"] = c.CONTEXT
+        uid = self.source["uuid"]
+        data = c.encode(self.source)
+        revision = c.sha(data)
+        path = c.sidecar(self.root, uid, revision)
+        marker = self.root / "cross-ready.json"
+        marker.write_bytes(b"pending edit")
+        path.write_bytes(data + b" ")
+        with self.assertRaises(ValueError):
+            c.register(path, self.path)
+        path.write_bytes(data)
+        with patch.object(c, "compile_native", side_effect=ValueError("invalid")) as fn:
+            with self.assertRaisesRegex(ValueError, "invalid"):
+                c.register(path, self.path)
+            fn.assert_called_once_with(self.source, replay=True)
+        self.assertEqual(list(self.root.glob("cross-*.step")), [])
+        with (
+            patch.object(c, "compile_native", return_value=(None, [], {"volume": 1})),
+            patch.object(c, "step", return_value="reproduced"),
+            patch.object(c, "witnesses", return_value={}),
+        ):
+            c.register(path, self.path)
+        self.assertEqual(c.published(self.root, self.path, uid, revision), b"reproduced")
+        self.assertEqual(marker.read_bytes(), b"pending edit")
+        self.assertEqual(path.read_bytes(), data)

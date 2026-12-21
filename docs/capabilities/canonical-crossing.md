@@ -127,3 +127,27 @@ profile supports the complete base clamp and upper traction, not arbitrary
 picked subfaces. FieldCraft edits are detached. Verify the saved document
 separately before delivery. No new grants, B-rep operations or automatic
 fallback. See the [desktop guide](../rtd/how-to/solidcraft-fieldcraft.rst).
+
+## Reproduction on a fresh machine
+
+Follow the [shared installation](../rtd/how-to/solidcraft-fieldcraft.rst#install-and-reopen-the-fitted-profile).
+The isolated workspace is also the profile. For an old copy, prepare
+`migrate` then use the headless driver to submit `design-tree` with
+`adopt=true`. For a transferred wide sidecar use `register` instead. This
+replays the entire certificate with the original filename, UUID, revision
+and lattice before issuing a new local projection. Never ship private keys
+or copy edit queues. No migration of an arbitrary STEP. With the desktop
+closed, after migration the following exercises the same row as the form,
+rejects its stale handle and audits the saved copy before publishing it:
+
+```bash
+python3 scripts/headless_plugin/shared_crossing.py "$profile" "$part" \
+  "$profile/edited.sc" --depth-mm 39
+```
+
+Keep the original design and the changed result separate. Run the linked
+post-solve check only on the matching pressure L3/q6 study. At most one
+active solve per user. Reopen through `--open-current` for the current
+revision or `--open-fitted` only for an explicitly detached historical run.
+No claim of asynchronous conflict resolution, local edit cost or field
+accuracy follows from this adapter test.

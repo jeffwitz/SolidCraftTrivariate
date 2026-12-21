@@ -36,7 +36,12 @@ in a different study.
    **design**, use the SolidCraft operation table. Refresh the history if the
    table is empty. For the crossed example, change the lateral cut depth from
    40 to 39 mm and save a copy. The through opening belongs to the extrusion.
-   The two chamfer setbacks must remain equal.
+   The two chamfer setbacks must remain equal. With the shared profile,
+   the first submission queues certification. Wait for the companion to
+   prepare the revision, then **submit the same row and dimensions again**
+   to apply it. If necessary reopen the row. The displayed design does not
+   change while the companion is working. Do not start a second request or
+   close SolidCraft during a build.
 #. In Simulation use **Calculer · IGA THB**. The complete start cap is
    clamped. The uniform traction acts only on the remaining planar end cap.
    The pressure example uses E = 70,000 MPa, Poisson ratio 0.33 and traction
@@ -54,21 +59,30 @@ in a different study.
    **Calculer**, then **Afficher les résultats**. The new window uses its
    own input snapshot; no edit is written back to SolidCraft.
 
-This path rebuilds fitted hexahedra from the audited sketches and operation
-history. It does **not** extract them from the legacy CAD parents. The
-supported history is a rectangular extrusion with a through cubic opening,
-a crossing blind cubic cut, an upper outer fillet and an equal-setback bevel
-on the upper opening. It must pass the frame, clearance, regularity and
-interface checks. A STEP file alone is insufficient. The
-`scope and checks <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/linked-thb.md>`_
-are distinct from the :doc:`single native sweep path <prepare-sweep>`.
-A complete solve is not a certificate of a local stress maximum.
+For the **shared** profile the CAD revision stores the complete NURBS
+parents. The supported history is a rectangular extrusion with a through
+cubic opening, a crossing blind cubic cut, an upper outer fillet and an
+equal-setback chamfer on the **lateral** opening. The companion replays
+this ordered definition as a check. It requires exact equality of every
+extracted span with the certified map. Both the boundary and the THB
+integration maps come from the **saved** parents. There is no separate
+analysis atlas on disk. A study retains a snapshot of its input revision.
+A STEP alone is insufficient. Neither the old bounded Rust reader nor the
+stock plugin can edit this numeric range. The earlier unpaired THB profile
+uses a separate atlas and must not be used to open a shared revision.
+
+This is a full recompilation on edit, not a local replacement guarantee.
+Host checks include closure, volume, bounds and one witness per STEP patch.
+The host view is not the exact integer lattice. See the
+`scope and exchange bounds <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-crossing.md>`_
+and :doc:`single native sweep path <prepare-sweep>`. A complete solve does
+not certify a local stress maximum.
 
 Install and reopen the fitted profile
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 On Linux, use SolidCraft with its CLI, the WebAssembly build prerequisites
-(including ``WASM_TOOLS``), Python 3.11+ with NumPy, SciPy, gmpy2 and VTK,
+(including ``WASM_TOOLS``), Python 3.11+ with NumPy, SciPy, gmpy2, VTK and cryptography,
 and an LP64 MKL installation providing ``libmkl_rt.so.3``. Use Python with
 assertions enabled. Set ``MKLROOT`` and use the same Python environment for
 both launchers. From the repository root, build the patched viewer and a
@@ -80,24 +94,53 @@ native edits in this profile only; these are not mechanical solver limits.
    export LD_LIBRARY_PATH="$MKLROOT/lib:${LD_LIBRARY_PATH:-}"
    export MKL_THREADING_LAYER=GNU OMP_NUM_THREADS=3 MKL_NUM_THREADS=3 OPENBLAS_NUM_THREADS=1
    bash scripts/build_fieldcraft_post.sh
-   kit=$(mktemp -d)
-   bash scripts/headless_plugin/build.sh "$kit"
-   python3 scripts/package_solidcraft_plugin.py "$kit/stage/solidcraft-trivariate" \
-       "$kit/fitted" --guest-ms 300000 --fuel 1000000000000 --fitted-thb
-   profile="$PWD/build/crossed-thb"
+   profile="$PWD/build/crossed-shared"
    mkdir -p "$profile/companion"
-   printf '%s\n' '{"max_deadline_ms":300000,"max_fuel":1000000000000}' > "$profile/limits.json"
+   reader="$PWD/scripts/canonical_crossing.py"
+   export SCT_CROSSING_SIGNING_KEY="$profile/private.key"
+   export SCT_CROSSING_PUBLIC_KEY=$("$reader" key "$SCT_CROSSING_SIGNING_KEY" --create)
+   test -n "$SCT_CROSSING_PUBLIC_KEY"
+   bash scripts/headless_plugin/build.sh "$profile"
+   python3 scripts/headless_plugin/empty_document.py "$profile/empty.sc"
+   python3 scripts/package_solidcraft_plugin.py "$profile/stage/solidcraft-trivariate" \
+       "$profile/fitted" --guest-ms 300000 --fuel 1000000000000 --fitted-thb
+   export RUNOP_LIMITS="$profile/limits.json"
+   printf '%s\n' '{"max_deadline_ms":300000,"max_fuel":1000000000000}' > "$RUNOP_LIMITS"
 
-Use a copy of the document and its matching ``native-UUID-DIGEST.json``
-sidecars from the original profile. Copy the sidecars to the new
-``$profile/companion`` directory; do not rename them. Set ``part`` to the
-absolute path of the copy. Verify it before launching:
+Use a fresh profile. Create the private key **once**, outside the companion
+folder. Never transfer it. When rebuilding the guest in the same profile,
+read the public key with the same command **without** ``--create``. The
+private key path must be set at launch. A different public key requires a
+matched plugin build and registration of the revisions with that profile.
+
+Copy the document to the profile and its matching ``native-UUID-DIGEST.json``
+file to ``$profile/companion``, preserving the sidecar name. Set ``part``
+and ``native`` to the two absolute paths. For an **already compiled**
+document transferred to this machine, register the local projection:
+
+.. code-block:: bash
+
+   "$reader" register "$native" --key "$SCT_CROSSING_SIGNING_KEY"
+
+For an **old bounded revision instead**, migrate the copy with the original
+Rust CLI first. Use a new output name. The CLI plugin checks the previous
+import and the new revision. It never uses the imported surface as input to
+the builder. Audit before distributing a saved copy.
+
+.. code-block:: bash
+
+   "$reader" migrate "$native" --key "$SCT_CROSSING_SIGNING_KEY" \
+       --kernel "$PWD/target/release/solidcraft-trivariate"
+   python3 scripts/headless_plugin/shared_crossing.py "$profile" "$part" "$profile/shared.sc"
+   part="$profile/shared.sc"
+
+For either path, verify the saved result and launch the matched pair:
 
 .. code-block:: bash
 
    python3 scripts/check_native_feature_document.py "$part" \
-       --companion "$profile/companion" --kernel target/release/solidcraft-trivariate
-   python3 scripts/solidcraft_compact_desktop.py "$kit"/fitted/*.zip "$part" \
+       --companion "$profile/companion" --kernel "$reader"
+   python3 scripts/solidcraft_compact_desktop.py "$profile"/fitted/*.zip "$part" \
        --profile "$profile" --plugin-limits "$profile/limits.json" \
        --trivariate-cli "$PWD/target/release/solidcraft-trivariate" --fitted-thb
 

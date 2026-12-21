@@ -147,8 +147,29 @@ def publish(root, key, model, origin, volume):
         parts=parts,
     )
     store(root / (name + ".json"), signed(key, result))
-    store(root / "cross-ready.json", signed(key, dict(request=origin, result=result)))
+    if origin is not None:
+        store(root / "cross-ready.json", signed(key, dict(request=origin, result=result)))
     return result
+
+
+def register(source, keyfile):
+    """Re-authenticate a transferred revision locally, not an edit or migration."""
+    root = source.parent
+    require(
+        not keyfile.resolve().is_relative_to(root.resolve()) and not source.is_symlink(),
+        "separate private key and regular sidecar required",
+    )
+    key, _ = keys(keyfile)
+    data = source.read_bytes()
+    model = json.loads(data)
+    require(
+        model.get("context") == CONTEXT
+        and encode(model) == data
+        and sidecar(root, model["uuid"], sha(data)) == source,
+        "expected a canonical revision with its original name",
+    )
+    _, _, proof = compile_native(model, replay=True)
+    return publish(root, key, model, None, proof["volume"])
 
 
 def published(root, keyfile, uid, revision):
@@ -249,6 +270,9 @@ def main():
     a = cmd.add_parser("audit-native-feature")
     a.add_argument("source", type=Path)
     a.add_argument("step", type=Path)
+    r = cmd.add_parser("register")
+    r.add_argument("source", type=Path)
+    r.add_argument("--key", type=Path, required=True)
     m = cmd.add_parser("migrate")
     m.add_argument("source", type=Path)
     m.add_argument("--key", type=Path, required=True)
@@ -259,6 +283,9 @@ def main():
         return
     if args.op == "audit-native-feature":
         print(json.dumps(audit(args.source, args.step)))
+        return
+    if args.op == "register":
+        print(json.dumps(register(args.source, args.key)))
         return
     data = args.source.read_bytes()
     req = dict(uuid=json.loads(data)["uuid"], revision=sha(data), changes={})

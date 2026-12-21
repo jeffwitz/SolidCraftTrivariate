@@ -10,6 +10,8 @@
 //! geometric construction here.
 
 use super::*;
+#[path = "crossing.rs"]
+mod crossing;
 #[path = "simulation.rs"]
 mod simulation;
 #[path = "parameters.rs"]
@@ -118,6 +120,10 @@ fn load(
 pub(crate) fn referenced_step(
     model: &solidcraft_trivariate::json::Json,
 ) -> Result<String, PluginError> {
+    let reference = reference_from_json(model).map_err(|e| bad("model", e))?;
+    if let Some(step) = crossing::guard(&reference)? {
+        return Ok(step);
+    }
     let (feature, _) = load(model)?;
     feature
         .body()

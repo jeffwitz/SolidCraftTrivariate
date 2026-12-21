@@ -139,7 +139,7 @@ def faces(f):
     return sorted({b["feature"] for b in f["body"]["boundary_regions"]})
 
 
-def design_rows(source):
+def design_rows(source, model=None):
     """Use the guarded native editor, never infer operations from STEP."""
     names = {
         "height": ("Hauteur", "Height"),
@@ -150,11 +150,25 @@ def design_rows(source):
         "first": ("Chanfrein · 1", "Chamfer · 1"),
         "second": ("Chanfrein · 2", "Chamfer · 2"),
     }
+    if shared(model):
+        from canonical_crossing import design
+        fields = dict(height_mm="height", depth_mm="lateral", radius_mm="fillet", distance_mm="first", second_mm="second")
+        return [dict(key=k, label=f"{i} · {label(*names[fields[k]])}", value=float(v))
+                for i, (_, _, values) in enumerate(design(model), 1) for k, v in values.items()]
     rows = json.loads(run(BIN / "examples/fieldcraft_variant", "--tree", source))
     return [
         dict(key=d["key"], label=f"{d['row']} · {label(*names[d['name']])}", value=d["value"])
         for d in rows
     ]
+
+
+def shared(model):
+    if not model or "wide-clamped" not in model.get("context", ""):
+        return False
+    from canonical_crossing import CONTEXT
+    if model["context"] != CONTEXT:
+        raise ValueError("Unsupported shared crossing context")
+    return True
 
 
 def new_study(path, *, tree=False, fitted=False, companion=None):
@@ -165,7 +179,13 @@ def new_study(path, *, tree=False, fitted=False, companion=None):
     shutil.copyfile(native, source)
     f = read_json(source)
     preview = folder / "source.step"
-    run(BIN / "solidcraft-trivariate", "audit-native-feature", source, preview)
+    if shared(f):
+        if not (tree and fitted):
+            raise ValueError("The shared crossing requires fitted THB")
+        from canonical_crossing import audit
+        audit(source, preview)
+    else:
+        run(BIN / "solidcraft-trivariate", "audit-native-feature", source, preview)
     if step:
 
         def payload(s):
@@ -200,7 +220,7 @@ def new_study(path, *, tree=False, fitted=False, companion=None):
     if tree:
         if "design_digest" in initial:
             raise ValueError("Use linked dimensions instead of direct tree edits.")
-        initial.update(tree=True, dimensions=design_rows(source))
+        initial.update(tree=True, dimensions=design_rows(source, f))
     if fitted:
         initial.update(fitted_level=3, auto_continuity=False, order=6)
     write_json(folder / "settings.json", initial)
@@ -273,7 +293,7 @@ def execute(folder, data, mode):
     if fitted and (type(data["fitted_level"]) is not int or data["fitted_level"] not in range(4)
                    or data["order"] not in (4, 6) or level or steps != 1 or auto):
         raise ValueError("IGA THB: L0–L3, Gauss 4/6, no uniform refinement or auto C¹")
-    before = design_rows(source) if tree else dimensions(original)
+    before = design_rows(source, original) if tree else dimensions(original)
     changes = {}
     requested = data["dimensions"]
     if "design_digest" in data:
@@ -302,17 +322,30 @@ def execute(folder, data, mode):
         n = Fraction(str(v)) * 1000000
         if n <= 0 or n.denominator != 1:
             raise ValueError("Cote positive requise, six décimales maximum.")
-        changes[k] = v if k == "height_mm" else int(n)
+        changes[k] = v if k == "height_mm" and not shared(original) else int(n)
     out = Path(tempfile.mkdtemp(dir=folder, prefix=mode + "-"))
     feature = out / "feature.json"
-    if changes:
+    if shared(original):
+        from canonical_crossing import compile_native, encode, replay, revise, step as native_step
+        if not (tree and fitted):
+            raise ValueError("The shared crossing requires fitted THB")
+        old, boundary = replay(source.read_bytes())
+        if changes:
+            updated, _, _ = compile_native(revise(old, changes))
+            boundary = native_step(updated["body"]).encode()
+            feature.write_bytes(encode(updated))
+        else:
+            shutil.copyfile(source, feature)
+        (out / "variant.step").write_bytes(boundary)
+    elif changes:
         flags = ["--tree"] if tree else []
         run(BIN / "examples/fieldcraft_variant", *flags, source, feature, json.dumps(changes))
     else:
         shutil.copyfile(source, feature)
     f = read_json(feature)
     step = out / "variant.step"
-    run(BIN / "solidcraft-trivariate", "audit-native-feature", feature, step)
+    if not shared(original):
+        run(BIN / "solidcraft-trivariate", "audit-native-feature", feature, step)
     if faces(f) != faces(original):
         raise ValueError("Les groupes de faces ont changé.")
     write_json(out / "settings.json", data)

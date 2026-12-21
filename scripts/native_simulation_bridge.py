@@ -247,10 +247,22 @@ class Companion:
         if engine == "fitted-thb":
             from fitted_study import calculate
 
-            # Recheck the embedded body against its native recipe before using the sketches.
-            subprocess.run([self.tools["cli"], "audit-native-feature", feature_path, run / "source.step"],
-                           check=True, stdout=subprocess.DEVNULL)
+            # Shared revisions replay inside the isolated worker. Bind the
+            # guest's signed projection before and after the solve as well.
+            shared = self.tools.get("cross-key")
+            if shared:
+                from canonical_crossing import CONTEXT, published
+                if feature["context"] != CONTEXT:
+                    raise ValueError("A shared crossing revision is required")
+                preview = published(self.folder, shared, meta["uuid"], meta["revision"])
+                (run / "source.step").write_bytes(preview)
+            else:
+                subprocess.run([self.tools["cli"], "audit-native-feature", feature_path, run / "source.step"],
+                               check=True, stdout=subprocess.DEVNULL)
             result = calculate(run, meta["fitted_level"], meta["study_id"], self.tools["fieldcraft-cli"])
+            if shared and (sidecar.read_bytes() != data or not result.get("native_parents")
+                           or result["step_sha256"] != hashlib.sha256(preview).hexdigest()):
+                raise ValueError("The shared revision or its presentation has changed")
             if any(result.get(key) != meta[key] for key in (*identity(meta), "job_sha256", "body_digest")):
                 raise ValueError("Le calcul THB ne correspond pas à la demande.")
             meta.pop("analysis_h_level")
@@ -389,6 +401,9 @@ class Companion:
                 if k not in ("available", "engines", "state", "message")}
 
     def consume(self):
+        if self.tools.get("cross-key") and (self.folder / "cross-request.json").exists():
+            from canonical_crossing import consume
+            return self.locked(lambda: consume(self.folder, self.tools["cross-key"]))
         if not any((self.folder / name).exists() for name in (REQUEST, OPEN)):
             return False
         return self.locked(self._consume_one)

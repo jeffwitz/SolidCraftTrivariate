@@ -101,3 +101,29 @@ check (relative error 8.96e-7); the same failure occurs without the motion.
 Do not group adjacent patches across a detected tangent-plane break, even
 when their names coincide. Triple products of exact endpoint tangents are
 only a veto, not a smoothness certificate. Keep the unlabelled control.
+
+## Shared desktop profile
+
+The optional fitted guest embeds only the public key for the companion's
+local Ed25519 publication receipts. Its private key is user-only and must
+stay outside the shared directory. The guest checks the complete signature,
+UUID, revision, step digest and displayed DATA. The kernel alone can publish
+a projection after compilation. Never regenerate the boundary from tessellation
+or infer the treatment targets from host face numbers. The plugin checks one
+closed shell, native support count, the volume within one `host_match(QUANTUM)`
+times measured area, both box corners within the same distance and the host's
+`on` classification of an interior witness per support before selecting a
+study. These are vetoes, not geometric certificates. The complete native
+integer lattice remains in the immutable sidecar, not WASM memory.
+
+A one-time migration verifies both the previous sidecar (old kernel) and
+its displayed import (guest). An edit uses two explicit steps: request
+compilation, then submit the same design row and values after preparation.
+The signed response must name the exact source revision and request. Only
+then may `timeline.edit` replace the single active import. Invalid or stale
+requests do not replace the input. Reject downstream geometry and linked
+parameters. A change discards the active selection of study; the dedicated
+profile supports the complete base clamp and upper traction, not arbitrary
+picked subfaces. FieldCraft edits are detached. Verify the saved document
+separately before delivery. No new grants, B-rep operations or automatic
+fallback. See the [desktop guide](../rtd/how-to/solidcraft-fieldcraft.rst).

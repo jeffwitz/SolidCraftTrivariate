@@ -11,8 +11,8 @@ host Boolean or fallback on refusal. These are fresh constructions, not
 in-place edits or authority to discard a previous layout under U0-E.
 
 For a vector with both lateral components nonzero, see the
-[three-face exit](vertex-exit.md). It requires a first-hit vertex inside
-the opening, not just an oblique direction.
+[spatial first-hit diagram](vertex-exit.md). It admits one, two or three
+first faces, including a chord between two sides with no bottom exit.
 
 ## Replay: change only the slope
 

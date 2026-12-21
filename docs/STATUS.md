@@ -1,5 +1,39 @@
 # Project status
 
+**Capability · first-hit opening across a box vertex · 2026-12-21** —
+`capability/vertex-exit` over `92c3ac02`. The [Rust constructor and example](capabilities/vertex-exit.md)
+use the stock, one closed sketch and a direction. The three earliest-hit
+regions meet at the projected vertex. Only the three active half-lines
+split the contour; the removed corner is not a collapsed cell. No target
+face, split points or topology are inputs. The example uses world vectors,
+the library uses the entry frame. The planar path remains available.
+
+- Geometry: one polar turn about the projected corner, all three first hits
+  and a certified ring and convex fill. Exact rational or bounded wall on
+  quantized input including both lips. Positive determinant and κ₂ ≤ 50 on
+  closed spans; no mechanical qualification. General spatial one- and two-face
+  exits, non-polar contours, editable replay and host features remain open.
+  No changes to owner decisions, formats or tolerances. No owner input needed.
+- Checked on `f9728266`: `cargo test --release --locked --offline --test vertex_exit --test side_exit --test edge_exit --test analysis_annulus --test analysis_rails --test native_nurbs_body_views --test canonical_sweeps -- --nocapture`
+  (38 active tests), plus both ignored `vertex_exit` tests and the independent
+  [tensor check](capabilities/vertex-exit.md#independent-checks). Fifty seeded
+  contours in five placements each; 15 named STEP readbacks and 1,970 closed
+  spans checked on the saved tensors. Same spline with four sign pairs and
+  off-centre directions. An exact conic also passes on a non-cubic box.
+  `EDGE_GENERALITY_BASE=92c3ac02 make check-edge-generality`, `make check`
+  and `make check-published-geometry` passed (42 parity checks and 255 recipes).
+- Local bundle `~/solidcraft-artifacts/vertex-exit-f9728266`:
+  `cargo build --locked --offline --release --example vertex_exit` then
+  `./vertex_exit NEW_DIRECTORY DX DY DZ` for the seven vectors in `audit/dirs.txt`.
+  Empty PATH, no child executable in `strace -f -e trace=execve`. Also tried
+  `11 -9 -21` outside the menu. `bash audit/replay.sh` and `bash audit/verify.sh`
+  passed after ZIP extraction: native bytes identical, STEP identical except
+  times, independent wall and tensor bounds, one closed solid and shell per
+  import with matching volume and centroid in Open CASCADE and SolidCraft.
+  `solidcraft main/passage.step` opened the `1 -1 -2` case as a boundary only.
+  Vectors `4 0 -3`, `1 0 -2` and `1 0 -6` reproduced the prior planar files
+  byte for byte (native); `1 -1 -6` refused without changing those files.
+
 **Capability · first-hit oblique opening · 2026-12-21** —
 `capability/edge-exit` over `2c4bd6dc`. The [Rust constructor](capabilities/edge-exit.md)
 takes the stock, one closed sketch and a direction. It decides which face
@@ -15,7 +49,8 @@ not in-place edits, host commands or an alternative route on refusal.
   input, otherwise a bounded wall correction including both lips, recorded
   on the native regions. Refuse grazing, ambiguous cuts or missing proofs.
   Maps: positive determinant and κ₂ ≤ 50 on closed spans. Analysis deferred.
-  Multiple chords, general directions and editable replay remain open.
+  For spatial three-face exits see [vertex exit](capabilities/vertex-exit.md).
+  Multiple chords, unrestricted directions and editable replay remain open.
   No changes to owner decisions, formats or tolerances. No owner input needed.
 - Checked on `23b92797`: `cargo test --release --locked --offline --test side_exit --test edge_exit --test analysis_annulus --test analysis_rails --test native_nurbs_body_views --test canonical_sweeps -- --nocapture`
   (32 active tests), plus both ignored `edge_exit` tests and the independent
@@ -522,6 +557,7 @@ entries below refer to their individual revisions, not the current PDF.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
+| [Spatial opening across a vertex](capabilities/vertex-exit.md) | Box and one closed rational contour with one polar turn about the projected vertex. Three first-hit regions, all lateral sign pairs. | Rust `section_patches::side_exit::compile_spatial`; regular ring and convex fills, exact or bounded wall, saved NURBS and STEP. No general spatial one- or two-face exit, edit or field. |
 | [First-hit oblique opening](capabilities/edge-exit.md) | Box and one closed rational contour. Side, opposite or both faces across one transverse chord. | Rust `section_patches::side_exit::compile_oblique`; exact or bounded wall, regular closed spans, saved native volume and STEP. No host edit or field qualification. |
 | [Oblique side exit](capabilities/side-exit.md) | One closed rational contour on a box, parallel rulings to an adjacent face, regular strip and two conforming fills. | Rust `section_patches::side_exit::compile`, saved native body and STEP. Polar correspondence required. Static geometry only; no host command, edit or field. |
 | [Orthogonal crossings](capabilities/orthogonal-crossings.md) | Through rectangular wells plus an inset blind lateral rectangle, regular exact affine spans. | Opt-in Rust library `NativeFeature::compile_orthogonal_crossing`, not a desktop command. Height and side depth only, preserve incidence or refuse. |

@@ -94,9 +94,9 @@ impl<'a> Sweep<'a> {
     fn split(&self) -> Result<(Vec<Arc>, Q)> {
         let [x, y] = &self.v;
         let rays = [self.v.clone(), [-x, q(0)], [q(0), -y]];
-        // On side i the projection along (v,1) has operator norm
-        // |(v,1)| / |v_i|. The opposite hit is a translation. The same
-        // bound holds for every intermediate fraction by convexity.
+        // On side i the derivative has Frobenius norm |(v,1)| / |v_i|,
+        // an upper bound on the Euclidean stretch. The opposite hit is a
+        // translation. Convexity covers every intermediate fraction.
         let lift =
             polynomial::sqrt_enclosure(&(q(1) + x.pow(2) + y.pow(2)), 32)?.1 / x.abs().min(y.abs());
         let mut pieces = vec![];

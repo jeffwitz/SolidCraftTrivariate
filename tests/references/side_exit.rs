@@ -157,20 +157,38 @@ impl Sketch {
     }
 
     pub fn build(&self, p: Placement) -> Result<Certified, &'static str> {
-        self.construct(p, [60; 3], side_exit::compile)
+        self.construct(p, [60; 3], |r| side_exit::compile(r))
     }
     #[allow(dead_code)]
     pub fn oblique(&self, p: Placement) -> Result<Certified, &'static str> {
         self.oblique_box(p, [60; 3])
     }
     pub fn oblique_box(&self, p: Placement, size: [i64; 3]) -> Result<Certified, &'static str> {
-        self.construct(p, size, side_exit::compile_oblique)
+        self.construct(p, size, |r| side_exit::compile_oblique(r))
+    }
+    #[allow(dead_code)]
+    pub fn spatial(
+        &self,
+        p: Placement,
+        size: [i64; 3],
+        direction: [Q; 3],
+    ) -> Result<Certified, &'static str> {
+        self.construct(p, size, |r| {
+            side_exit::compile_spatial(&side_exit::SpatialRequest {
+                stock: r.stock,
+                removal: r.removal,
+                size: r.size.clone(),
+                frame: r.frame,
+                contour: r.contour,
+                direction,
+            })
+        })
     }
     fn construct(
         &self,
         p: Placement,
         size: [i64; 3],
-        compile: fn(&Request<'_>) -> Result<Certified, &'static str>,
+        compile: impl FnOnce(&Request<'_>) -> Result<Certified, &'static str>,
     ) -> Result<Certified, &'static str> {
         let mut curves = self.arcs.clone();
         for h in curves.iter_mut().flat_map(|c| &mut c.controls) {

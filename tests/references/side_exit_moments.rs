@@ -187,3 +187,73 @@ pub fn check_approximation(part: &Sketch, p: Placement, b: &NurbsBody, error: f6
         );
     }
 }
+
+#[allow(dead_code)]
+/// Integrate over polar triangles from the ideal vertex preimage. The
+/// active depth along each radius is affine with the same intercept H.
+/// Only sample original Bézier curves, never use builder cuts or clocks.
+pub fn vertex_moments(
+    part: &Sketch,
+    p: Placement,
+    size: [i64; 3],
+    direction: [i64; 3],
+) -> [f64; 4] {
+    let [dx, dy, dz] = direction.map(|k| k as f64);
+    let [a, b] = [dx / dz, dy / dz];
+    let [width, length, h] = size.map(|n| n as f64);
+    let target = |d: f64, l: f64| if d > 0. { l } else { 0. };
+    let [cx, cy] = [target(a, width) - h * a, target(b, length) - h * b];
+    let mut m = [0.; 4];
+    let panels = 1024;
+    for curve in &part.arcs {
+        for (t, w) in (0..panels).flat_map(|i| {
+            rule().map(move |(u, w)| ((i as f64 + u) / panels as f64, w / panels as f64))
+        }) {
+            let mut v = [0.; 3];
+            let mut d = [0.; 3];
+            for (c, [b, db]) in curve.controls.iter().zip(basis(curve.degree, t)) {
+                for k in 0..3 {
+                    v[k] += b * c[k] as f64;
+                    d[k] += db * c[k] as f64;
+                }
+            }
+            let x = v[0] / v[2];
+            let y = v[1] / v[2];
+            let r = x - cx;
+            let s = y - cy;
+            let jac = w * (r * (d[1] - y * d[2]) - s * (d[0] - x * d[2])) / v[2];
+            let slope = ((target(a, width) - x) / a)
+                .min((target(b, length) - y) / b)
+                .min(h)
+                - h;
+            let l = h / 2. + slope / 3.;
+            let k = h / 3. + slope / 4.;
+            let z = h * h / 4. + h * slope / 3. + slope * slope / 8.;
+            for (value, f) in
+                m.iter_mut()
+                    .zip([l, cx * l + r * k + a * z, cy * l + s * k + b * z, z])
+            {
+                *value += jac * f;
+            }
+        }
+    }
+    let [v, x, y, z] = m.map(|x| x * m[0].signum());
+    let stock = width * length * h;
+    let volume = stock - v;
+    let centroid = [
+        width * stock / 2. - x,
+        length * stock / 2. - y,
+        h * stock / 2. - z,
+    ]
+    .map(|u| u / volume);
+    let mut out = [volume * (p.scale as f64).powi(3), 0., 0., 0.];
+    for i in 0..3 {
+        out[1 + i] = p.o[i] as f64
+            + centroid
+                .iter()
+                .zip(p.axes)
+                .map(|(x, a)| x * (p.scale * a[i]) as f64 / p.divisor as f64)
+                .sum::<f64>();
+    }
+    out
+}

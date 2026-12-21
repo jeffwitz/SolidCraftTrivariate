@@ -43,8 +43,17 @@ def verify(receipt, feature, job, level, study_id):
         for k in ("archive_sha256", "fieldcraft_archive", "vtu")
     ):
         raise ValueError("The saved THB output paths or archive have changed")
-    with gzip.open(root / "hex.jsonl.gz", "rb") as stream:
-        nets = hashlib.file_digest(stream, "sha256").hexdigest()
+    if audit.get("source"):
+        if (
+            audit["source"] != model["context"]
+            or (root / "hex.jsonl.gz").exists()
+            or sha256(root / "source.step") != audit["step_sha256"]
+        ):
+            raise ValueError("The shared native geometry changed")
+        nets = audit["sha256"]
+    else:
+        with gzip.open(root / "hex.jsonl.gz", "rb") as stream:
+            nets = hashlib.file_digest(stream, "sha256").hexdigest()
     if audit["sha256"] != nets or audit["body_digest"] != model["body_digest"]:
         raise ValueError("Geometry does not match the fitted study")
     expected = dict(
@@ -60,6 +69,9 @@ def verify(receipt, feature, job, level, study_id):
         coefficients_sha256=sha256(root / "solution.npz"),
         source_vtu_sha256=sha256(Path(receipt["vtu"])),
     )
+    if audit.get("source"):
+        expected["step_sha256"] = audit["step_sha256"]
+        expected["native_parents"] = audit["parents"]
     archive = Path(receipt["fieldcraft_archive"])
     if (
         archive.resolve().parent != root.resolve()

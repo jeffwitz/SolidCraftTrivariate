@@ -8,6 +8,8 @@ a session with no prior context can resume.
 
 ## 0. Where things are
 
+2026-12-21: [wide crossing](../capabilities/canonical-crossing.md) shares the complete J3-R parent lattice with THB and STEP. Audit the lateral bevel target, not the through opening. This is not a new local surgery algorithm.
+
 2026-12-20: [U2a](../capabilities/local-cavity.md) protects the existing
 outer parents during insertion of a single opening. U1R can then replace
 the terminal spans even when their lower faces slope from the original

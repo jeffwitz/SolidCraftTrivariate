@@ -29,17 +29,38 @@ def recipe(feature):
 
 
 def rebuild(root, feature):
-    stock = recipe(feature)
-    x0, x1, y0, y1, _ = map(float, stock.bounds)
-    r = float(stock.radius)
-    ref = reference(stock)
-    area = (x1 - x0 - 2 * r) * (y1 - y0 - 2 * r) - ref["through_area"]
-    require(isfinite(area) and area > 0, "nonpositive top area")
-    path = root / "hex.jsonl.gz"
-    audit = complete(stock, True, path, False)
-    for key, target in [("volume", "after"), ("floor_area", "floor")]:
-        require(abs(audit[key] / ref[target] - 1) < 1e-4, "sketch veto: " + key)
-    audit.update(sketch=ref, top_area=area, body_digest=feature["body_digest"])
+    from cross_native import CONTEXT, compile_native
+
+    if feature.get("context") == CONTEXT:
+        from src.nurbs_body.patch_step import step
+
+        _, blocks, audit = compile_native(feature, replay=True)
+        from hashlib import sha256
+
+        preview = step(feature["body"]).encode()
+        audit["step_sha256"] = sha256(preview).hexdigest()
+        dest = root / "source.step"
+        if dest.exists():
+            require(dest.read_bytes() == preview, "changed native boundary")
+        else:
+            dest.write_bytes(preview)
+        require(not (root / "hex.jsonl.gz").exists(), "second geometry in shared study")
+        mesh = Mesh(blocks)
+    else:
+        if any(p["id"].startswith("cross/") for p in feature["body"]["parents"]):
+            raise ValueError("unsupported native crossing context")
+        stock = recipe(feature)
+        x0, x1, y0, y1, _ = map(float, stock.bounds)
+        r = float(stock.radius)
+        ref = reference(stock)
+        area = (x1 - x0 - 2 * r) * (y1 - y0 - 2 * r) - ref["through_area"]
+        require(isfinite(area) and area > 0, "nonpositive top area")
+        path = root / "hex.jsonl.gz"
+        audit = complete(stock, True, path, False)
+        for key, target in [("volume", "after"), ("floor_area", "floor")]:
+            require(abs(audit[key] / ref[target] - 1) < 1e-4, "sketch veto: " + key)
+        audit.update(sketch=ref, top_area=area, body_digest=feature["body_digest"])
+        mesh = Mesh(block for block, _ in cells(path, audit["sha256"]))
     (root / "geometry.json").write_text(
         json.dumps(audit, indent=2, allow_nan=False) + "\n"
     )
@@ -52,7 +73,6 @@ def rebuild(root, feature):
         audit["sha256"],
         flush=True,
     )
-    mesh = Mesh(block for block, _ in cells(path, audit["sha256"]))
     require(
         len(mesh.pairs) == audit["paired_faces"] and len(mesh.nets) == audit["hexes"],
         "incomplete extraction",

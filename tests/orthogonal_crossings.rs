@@ -85,32 +85,11 @@ fn replay_edit_and_exchange() {
     }
 }
 
-#[test]
-fn polynomial_support_reaction() {
-    use solidcraft_trivariate::mechanical_job::{
-        solve_certified_polynomial_native, SingularQuadrature,
-    };
-    let job = parse(include_str!("references/orthogonal_pressure.json")).unwrap();
-    for part in [twin(), series(), split_floor()] {
-        for p in COPIES {
-            let feature = part.compile(p).unwrap();
-            let result = solve_certified_polynomial_native(
-                &feature.to_json(),
-                &job,
-                SingularQuadrature::Auto,
-                false,
-            )
-            .unwrap();
-            for (key, sign) in [("applied_force_n", -1.), ("reaction_force_n", 1.)] {
-                let z = result.field(key).unwrap().items().unwrap()[2]
-                    .number::<f64>()
-                    .unwrap();
-                let expected = sign * (part.area() * p.scale * p.scale) as f64;
-                assert!((z - expected).abs() < 1e-7, "{key} {z} vs {expected}");
-            }
-        }
-    }
-}
+#[path = "references/orthogonal_mechanics.rs"]
+mod mechanics;
+
+#[path = "references/orthogonal_step.rs"]
+mod exchange;
 
 #[path = "references/orthogonal_material.rs"]
 mod oracle;

@@ -57,3 +57,40 @@ bounds, oriented incidence, immutable refusal, dimension round trips,
 STEP and a mechanical resultant check. Reject near-miss support, geometry,
 quality, replay and identity cases. This is not a refusal-rate, cost or
 local stress study. Desktop and broad migration gates remain separate.
+
+### Replay and independent checks
+
+```sh
+cargo test --locked --offline --release --test orthogonal_crossings \
+  --test transverse_profile_history --test canonical_sweeps
+```
+
+The integer lattice oracle reads adjacent control nets directly and accounts
+for material and oriented exposed tiles. For mechanics, load the end face
+and the remaining blind floor separately at 1 MPa. Compute the latter's
+area from the sketch by subtracting only wells open at the depth plane.
+A single design selection must load every disconnected piece exactly once.
+Check the integrated volume and all three force and reaction components.
+
+A third load is an affine patch test. With zero Poisson ratio, fix the
+bottom, apply −1 MPa along Z at the top and apply opposite vertical
+tractions to the horizontal walls inside the side cut (down on the lower,
+up on the upper). The exact displacement is `(0, 0, −z/E)` and the strain
+energy is `volume / (2 E)` in N·mm. Check each Q2 nodal coefficient of
+every span, including the split floor case. This smooth manufactured field
+does not resolve stress concentrations for the other loads.
+
+Use the existing Open CASCADE executable for the **separate** exchange test:
+
+```sh
+mkdir -p build
+c++ -std=c++17 -isystem /usr/include/opencascade tests/references/compiled_sweep_step.cpp \
+  -o build/sweep-occt -lTKSTEP -lTKXSBase -lTKTopAlgo -lTKBRep -lTKG3d -lTKMath -lTKernel
+SCT_SWEEP_OCCT="$PWD/build/sweep-occt" cargo test --locked --offline --release \
+  --test orthogonal_crossings -- --ignored --exact exchange::occt_orthogonal_crossings
+```
+
+Reopen before export. Require one valid solid with one shell, without
+repair. Compare volume and centroid to signed box moments including pairwise
+cutter overlaps. The three examples and two dimension edits are each tested
+in five placements. Skipping the ignored test is **not** a STEP readback.

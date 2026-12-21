@@ -1,5 +1,17 @@
 # Project status
 
+**Capability · locality review draft · 2026-12-21** — On
+`capability/locality-plan` over `a2f08a99`, the [discussion board](plans/2026-12-21-locality-review.md)
+proposes testing independent pocket depths and protected joins before
+extending crossings. The 255 published replay records include intended
+refusals; a coverage study would need its own frozen protocol and unseen
+lineages. No kernel changes, new qualification, measurements, owner decisions
+or matrix changes. Open for owner review: prioritise the separated-pocket
+edit as the first construction test? No implementation authorised by this draft.
+Checked the board's links and branch references and ran `make check-docs-status`.
+The optional local schematic (`~/solidcraft-artifacts/locality-review-a2f08a99/whiteboard.html`)
+was exercised offline at four viewport widths; it is not a build result.
+
 **Capability · Rust orthogonal crossings · 2026-12-21** — On
 `capability/orthogonal-crossings` over `77dc4b8b`, the [library test](capabilities/orthogonal-crossings.md)
 compiles the complete design once for both STEP and fitted polynomial Q2.

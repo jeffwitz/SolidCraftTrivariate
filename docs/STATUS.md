@@ -16,6 +16,14 @@ track repeated sheets separately from changes of pattern, and certify
 map quality and protected traces independently of structural similarity.
 No owner decision pending.
 
+[Draft #275](https://github.com/jeffwitz/SolidCraftTrivariate/pull/275):
+`079c38e8` passed seven focused tests (50 generated complexes and their
+permutations and transforms), six active native controls, `make check CHECK_PLUGIN=1`
+(65 active plugin tests) and `make check-published-geometry` (67 fresh
+builds, 42 parity checks and 255/255 replays including 68 intended
+refusals). The optional OCCT transfer test was not rerun. Ruff and the
+2D witness plot passed at `7065e7ed`.
+
 **Capability · shared crossing · 2026-12-21** — [U3/U4](capabilities/canonical-crossing.md)
 now shares one wide native body across SolidCraft edits, STEP and fitted
 THB. [Guide](rtd/how-to/solidcraft-fieldcraft.rst#install-and-reopen-the-fitted-profile).

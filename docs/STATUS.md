@@ -1,5 +1,18 @@
 # Project status
 
+**Capability · CAD-to-IGA chapter and publication check · 2026-12-21** —
+[GitHub Pages build](https://jeffwitz.github.io/SolidCraftTrivariate/BUILD-REVISION.txt)
+reported `ec3b4f1e` at inspection; its `cad-to-iga.rst.txt` matched remote
+`main` byte for byte, not the local manual revision `4bedc85a`. That
+revision passed `make docs-preview SPHINXBUILD=build/manualenv/bin/sphinx-build`.
+The [local chapter](rtd/reference/cad-to-iga.rst) now distinguishes sharing
+maps from sharing the basis, explains fitted C5 and identifies the earlier
+86-parent immersed comparison in section 10. Checked the rendered field
+identifiers and preserved the published anchors and local reading path.
+`make docs-html SPHINXBUILD=build/manualenv/bin/sphinx-build` passed.
+No solver or acceptance changes. The new text needs PR review and merge
+before publication; no new architecture decision requested.
+
 **Capability · manual for the shared-volume workflow · 2026-12-21** —
 Documentation only on `capability/native-manual`, baseline `ec3b4f1e`.
 [Read by purpose or follow the code](README.md#read-by-purpose).

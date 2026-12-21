@@ -1,50 +1,58 @@
 From CAD volumes to an IGA field
 =================================
 
-**Why can a partition that is invisible on the part produce a line in a
-stress plot?** Take a homogeneous bar, introduce an artificial interface
-and pull on one end. The continuum solution does not know where the
-interface is. A finite-dimensional displacement space built separately
-on either side usually does. Even agreement of every displacement along
-the cut leaves a derivative undetermined.
+**For the shared C5 study, the displacement field is fitted to the CAD
+volume. It is not immersed.** The solver integrates on the same rational
+maps that supply the CAD boundary. It uses a different spline basis for
+displacement. The distinction matters when interpreting “IGA” in a study.
 
-The central design decision is to give the volume maps two distinct
-jobs. They describe the material and provide coordinates for integration.
-We can also use their parameters to describe displacement, or choose a
-single spline field in physical space. This chapter derives the implications
-of that choice. It assumes familiarity with solid finite elements and
-NURBS curves. The examples use small-strain, static, homogeneous linear
-elasticity in mm, N and MPa.
+.. rubric:: What is shared in isogeometric analysis (IGA)?
+   :name: what-is-shared-in-isogeometric-analysis-iga
 
-Two fitted examples and an immersed control
----------------------------------------------
+In **classical isoparametric IGA**, the same spline functions, including
+any rational weights, represent geometry and displacement. Replace the
+control positions by displacement coefficients and you have the field.
+The two sets of coefficients are different; the basis is the same.
 
-Start with the :doc:`saved volume <shared-volume>`. Restrict it to a span
-with unit coordinates ξ and map F. For displacement, ask **what supplies
-the argument of the basis functions?** For integration, ask **what maps
-the quadrature points into material?** The answers need not coincide.
+**Sharing the CAD volume** answers a different question. Let F map a
+parameter point ξ into the material at x = F(ξ). A fitted solver can use
+that map exactly while choosing other functions of ξ for displacement.
+An immersed solver can integrate on the very same volume while evaluating
+splines on a background grid at x. Neither fact alone establishes that
+the displacement uses the CAD basis.
 
-.. figure:: images/revision.svg
+.. image:: images/revision.svg
    :alt: A saved revision branches to its exposed surfaces and its extracted interior spans. An edit returns to the definition, not the derived surfaces.
 
-   The solver takes the interior branch. The boundary branch locates the
-   surviving design surfaces, including the clamp and the loaded area.
-   A STEP file alone does not determine the volume branch.
+The solver takes the interior branch. The boundary branch locates the
+surviving design surfaces, including the clamp and the loaded area.
+A STEP file alone does not determine the volume branch.
 
-* On an admitted :doc:`straight sweep <certified-sweeps>` the section
+.. rubric:: Two fitted examples and an immersed control
+   :name: two-fitted-examples-and-an-immersed-control
+
+Check ``field_basis`` in the saved result, then verify the :doc:`revision
+and study records <shared-volume>`. “THB” describes hierarchical spline
+refinement, not where the basis lives. “C¹” describes continuity, not
+whether the geometry and field share a basis.
+
+* **Shared crossing** (``recipe_fitted_thb`` in ``fitted.json``). On
+  :doc:`C5 <../explanation/construction>` the dedicated profile uses an
+  :doc:`affine-corrected quadratic THB field <../explanation/fitted-thb>`
+  on the extracted curved hexahedra. This is a fitted spline analysis,
+  not a copy of the CAD control lattice. Displacement is continuous
+  (C⁰) across macro faces; physical slopes need not match. Refining
+  this field changes neither the maps nor their design owners.
+* **Straight sweep** (``recipe_rational_axial_c1`` in ``result.json``).
+  On an admitted :doc:`straight sweep <certified-sweeps>` the section
   and axial basis functions use span coordinates. A product structure
   allows physical slopes to match along compatible runs.
-* On :doc:`intersecting openings <../explanation/construction>` the
-  :doc:`fitted THB field <../explanation/fitted-thb>` also starts in span
-  coordinates. It shares **values** across oriented macro faces. Because
-  the map need not be quadratic, it corrects the missing affine modes
-  with the difference between F and its quadratic interpolant. Refining
-  this field changes neither the maps nor their design owners.
-* In the :doc:`immersed alternative <../explanation/immersion>` the basis
-  functions use physical coordinates **x = F(ξ)**. The native maps still
+* **Immersed grid** (``physical_q2_c1`` in ``result.json``). In the
+  :doc:`immersed alternative <../explanation/immersion>` the Cartesian
+  basis is evaluated in physical coordinates. The native maps still
   measure the material, but the field does not inherit their interfaces.
-  This is the alternative derived in sections 7–9, not a requirement
-  imposed by intersecting cuts or by the presence of a singular rail.
+  This is the alternative derived in sections 7–9, not a required step
+  in the fitted workflow.
 
 For the earlier local stress failures and immersed comparisons see
 :doc:`field-contract` and :doc:`atlas-protocol`. Distinguish the three
@@ -54,6 +62,11 @@ A field name alone is not evidence that the volume was shared.
 .. contents:: Reading path
    :local:
    :depth: 2
+
+**Why can an invisible partition leave a line in a stress plot?**
+Displacement values can agree along a join while their derivatives
+and thus stresses differ. The examples below use small-strain, static,
+homogeneous linear elasticity in mm, N and MPa.
 
 Read sections 1–3 with a pencil. At the end you should be able to take
 a partial interface and say which regions touch, in which direction,
@@ -299,6 +312,13 @@ chosen numerator space for this particular proof. A quartic coordinate
 numerator need not do so. Exact geometry, finite stiffness and affine
 completeness are three different tests.
 
+The :doc:`shared C5 field <../explanation/fitted-thb>` addresses this
+specific defect. A physical displacement ``b + A x`` pulls back to
+``b + A X(ξ)``. A plain quadratic interpolant would give only
+``b + A I₂X(ξ)``. For that affine test the correction restores the
+missing ``A (X − I₂X)``. Passing the test does not make the basis
+isoparametric or guarantee accuracy at a notch.
+
 The second issue is conditioning. Suppose a parameter derivative contains
 an error of magnitude :math:`\delta` along a right singular vector of
 :math:`J` with singular value :math:`s`. Its contribution to the
@@ -510,6 +530,10 @@ useful to ask how rapidly a rule approaches it.
 
 7. Put the displacement basis in physical space
 ------------------------------------------------
+
+This is a **different choice of field**. Sections 7–9 describe an
+immersed calculation. For the fitted C5 refinement rule instead, see
+:doc:`../explanation/fitted-thb`.
 
 A change of unknowns
 ~~~~~~~~~~~~~~~~~~~~~
@@ -1246,6 +1270,13 @@ an apparent improvement.
 10. Worked example · two intersecting cuts
 --------------------------------------------
 
+.. note::
+
+   **Historical immersed comparison.** The 86-parent example below is
+   not the :doc:`shared C5 study <../tutorials/shared-study>` with 64
+   parents. The early fitted trial, grid refinements and timings here
+   do not measure the current fitted THB worker.
+
 See the :ref:`side-by-side stress maps <crossed-field-maps>` and
 the :ref:`two traces on a compressed join <crossed-field-seam>`.
 The calculations below explain the checks behind those pictures.
@@ -1484,9 +1515,10 @@ stabilize. None of these comparisons determines a global maximum.
    "FEM P2 with local P3 (P5)", "995,340", "105.78", "107.13"
 
 Each row counts free displacement components. The **calculation**
-includes assembly, solution and equilibrium checks. IGA uses certified
-charts. The archived automatic THB run includes four pilot solves, marking and the final
-solve. FEM reads a previously generated mesh. The **command** includes
+includes assembly, solution and equilibrium checks. The first three
+rows use immersed displacement splines and certified charts for
+integration. The archived automatic THB run includes four pilot solves,
+marking and the final solve. FEM reads a previously generated mesh. The **command** includes
 the calculation, startup and output, plus chart certification for THB
 or volume sampling for FEM. Meshing and plotting are separate.
 These single observations describe the work behind each field.

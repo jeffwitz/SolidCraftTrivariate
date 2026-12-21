@@ -7,6 +7,13 @@ sketches, attached-face selections, timeline operations and display. The
 native kernel owns the constructed material, the volume maps and their
 geometric obligations.
 
+A dimensional replay must first try to :doc:`deform the existing complex
+<../explanation/round-and-reuse>`. Distinguish the identity of the
+operation, the oriented cell correspondence and equality of the maps.
+A successful replay need not leave the maps fixed. In the shared crossing,
+a radius-only edit must preserve the layout or refuse. That guarantee
+does not extend to every feature described in this chapter.
+
 .. figure:: ../../site/illustrations/construction-tree.svg
    :alt: Rectangle sketch, native extrusion, attached circular sketch, pocket, opening fillet, and replay after depth replacement.
 

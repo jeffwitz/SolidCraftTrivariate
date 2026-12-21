@@ -16,21 +16,40 @@ of that choice. It assumes familiarity with solid finite elements and
 NURBS curves. The examples use small-strain, static, homogeneous linear
 elasticity in mm, N and MPa.
 
-.. important::
+Two fitted examples and an immersed control
+---------------------------------------------
 
-   For an admitted straight extrusion, :doc:`certified-sweeps` derives a
-   fitted rational section and physical C¹ axial runs. With a compiled
-   sweep, the integration maps are exact restrictions of the native CAD
-   parents. Choosing a different field degree does not change those maps.
-   See :doc:`../how-to/prepare-sweep` for the opt-in route. For other eligible
-   native geometries the automatic field uses **immersed physical C¹
-   splines** on a fitted integration domain. For the decision, the
-   unsuccessful fitted trials and a comparison with FEM before and
-   after THB, read :doc:`field-contract`. For a saved solution,
-   :doc:`identify its actual field <../how-to/check-field-contract>`.
+Start with the :doc:`saved volume <shared-volume>`. Restrict it to a span
+with unit coordinates ξ and map F. For displacement, ask **what supplies
+the argument of the basis functions?** For integration, ask **what maps
+the quadrature points into material?** The answers need not coincide.
 
-For a worked protocol and quantitative trade-offs between earlier immersed
-solves, fitted corrections and direct immersion, see :doc:`atlas-protocol`.
+.. figure:: images/revision.svg
+   :alt: A saved revision branches to its exposed surfaces and its extracted interior spans. An edit returns to the definition, not the derived surfaces.
+
+   The solver takes the interior branch. The boundary branch locates the
+   surviving design surfaces, including the clamp and the loaded area.
+   A STEP file alone does not determine the volume branch.
+
+* On an admitted :doc:`straight sweep <certified-sweeps>` the section
+  and axial basis functions use span coordinates. A product structure
+  allows physical slopes to match along compatible runs.
+* On :doc:`intersecting openings <../explanation/construction>` the
+  :doc:`fitted THB field <../explanation/fitted-thb>` also starts in span
+  coordinates. It shares **values** across oriented macro faces. Because
+  the map need not be quadratic, it corrects the missing affine modes
+  with the difference between F and its quadratic interpolant. Refining
+  this field changes neither the maps nor their design owners.
+* In the :doc:`immersed alternative <../explanation/immersion>` the basis
+  functions use physical coordinates **x = F(ξ)**. The native maps still
+  measure the material, but the field does not inherit their interfaces.
+  This is the alternative derived in sections 7–9, not a requirement
+  imposed by intersecting cuts or by the presence of a singular rail.
+
+For the earlier local stress failures and immersed comparisons see
+:doc:`field-contract` and :doc:`atlas-protocol`. Distinguish the three
+cases with the :doc:`result fields <../how-to/check-field-contract>`.
+A field name alone is not evidence that the volume was shared.
 
 .. contents:: Reading path
    :local:

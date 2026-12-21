@@ -5,7 +5,7 @@ The construction guide uses SVG figures generated from versioned parameters.
 The figures are source-controlled explanations, so a change to an example,
 a label or the palette can be reviewed and regenerated with the page.
 
-This pipeline uses Python's standard library. It does not require an image
+The SVG pipeline uses Python's standard library. It does not require an image
 generation service, a geometry solve or a mechanical test campaign. The output
 is vector geometry and text, suitable for inspection at full size and reuse
 in a presentation. Labels and colors are shared across the guide.
@@ -15,6 +15,39 @@ in a presentation. Labels and colors are shared across the guide.
    :alt: A sharp corner and two alternative cuts of the same stock.
 
    An analytical plate. The fillet is sampled from a circular arc. The dashed outline gives the original corner. Compare with the sampled block surfaces in :doc:`analysis`.
+
+Rebuild the shared-volume sequence
+------------------------------------
+
+The :doc:`construction <../explanation/construction>` and :doc:`field
+<../explanation/fitted-thb>` pages read the numbered article plates in
+order. Plates 1–8 are raster copies of the single-page PDFs under
+``article/Figure``. Plates 9–12 already have PNGs there and are included
+directly. For a change to the science use the article sources, not a
+paint program on the copies. Preserve the captions distinguishing actual
+geometry, schematic joins, selection masks and sampled stress.
+
+The :doc:`radius diagram <../explanation/round-and-reuse>` is generated
+separately. ``scripts/manual_atlas/native_plates.py`` reads the nominal
+history, evaluates the rational meridians and extracts the end stations
+of one short rim at both radii. The red strip is a **counterfactual**:
+only the endpoints move. It is not the output of a successful edit.
+``images/revision.svg`` is a hand-drawn data-flow diagram, not a plot.
+
+For an optional refresh, use the Python environment from
+:doc:`../tutorials/crossing` and install Poppler's ``pdftoppm``. From
+the checkout root:
+
+.. code-block:: bash
+
+   python -m pip install matplotlib
+   export PYTHONPATH="$PWD:$PWD/scripts/experiments/recipe_hex"
+   MPLBACKEND=Agg python scripts/manual_atlas/native_plates.py
+
+Inspect ``docs/rtd/reference/images/c5-*.png`` and ``round-transport.png``
+at page width and full size. The first intervals read 3.51, 5.00 and
+3.74 mm. Keep a single copy of each figure; the tutorials refer to the
+same files. The manual build needs no mechanics run, Poppler or Matplotlib.
 
 Mathematical plates and sampled models
 -----------------------------------------

@@ -1,5 +1,35 @@
 # Project status
 
+**Capability · manual for the shared-volume workflow · 2026-12-21** —
+Documentation only on `capability/native-manual`, baseline `ec3b4f1e`.
+[Read by purpose or follow the code](README.md#read-by-purpose).
+The [manual](rtd/index.rst), project home and public snapshot now start
+from the shared volume. The [route guide](rtd/how-to/choose-route.rst)
+separates the compiled sweep, ordinary Rust study, dedicated fitted
+crossing and [immersed controls](rtd/explanation/immersion.rst). A B-rep
+alone is not a native study input. No solver, defaults, format, tolerance,
+geometry or owner decision changed.
+
+- Replayed the [plate](rtd/tutorials/first-volume.rst), [R2 → R0.51
+  edit](rtd/tutorials/crossing.rst) and [L0 worker](rtd/tutorials/shared-study.rst)
+  through archive verification. The separate doubled-traction run read
+  the assembled matrix and 304 load traces, not a numerical factorization.
+  Also ran the strip, compact pocket, sweep examples, torsion exercises
+  including the weight controls, both saved h2 pocket jobs and the immersed
+  pilot. These are command checks, not new scientific claims.
+- Built the English plugin 0.6.28, including its headless dry run, and
+  prepared the ordinary profile with `--prepare-only`. No interactive CAD
+  campaign. The earlier screenshots and historical workstation tutorial
+  are explicitly labelled; refreshing them on a single desktop kit remains
+  open. No unrestricted STEP-to-solve or adaptive reuse qualification.
+- Regenerated the [construction sequence](rtd/reference/illustration-workflow.rst)
+  from article sources and rational controls. `make check-docs-status` and
+  `make docs-html SPHINXBUILD=build/manualenv/bin/sphinx-build` passed;
+  checked 13 pages at 390 and 1440 px, including image zoom. The full
+  archive gate is `make docs-preview SPHINXBUILD=build/manualenv/bin/sphinx-build`
+  on a clean commit. Review before merging and publishing. No new owner
+  decision requested.
+
 **Owner decision · U0-E · 2026-12-21** — [Deform before changing topology](decisions/2026-12-21-deform-before-repartition.md).
 For dimensional edits adapt the existing complex and its neighbours first.
 Only a demonstrated geometric or regularity necessity justifies changing

@@ -1,14 +1,27 @@
 How-to guides
 =============
 
+* :doc:`Start from your files <choose-route>`: distinguish a sketch, a
+  native revision, an old study and a surface model.
+* :ref:`Compile a sweep <shared-native-sweep>`, add a lip or run the
+  :doc:`automatic study <prepare-sweep>` on an existing history.
+* :ref:`Install the matched desktop <linked-fitted-thb>`, submit an edit and
+  :doc:`reopen the active study <solidcraft-fieldcraft>`.
+* :doc:`Read a result <check-field-contract>`, :doc:`diagnose a refused
+  solve <diagnose-singular>` or :doc:`compare engines <compare-native-elasticity>`.
+* :doc:`Refine an immersed field <refine-physical>` deliberately. Do not
+  use these flags to request fitted THB.
+
 .. toctree::
    :maxdepth: 1
+   :hidden:
 
-   diagnose-singular
+   choose-route
    prepare-sweep
-   check-field-contract
-   refine-physical
    solidcraft-fieldcraft
+   check-field-contract
+   diagnose-singular
+   refine-physical
    compare-native-elasticity
 
 Find a recipe your executable supports
@@ -18,11 +31,15 @@ Run ``solidcraft-trivariate capabilities`` and look up the recipe's
 ``family`` in :doc:`../reference/catalog`. Each example is taken from the
 same source revision as the executable used to build this manual.
 
+.. _bracket-from-history:
+
 Build a bracket from its feature history
 ----------------------------------------
 
 .. code-block:: sh
 
+   cargo fetch --locked
+   mkdir -p build
    cargo build --release --locked --offline
    cli=target/release/solidcraft-trivariate
    "$cli" import-solidcraft-sketch tests/references/solidcraft_sketch_bracket.timeline.json build/bracket.model.json
@@ -69,9 +86,10 @@ Rebuild the manual and API
    make docs SPHINXBUILD=.venv/bin/sphinx-build
    python3 -m http.server --bind 127.0.0.1 --directory build/manual 8000
 
-Open ``http://127.0.0.1:8000/``. The build generates the command and recipe
+Open ``http://127.0.0.1:8000/`` for the manual only. The project and
+gallery links need the complete site. The build generates the command and recipe
 catalogue from the Rust executable, includes the crate's rustdoc and
-regenerates the construction guide's SVG figures. After that first build,
+checks the construction guide's SVG figures. After that first build,
 a prose or illustration change can use the shorter loop:
 
 .. code-block:: sh
@@ -85,10 +103,22 @@ the CLI or Rust API. Re-run ``make docs`` when those inputs change. See
 registration and visual review. Documentation changes do not require a full
 geometry qualification campaign.
 
+To preview the complete site from a **clean committed checkout**, stop the
+server, then run:
+
+.. code-block:: sh
+
+   make docs-preview SPHINXBUILD=.venv/bin/sphinx-build
+   python3 build/public-html/SolidCraftTrivariate-Site/LANCER-LE-SITE.py
+
+The second command starts a local server with the complete project
+navigation. The launcher also works from an extracted site archive. It
+is not an executable at the root of the source checkout.
+
 Read the Docs uses the repository's ``.readthedocs.yaml`` to prepare the same inputs.
 For a hosted Read the Docs project, import the public GitHub repository
 ``jeffwitz/SolidCraftTrivariate``, select ``main`` and use the configuration
 in the repository root. The import requires access to a Read the Docs
-account. The public GitHub Pages build also runs the recipe replay and
-compares downloaded HTML, rustdoc and recipe files with the build artifacts.
+account. The public GitHub Pages workflow also packages the site, checks
+navigation and audits the offline archive before publication.
 `Read the Docs project import <https://docs.readthedocs.com/platform/stable/intro/add-project.html>`_.

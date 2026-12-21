@@ -1,10 +1,16 @@
 Run a native analysis and inspect it in FieldCraft
 ==================================================
 
-For a complete illustrated walkthrough, follow :doc:`../tutorials/pocket-study`.
+For a **shared crossing** go to :ref:`linked-fitted-thb`. Without a
+registered document, start with :doc:`../tutorials/crossing` and
+:doc:`../tutorials/shared-study`. For a **linked pocket** use the ordinary
+compact plugin below. The two profiles are not interchangeable. Check
+:doc:`choose-route` if all you have is a STEP file or a result archive.
 
-Current native studies
-----------------------
+Ordinary compact studies
+-------------------------
+
+For an illustrated walkthrough follow :doc:`../tutorials/pocket-study`.
 
 In SolidCraft's Simulation workspace, choose the native body, material,
 support and traction faces. For certified boundary singularities select
@@ -71,6 +77,12 @@ A STEP alone is insufficient. Neither the old bounded Rust reader nor the
 stock plugin can edit this numeric range. The earlier unpaired THB profile
 uses a separate atlas and must not be used to open a shared revision.
 
+To change **only the radius**, edit the outer fillet row, not the two
+setbacks. Enter the new radius in mm. Keep a copy of the previous revision.
+Expect the original oriented layout or a refusal. The interior guide is
+recovered on replay; do not set it to the new radius by hand. To see the
+oriented comparison outside the editor use :doc:`../tutorials/crossing`.
+
 This is a full recompilation on edit, not a local replacement guarantee.
 Host checks include closure, volume, bounds and one witness per STEP patch.
 The host view is not the exact integer lattice. See the
@@ -91,11 +103,15 @@ native edits in this profile only; these are not mechanical solver limits.
 
 .. code-block:: bash
 
+   set -e
    export LD_LIBRARY_PATH="$MKLROOT/lib:${LD_LIBRARY_PATH:-}"
    export MKL_THREADING_LAYER=GNU OMP_NUM_THREADS=3 MKL_NUM_THREADS=3 OPENBLAS_NUM_THREADS=1
+   cargo fetch --locked
+   cargo fetch --locked --manifest-path plugins/solidcraft-trivariate/Cargo.toml
+   cargo build --release --locked --offline --bin solidcraft-trivariate --example fieldcraft_variant
    bash scripts/build_fieldcraft_post.sh
    profile="$PWD/build/crossed-shared"
-   mkdir -p "$profile/companion"
+   mkdir -p build && mkdir "$profile" && mkdir "$profile/companion"
    reader="$PWD/scripts/canonical_crossing.py"
    export SCT_CROSSING_SIGNING_KEY="$profile/private.key"
    export SCT_CROSSING_PUBLIC_KEY=$("$reader" key "$SCT_CROSSING_SIGNING_KEY" --create)

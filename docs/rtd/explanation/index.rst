@@ -1,21 +1,29 @@
 Explanation
 ===========
 
-The :doc:`construction philosophy <../reference/kernel-philosophy>` introduces
-the native-parent architecture: design intent, persistent rational volume maps,
-local modification and explicit proof obligations. Its diagrams show why a
-knot span, a parent volume and a design face must remain different objects.
-
-The questions below explain the earlier geometry-to-analysis studies. Their
-recorded field results apply to the stated families; they are not an automatic
-analysis qualification of every new native-parent construction.
+Why can the same solid have **64 volumes**, **6,574 curved cells** and
+**49,218 field spans**? Follow one point from the sketch to the loaded
+plateau in the nominal C5 example. Then ask what a change of radius
+invalidates, and what a stress plot can actually tell you.
 
 .. toctree::
    :maxdepth: 1
 
-   offset-thb
+   construction
+   round-and-reuse
+   fitted-thb
+   immersion
+
+For the underlying data model see :doc:`../reference/kernel-philosophy`.
+The following chapters examine other construction and analysis contracts.
+Their certificates do not transfer merely because two parts look alike.
+
+.. toctree::
+   :maxdepth: 1
+
    singular-maps
    plugin-boundaries
+   offset-thb
 
 Why count cells, supports and unknowns separately?
 --------------------------------------------------

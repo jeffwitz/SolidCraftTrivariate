@@ -1,19 +1,33 @@
 Technical reference
 ===================
 
-Start with :doc:`cad-to-iga` for the mathematical path from a volume
-contract to displacement, stress and verification. Read :doc:`field-contract`
-for the choice of approximation space, stress maps and limits of the default.
-
-Start with :doc:`certified-sweeps` for the illustrated straight-sweep method.
-Follow :doc:`atlas-protocol` for the rounded two-cut example, from sketch
-rails to a direct comparison of fitted and immersed stresses against FEM.
-
-Find a chapter by shape, or jump to the :doc:`current-capabilities`
-and the :doc:`catalog`. The :doc:`kernel-philosophy` guide connects
-design operations to persistent NURBS volumes.
+For the shared revision start with :doc:`shared-volume`. It names the
+constructors, result fields, file ownership and refusals. Look up a
+:doc:`supported class <current-capabilities>` or a :doc:`CLI input <catalog>`.
+For the derivation of the weak form see :doc:`cad-to-iga`. For the earlier
+immersed controls see :doc:`field-contract` and :doc:`atlas-protocol`.
 
 .. container:: atlas-index
+
+   .. container:: atlas-card
+
+      .. image:: images/c5-solid.png
+         :alt: Curved hexahedra surrounding two intersecting cuts
+         :target: shared-volume.html
+
+      :doc:`Shared revision <shared-volume>`
+
+      One set of parents for STEP and fitted integration.
+
+   .. container:: atlas-card
+
+      .. image:: images/shared-volume.png
+         :alt: Section maps and stations of a blind recess
+         :target: certified-sweeps.html
+
+      :doc:`Straight sweep <certified-sweeps>`
+
+      Trace a wall through a floor and check derivative sharing.
 
    .. container:: atlas-card
 
@@ -156,14 +170,12 @@ design operations to persistent NURBS volumes.
 .. rubric:: Chapter directory
 
 .. toctree::
-   :maxdepth: 2
+   :maxdepth: 1
+   :caption: Construction and exchange
 
-   cad-to-iga
-   certified-sweeps
-   atlas-protocol
-   field-contract
-   singular-maps
+   shared-volume
    current-capabilities
+   certified-sweeps
    native-feature-history
    kernel-philosophy
    catalog
@@ -173,6 +185,13 @@ design operations to persistent NURBS volumes.
    operations
    solidcraft-plugin
    fieldcraft-plugin
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Mechanics and verification
+
+   cad-to-iga
+   singular-maps
    edge-continuity
    automatic-continuity
    interface-fields
@@ -183,6 +202,13 @@ design operations to persistent NURBS volumes.
    fitted-bending
    solver-design
    verification
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Immersed controls and earlier fitted comparisons
+
+   field-contract
+   atlas-protocol
 
 The `Rust crate reference <../api/solidcraft_trivariate/index.html>`_ contains
 the public modules, type definitions, methods and function signatures from

@@ -7,8 +7,9 @@ separate. A library capability is not automatically a qualified host
 operation. Headless acceptance is not desktop GUI acceptance. A geometric
 certificate is not an IGA convergence proof.
 
-For the Rust admission tests and the scope of each numerical comparison,
-see :doc:`singular-maps`.
+For the shared profiles, stored parents and solver receipts see
+:doc:`shared-volume`. For singular Rust maps and the scope of the
+corresponding numerical checks see :doc:`singular-maps`.
 
 .. figure:: ../_static/atlas/pocket.png
    :class: atlas
@@ -18,7 +19,7 @@ see :doc:`singular-maps`.
 
 .. capabilities-start
 
-Implementation snapshot: main ``c1d5bea44b0d1c5c0985ad2b058abed7c2e16c78``; S4.4 qualified production tree ``c90090f``; status dated ``2026-12-12``.
+Implementation snapshot: main ``ec3b4f1e3739a780597a1ff1ddadba2b42bc3131``; S4.4 qualified production tree ``c90090f``; status dated ``2026-12-21``.
 
 .. list-table::
    :header-rows: 1
@@ -30,6 +31,54 @@ Implementation snapshot: main ``c1d5bea44b0d1c5c0985ad2b058abed7c2e16c78``; S4.4
      - SolidCraft
      - Qualification
      - Scope and limits
+   * - `Compiled straight sweep <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-sweeps.md>`_
+     - Opt-in storage
+     - Rust compiler and solver
+     - CLI; distinct from automatic preparation
+     - Through plate and blind pocket, STEP and exact span readback
+     - One complete untreated extrusion with at most one top cut. Rational section and C¹ on compatible axial runs.
+   * - `Protected core insertion <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/local-cavity.md>`_
+     - Opt-in
+     - Local removal from a compiled core
+     - CLI
+     - Generated core and collar checks
+     - Retain the exterior. A non-level floor needs the volumetric field. No arbitrary cut through a multi-parent stock.
+   * - `Shared crossing: CAD, STEP and fitted THB <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-crossing.md>`_
+     - Opt-in
+     - Wide native reader, dedicated worker
+     - Matched signed profile only
+     - Stored span replay, STEP checks and revision-bound studies
+     - Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. No secondary atlas. C⁰ macro traces, L0–L3.
+   * - `Oriented edit correspondence <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/crossing-connectivity.md>`_
+     - Diagnostic
+     - Independent face pairing
+     - Offline comparison
+     - Generated complexes and renumberings
+     - Separate logical contacts from the complete labelled cell complex. Matching counts do not prove correspondence.
+   * - `Protected outer radius edit <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/protected-rim-layout.md>`_
+     - Shared profile
+     - Reference layout and diagonal transport
+     - Dedicated SolidCraft and FieldCraft editors
+     - Generated edits and two independent edits of C5
+     - Re-certify the existing layout or refuse. No guaranteed radius interval or automatic repartition.
+   * - `Reuse of fitted assembly <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/shared-thb-assembly.md>`_
+     - Opt-in
+     - Local integrated products and sparse assembly
+     - Dedicated worker, off by default
+     - Cold and cached matrix and load checks
+     - Requires matching dependencies, not only geometry. No numerical factorization or solution reuse.
+   * - `Physical spline field <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/physical-grid.md>`_
+     - Separate method
+     - Immersed Q2 on eligible native geometry
+     - Ordinary automatic route after sweep eligibility; explicit physical refinement
+     - Uniform and hierarchical native studies
+     - A background field still requires audited material integration. Not arbitrary STEP import.
+   * - `B-rep immersion control <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/recipe-turn-thb.md>`_
+     - Research comparison
+     - Surface-flux moments
+     - No general desktop importer
+     - Reconstructed crossing B-rep from source sketches
+     - Named control on a triangulated boundary. Not an automatic fallback for a refused construction.
    * - `Native extrusion <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md>`_
      - Integrated
      - Available
@@ -49,11 +98,11 @@ Implementation snapshot: main ``c1d5bea44b0d1c5c0985ad2b058abed7c2e16c78``; S4.4
      - Generated through-cut corpus and D10 witness
      - Local replacement or explicitly certified section rebuild.
    * - `Closed-profile subtractive extrusion <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/transverse-profile-cut.md>`_
-     - Available in 0.6.4
+     - Integrated, bounded profile
      - Native section and transverse operators
      - Rectangular stock with supported sketch attachments
      - Saved desktop lateral cut with four cubic splines; STEP readback
-     - Single certified closed contour. Side cuts admit separable stock and a bounded rectangular crossing of a circular pocket wall and floor. General intersecting spline cuts remain open.
+     - Single certified closed contour. Side cuts admit separable stock and a bounded rectangular crossing of a circular pocket wall and floor. For a separated pair of cubic projections see the dedicated shared crossing. No general spline Boolean.
    * - `Native feature history <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/decisions/2026-12-07-typed-native-operations.md>`_
      - Integrated
      - Available
@@ -65,7 +114,7 @@ Implementation snapshot: main ``c1d5bea44b0d1c5c0985ad2b058abed7c2e16c78``; S4.4
      - Available
      - Qualified, bounded scope
      - OCCT closed-shell and orientation checks
-     - Sewing, orientation and partial-region extraction; native parents unchanged.
+     - Sewing, orientation and partial-region extraction; native parents unchanged. For compact crossing exchange see the separate bounded reduction.
    * - `Circular blind pocket <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-blind-pocket.md>`_
      - Integrated
      - Available
@@ -107,7 +156,7 @@ Implementation snapshot: main ``c1d5bea44b0d1c5c0985ad2b058abed7c2e16c78``; S4.4
      - Rust certified polynomial Q2/C0; exact uniform h levels
      - CLI, companion and Simulation workspace; Rust only
      - 50 generated rail cases at h0/h1; native five-parent filleted pocket solved at h0/h1/h2
-     - Cell budget is plan.max_cells; adaptive, anisotropic and external-engine refinement are not admitted. Display samples currently follow analysis cells; no graphical S6.1 reception yet.
+     - Uniform h only; plan.max_cells is a budget. Separate contracts for selective continuity, external engines and fitted THB.
    * - `Common C0 mechanical job, Rust and G+Smo <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s52-common-reception/README.md>`_
      - Integrated
      - Optional external G+Smo driver
@@ -123,7 +172,7 @@ Implementation snapshot: main ``c1d5bea44b0d1c5c0985ad2b058abed7c2e16c78``; S4.4
    * - `Native mechanical Simulation workspace <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/reviews/s57-simulation/README.md>`_
      - Integrated
      - Revision-bound desktop companion
-     - SolidCraft 0.63, plugin 0.6.18
+     - Reviewed on SolidCraft 0.63 with plugin 0.6.18; not the shared profile
      - Edited five-parent filleted pocket in Rust; drilled part with three engines
      - Complete semantic face groups, homogeneous isotropic material, constant traction. External engines require supported regular maps. Results opens the current study in FieldCraft 0.10.1. ParaView and the original VTU are available.
    * - `Circular pocket floor chamfer <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/circular-pocket-floor-chamfer.md>`_

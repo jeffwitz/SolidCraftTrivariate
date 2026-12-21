@@ -1,12 +1,28 @@
 Identify the field and check a fitted seam
 ==========================================
 
-Read :doc:`../reference/field-contract` before interpreting the plots.
-These checks use the archived solid with two intersecting cuts. They
-run independently of any CAD or display application.
+Find the study directory and first check which **receipt** it contains.
+A ``.fieldcraft`` display archive alone is not a set of solver inputs.
 
-Identify the space that ran
------------------------------
+Check a shared fitted run
+--------------------------
+
+#. For ``fitted.json`` check ``engine = fitted-thb``, ``field_basis =
+   recipe_fitted_thb`` and ``continuity = C0 macro traces``. A nonzero
+   ``native_parents`` and a ``step_sha256`` distinguish the shared path
+   from the earlier two-model worker. Check revision and job against the
+   intended inputs; a valid receipt for a different part is not a match.
+#. In the :doc:`dedicated desktop <solidcraft-fieldcraft>` reopen only
+   after the companion verifies the archive, views and coefficients.
+   For a terminal example follow :doc:`../tutorials/shared-study`. Never
+   add a second mesh, reassign a parent or edit a hash to force readback.
+#. Compare ``fitted_level``, ``hexes``, ``thb_spans`` and ``free_dofs``.
+   Check the reaction against the traction times the **remaining**
+   loaded area. Read :doc:`../reference/shared-volume` for units and
+   filenames. Do not apply the polynomial jump script below to this field.
+
+Identify a Rust field
+----------------------
 
 Open the study's ``result.json`` and look at ``field_basis`` first.
 The engine name, model hash and ``continuity = auto`` alone are
@@ -23,6 +39,8 @@ loads, clamp, order, support extension and refinement limits.
   ``thb_adaptivity`` to distinguish a hierarchy and its selection method.
   An h level of zero is compatible with local THB. The face counts
   describe a single field crossing every paired face.
+* ``polynomial_Q2_C0`` is the fitted C⁰ control. Reproduce the pair
+  with :ref:`pocket-h2-replay`.
 * ``polynomial_Q2_selective_C1`` is fitted. The face counts record the
   actual selected constraints. ``c1_interparent_faces`` is a subset of
   ``c1_faces``. A value of zero there can coexist with many internal
@@ -40,8 +58,12 @@ to run the uniform and THB calculations. To force a fitted reference
 outside desktop mode, specify the certified polynomial field.
 Use ``--no-auto-continuity`` in place of ``--auto-continuity`` for C⁰.
 
-Reproduce the fitted join counts
----------------------------------
+Reproduce the earlier seam experiment
+--------------------------------------
+
+This section and the following checks use the archived solid with two
+intersecting cuts, not the shared revision. Read :doc:`../reference/field-contract`
+before interpreting the plots.
 
 Run from the repository root with Rust, Python 3, NumPy and SciPy.
 Use a fresh output directory. The archive includes a historical

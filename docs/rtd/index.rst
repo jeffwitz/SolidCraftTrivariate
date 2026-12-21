@@ -1,61 +1,73 @@
 SolidCraft Trivariate
 =====================
 
-.. image:: _static/atlas/bracket.png
-   :alt: Sampled NURBS surfaces of the FieldCraft bracket. Both bores and the inner fillet are orange.
+.. image:: reference/images/c5-solid.png
+   :alt: The same curved hexahedra seen from outside and from the two intersecting openings. Open the construction sequence.
    :class: manual-hero
-   :target: reference/analysis.html
+   :target: explanation/construction.html
 
-From an editable NURBS solid to an elastic solution. Explore the construction
-history, inspect the geometry proofs and see how the choice of displacement
-field affects the result.
+From the sketch to the stress field. Follow one design through a cut, a
+fillet edit and a solve. See which volumes move, which faces still meet
+and which integrals can be kept.
 
 Choose a route
 --------------
 
-* **From a sketch to a certified sweep.** :doc:`reference/certified-sweeps`
-  connects coverage, regularity and a compatible mechanical space using
-  the article's figures. :doc:`how-to/prepare-sweep` runs the example.
-* **Intersecting cuts.** :doc:`reference/atlas-protocol`
-  follows the sketch, fork transition, immersed THB and checks against FEM.
-* **Understand the mathematics.** :doc:`reference/cad-to-iga` traces the
-  geometric contract, singular maps, continuity and integration from the weak form.
-* **Identify the method.** :doc:`reference/field-contract` compares fitted IGA,
-  immersed splines and FEM on the same two cuts, before and after refinement.
-* **Start on the desktop.** :doc:`tutorials/pocket-study` follows a plate from
-  the first sketch to a section through the computed stress field.
-* **Check a solution.** :doc:`tutorials/shaft` compares three IGA spaces
-  and tetrahedral FEM against an exact three-dimensional stress field.
-* **Learn by doing.** :doc:`tutorials/compact-pocket` takes you from
-  a native construction history to a checked elastic solution.
-* **Complete a task.** :doc:`how-to/index` covers running a job,
-  diagnosing a refusal and opening results in FieldCraft.
-* **Look up a contract.** :doc:`reference/current-capabilities` lists
-  admitted classes. :doc:`reference/singular-maps` specifies the
-  determinant tests, displacement constraints and automatic quadrature.
-* **Understand a decision.** :doc:`explanation/singular-maps` explains
-  why a smooth solid can require special integration. For design intent
-  start with :doc:`reference/kernel-philosophy`.
+* **Tutorials · Learn by doing**
+  :doc:`Load a perforated plate <tutorials/first-volume>` without a CAD host,
+  then :doc:`shrink a fillet <tutorials/crossing>`.
+  :doc:`All lessons <tutorials/index>`.
+* **How-to · Complete a task**
+  :doc:`Choose a solver for your files <how-to/choose-route>`,
+  :doc:`connect SolidCraft and FieldCraft <how-to/solidcraft-fieldcraft>`
+  or :doc:`diagnose a refusal <how-to/index>`.
+* **Explanation · Understand the construction**
+  :doc:`Follow the illustrated cuts <explanation/construction>`,
+  :doc:`the deformation <explanation/round-and-reuse>` and
+  :doc:`the fitted field <explanation/fitted-thb>`.
+  :doc:`More questions <explanation/index>`.
+* **Reference · Check a contract**
+  :doc:`Find the geometry, files and result keys <reference/shared-volume>`,
+  :doc:`supported operations <reference/current-capabilities>` or
+  :doc:`mathematical details <reference/index>`.
 
-Browse the :doc:`illustrated chapter directory <reference/index>`.
-For the illustrated CAD sequence see :doc:`reference/native-feature-history`.
-Older workstation and benchmark examples retain their original scope.
+One design, two views of the same volume
+----------------------------------------
+
+The sketches and ordered operations say **what to build**. On the shared
+paths the compiler saves the resulting solid as a set of rational spline
+volumes. A CAD viewer receives its boundary. The solver integrates inside
+those same volumes. Neither needs to infer the interior from triangles.
+
+.. figure:: reference/images/revision.svg
+   :alt: The full design produces a certified volume. Oriented boundary faces go to STEP; exact span restrictions go to the fitted field. Neither output feeds the other.
+
+   Read the two arrows out of the revision separately. A new load needs a
+   new study, not a new solid. A new radius needs a new certified revision,
+   not necessarily new neighbours.
+
+**Have a simple extrusion?** Start with the :doc:`straight sweep
+<reference/certified-sweeps>`. **Have two cuts that meet?** The part
+above, called **C5**, has a through hole, a blind side opening,
+an outer fillet and an entrance bevel. Its :doc:`shared profile
+<tutorials/shared-study>` is opt-in. It does not accept arbitrary shapes.
+
+**Have a boundary model instead?** :doc:`Immersion and B-reps
+<explanation/immersion>` explains the separate background field, existing
+controls and limits of surface-only input. A refused shared study never
+silently changes method.
 
 .. toctree::
+   :hidden:
    :maxdepth: 2
 
    tutorials/index
    how-to/index
-   reference/index
    explanation/index
+   reference/index
 
-Explore the `interactive geometry gallery <https://jeffwitz.github.io/SolidCraftTrivariate/>`_
-to compare Bézier cells and NURBS covers of the same parts. For an application
-that calls the crate directly, open the `Rust API <api/solidcraft_trivariate/index.html>`_.
-The figures in the construction guide have a
-:doc:`reproducible source workflow <reference/illustration-workflow>`.
-
-The `published Sphinx / RTD manual <https://jeffwitz.github.io/SolidCraftTrivariate/manual/>`_ is also linked from the
-project overview. For an offline combined gallery and full manual build,
-see the packaging instructions in the
-`site README <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/site/README.md>`_.
+Explore the `interactive geometry gallery <https://jeffwitz.github.io/SolidCraftTrivariate/>`_,
+`Rust API <api/solidcraft_trivariate/index.html>`_ and :doc:`command catalogue
+<reference/catalog>`. For work on the repository, start with the
+`current decisions and active contracts <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md>`_.
+Use the :doc:`manual build instructions <how-to/index>` for an offline copy.

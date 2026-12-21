@@ -8,7 +8,9 @@ approved companion directory. The desktop launcher runs the native processes.
 
 The :ref:`linked-fitted-thb` profile instead runs the crossed-sketch
 compiler and THB elasticity worker in a separate Python process. The Rust
-kernel checks the native source. The viewer does not solve on the linear
+kernel checks a bounded source on migration. For shared revisions the
+wide reader replays the saved lattice; the bounded Rust reader cannot
+read these controls. See :doc:`shared-volume`. The viewer does not solve on the linear
 cells of the displayed VTU. It receives samples from one side of each
 interface without averaging stresses across it.
 

@@ -1,13 +1,17 @@
 From sketch rails to a global THB field
 ==========================================
 
-**The new method is still immersed.** A fitted atlas tells us **where
+**This experiment uses an immersed field.** It is the direct-atlas
+control, not the :doc:`shared fitted profile <../explanation/fitted-thb>`.
+See :doc:`../explanation/immersion` for a side-by-side distinction.
+
+A fitted atlas tells us **where
 material is**. A separate set of splines tells us **which displacements
 we can approximate**. The first determines where to integrate. The second
 sets the resolution of the stress field. Only a *fitted displacement* trial
 uses the chart coefficients themselves as the starting unknowns.
 
-On the rounded two-cut test the new calculation recovers both dominant
+On the rounded two-cut test the direct-atlas calculation recovers both dominant
 notch ends. At a similar budget it is **not more accurate** on either
 primary profile than the previous automatic immersed calculation. Its
 benefit is that the solver can take the audited cubic atlas directly,

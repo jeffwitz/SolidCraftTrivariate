@@ -1,6 +1,10 @@
 Historical bracket tutorial (0.48.1)
 =====================================
 
+Looking for the current desktop? Start with :doc:`pocket-study` or the
+:ref:`dedicated fitted profile <linked-fitted-thb>`. For the bracket without
+the old workstation, use :ref:`bracket-from-history` instead.
+
 .. note::
 
    This is the historical bracket tutorial for the 0.48.1 workstation

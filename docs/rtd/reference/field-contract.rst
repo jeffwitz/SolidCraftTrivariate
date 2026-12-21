@@ -1,12 +1,17 @@
 Why the displacement field moved off the CAD patches
 ====================================================
 
-**For the intersecting cuts studied here, the automatic native calculation
-uses an immersed C¹ spline field when eligible.** A complete untreated
-:doc:`straight sweep <certified-sweeps>` now has a more specific fitted
-route. In immersion the material still occupies the union of certified
-trivariate NURBS volumes. Their maps place integration points and carry
-loads. A separate Cartesian grid carries displacement.
+**Scope: earlier fitted trials and the physical-grid control.** The
+ordinary automatic Rust study can use an immersed C¹ field on eligible
+native inputs after testing the straight sweep. The :doc:`shared
+crossing <shared-volume>` has a separate, explicitly **fitted** worker.
+Its :doc:`affine-corrected THB field <../explanation/fitted-thb>` is not
+the failed constrained approximation below. Nor does its success erase
+these failures.
+
+In the immersed calculation here the material still occupies the union
+of certified trivariate NURBS volumes. Their maps place integration
+points and carry loads. A separate Cartesian grid carries displacement.
 Calling this result *isoparametric NURBS IGA* would misidentify the
 unknowns, the continuity and the source of the discretization error.
 
@@ -20,8 +25,8 @@ An independent FEM check then exposed a second problem, insufficient
 resolution around the two tips.
 
 **Follow-up:** :doc:`atlas-protocol` compares two displacement spaces on
-the same end-fan atlas. The newer successful route is also immersed.
-It does not replace the default or validate the failed constrained field.
+the same end-fan atlas. That direct-atlas experiment was also immersed.
+It does not validate the failed constrained field.
 
 .. figure:: images/material-sections.png
    :class: atlas

@@ -1,5 +1,9 @@
 # Public manual audit — 2026-12-12
 
+> Historical audit. For the shared-volume edition see the
+> [reading paths and code index](../README.md#read-by-purpose) and
+> [current status](../STATUS.md).
+
 Baseline c1d5bea4. Editorial review of the public overview, Sphinx entry
 points, capability matrix and selected CAD and mechanics contracts.
 The four user needs follow [Diátaxis](https://diataxis.fr/). This review

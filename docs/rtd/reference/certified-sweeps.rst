@@ -11,8 +11,8 @@ operation, its depth and the identity of the stock can.
 This chapter follows the three test cases in the
 :download:`research article <../../../article/article.pdf>` (Figs. 11–12).
 For the execution steps, see :doc:`../how-to/prepare-sweep`. For the harder
-case of two intersecting cuts, read :doc:`atlas-protocol` and the crossed
-construction in the article. Its round and bevel are not silently removed
+case of two intersecting cuts, follow the :doc:`illustrated construction
+<../explanation/construction>` and :doc:`shared-volume`. Its round and bevel are not silently removed
 to fit this simpler class.
 
 .. figure:: ../../../article/Figure/11-sweeps.png

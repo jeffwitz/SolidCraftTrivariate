@@ -12,10 +12,13 @@ class Links(HTMLParser):
     def __init__(self):
         super().__init__()
         self.links = []
+        self.illustrations = []
         self.anchors = set()
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == "img" and attrs.get("alt") and attrs.get("src"):
+            self.illustrations.append(attrs["src"])
         if attrs.get("id"):
             self.anchors.add(attrs["id"])
         if tag == "a" and attrs.get("name"):
@@ -83,7 +86,11 @@ def check():
             targets.add(dest)
     required_entries = [
         "tutorials/index.html", "how-to/index.html",
-        "tutorials/pocket-study.html",
+        "tutorials/pocket-study.html", "tutorials/strip.html",
+        "tutorials/first-volume.html", "tutorials/crossing.html", "tutorials/shared-study.html",
+        "how-to/choose-route.html", "reference/shared-volume.html",
+        "explanation/construction.html", "explanation/round-and-reuse.html",
+        "explanation/fitted-thb.html", "explanation/immersion.html",
         "reference/index.html", "explanation/index.html",
         "tutorials/compact-pocket.html", "how-to/diagnose-singular.html",
         "reference/cad-to-iga.html",
@@ -105,12 +112,24 @@ def check():
     required_entries.extend(f"reference/{name}.html" for name in guide_pages)
     manifest = json.loads((ROOT / "_static/kernel-figures/manifest.json").read_text())
     required_entries.extend(f"_images/{figure['file']}" for figure in manifest["figures"])
+    # The construction sequence must be illustrated on the right pages,
+    # not just copied somewhere in the offline package.
+    plates = {
+        "explanation/construction": ("c5-solid", "c5-sketch", "c5-sections", "c5-turns", "c5-edges"),
+        "explanation/round-and-reuse": ("round-transport",),
+        "explanation/fitted-thb": ("c5-thb", "c5-walls", "c5-comparison", "09-travel", "10-travel-profiles"),
+    }
+    for name, sequence in plates.items():
+        page = ROOT / f"{name}.html"
+        images = [Path(urlsplit(src).path).stem for src in parsed[page].illustrations]
+        if [stem for stem in images if stem in sequence] != list(sequence):
+            raise ValueError(f"Missing or out-of-order construction plates: {name}")
     for required in required_entries:
         if ROOT / required not in targets:
             raise ValueError(f"Unreachable manual entry: {required}")
     print(f"Verified {len(pages)} Sphinx pages and {len(api_pages)} Rustdoc pages, "
           f"{len(targets)} local Sphinx link targets, internal anchors and "
-          f"{len(manifest['figures'])} construction figures.")
+          f"{len(manifest['figures'])} construction figures and {sum(map(len, plates.values()))} shared-volume plates.")
 
 
 if __name__ == "__main__":

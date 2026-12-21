@@ -7,6 +7,11 @@ and a homogeneous isotropic material. Use a displacement job with
 order at least four and no refinement steps. Keep the model and the
 job unchanged. You need Rust, NumPy and SciPy.
 
+These are **immersed** calculations on supported native material, not
+an import path for a free-standing B-rep. For shared C5 and fitted levels
+L0–L3 use :doc:`../tutorials/shared-study`. To compare field locations see
+:doc:`../explanation/immersion`.
+
 See :doc:`check-field-contract` to identify the displacement basis and
 :ref:`compare the two tips <crossed-field-maps>` before and after THB.
 

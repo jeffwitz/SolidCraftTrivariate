@@ -146,7 +146,13 @@ fn exact_conic() {
 }
 #[test]
 fn vary_direction() {
-    for v in [[-10, -9, 20], [11, -10, 20], [1, 1, 2], [-1, 1, 2]] {
+    for v in [
+        [-9, -11, 20],
+        [-10, -9, 20],
+        [11, -10, 20],
+        [1, 1, 2],
+        [-1, 1, 2],
+    ] {
         invariant(&freeform(), CUBE, v);
     }
 }

@@ -1,6 +1,6 @@
 //! Outside a polygon edge, intersect the box with the projected angular
 //! wedge and the exterior halfspace. All three cuts are parallel to v.
-use super::{atlas, q, sub, Certified, Point, Point3, Result, Sweep, MAX_EXTRACTED_CELLS, Q};
+use super::{atlas, q, sub, Certified, Point, Point3, Result, Sweep, MAX_EXTRACTED_CELLS};
 use crate::{
     analysis_annulus::Side,
     exact::{

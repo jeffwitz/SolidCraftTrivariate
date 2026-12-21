@@ -10,22 +10,38 @@ A change of height or side depth must preserve the oriented graph and
 face owners or leave the revision untouched. This is not a host rollout,
 a port of the cubic construction or a local stress qualification.
 
-- Verification entry: `cargo test --locked --offline --profile iter --test orthogonal_crossings --test transverse_profile_history --test canonical_sweeps`.
-  The crossing tests use a separate lattice and boundary oracle, original
-  sketch intervals and axes, edited selections, exact revision readback,
-  STEP shell generation and reactions. Run the built test binary from an
-  empty directory with an empty PATH to check runtime independence.
+- Integration on `972f24da`: `make check` and `make check-published-geometry`
+  passed (42 parity checks and 255 recipes, including 68 intended refusals).
+  No changes to production code since. The Rust CLI replayed all three saved
+  definitions and exported the same STEP data apart from the header time.
+  Built with `cargo build --locked --offline --release --bin solidcraft-trivariate --example solve_polynomial_native`;
+  ran `target/release/solidcraft-trivariate audit-native-feature FEATURE NEW_STEP`
+  and `target/release/examples/solve_polynomial_native FEATURE JOB NEW_RESULT --certified auto`
+  on the three designs and nine jobs with an empty PATH. No child executable
+  in the traces. Replayed the local bundle after extraction.
+- [Qualification commands](capabilities/orthogonal-crossings.md#replay-and-independent-checks)
+  on `578c9d98`: 10 active crossing tests, three transverse histories, two
+  compiled sweeps and `make check-edge-generality` passed. Checked 50 seeded
+  designs and three named cases in seven placements per design against the
+  lattice and oriented boundary oracle. For the named parts, five placements
+  and three loads: 45 fitted Q2 solves, including disconnected floor reactions
+  and an affine displacement and energy check. The ten tests also passed
+  from an empty directory with an empty PATH under `strace -f -e trace=execve`.
+  Ran the ignored STEP test separately: 25 Open CASCADE readbacks, one valid
+  solid and shell each, volume and centroid checked against signed box moments.
 - Open: migrate wide native coefficients and the cubic worker to Rust;
-  exercise the desktop, STEP import and undo/redo separately. Retain U0
-  retirement gates and the independent FEM and frozen radius studies below.
-  No changes to published assets or solver defaults. No owner decision needed.
+  exercise the desktop, selection persistence in the host and undo/redo.
+  No general curved multi-opening construction, replacement of the cubic
+  THB path or permission to retire another route. Keep the independent FEM
+  and frozen radius studies below separate. No new owner decision needed.
 
 **Owner direction · U0-R · 2026-12-21** — [Rust in production](decisions/2026-12-21-rust-production.md).
-On `capability/rust-crossing-policy` over `9ef59a42`, the manual and home
+On `capability/rust-crossing-policy` at `77dc4b8b`, the manual and home
 state the limits of the two shared analysis paths. The dedicated cubic
 crossing still depends on Python. Require Rust through the entire runtime
 before delivery; no implicit change of engine. No current path retired.
-Next: exercise a different crossing topology in Rust. In parallel, qualify
+`make docs-preview` passed on that policy revision (33 HTTP checks).
+The orthogonal test above exercises a second topology. Independently qualify
 an independent local FEM reference at lips and edges, irrespective of THB
 work. Freeze the protected radius range/refusal study before collecting
 results. No verdict on those claims and no new owner decision needed.

@@ -1,5 +1,44 @@
 # Project status
 
+**Capability · Rust rational graph crossings · 2026-12-21** — The owner-approved
+Rust production policy and affine multi-well crossing were merged by PRs
+[#279](https://github.com/jeffwitz/SolidCraftTrivariate/pull/279) at `416aa71b` and
+[#280](https://github.com/jeffwitz/SolidCraftTrivariate/pull/280) at `a2f08a99`.
+The [curved geometry test](capabilities/graph-crossings.md) is separate:
+`capability/graph-crossings`, tested source `ec9d3d76`. Same explicit library
+entry and native revision. In the entry frame each curved rail is a rational
+graph of affine X. A common positive weight carries both sketch projections
+exactly. Check global station order, orientation and shape on closed spans;
+refuse unresolved order, shape, degree, storage or edit connectivity.
+
+- Ran the [targeted command and OCCT tests](capabilities/graph-crossings.md#replay-and-checks)
+  and the [affine readback](capabilities/orthogonal-crossings.md#replay-and-independent-checks):
+  21 active Rust tests plus both separate exchange tests. The 50 seeded and
+  five named designs in five placements passed exact rail identities and
+  coverage checks. Two independent four-well designs exercise a split floor
+  and 12 curved joints. In the staggered design six joints cross a degree
+  change (18 pieces). Checked selection, reopening and reversible height and
+  side-depth edits, hidden contact and loss of shape certification. No well
+  translation edit or automatic topology change.
+- Read 35 curved and 25 affine STEP exports in Open CASCADE: one valid solid
+  and shell each; volume and centroid checked against independent moments.
+  The six active graph tests ran with empty PATH under `strace -f -e trace=execve,execveat`.
+  Reopened all 35 curved revisions via `target/release/solidcraft-trivariate audit-native-feature FEATURE NEW_STEP`
+  under the same isolation. No child executable; identical STEP except header
+  time. Replayed the extracted local bundle `~/solidcraft-artifacts/graph-crossings-ec9d3d76.zip`.
+  Its optional offline checks use homogeneous minors for non-planarity and
+  Bernstein derivative ratios with Frobenius bounds on the saved maps, not
+  the viewer tessellation or a second production reader.
+- On `ec9d3d76`, `EDGE_GENERALITY_BASE=a2f08a99 make check-edge-generality`,
+  `make check` and `make check-published-geometry` passed (67 fresh gallery
+  builds, 42 geometry parity checks, 255/255 recipe outcomes including 68
+  intended refusals). Checked both offline viewer configurations and all four
+  modes in the extracted ZIP at 390 and 1310 px. No tracked asset changed.
+- Open: general turns and changes of rail order within a slab, wide cubic
+  coefficients, host integration and mechanical qualification of these
+  non-affine maps. No change to the C5 worker, analysis defaults, U0 gates
+  or the separate FEM and radius studies. No new owner decision needed.
+
 **Capability · Rust orthogonal crossings · 2026-12-21** — On
 `capability/orthogonal-crossings` over `77dc4b8b`, the [library test](capabilities/orthogonal-crossings.md)
 compiles the complete design once for both STEP and fitted polynomial Q2.

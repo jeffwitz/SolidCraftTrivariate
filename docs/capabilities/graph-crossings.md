@@ -37,7 +37,9 @@ oriented interface and owner audit; compare every extracted net in common gauge.
 Use a common positive weight polynomial on each slab. In local unit coordinates
 `J` has diagonal `(dx, dy, dz)` and only two possible off-diagonal entries
 `J_yu`, `J_zu`. Enclose widths by the Bernstein ratios of adjacent differences
-and slopes by the rational derivative enclosure. Require positive lower widths
+and slopes by the rational derivative enclosure. Specifically, bound the absolute
+row and column sums of this triangular matrix and its inverse. The product
+of all four bounds dominates `κ₂(J)²`. Require positive lower widths
 and `κ₂ ≤ 50` on **closed** extracted spans. An inconclusive bound, unsupported
 degree, unrepresentable common gauge, lost owner, changed connectivity on edit or
 failed trace check refuses atomically. No automatic repartition. No change to
@@ -76,6 +78,22 @@ check to the full map. Exercise translation, rotation, scaling and a combined
 oblique placement. Repeat the strict determinant check on the combined part,
 check picks and reversible edits after reopen, and refuse a hidden touch,
 interior crossing, nonaffine abscissa, uncertified shape or stale control net.
+
+The aligned and staggered wells are two **independent compilations**, not
+an accepted well-translation edit. The displacement of a well can introduce
+new slabs and change incidence. Only height and side depth are editable here.
+The degree change is in the parent map along X, not necessarily in the
+minimal representation of the joint. On both sides it restricts the same
+two sketch functions. Do not infer field continuity from that fact.
+
+In the two four-well examples the curved joints cannot be planar. Each
+nonconstant ordinate is a constant plus a nonzero multiple of `1/D(x)`,
+where `D` is quadratic. The two denominators have different symmetry axes
+(the midpoints of the sketch edges), so they are not proportional. A plane
+relation on an open interval would give an identity after multiplication by
+both denominators. Its degree-five and degree-four terms first force the
+affine part to vanish; the remaining two quadratics are independent. This
+is a property of the test profiles, not an admission predicate.
 
 For STEP, first build `build/sweep-occt` as in the
 [orthogonal checks](orthogonal-crossings.md#replay-and-independent-checks), then run:

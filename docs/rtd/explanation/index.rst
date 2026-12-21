@@ -23,7 +23,6 @@ Their certificates do not transfer merely because two parts look alike.
 
    singular-maps
    plugin-boundaries
-   offset-thb
 
 Why count cells, supports and unknowns separately?
 --------------------------------------------------

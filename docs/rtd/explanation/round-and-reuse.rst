@@ -73,10 +73,9 @@ implementation be incremental: full replay can preserve connectivity.
 * **Logical contacts.** Pair the parents, contact sides, orientations and
   design owners. This can survive the loss of a repeated layer.
 * **Fine partition.** Pair the individual cell types, roles, oriented
-  joins and boundary labels. An older radius-dependent planner kept the
-  logical contacts but changed 6,574 cells to 6,336 on growth to R2.1.
-  That is the `unprotected control <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/crossing-connectivity.md>`_,
-  not the outcome of today's protected edit.
+  joins and boundary labels. In the :doc:`radius exercise
+  <../tutorials/crossing>`, 6,574 cells and 18,354 oriented joins
+  correspond one for one. The counts alone would not prove this.
 * **Geometry.** Compare complete rational nets only after establishing
   correspondence. Moving a wall can change a net without changing any
   neighbour. Proof boxes and quadrature subcells are not new CAD cells.

@@ -1,4 +1,4 @@
-"""Render the article's plates and inspect the two real C5 rim sections.
+"""Render section diagrams and inspect the two real C5 rim sections.
 
 Optional regeneration only. Run from the checkout with PYTHONPATH as in
 docs/rtd/reference/illustration-workflow.rst. The Sphinx build consumes the committed PNGs.
@@ -25,12 +25,9 @@ OUT = ROOT / "docs/rtd/reference/images"
 INK, GREY, GREEN, RUST = "#143633", "#4b6575", "#007660", "#a94622"
 
 
-def article():
+def sections_and_edges():
     folder = ROOT / "article/Figure"
-    for i, name in enumerate(
-        ("solid", "sketch", "sections", "turns", "edges", "thb", "walls", "comparison"),
-        1,
-    ):
+    for i, name in [(2, "sketch"), (4, "turns"), (5, "edges")]:
         page = folder / f"{i:02}-{name}.pdf"
         subprocess.run(
             [
@@ -187,5 +184,5 @@ def transport():
 
 
 if __name__ == "__main__":
-    article()
+    sections_and_edges()
     transport()

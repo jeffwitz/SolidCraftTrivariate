@@ -112,5 +112,5 @@ folder = Path(sys.argv[1])
 export_result("build/default-primary", folder/"feature.json", folder/"job.json", "rust")
 PYTHON
 MPLBACKEND=Agg python3 scripts/manual_atlas/material_sections.py \
-  build/default-primary/result.vtu docs/rtd/reference/images/material-sections.png
+  build/default-primary/result.vtu build/default-primary/material-sections.png
 ```

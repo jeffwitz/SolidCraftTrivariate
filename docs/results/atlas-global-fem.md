@@ -81,8 +81,7 @@ near-touching-wall histories before routing any production solve here.
 
 ## Replay from the repository
 
-Read the [illustrated procedure and comparison with earlier immersion](../rtd/reference/atlas-protocol.rst)
-first. The [archive](atlas-global-fem/replay.zip) contains the audited fan,
+The [archive](atlas-global-fem/replay.zip) contains the audited fan,
 the contact ledger and lift used by the comparator, both saved global
 solutions, the previous fitted curves and the archived FEM samples and
 tensors. The [file list](atlas-global-fem/replay.sha256) identifies every

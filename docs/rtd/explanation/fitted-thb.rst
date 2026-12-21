@@ -21,14 +21,13 @@ or face shared by several macros uses the lowest incident level. Compare
 the traces at common fine resolution. Finer neighbours do not get free
 hanging coefficients along that join.
 
-.. figure:: ../reference/images/c5-thb.png
-   :class: plate
-   :alt: A coarse basis function loses the contributions covered by fine functions. A logarithmic graph compares local and uniform numbers of free components.
-
-   **6 · Truncation.** On the left, knot insertion expresses a coarse
-   function in fine functions. Remove only the descendants whose entire
-   supports the finer region takes over. On the right, the uniform fine
-   counts are estimates of dimension, not timings or solved systems.
+Consider a coarse basis function whose support straddles the boundary
+of the refined region. Knot insertion expresses it as a sum of finer
+functions. Remove from this expansion only those descendants whose
+entire support the fine region has taken over. The truncated coarse
+function still participates on the coarse side; the new fine functions
+supply independent coefficients inside. This is different from giving
+every fine cell its own independent quadratic displacement.
 
 This is a **truncated hierarchical B-spline** (THB) field. The simple
 internal knots give C¹ inside a macro. Across macro interfaces the
@@ -83,15 +82,26 @@ local; equilibrium is solved globally.
      - A certified stress error estimate
    * - L3
      - Add turning wall regions and grade neighbouring levels
-     - Refine by looking at reference FEM peaks
+     - Split all parents or refine every wall uniformly
 
-.. figure:: ../reference/images/c5-walls.png
+.. figure:: ../reference/images/c5-pressure-l0.png
    :class: plate
-   :alt: Local refinement levels on the two cut walls, then one-sided von Mises stresses on the same undeformed walls.
+   :alt: L0 field spans on the openings and one-sided wall stresses for the clamped pressure lesson.
 
-   **7 · Locate a stress sample.** Stock is hidden in both views. The
-   left shows field spans. The right samples each face separately and
-   saturates at **8 MPa**. The colours do not bound wall stresses.
+   **6 · Start at L0.** The :doc:`tutorial <../tutorials/shared-study>`
+   uses Gauss order 4 and 168,765 free displacement components. Each
+   visible quadrilateral on the left is a macro face. Follow the lip
+   of the blind opening and the ends of the through opening.
+
+.. figure:: ../reference/images/c5-pressure-l3.png
+   :class: plate
+   :alt: Graded field levels L0 through L3 on the cut walls and one-sided stresses at the same camera angle as L0.
+
+   **7 · Locate a refinement.** Same geometry, clamp, material and load;
+   L3 uses Gauss order 6. The dark areas on the **left** resolve short
+   field spans; they do not represent stress. On the **right** the two
+   studies use the same scale, saturated at 8 MPa. Samples come from
+   inside each macro, without averaging across the joins.
 
 In the nominal pressure L3 example, 5,442 macros stay at level zero;
 896, 188 and 48 reach levels one, two and three respectively. Add these
@@ -100,53 +110,22 @@ instead and obtain **49,218 integration spans**. Neither count is the
 **375,660 free displacement components** after sharing traces and fixing
 the base. The model still has **64 parents**.
 
-When a good global check hides a local failure
------------------------------------------------
+What can we infer from the two pictures?
+-------------------------------------------
 
-.. figure:: ../reference/images/c5-comparison.png
-   :class: plate
-   :alt: Differences on eight physical stress profiles and two nearly equal peaks whose ranking changes on one line.
-
-   **8 · Keep the failed tests visible.** Compare like physical locations.
-   P4 and P5 name two tetrahedral FEM resolutions, not polynomial orders.
-   On the line with two competing peaks, a small change in amplitude
-   switches which end contains the largest sample.
+The first thing to compare is **the position of the walls**. Refining
+can add lines in the left panel without changing a silhouette. Then
+compare stresses at the **same material point**, using the same side of
+a join. The two examples also differ in quadrature; they do not isolate
+the error due to refinement. For that experiment fix the integration
+order first and separately check sensitivity to quadrature.
 
 A balanced reaction checks the resultant. A small residual checks the
-discrete equations. Neither locates a stress concentration. In the
-`archived pressure comparison <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/recipe-turn-thb.md>`_,
-the B peak at 0.5 mm missed the P5 station by **0.204 mm**, outside
-the **0.15 mm** gate. The equal-dimension comparison also failed. Even
-L0 had more free components than the immersed controls. Neither faster
-assembly nor a better pressure peak follows from sharing the geometry.
+discrete equations. Neither locates a stress concentration. In particular,
+a red strip can contain several peaks above the display limit. These
+pictures do **not** qualify peak placement, convergence or performance.
+Use :doc:`the verification checklist <../reference/cad-to-iga>` and
+keep the sampled tensors, coordinates, side and units for any comparison.
 
-Different experiment: prescribe travel
-----------------------------------------
-
-.. figure:: ../../../article/Figure/09-travel.png
-   :class: plate
-   :alt: Normal displacement under pressure, prescribed motion over the full top, selected partial mask, then motion under the partial constraint.
-
-   **9 · Selection is not displacement.** The third view marks the selected
-   patch. The fourth shows the computed motion. White is missing material,
-   not a clamped zone. Tangential motion is free on the selected plateau.
-
-A uniform pressure generally produces a nonuniform displacement. Prescribing
-its **mean** at every point makes a different problem. Remove pressure,
-keep the base fixed and prescribe only normal travel. The unselected
-part in the partial experiment must remain free. The earlier pressure
-solution is no longer an appropriate stress reference.
-
-.. figure:: ../../../article/Figure/10-travel-profiles.png
-   :class: plate
-   :alt: Same-travel comparisons on four sampling lines and a detail of stresses near the FEM maximum on line B.
-
-   **10 · Hold the physical condition fixed.** Use the same-travel FEM
-   solution for the full plateau. The separate L0 partial mask only tests
-   selection and release, not FEM accuracy.
-
-This `travel study <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/recipe-dirichlet.md>`_
-is an offline control, **not an option** in the linked traction-only form.
-Figures 6–10 are from the :download:`manuscript <../../../article/article.pdf>`;
-they are not regenerated by opening a study. Continue with
-:doc:`../tutorials/shared-study` or :doc:`immersion`.
+Continue with :doc:`../how-to/check-field-contract` to inspect a result
+or see :doc:`immersion` for a field that does not use macro coordinates.

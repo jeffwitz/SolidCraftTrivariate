@@ -36,7 +36,7 @@ distinct from field supports, proof subdivisions and display triangles.
 | Sweep from a complete definition | [CLI](../examples/compiled_sweep.rs), [solver selection](../scripts/solve_native.py) | [Shared sweeps](capabilities/canonical-sweeps.md) |
 | Crossed sketches, saved parents and protected edit | [Compiler](../scripts/experiments/recipe_hex/cross_native.py), [incidence](../scripts/experiments/recipe_hex/cross_incidence.py) | [Shared crossing](capabilities/canonical-crossing.md), [deformation](capabilities/protected-rim-layout.md) |
 | Host exchange and fitted solve | [Companion](../scripts/canonical_crossing.py), [worker](../scripts/experiments/recipe_field/live_thb.py), [assembly](../scripts/experiments/recipe_field/shared_assembly.py) | [Assembly checks](capabilities/shared-thb-assembly.md) |
-| Immersed controls | [Physical field](rtd/how-to/refine-physical.rst), [atlas protocol](rtd/reference/atlas-protocol.rst) | [Physical grid](capabilities/physical-grid.md), [direct atlas](capabilities/atlas-global-thb.md) |
+| Immersed controls | [Physical field](rtd/how-to/refine-physical.rst), [equations](rtd/reference/physical-splines.rst) | [Physical grid](capabilities/physical-grid.md) |
 
 `docs/site/capabilities.json` is the publication registry. After editing it,
 run `python3 scripts/sync_public_overview.py --write` then `make check-docs-status`.
@@ -75,7 +75,7 @@ the geometry qualification corpus.
 | Which original chart partitions support edge treatments? | [FieldCraft and S3 fixed-partition rim experiments, qualification and STEP files](results/fixed-rims/README.md) |
 | How are crossed-tool Boolean results reproduced? | [Constructor and oracle](crossed-tool-boolean.md), [interface mechanics](results/crossed-interface-iga/README.md) |
 | What are the requirements and acceptance criteria? | [Kernel specification](kernel-requirements.md) |
-| How does a sketch become a volumetric model? | [Architecture](architecture.md), [partitioning from construction lines](partition-esquisses.md), [prepartitioning NURBS sketches](prepartition-esquisse-nurbs.md) |
+| How does a sketch become a volumetric model? | [Illustrated construction](rtd/explanation/construction.rst), [extraction and field](rtd/reference/cad-to-iga.rst) |
 | Which native profiles and imported curves are supported? | [Primitive templates](gabarits-primitives-nurbs.md), [NURBS strip extrusion](nurbs-sketch.md), [crossed NURBS profiles](nurbs-cross.md), [intersecting cylinders](steinmetz.md) |
 | How is a partition selected? | [Current convex-host planner and measured results](convex-host-rings.md), [pocket partition comparison and lower bounds](partition-poche-comparaison.md), [curved sketch corpus](galerie-esquisses-courbes.md), [FieldCraft bracket comparison](results/fieldcraft-compact.md) |
 | Which properties have certificates? | [Construction and proof contract](rtd/reference/proof-contract.rst), [planar maps](planar-certificate.md), [annular maps](annular-certificate.md), [early interface contract](L1.md) |

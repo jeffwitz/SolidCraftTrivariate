@@ -1,7 +1,7 @@
 SolidCraft Trivariate
 =====================
 
-.. image:: reference/images/c5-solid.png
+.. image:: reference/images/c5-native.png
    :alt: The same curved hexahedra seen from outside and from the two intersecting openings. Open the construction sequence.
    :class: manual-hero
    :target: explanation/construction.html

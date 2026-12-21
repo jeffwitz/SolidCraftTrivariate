@@ -24,7 +24,7 @@ Start with the model
      - A tilted inner station or a fillet is not a straight product. Do not force the axial field.
    * - The complete two-cut design with upper round and side bevel
      - To learn, :doc:`compile and reopen C5 <../tutorials/crossing>`. For a live document use :ref:`linked-fitted-thb` and the matching sidecar.
-     - Require a shared revision. A bounded predecessor needs explicit migration. No omitted edge operation or automatic fallback.
+     - Require a shared revision and its matching sidecar. No omitted edge operation or automatic fallback.
    * - Another native feature with a Rust displacement job
      - Try :doc:`automatic preparation <prepare-sweep>` or select the :doc:`certified polynomial field <../tutorials/compact-pocket>` deliberately.
      - Inspect the preparation and basis **after** the solve. Validate any declared singular sets for this field.

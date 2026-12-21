@@ -806,8 +806,6 @@ def atlas_and_field():
 
 def main():
     atlas_and_field()
-    from field_contract import draw as draw_contract
-    draw_contract(Plate, INK, GREEN, GOLD, MINT, PALE, LIGHT)
     from physical_space import draw as draw_physical
     draw_physical(Plate, INK, GREEN, GOLD, MINT, PALE, LIGHT)
     from joins import draw as draw_joins

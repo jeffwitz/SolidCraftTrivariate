@@ -4,14 +4,14 @@ Technical reference
 For the shared revision start with :doc:`shared-volume`. It names the
 constructors, result fields, file ownership and refusals. Look up a
 :doc:`supported class <current-capabilities>` or a :doc:`CLI input <catalog>`.
-For the derivation of the weak form see :doc:`cad-to-iga`. For the earlier
-immersed controls see :doc:`field-contract` and :doc:`atlas-protocol`.
+For the fitted displacement equations see :doc:`cad-to-iga`. For a
+basis on a separate grid see :doc:`physical-splines`.
 
 .. container:: atlas-index
 
    .. container:: atlas-card
 
-      .. image:: images/c5-solid.png
+      .. image:: images/c5-native.png
          :alt: Curved hexahedra surrounding two intersecting cuts
          :target: shared-volume.html
 
@@ -31,23 +31,23 @@ immersed controls see :doc:`field-contract` and :doc:`atlas-protocol`.
 
    .. container:: atlas-card
 
-      .. image:: ../_static/atlas/material-partition.svg
-         :alt: Three partitions of one material domain
+      .. image:: images/c5-extraction.png
+         :alt: Boundaries of parents compared with extracted knot spans
          :target: cad-to-iga.html
 
       :doc:`From CAD to IGA <cad-to-iga>`
 
-      Geometry contracts, singularities and physical spline fields.
+      Distinguish sharing the volume from sharing the basis.
 
    .. container:: atlas-card
 
-      .. image:: ../_static/atlas/variable-speed-join.svg
-         :alt: Fitted and required slopes on an artificial join
-         :target: field-contract.html
+      .. image:: images/c5-pressure-l3.png
+         :alt: Refined spans and sampled wall stresses on the same saved volume
+         :target: ../explanation/fitted-thb.html
 
-      :doc:`Fitted or immersed? <field-contract>`
+      :doc:`Fitted THB <../explanation/fitted-thb>`
 
-      Compare the same two cuts with FEM before and after THB.
+      Follow a refined displacement field on fixed CAD volumes.
 
    .. container:: atlas-card
 
@@ -205,10 +205,9 @@ immersed controls see :doc:`field-contract` and :doc:`atlas-protocol`.
 
 .. toctree::
    :maxdepth: 1
-   :caption: Immersed controls and earlier fitted comparisons
+   :caption: Immersed analysis
 
-   field-contract
-   atlas-protocol
+   physical-splines
 
 The `Rust crate reference <../api/solidcraft_trivariate/index.html>`_ contains
 the public modules, type definitions, methods and function signatures from

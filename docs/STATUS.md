@@ -1,17 +1,29 @@
 # Project status
 
-**Capability · CAD-to-IGA chapter and publication check · 2026-12-21** —
-[GitHub Pages build](https://jeffwitz.github.io/SolidCraftTrivariate/BUILD-REVISION.txt)
-reported `ec3b4f1e` at inspection; its `cad-to-iga.rst.txt` matched remote
-`main` byte for byte, not the local manual revision `4bedc85a`. That
-revision passed `make docs-preview SPHINXBUILD=build/manualenv/bin/sphinx-build`.
-The [local chapter](rtd/reference/cad-to-iga.rst) now distinguishes sharing
-maps from sharing the basis, explains fitted C5 and identifies the earlier
-86-parent immersed comparison in section 10. Checked the rendered field
-identifiers and preserved the published anchors and local reading path.
-`make docs-html SPHINXBUILD=build/manualenv/bin/sphinx-build` passed.
-No solver or acceptance changes. The new text needs PR review and merge
-before publication; no new architecture decision requested.
+**Capability · shared construction and field illustrations · 2026-12-21** —
+On `capability/native-manual`, [CAD to IGA](rtd/reference/cad-to-iga.rst)
+starts with the saved parents and their span edges. The plate and C5
+lessons use the corresponding solved coefficients. The [L0 and L3
+views](rtd/explanation/fitted-thb.rst) use the same verified revision,
+`6eb7e3e18cca…`, but different integration orders. The separate
+[physical grid](rtd/reference/physical-splines.rst) is not part of this
+solve. Retired teaching pages and images are outside the manual, sources
+and search. Scientific records stay under `docs/results/` with their
+original outcomes. No solver, geometry, format or owner decision changed.
+
+- Regenerated the plates as in the [figure guide](rtd/reference/illustration-workflow.rst)
+  and ran `make docs-equations SPHINXBUILD=build/manualenv/bin/sphinx-build`.
+  The blind sweep plot remains byte-identical with matching Matplotlib.
+  Checked 18 pages at 390 and 1440 px, including enlargement and dismissal.
+- `make docs-html SPHINXBUILD=build/manualenv/bin/sphinx-build` passed.
+  The chapter inventory check rejects stray HTML and stale search entries.
+  Rehearsed the workflow copy in isolation: the copied manual matched the
+  build, obsolete files disappeared, and an unrelated file survived. The
+  clean-checkout gate is `make docs-preview SPHINXBUILD=build/manualenv/bin/sphinx-build`.
+- Publication requires review and merge. The Pages workflow mirrors only
+  `manual/` with deletion and checks the chapter, plates and search index.
+  At inspection the [public revision](https://jeffwitz.github.io/SolidCraftTrivariate/BUILD-REVISION.txt)
+  was `ec3b4f1e`, not this branch. No new owner decision requested.
 
 **Capability · manual for the shared-volume workflow · 2026-12-21** —
 Documentation only on `capability/native-manual`, baseline `ec3b4f1e`.
@@ -36,7 +48,7 @@ geometry or owner decision changed.
   are explicitly labelled; refreshing them on a single desktop kit remains
   open. No unrestricted STEP-to-solve or adaptive reuse qualification.
 - Regenerated the [construction sequence](rtd/reference/illustration-workflow.rst)
-  from article sources and rational controls. `make check-docs-status` and
+  from sketches, native revisions and saved studies. `make check-docs-status` and
   `make docs-html SPHINXBUILD=build/manualenv/bin/sphinx-build` passed;
   checked 13 pages at 390 and 1440 px, including image zoom. The full
   archive gate is `make docs-preview SPHINXBUILD=build/manualenv/bin/sphinx-build`
@@ -890,14 +902,6 @@ singular-map qualification, production change or general accuracy claim.
 prioritize smooth trace preservation and wall-oriented partitioning on
 the bridge, or immersed narrow-gap connectivity. Keep the immersed control.
 
-**[Read the atlas and field protocol](rtd/reference/atlas-protocol.rst)** — 2026-12-18.
-PRs #225–229 are integrated at `06d1d7ba`. Direct atlas THB is immersed,
-not a fitted cubic field or a change to the default. The guide compares
-section-based and direct immersion, preserves the failed fitted control
-and links the [standalone numerical replay](results/atlas-global-fem.md#replay-from-the-repository).
-Thin-gap support connectivity, independent designs and the 1 mm A peak
-remain open. No owner decision requested.
-
 **[Automatic atlas THB vs FEM](results/atlas-global-fem.md)** — 2026-12-18,
 solver `a868204d`, comparator `d367f71f`. The actual 566-chart rounded fan
 passes the frozen P5 energy, four profile, two primary peak, atlas/leaf jump
@@ -1001,8 +1005,6 @@ The q23/q27 checks retained all five masks and support reductions. At 4f32116b t
 **[Offline cubic U-splines](capabilities/post-uspline.md)** — A temporary mesh and positive homogeneous extraction reproduce completed mixed sweeps. The new basis needs no geometry oracle. Station derivatives on the circular controls prevent smooth original joints. See the direct sketch path above for shared derivatives. No change to production defaults or owner decisions.
 
 **[Local C² splines on mixed sweeps](capabilities/mixed-sweep.md)** — The experimental two-cut modeler constructs a nonnegative basis with four consecutive sweep intervals at most per function. It splits each support by connected material, including partial joins and prism sides. On the rounded replay, the largest support changes from 353 to 49 cells, the median from 8 to 16, and the control count from 287 to 352 relative to `85ee1fcf`. The reference CSV is unchanged. The two-sided check includes Hessians. These functions use physical coordinates on the exact reference charts, with bilinear dependence across the section. Arbitrary deformations, analysis on the contact rails and host integration remain open. No change to CAD formats, solver or defaults. No owner decision is needed for the experiment.
-
-**[Fitted and immersed field contracts](rtd/reference/field-contract.rst)** — The reference traces the change of default through the two intersecting cuts. It separates map certification, affine reproduction, physical C¹, quadrature and peak localization. [Replay the fitted check](rtd/how-to/check-field-contract.rst) before interpreting raw traces. The chart-local THB pilot and the immersed THB solution have similar dimensions. The two chart-local pilot vectors miss the projected residual limit and are labelled separately. General high-degree fitted C¹ and the global sharp-edge peak remain open. Documentation and diagnostic figures only. No solver or owner decision changed.
 
 **[Unequal rounds next to treated openings](capabilities/selective-stock-edges.md#integer-budget-during-cap-replay)** — Plugin 0.6.28 can retry a shared meridian with a certified cubic numerator and fit the spline opening on a common grid. The [operation tree](capabilities/solidcraft-driving-dimensions.md#edit-a-length-in-the-operation-tree) recomposes selected edges when their radii change order. The exact Jacobian proof uses sparse integer products. Native replay and the SolidCraft CLI cover a perforated plate with a tangent exterior arc. Collisions, unrepresentable traces and inconclusive cells still refuse atomically. No change to format, tolerances or host limits. No pending owner decision.
 

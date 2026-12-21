@@ -8,8 +8,6 @@ displacements across that line. It must not apply pressure there. A
 triangulated preview cannot make that distinction for us. The design
 operation, its depth and the identity of the stock can.
 
-This chapter follows the three test cases in the
-:download:`research article <../../../article/article.pdf>` (Figs. 11–12).
 For the execution steps, see :doc:`../how-to/prepare-sweep`. For the harder
 case of two intersecting cuts, follow the :doc:`illustrated construction
 <../explanation/construction>` and :doc:`shared-volume`. Its round and bevel are not silently removed
@@ -69,9 +67,8 @@ choosing its NURBS parents. Each section chart owns one parent, not one
 parent per integration cell. The recipe is the design definition. The
 compiled parents are the geometric authority for that revision. Replaying
 the definition when reading a file checks the whole body against its
-stored coefficients, topology and lineage. It is not a second partition
-for mechanics. Older constructors and the separate research trials have
-not all migrated to this contract.
+stored coefficients, topology and lineage. Mechanics integrates on exact restrictions
+of those parents.
 
 Consider a 17 mm extrusion with a blind cut ending 1 mm above the base.
 No division into 4 through 16 equal layers places that floor exactly. In
@@ -231,25 +228,19 @@ and `full fields and scores <https://github.com/jeffwitz/SolidCraftTrivariate/tr
 5. Why not require C¹ on every face?
 ------------------------------------
 
-.. figure:: ../../../article/Figure/construction.png
-   :class: atlas
-   :target: https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/article/Figure/01-solid.pdf
-   :alt: The stock, source sketches, single-sweep controls and planar turn fans on the crossed example.
+An axial run has one transverse section and a common physical axial
+coordinate. These allow the two rows of slope data on a matching section
+to be related by a scale factor. Now tilt an internal station. An axial
+step on one side need not represent the same physical increment along
+the whole join. Matching raw parameter derivatives would enforce the
+wrong equation. Check the :doc:`physical derivative <edge-continuity>`
+or keep a value constraint. A blind floor must also distinguish the
+free part from the part backed by material.
 
-   Figures 1–4 of the article. The crossed example is a separate construction. The sketches no longer
-   give one unchanged section along a single sweep. Its 6,574 curved hexes
-   are not an automatic straight-sweep result.
-
-On the two-cut part, simply imposing every first-trace equality on the
-original corrected space leaves at most 2,116 independent scalar modes
-before supports. On the mixed backing only three axial joins were selected.
-The central pressure tensor difference to graded FEM fell from 6.563% for
-quadratic C⁰ to 3.252% for cubic C¹. **Cubic C⁰ gave 3.014%** on the same
-sites. Here the richer degree mattered; C¹ removed modes without proving
-an accuracy advantage. Further enrichment improved a new outer panel but
-failed earlier panels. Substituting prisms in the fillet also failed the
-local test. Read the article's comparison table and :doc:`field-contract`
-before attributing local accuracy to a small jump or a good reaction.
+The :doc:`shared crossing <../explanation/construction>` is not a single
+product. Its :doc:`fitted THB field <../explanation/fitted-thb>` uses C⁰
+macro traces and checks affine reproduction independently of continuity.
+A good reaction alone does not establish local accuracy in either case.
 
 6. Stop a treatment at two complete faces
 ------------------------------------------

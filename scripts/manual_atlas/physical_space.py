@@ -3,43 +3,6 @@
 
 def draw(Plate, ink, green, orange, mint, peach, pale):
     p = Plate(
-        "material-partition",
-        "One material domain, three ways to divide the work",
-        ["Persistent charts", "Conforming restrictions", "Physical spline grid"],
-    )
-    for i, x in enumerate(p.centers):
-        a, b = x - 120, x + 120
-        # The right-hand region has a step in its exterior and a partial join.
-        shell = [(a, 110), (x, 110), (x, 145), (b, 145), (b, 286), (a, 286), (a, 110)]
-        p.line(shell, ink, 2, mint)
-        if i == 2:
-            for j in range(10):
-                u = a + 8 + 25 * j
-                p.line([(u, 102), (u, 296)], pale, 1, dash=True)
-                p.line([(u, 110 if u < x else 145), (u, 286)], green, 1.4)
-            for j in range(7):
-                y = 122 + 25 * j
-                p.line([(a - 8, y), (b + 8, y)], pale, 1, dash=True)
-                p.line([(a, y), (x if y < 145 else b, y)], green, 1.4)
-        if i == 1:
-            for y in (145, 209):
-                p.line([(a, y), (x, y)], green, 2, dash=True)
-        p.line([(x, 145), (x, 286)], orange, 3, dash=i == 2)
-        p.line([(x, 209), (b, 209)], orange, 3, dash=i == 2)
-        p.line(shell)
-        p.dot(x, 209)
-        if not i:
-            for dx, y, label in ((-60, 202, "A"), (60, 185, "B"), (60, 255, "C")):
-                p.text(x + dx, y, label, 21, ink, weight=700)
-        p.text(
-            x,
-            326,
-            ["A meets B and C", "Split A for integration", "Supports cross the joins"][
-                i
-            ],
-        )
-
-    p = Plate(
         "gradient-loss",
         "The same physical slope needs different parameter derivatives",
         ["Two affine charts", "Equal local slopes", "Equal physical slopes"],

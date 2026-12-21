@@ -33,7 +33,7 @@
       "Wide native reader, dedicated worker",
       "Matched signed profile only",
       "Stored span replay, STEP checks and revision-bound studies",
-      "Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. No secondary atlas. C⁰ macro traces, L0–L3."
+      "Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. Stored NURBS maps, C⁰ macro traces, L0–L3."
     ],
     [
       "Oriented edit correspondence",
@@ -220,7 +220,7 @@
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/protected-rim-layout.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/shared-thb-assembly.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/physical-grid.md",
-    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/recipe-turn-thb.md",
+    "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/rtd/explanation/immersion.rst",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/embedded-edge-treatments.md",
     "https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/through-cut-untreated-parent.md",

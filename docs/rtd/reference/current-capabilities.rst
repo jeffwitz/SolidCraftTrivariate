@@ -48,7 +48,7 @@ Implementation snapshot: main ``ec3b4f1e3739a780597a1ff1ddadba2b42bc3131``; S4.4
      - Wide native reader, dedicated worker
      - Matched signed profile only
      - Stored span replay, STEP checks and revision-bound studies
-     - Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. No secondary atlas. C⁰ macro traces, L0–L3.
+     - Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. Stored NURBS maps, C⁰ macro traces, L0–L3.
    * - `Oriented edit correspondence <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/crossing-connectivity.md>`_
      - Diagnostic
      - Independent face pairing
@@ -73,7 +73,7 @@ Implementation snapshot: main ``ec3b4f1e3739a780597a1ff1ddadba2b42bc3131``; S4.4
      - Ordinary automatic route after sweep eligibility; explicit physical refinement
      - Uniform and hierarchical native studies
      - A background field still requires audited material integration. Not arbitrary STEP import.
-   * - `B-rep immersion control <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/recipe-turn-thb.md>`_
+   * - `B-rep immersion control <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/rtd/explanation/immersion.rst>`_
      - Research comparison
      - Surface-flux moments
      - No general desktop importer

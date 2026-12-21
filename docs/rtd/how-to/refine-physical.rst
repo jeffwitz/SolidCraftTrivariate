@@ -12,8 +12,7 @@ an import path for a free-standing B-rep. For shared C5 and fitted levels
 L0–L3 use :doc:`../tutorials/shared-study`. To compare field locations see
 :doc:`../explanation/immersion`.
 
-See :doc:`check-field-contract` to identify the displacement basis and
-:ref:`compare the two tips <crossed-field-maps>` before and after THB.
+See :doc:`check-field-contract` to identify the displacement basis.
 
 Choose a calculation
 --------------------
@@ -155,19 +154,6 @@ With ``--adaptive-thb``, use one of the following options.
   transverse to the sweep. Prefer the standard schedule when stresses
   vary along the sweep. The predictor changes the space.
 
-To try prediction on the archived crossed cut, choose a fresh output
-directory and run these commands from the project root.
-
-.. code-block:: bash
-
-   case_dir=build/thb-prediction
-   mkdir -p "$case_dir"
-   unzip -n docs/results/crossed-localization/inputs.zip -d "$case_dir"
-   python3 scripts/solve_native.py --engine rust --adaptive-thb \
-     --thb-schedule predict --thb-levels 5 --max-dofs 90000 \
-     --model "$case_dir/feature.json" --job "$case_dir/job.json" \
-     --output "$case_dir/result"
-
 Check ``thb_adaptivity.predicted``. At depths below four, on spatial
 seeds, with missing curvature bands or if the predicted initial grid
 exceeds the resource limits, the standard adaptive loop takes over.
@@ -265,7 +251,4 @@ through that pass. They do not measure simultaneous memory use.
 
 The ``seconds`` field includes all pilots and the final solve. Record
 wall time around the full command separately to include certification
-and output. See :ref:`the four run times and free DOF counts <crossed-cut-elapsed>`
-and the
-`crossed-cut study <https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/adaptive-grid.md>`_
-for an independent whole-solid FEM check with 995,340 free DOFs.
+and output.

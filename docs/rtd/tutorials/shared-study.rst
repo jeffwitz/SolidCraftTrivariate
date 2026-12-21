@@ -98,14 +98,16 @@ sketch-based plateau with the quadrature area in ``solution.json``.
 The receipt check binds the model, geometry, job, coefficients, VTU and
 archive. It is not a bound on local stress.
 
-.. figure:: ../reference/images/c5-walls.png
+.. figure:: ../reference/images/c5-pressure-l0.png
    :class: plate
-   :alt: Reference L3 example with concentrated field refinement on both openings and a one-sided stress plot.
+   :alt: One field span per macro at L0 and one-sided von Mises stresses on the unloaded walls of the cutouts.
 
-   **Where to look next.** This is the archived **L3** pressure example,
-   not our L0 output. Look along the side cut where the wall meets the
-   through opening. Increasing the field level need not change a single
-   CAD parent. See :doc:`../explanation/fitted-thb`.
+   **Your L0 study, Gauss 4.** Hide the stock to locate the cut walls.
+   Each quadrilateral on the left is a macro face. The right view samples
+   the fitted coefficients on those faces, without blending stress across
+   joins. Colours saturate at 8 MPa, not at the maximum. Display smoothing
+   and camera position may differ in FieldCraft. Compare with
+   :doc:`local refinement <../explanation/fitted-thb>`.
 
 Keep the run folder in place. If you have the adapted desktop and its
 Rust helpers, open this *detached* result with

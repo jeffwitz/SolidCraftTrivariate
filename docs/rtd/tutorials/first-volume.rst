@@ -14,14 +14,6 @@ Open ``tests/references/embedded_perforated_plate.recipe.json``. Find the
 radius is 5 mm. The three entries in a planar control are weighted x,
 weighted y and weight. Divide by the last entry before measuring positions.
 
-.. figure:: ../../../article/Figure/11-sweeps.png
-   :class: atlas
-   :alt: Three section plans with vertical layers below. The centre column has a void all the way through. On the right material returns under the floor.
-
-   Read the **middle column** as a construction pattern, not the exact
-   dimensions or cell count of our example. Trace a vertical line down the
-   opening. Unlike the blind recess on the right, no material returns.
-
 We fix the bottom and push down with 1 MPa on the flat top. Since 1 MPa
 is 1 N/mm², the upward reaction should be 40² − π × 5², about **1,521.46 N**.
 Loading the missing disk as well would give 1,600 N. This is a useful way to
@@ -94,6 +86,16 @@ extrusion. The solver integrates restrictions of those same 16 volumes.
 It did not create 64 new CAD features. The displacement field can share
 physical slopes on compatible axial joins; a parent boundary does not by
 itself promise that continuity.
+
+.. figure:: ../reference/images/through-plate.png
+   :class: plate
+   :alt: Sixteen parent footprints on the loaded cap, four layers on each side of the through hole, and the solved displacement over the upper cap.
+
+   **Read your result.** Left: every coloured patch carries the traction,
+   including the ring around the bore. Middle: the centre section shows
+   four axial intervals per column. There is no material under the hole.
+   Right: the colour is downward displacement on the top surface, in
+   micrometres, not stress. The white disk was neither loaded nor solved.
 
 If the assertion fails, check the feature and job paths, the sign of the
 traction and the revision of the helpers. Do not edit the reported field

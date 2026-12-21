@@ -1,9 +1,8 @@
 # Two cuts and one internal join
 
-These are display samples for the [field contract](../../rtd/reference/field-contract.rst).
-Use the [replot instructions](../../rtd/how-to/check-field-contract.rst)
-to work with the numbers independently of a CAD application.
-The new illustrations diagnose specific solutions of the archived problem.
+These are archived display samples, independent of the manual. The
+[plotting script](../../../scripts/experiments/crossed_localization/field_maps.py)
+accepts a separate output directory via `--images`.
 They do not define new validation thresholds or replace the published FEM
 [convergence checks](../../results/crossed-localization.md).
 

@@ -77,6 +77,8 @@ not rewrite those assets.
 
 Pull requests build the full site and attach a ZIP artifact without writing
 to `gh-pages`. The workflow publishes the complete package only from an
-authorized push to `main`. It overlays active site files without deleting
-unrelated historical files, then checks the deployed HTTP content against
-the built artifact.
+authorized push to `main`. The generated `manual/` subtree is replaced, including its
+search index, sources and images. Other site files are overlaid without
+deleting unrelated historical files. The workflow compares the deployed
+revision, entry points, CAD-to-IGA chapter, search index and study plates
+with the verified artifact.

@@ -53,7 +53,11 @@ records set the admitted class. Desktop controls and old trials can change.
   class and basis against `src/nurbs_body/map_class.rs` and
   `src/extracted_space/quadrature.rs`. A quadrature rule cannot repair a
   nonintegrable function or make a compressed fitted gradient accurate.
-* **Physical space and verification (7–12).** Consult
+* **Fitted studies and verification (7–9).** Follow `shared-volume.rst`,
+  `docs/rtd/explanation/fitted-thb.rst`, `docs/capabilities/canonical-crossing.md`
+  and `docs/capabilities/linked-thb.md` for the shared crossing. Check the
+  actual study revision, field, quadrature and one-sided stresses.
+* **Physical grid (`docs/rtd/reference/physical-splines.rst`).** Consult
   `docs/capabilities/physical-grid.md` and `docs/reviews/physical-grid.md`
   before changing defaults or reviving a fitted stress correction. Check
   `scripts/solve_native.py`, `scripts/physical_desktop.py` and

@@ -90,9 +90,8 @@ What is saved and what is checked
   closed shell, support count, volume, bounds and surface witnesses.
 * In the shared fitted run, ``feature.json`` is a snapshot of the same
   revision. ``geometry.json`` is the audit and ``source.step`` the derived
-  projection. A second ``hex.jsonl.gz`` is **refused**. The earlier unpaired
-  worker rebuilt an independent partition. It has no ``native_parents``
-  receipt binding and is not the shared reader.
+  projection. Verify ``native_parents`` and the revision binding before
+  using the result. A second ``hex.jsonl.gz`` is **refused**.
 
 Result keys
 ------------

@@ -7,12 +7,13 @@ holes meet, but you can still see the floor at the back. How can we fill
 **only the material** with regular curved bricks, including at the ends of
 those gaps?
 
-.. figure:: ../reference/images/c5-solid.png
+.. figure:: ../reference/images/c5-native.png
    :class: plate
    :alt: Curved hexahedra on the outside of the stock and a second view showing the through wall, blind wall, floor, round and bevel.
 
    **1 · Read the solid from both sides.** The right view hides the
-   stock to reveal the surviving cut surfaces. The floor belongs to the blind cut.
+   stock to reveal the surviving cut surfaces. The floor is at the far
+   end of the blind cut, mostly hidden from this direction.
    The round belongs to the outside of the stock, the bevel to the entrance.
    Lines on a wall are cell edges, not extra sketch entities.
 
@@ -33,8 +34,8 @@ Read the history before choosing a partition
    **2 · Pick an x station.** Read the two corresponding intervals in the
    sketches. In a section normal to x, the first removes a strip through
    the height. The second removes a strip only as far as the blind floor.
-   Their overlap is void once, not twice. The narrow shaded bands will need
-   a different construction.
+   Their overlap is void once, not twice. The narrow shaded bands mark
+   the turning regions explained below.
 
 Use local axes. The through sketch lies in the x–y plane and is extruded
 along z. The blind profile lies in x–z and cuts from low y towards the
@@ -45,27 +46,10 @@ behind its floor. Next account for the two edge treatments.
 
 This test is more informative than a list of faces. It tells us which
 side of an intersection to keep, where material returns, and which of
-the final surfaces belongs to which operation. It also suggests the
-following tempting, but wrong, construction.
-
-Why not glue two extrusions?
------------------------------
-
-.. figure:: ../reference/images/c5-sections.png
-   :class: plate
-   :alt: Isolated through and blind sweep constructions. A ring of section quads continues as full columns; the blind version also fills a disk below the floor.
-
-   **3 · Two independent tests.** These are not stages of a Boolean union.
-   In the through case the central opening stays empty. In the blind case
-   the same kind of wall must become an **internal join** past the floor.
-
-A ring around a hole need not be fillable by quadrilaterals without
-changing the ring. Count edges in a quadrangulated disk: four per tile,
-internal edges counted twice, boundary edges once. The perimeter must
-have an even count. The through test can use nine sectors. The blind test
-chooses twelve and pairs inner sides to fill the centre. Overlaying two
-independent meshes would not even guarantee common stations at the
-intersection. The shared constructor plans from the full definition.
+the final surfaces belongs to which operation.
+At the blind floor, a free wall can end and a contact between two
+pieces of material can begin. Resolve those transitions in one section
+plan so the neighbours on both sides use the same contact region.
 
 Follow a brick to a turning point
 ----------------------------------
@@ -89,15 +73,14 @@ turn would still leave a collapsed end.
    :class: plate
    :alt: Details of the through fan and lateral fan. A dashed boundary meets ordinary lanes. In the third panel additional tiles fill the blind core.
 
-   **4 · Change coordinates, not the wall.** Follow the outside chain into
+   **3 · Change coordinates, not the wall.** Follow the outside chain into
    the fan. Compare B and C: the outline of the side opening is identical
    but the empty region in B has become a filled plug behind the floor in C.
 
 **At the turn** keep the curve's own parameter. Four quadrilaterals join
 its split edge to a rectangular chain. Each planar tile has coordinates
 ``Q(u,v) = (X,Y)``. Lift it through a regular interval of the other sketch:
-``z = z₀(X) + w Δz(X)``. Now ``det J = Δz(X) det DQ``. The vanishing
-width of the old description is gone. For the other profile exchange the
+``z = z₀(X) + w Δz(X)``. Now ``det J = Δz(X) det DQ``. The fan has no zero-width end. For the other profile exchange the
 roles of y and z and restore orientation. This is why the four turn bands
 must be separated. Two simultaneous turns are not covered by this argument.
 Shear still matters even with a positive determinant.
@@ -109,7 +92,7 @@ Finish two different edges
    :class: plate
    :alt: Three quadrilateral sectors in a quarter disk, a miter between perpendicular rim sweeps and the normal section of the equal-setback bevel.
 
-   **5 · Read the contacts.** The meridian shows the actual round section.
+   **4 · Read the contacts.** The meridian shows the actual round section.
    The miter and the normal section of the bevel are explanatory sketches.
    A setback measured along a normal is not a scaling about a convenient
    centre.
@@ -154,7 +137,17 @@ Check the material, then save the parents
    the :doc:`fitted field <fitted-thb>` uses the volume restrictions.
    Neither uses a second fit of the skin.
 
-Plates 1–5 follow the :download:`research manuscript <../../../article/article.pdf>`.
-The manuscript studied a separate hex output. The later :doc:`shared
-revision <../reference/shared-volume>` checks equality to the stored
-parents. Reproduce the latter in :doc:`../tutorials/crossing`.
+.. figure:: ../reference/images/c5-extraction.png
+   :class: plate
+   :alt: The two cut walls, with parent and design boundaries at left, and with every extracted span edge at right.
+
+   **5 · Read one saved revision twice.** On the left, follow a parent
+   up the through wall. On the right count the fine edges inside it.
+   Both views use the same control nets and camera. Hiding internal
+   span edges does not remove a surface or move the red intersection.
+
+The exterior and the two cut-wall views come from the :doc:`shared
+revision <../reference/shared-volume>`. The intervening section drawings
+explain the geometric construction; they are not meshes for analysis.
+Rebuild the solid in :doc:`../tutorials/crossing` or follow its
+:doc:`displacement field <fitted-thb>`.

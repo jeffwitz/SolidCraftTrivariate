@@ -1,8 +1,9 @@
 Analysis on audited trivariate models
 =====================================
 
-The automatic native route uses immersed C¹ splines on eligible
-problems. See :doc:`field-contract` for the choice and its limits.
+For the shared CAD and IGA paths see :doc:`cad-to-iga` and
+:doc:`shared-volume`. Use :doc:`../how-to/choose-route` to distinguish
+the dedicated crossing, straight sweeps and the physical grid.
 For fitted Rust displacements, boundary zeros and integration rules,
 see :doc:`singular-maps`. The fixed-family examples below have
 their own field definitions.

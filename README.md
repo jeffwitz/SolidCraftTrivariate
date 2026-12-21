@@ -10,7 +10,7 @@ NURBS volumes. CAD receives their exposed faces; fitted mechanics integrates
 on restrictions of the same volumes. A STEP viewer does not reconstruct the
 interior. No immersed grid is needed for either shared example below.
 
-[![The same curved cells seen from the outside and inside the two cuts](docs/rtd/reference/images/c5-solid.png)](docs/rtd/explanation/construction.rst)
+[![The same curved cells seen from the outside and inside the two cuts](docs/rtd/reference/images/c5-native.png)](docs/rtd/explanation/construction.rst)
 
 | Start here | What you will check |
 | --- | --- |
@@ -37,8 +37,8 @@ historical benchmark, to determine the admitted inputs and refusals.
   the shared crossing. [B-rep integration](docs/rtd/explanation/immersion.rst)
   is a separate research route, not a general STEP-only solver.
 
-[Article (PDF)](article/article.pdf) · [Figures and data](article/README.md) ·
-[Six analytical checks](docs/results/sweep-oracles.md) · [Earlier immersed comparisons](docs/rtd/reference/atlas-protocol.rst) ·
+[From CAD to IGA](docs/rtd/reference/cad-to-iga.rst) · [Pressure study](docs/rtd/tutorials/shared-study.rst) ·
+[Six analytical checks](docs/results/sweep-oracles.md) · [Physical splines](docs/rtd/reference/physical-splines.rst) ·
 [Gallery](https://jeffwitz.github.io/SolidCraftTrivariate/) · [Plugin](plugins/solidcraft-trivariate/README.md)
 
 ## Architecture
@@ -85,12 +85,12 @@ Implementation snapshot: main `ec3b4f1e3739a780597a1ff1ddadba2b42bc3131`; S4.4 q
 | --- | --- | --- | --- | --- | --- |
 | [Compiled straight sweep](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-sweeps.md) | Opt-in storage | Rust compiler and solver | CLI; distinct from automatic preparation | Through plate and blind pocket, STEP and exact span readback | One complete untreated extrusion with at most one top cut. Rational section and C¹ on compatible axial runs. |
 | [Protected core insertion](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/local-cavity.md) | Opt-in | Local removal from a compiled core | CLI | Generated core and collar checks | Retain the exterior. A non-level floor needs the volumetric field. No arbitrary cut through a multi-parent stock. |
-| [Shared crossing: CAD, STEP and fitted THB](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-crossing.md) | Opt-in | Wide native reader, dedicated worker | Matched signed profile only | Stored span replay, STEP checks and revision-bound studies | Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. No secondary atlas. C⁰ macro traces, L0–L3. |
+| [Shared crossing: CAD, STEP and fitted THB](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/canonical-crossing.md) | Opt-in | Wide native reader, dedicated worker | Matched signed profile only | Stored span replay, STEP checks and revision-bound studies | Through and blind cubic cuts with separated turns, upper outer round and equal side bevel. Stored NURBS maps, C⁰ macro traces, L0–L3. |
 | [Oriented edit correspondence](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/crossing-connectivity.md) | Diagnostic | Independent face pairing | Offline comparison | Generated complexes and renumberings | Separate logical contacts from the complete labelled cell complex. Matching counts do not prove correspondence. |
 | [Protected outer radius edit](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/protected-rim-layout.md) | Shared profile | Reference layout and diagonal transport | Dedicated SolidCraft and FieldCraft editors | Generated edits and two independent edits of C5 | Re-certify the existing layout or refuse. No guaranteed radius interval or automatic repartition. |
 | [Reuse of fitted assembly](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/shared-thb-assembly.md) | Opt-in | Local integrated products and sparse assembly | Dedicated worker, off by default | Cold and cached matrix and load checks | Requires matching dependencies, not only geometry. No numerical factorization or solution reuse. |
 | [Physical spline field](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/physical-grid.md) | Separate method | Immersed Q2 on eligible native geometry | Ordinary automatic route after sweep eligibility; explicit physical refinement | Uniform and hierarchical native studies | A background field still requires audited material integration. Not arbitrary STEP import. |
-| [B-rep immersion control](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/recipe-turn-thb.md) | Research comparison | Surface-flux moments | No general desktop importer | Reconstructed crossing B-rep from source sketches | Named control on a triangulated boundary. Not an automatic fallback for a refused construction. |
+| [B-rep immersion control](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/rtd/explanation/immersion.rst) | Research comparison | Surface-flux moments | No general desktop importer | Reconstructed crossing B-rep from source sketches | Named control on a triangulated boundary. Not an automatic fallback for a refused construction. |
 | [Native extrusion](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/STATUS.md) | Integrated | Available | Qualified native path | Named sketch and recipe families, signed axial placement and desktop previews | Admitted sketch/recipe families; no universal sketch arrangement. |
 | [Prepared fillets and chamfers](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/embedded-edge-treatments.md) | Integrated | Available | Qualified, bounded scope | Generated vertical edges and end rims, plus a nine-sketch SolidCraft CLI sweep | Individual straight or curved sketch edges, tangent chains and whole contours. Unsupported corner transitions and collisions are refused. |
 | [Circular through cut / replay](https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/capabilities/through-cut-untreated-parent.md) | Integrated | Available | Qualified D10 headless path | Generated through-cut corpus and D10 witness | Local replacement or explicitly certified section rebuild. |

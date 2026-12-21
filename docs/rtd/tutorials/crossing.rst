@@ -8,13 +8,13 @@ revision, save it, reopen it, edit it and compare the two solids. No GUI,
 private key, installed companion, STEP import or mechanical solver is needed.
 For a smaller first run start with :doc:`first-volume`.
 
-.. figure:: ../../results/recipe-cross-web/crossing.png
-   :class: atlas
+.. figure:: ../reference/images/c5-native.png
+   :class: plate
    :alt: Outside and inside of the rounded stock. The transverse opening meets the through wall along a closed red curve.
 
    Locate the outer round before changing it. The small bevel at the mouth
    of the lateral cut is a **different operation**. The cut ends inside the
-   part; removing the outside skin in the drawing reveals its floor.
+   part. Hiding the stock lets us see how the two cut walls meet.
 
 1. Start with the design
 ------------------------

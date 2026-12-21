@@ -42,7 +42,7 @@ previous results were already known.
    profiles and rasters independently. The single material, base clamp,
    end load and shared physical coefficients match the prior test.
 
-![How the transverse cells follow the tips](../rtd/_static/atlas/auto-levels.png)
+![How the transverse cells follow the tips](mixed-figures/auto-levels.png)
 
 The white opening hides grid cells in void. The right column enlarges
 the same physical region. The thin orange band is level five. The
@@ -102,14 +102,14 @@ relative force imbalance of 7.04 × 10⁻¹³.
 
 ## Reading the comparison
 
-![Two planes with a common von Mises scale](../rtd/_static/atlas/auto-stress.png)
+![Two planes with a common von Mises scale](mixed-figures/auto-stress.png)
 
 Each raster has 259,135 common samples. Two FEM points lie outside the
 mixed plan. Both FEM raster peaks remain in the comparison. The crosses
 mark sampled maxima close to the right tip. The profiles below follow
 the wall at a fixed offset. At that offset the winning side switches on B.
 
-![Zoom around each FEM peak and signed profile differences](../rtd/_static/atlas/auto-profiles.png)
+![Zoom around each FEM peak and signed profile differences](mixed-figures/auto-profiles.png)
 
 The abscissa sums distances between consecutive stations with the
 FEM peak at zero. The primary metrics use all stations, including

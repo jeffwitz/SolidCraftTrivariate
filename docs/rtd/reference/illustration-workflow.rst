@@ -19,13 +19,41 @@ in a presentation. Labels and colors are shared across the guide.
 Rebuild the shared-volume sequence
 ------------------------------------
 
-The :doc:`construction <../explanation/construction>` and :doc:`field
-<../explanation/fitted-thb>` pages read the numbered article plates in
-order. Plates 1–8 are raster copies of the single-page PDFs under
-``article/Figure``. Plates 9–12 already have PNGs there and are included
-directly. For a change to the science use the article sources, not a
-paint program on the copies. Preserve the captions distinguishing actual
-geometry, schematic joins, selection masks and sampled stress.
+For :doc:`the first lesson <../tutorials/first-volume>`, use its activated
+Python environment with Matplotlib installed. This draws the section and
+samples the upper surface from the solved displacement coefficients:
+
+.. code-block:: bash
+
+   PYTHONPATH=scripts python scripts/manual_atlas/shared_sweep.py --plate build/plate-lesson
+   cp build/plate-lesson/through-plate.png docs/rtd/reference/images/
+
+Use the :doc:`pressure lesson <../tutorials/shared-study>` at L0, Gauss
+order 4. In a **fresh** ``pressure-l3`` folder repeat its preparation and
+solve with ``job['order'] = 6`` and ``calculate(root, 3, root.name,
+os.environ['FC'])``. Both studies must use the original C5 revision, not
+the edited radius. Do not copy a receipt between folders.
+
+``scripts/manual_atlas/shared_study.py`` verifies each archive, the load,
+the material and the common revision. It replays the saved construction
+in memory and compares the extracted geometry digest with both receipts.
+The committed views use the nominal inputs at kernel revision ``ec3b4f1e``
+(revision digest prefix ``6eb7e3e18cca``, geometry ``a28ec0f337f3``).
+
+* ``c5-native`` and ``c5-extraction`` evaluate the exposed restrictions
+  from the saved 64 parents. In the parent view, draw only changes of
+  parent or design surface. The companion view draws all exposed span
+  edges. Both use the same camera. Edge filtering is for display, not
+  an incidence test.
+* ``c5-pressure-l0`` and ``c5-pressure-l3`` use the saved coefficients
+  in ``solution.npz`` and the fitted basis on the re-extracted maps.
+  The stress panels sample the face limit from each incident material
+  cell on a 16 × 16 midpoint grid in face coordinates. Colours saturate
+  at 8 MPa. Neither the pixels nor this sampling grid are field DOFs.
+* ``c5-sketch``, ``c5-turns`` and ``c5-edges`` are geometric diagrams
+  from ``article/Figure`` (02, 04, 05). They explain sections and
+  contacts, not the saved partition. The straight-sweep reference uses
+  its own sections and analytical test (11, 12).
 
 The :doc:`radius diagram <../explanation/round-and-reuse>` is generated
 separately. ``scripts/manual_atlas/native_plates.py`` reads the nominal
@@ -40,14 +68,17 @@ the checkout root:
 
 .. code-block:: bash
 
-   python -m pip install matplotlib
-   export PYTHONPATH="$PWD:$PWD/scripts/experiments/recipe_hex"
-   MPLBACKEND=Agg python scripts/manual_atlas/native_plates.py
+   python -m pip install matplotlib pillow vtk
+   export PYTHONPATH="$PWD:$PWD/scripts:$PWD/scripts/experiments/recipe_hex:$PWD/scripts/experiments/recipe_field:$PWD/scripts/experiments"
+   export MPLBACKEND=Agg
+   python scripts/manual_atlas/native_plates.py
+   python scripts/manual_atlas/shared_study.py build/cross-lesson/{pressure,pressure-l3}
 
-Inspect ``docs/rtd/reference/images/c5-*.png`` and ``round-transport.png``
-at page width and full size. The first intervals read 3.51, 5.00 and
-3.74 mm. Keep a single copy of each figure; the tutorials refer to the
-same files. The manual build needs no mechanics run, Poppler or Matplotlib.
+VTK needs an OpenGL context. Inspect the :doc:`construction
+<../explanation/construction>` and :doc:`field <../explanation/fitted-thb>`
+pages at page width and full size. In ``round-transport.png`` the first
+intervals read 3.51, 5.00 and 3.74 mm. The ordinary manual build consumes
+only committed illustrations and needs no solver or graphics stack.
 
 Mathematical plates and sampled models
 -----------------------------------------

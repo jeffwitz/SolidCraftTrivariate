@@ -71,11 +71,9 @@ cubic opening, a crossing blind cubic cut, an upper outer fillet and an
 equal-setback chamfer on the **lateral** opening. The companion replays
 this ordered definition as a check. It requires exact equality of every
 extracted span with the certified map. Both the boundary and the THB
-integration maps come from the **saved** parents. There is no separate
-analysis atlas on disk. A study retains a snapshot of its input revision.
-A STEP alone is insufficient. Neither the old bounded Rust reader nor the
-stock plugin can edit this numeric range. The earlier unpaired THB profile
-uses a separate atlas and must not be used to open a shared revision.
+integration maps come from the **saved** parents. Every study retains a
+snapshot of its input revision. A STEP surface alone is insufficient.
+Use the matching companion and plugin for the wide integer controls.
 
 To change **only the radius**, edit the outer fillet row, not the two
 setbacks. Enter the new radius in mm. Keep a copy of the previous revision.
@@ -138,19 +136,7 @@ document transferred to this machine, register the local projection:
 
    "$reader" register "$native" --key "$SCT_CROSSING_SIGNING_KEY"
 
-For an **old bounded revision instead**, migrate the copy with the original
-Rust CLI first. Use a new output name. The CLI plugin checks the previous
-import and the new revision. It never uses the imported surface as input to
-the builder. Audit before distributing a saved copy.
-
-.. code-block:: bash
-
-   "$reader" migrate "$native" --key "$SCT_CROSSING_SIGNING_KEY" \
-       --kernel "$PWD/target/release/solidcraft-trivariate"
-   python3 scripts/headless_plugin/shared_crossing.py "$profile" "$part" "$profile/shared.sc"
-   part="$profile/shared.sc"
-
-For either path, verify the saved result and launch the matched pair:
+Verify the registered revision and launch the matched pair:
 
 .. code-block:: bash
 

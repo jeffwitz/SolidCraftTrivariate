@@ -83,7 +83,7 @@ extension and constraints. The energy is 1.657166 N mm, residual
 are 49.96% and 49.61%. The reference location at 1 mm on the first
 plane remains unresolved.
 
-![Two physical sections with the FEM and three THB fields](../rtd/_static/atlas/mixed-stress.png)
+![Two physical sections with the FEM and three THB fields](mixed-figures/mixed-stress.png)
 
 The crosses mark maxima on the 0.05 mm inspection rasters. The raster
 includes material closer to the wall than the profiles. Two FEM samples
@@ -92,7 +92,7 @@ are sampled maxima, with no assertion about the limit at a sharp edge.
 
 ## Diagnostic after measurement
 
-![Grids and locations on the first section](../rtd/_static/atlas/mixed-resolution.png)
+![Grids and locations on the first section](mixed-figures/mixed-resolution.png)
 
 The first FEM profile peaks at X = 32.0275 mm. The n = 15 central band
 spans only −14.0333 to 23.5333 mm. At that peak the cell is still

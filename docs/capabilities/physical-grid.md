@@ -4,9 +4,9 @@
 space restricted to the solid. Keep the native rational geometry, face
 selections and certification. This is an immersed displacement space with
 fitted quadrature. The CAD stays unchanged. Stress comes directly from the displacement
-derivative. See the [mathematical reference](../rtd/reference/cad-to-iga.rst)
+derivative. See the [mathematical reference](../rtd/reference/physical-splines.rst)
 and [engineering checks](../reviews/physical-grid.md). The
-[field decision and stress maps](../rtd/reference/field-contract.rst)
+[field identifiers](../rtd/how-to/check-field-contract.rst)
 distinguish this option from isoparametric and selective fitted studies.
 
 For the optional direct two-cut constructor, see [integration across
@@ -295,7 +295,7 @@ with this request.
    face panels sized by the initial physical grid. Exclude the clamp.
    Zero prescribed traction applies on unloaded natural faces. Physical
    C¹ continuity and the single material remove internal traction jumps.
-   See the [derivation](../rtd/reference/cad-to-iga.rst#place-the-next-functions-without-a-reference-solution).
+   See the [derivation](../rtd/reference/physical-splines.rst#place-the-next-functions-without-a-reference-solution).
 3. Take the smallest descending prefix carrying at least half the sum,
    breaking ties by leaf order. Add one neighbour layer at that level,
    restrict to its active domain, close clamp pairs and retain all

@@ -29,18 +29,16 @@ examples are the :doc:`compiled sweep <../tutorials/first-volume>` and
 for material, surface normals and quadrature. Map a quadrature point to a
 physical position, then evaluate the Cartesian splines active there. The
 field can pass smoothly across an artificial chart seam. This is what
-``physical_q2_c1`` means. A *fitted integration atlas* can therefore carry
-an *immersed displacement field*. The :doc:`direct atlas experiment
-<../reference/atlas-protocol>` is an example, not the shared C5 worker.
+``physical_q2_c1`` means. See the :doc:`physical spline equations
+<../reference/physical-splines>` for support extension and quadrature.
 
 **Immersed field on a boundary model.** Without usable volume maps, a
-separate integration procedure is needed. In the `C5 B-rep control
-<https://github.com/jeffwitz/SolidCraftTrivariate/blob/main/docs/results/recipe-turn-thb.md#mechanical-comparison>`_
-SolidCore rebuilt a B-rep from the sketches. Surface flux on a direct
-1 µm triangulation supplied moments for integration. It did not classify
-each background cell as entirely full or empty. The domain, quadrature
-and trace discretization differ from those of the native study. This
-was a named comparison, not acceptance of arbitrary imported STEP files.
+separate integration procedure is needed. In a research control on a
+B-rep reconstructed from sketches, surface flux on a triangulated
+boundary supplied moments for integration. It did not classify each
+background cell as entirely full or empty. The domain, quadrature and
+trace discretization differ from those of the native study. This is not
+acceptance of arbitrary imported STEP files.
 
 If all you have is a skin
 --------------------------
@@ -56,7 +54,5 @@ The current :doc:`native immersion commands <../how-to/refine-physical>`
 need a supported **native** input. They are useful for existing eligible
 parts without a shared fitted profile and for comparing methods. They do
 not import a free-standing B-rep. A failed shared certificate must be
-reported, never hidden by switching to a background grid. Keep the
-:doc:`earlier fitted failures and immersed comparisons
-<../reference/field-contract>` as controls. Use the :doc:`route guide
+reported, never hidden by switching to a background grid. Use the :doc:`route guide
 <../how-to/choose-route>` to decide what you can actually run.

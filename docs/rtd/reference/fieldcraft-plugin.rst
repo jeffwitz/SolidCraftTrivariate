@@ -7,10 +7,10 @@ component can call declared SolidCraft commands and exchange files in the
 approved companion directory. The desktop launcher runs the native processes.
 
 The :ref:`linked-fitted-thb` profile instead runs the crossed-sketch
-compiler and THB elasticity worker in a separate Python process. The Rust
-kernel checks a bounded source on migration. For shared revisions the
-wide reader replays the saved lattice; the bounded Rust reader cannot
-read these controls. See :doc:`shared-volume`. The viewer does not solve on the linear
+compiler and THB elasticity worker in a separate Python process. The
+wide reader replays the saved lattice. Use it for shared revisions, not
+the bounded Rust reader. See :doc:`shared-volume`.
+The viewer does not solve on the linear
 cells of the displayed VTU. It receives samples from one side of each
 interface without averaging stresses across it.
 

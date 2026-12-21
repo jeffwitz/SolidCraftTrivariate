@@ -12,8 +12,8 @@ Learn the shared volume
 
    .. container:: atlas-card
 
-      .. image:: ../../../article/Figure/11-sweeps.png
-         :alt: Section plans and layers; follow the through opening in the middle
+      .. image:: ../reference/images/through-plate.png
+         :alt: Drilled plate, four spans through the thickness, and solved displacement
          :target: first-volume.html
 
       :doc:`1 · Predict a reaction <first-volume>`
@@ -32,8 +32,8 @@ Learn the shared volume
 
    .. container:: atlas-card
 
-      .. image:: ../reference/images/c5-walls.png
-         :alt: Exposed curved hexes at several local levels
+      .. image:: ../reference/images/c5-pressure-l0.png
+         :alt: L0 spans and von Mises stresses on the exposed cut walls
          :target: shared-study.html
 
       :doc:`3 · Read a fitted study <shared-study>`

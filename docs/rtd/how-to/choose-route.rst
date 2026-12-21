@@ -6,6 +6,11 @@ create a shared volume, solve a saved native feature, or inspect a past
 study? These are distinct operations. A picture of a round or a file
 extension cannot select a solver.
 
+The dedicated cubic crossing currently needs Python for native replay and
+fitted analysis. Its wide controls do not fit the ordinary Rust reader.
+This is an experimental path, not a Rust-only deployment. The compiled
+straight sweep and the crossing are not interchangeable.
+
 Start with the model
 ---------------------
 

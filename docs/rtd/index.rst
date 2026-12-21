@@ -10,6 +10,11 @@ Build one solid for CAD and isogeometric analysis (IGA). Keep its cells
 regular as the design changes. Refine the fitted displacement field
 without rebuilding the solid.
 
+**Current scope:** straight sweeps with at most one top cut, and one
+opt-in family of crossing cubic cuts with an outer fillet and a side
+chamfer. For other parts, :doc:`check the available native or immersed
+routes <how-to/choose-route>`. There is no automatic fallback.
+
 Choose a route
 --------------
 

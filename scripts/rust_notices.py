@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = (".", "scripts/figures/kernel_data", "plugins/solidcraft-trivariate")
 MIT_OPTIONS = {
     "MIT", "MIT OR Apache-2.0", "Apache-2.0 OR MIT", "MIT/Apache-2.0",
+    "MIT OR Apache-2.0 OR BSD-1-Clause",
     "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT", "Unlicense OR MIT",
 }
 
@@ -16,16 +17,19 @@ MIT_OPTIONS = {
 def notices(package):
     folder = Path(package["manifest_path"]).parent
     expression = package["license"]
-    if expression in MIT_OPTIONS:
+    if expression == "MIT" and not (folder / "LICENSE-MIT").is_file():
+        names = ["LICENSE"]
+    elif expression in MIT_OPTIONS:
         names = ["LICENSE-MIT"]
     elif expression == "(MIT OR Apache-2.0) AND Unicode-3.0":
         names = ["LICENSE-MIT", "LICENSE-UNICODE"]
-    elif expression == "Zlib":
+    elif expression in {"Zlib", "BSD-3-Clause"}:
         names = ["LICENSE"]
     else:
         raise ValueError(f"Review {package['name']} license: {expression}")
     for name in names:
-        yield (folder / name).read_text(encoding="utf-8").strip()
+        text = (folder / name).read_text(encoding="utf-8").strip()
+        yield "\n".join(line.rstrip() for line in text.splitlines())
 
 
 def inventory():

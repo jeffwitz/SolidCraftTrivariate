@@ -1,5 +1,14 @@
 # Project status
 
+**Capability · mixed transition discussion · 2026-12-21** — A
+[review note](plans/2026-12-21-locality-review.md#discussion-use-a-mixed-transition-before-assuming-a-universal-filler)
+adds a reference 1:2 / 1:3 hex–prism join and a sharp-dihedral obstruction
+to universal bounded-distortion filling. Symbolic checks of the determinants,
+traces, volume identities and reference bounds only. The end caps inherit
+the subdivision. Not an implemented operator, a change to D4/D6/U0 or a
+coverage claim. Open for review: compare protected local alternatives before
+considering mixed persistence. No decision or implementation requested yet.
+
 **Capability · locality review draft · 2026-12-21** — On
 `capability/locality-plan` over `a2f08a99`, the [discussion board](plans/2026-12-21-locality-review.md)
 proposes testing independent pocket depths and protected joins before

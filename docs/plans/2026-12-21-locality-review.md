@@ -90,3 +90,75 @@ Follow [U0](../decisions/2026-12-20-single-compiled-volume.md),
 [U0-E](../decisions/2026-12-21-deform-before-repartition.md) and
 [U0-R](../decisions/2026-12-21-rust-production.md). No coverage campaign here.
 The independent local FEM reference and protected-radius study remain separate.
+
+## Discussion: use a mixed transition before assuming a universal filler
+
+These are analytic examples on reference cells, not kernel capabilities,
+benchmarks, a new storage model or approval to replace a route. The
+[protected insert](../capabilities/prism-insert.md) and [mixed macro-chart](../capabilities/mixed-c1-chart.md)
+are precedents, not a mesher for arbitrary cavities. In the [C5 comparison](../results/mixed-bezier.md)
+the tetrahedra restrict a known prism map; the test does not qualify local
+stress or establish a condition bound of 50 for the tetrahedral variant.
+
+### A one-to-many join in a straight extrusion
+
+Keep the left, upper and lower edges of a unit square whole. Split only
+the right edge at `a,b` with `0 ≤ a < b ≤ 1`. Extrude by the unit interval
+`w`. Use one hex H on the unit cube and at most two prisms on the unit
+right triangle `r,s ≥ 0`, `r+s ≤ 1` times the interval:
+
+```text
+h(u) = 1-u+u(b-a)
+H(u,v,w) = (u, a u + v h(u), w)
+L(r,s,w) = (r+s, a s, w)            omit if a = 0
+U(r,s,w) = (r+s, 1-(1-b)r, w)        omit if b = 1
+```
+
+At fixed `x,w`, the y intervals are `[0,ax]`, `[ax,1-(1-b)x]` and
+`[1-(1-b)x,1]`. They tile the fibre with disjoint interiors. Each map is
+injective and its determinant is respectively `a`, `h(u) ≥ b-a`, `1-b`
+(in L,H,U order). Never include a zero-width prism. The shared maps agree
+identically: `L(0,u,w)=H(u,0,w)` and `U(u,0,w)=H(u,1,w)` for present
+neighbours. Both tensor Q2 and triangular P2 times axial P2 give the same
+full biquadratic trace on each of these **rectangular** joins. This is not
+a solve, or a claim about continuity at other interfaces.
+
+With `m=max(a,1-b)`, bounding `κ₂²` by `||J||_F² ||J⁻¹||_F²` gives
+`(3+m²)(2+(1+m²)/(b-a)²)` for H and `(3+d²)(2+2/d²)` for a prism of
+positive width `d=a` or `1-b`. For `(a,b)=(0,1/2)` the largest squared
+bound is `65/2`; for `(1/3,2/3)` it is `560/9`. Both are below `8²`.
+The two **end caps** inherit the split. This is not an insert into six
+frozen unsplit faces. A physical map, even an affine stretch, needs its own
+quality proof, as do the end joins and the uncut neighbours.
+
+### Why quality cannot follow from a watertight boundary alone
+
+On the standard right tetrahedron take the polynomial map
+`F(u,v,w)=(u,v,w+cuv(1-u-v-w))` with `c=99/25`. Three faces retain the
+identity; the fourth is cubic. At fixed `u,v`, the last component increases
+strictly: `det J=1-cuv ≥ 1/100` since `uv ≤ 1/4`. Thus this gives a valid
+injective curved solid. At `(1/2,1/2,0)`, however, `||J e_w||=1/100` and
+`||J e_u|| ≥ 1`, so `κ₂ ≥ 100`. Even the two prescribed incident traces
+fix these derivatives via the tangent vectors `e_u` and `e_u-e_w`.
+
+The acute physical dihedral angle there is an obstruction even to local
+subdivision **with this exact boundary and these reference shapes**. Normals
+up to sign are `(99/100,99/100,1)` and `(1,1,1)`, giving `sin² θ=1/44403`.
+In a unit cube, right unit prism or standard right tetrahedron every edge
+has `sin θ_ref ≥ 1/√2`. On a regular edge, the normals transform by `J⁻ᵀ`.
+For `A=J⁻ᵀ`,
+`dist(Ax,span(Ay)) ≥ σ_min(A) dist(x,span(y))`, while
+`||Ax|| ≤ σ_max(A)||x||`. Hence `sin θ ≥ sin θ_ref / κ₂(J)`. A bound of 50 therefore requires
+`sin² θ ≥ 1/5000` for each incident cell. There is an open edge interval
+where the material wedge is narrower. At a non-vertex point of that interval
+in a finite fitted partition, incident wedges must fit **inside** it. They
+cannot. This rules out a universal bounded-distortion guarantee, not a
+regular tetrahedral representation or a different admitted geometry.
+
+**Suggested experiment:** compare a structured fill and a mixed insert on
+the same protected cavity boundary. Then test a real *layout* refusal with
+known material and certified boundary traces. Separate a missing template
+from unresolved intersection, poor intrinsic angle, storage overflow and
+inconclusive proof. Keep the candidate in memory until a persistence decision;
+never maintain a second mechanical solid. Require an actual material and
+trace check, an edit and its reversal, and a separate fitted field test.

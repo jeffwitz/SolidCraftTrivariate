@@ -194,6 +194,12 @@ targets survived the edit. The driver rejected reuse of the old row.
 
 ### Edit propagation control
 
+**Interpretation corrected.** This section counts exactly reusable maps,
+not changed topology. The [coordinate-free check](../results/crossing-connectivity.md)
+finds all oriented parent contacts unchanged for all four edits. The radius
+edit changes the subdivision by a single repeated sheet, not the whole
+constructor graph. Keep both checks; they test different properties.
+
 At `391767f8`, use `--height-mm 51`, `--radius-mm 2.1` or `--bevel-mm 0.30`
 instead of `--depth-mm 39` in the headless driver, each on a fresh copy
 of the nominal input, not cumulatively. Both bevel setbacks change together.

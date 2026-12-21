@@ -1,0 +1,767 @@
+{
+  "edits": [
+    {
+      "fine": [
+        {
+          "cell_runs": [
+            [
+              0,
+              0,
+              6574
+            ]
+          ],
+          "changes": {},
+          "parent_runs": [
+            [
+              0,
+              0,
+              64
+            ]
+          ]
+        }
+      ],
+      "inventory": {
+        "degrees": {
+          "24x8x2": 88,
+          "2x2x2": 3054,
+          "2x3x2": 148,
+          "3x2x2": 176,
+          "6x2x2": 8,
+          "8x2x2": 3100
+        },
+        "elements": {
+          "hex": 6574
+        },
+        "interparent": 3170,
+        "neighbours": 240,
+        "pairs": 18354,
+        "parents": 64,
+        "sheets": [
+          222,
+          222,
+          222,
+          222,
+          222,
+          250,
+          222,
+          278,
+          238,
+          238,
+          238,
+          238,
+          238,
+          238,
+          238,
+          238,
+          266,
+          238,
+          238,
+          238,
+          238,
+          278,
+          222,
+          222,
+          222
+        ],
+        "skin": {
+          "back": 368,
+          "base": 452,
+          "bevel": 34,
+          "end": 288,
+          "floor": 64,
+          "front": 304,
+          "lateral": 378,
+          "round": 148,
+          "through": 396,
+          "top": 304
+        },
+        "weights": {
+          "constant": 6426,
+          "varying": 148
+        }
+      },
+      "parents": {
+        "adjacency": true,
+        "oriented": true,
+        "owners": true
+      },
+      "revision": "d9b786c570f3e855b326af6d1c991e4beed12004f1480a9d9a70eff968363c39"
+    },
+    {
+      "fine": [
+        {
+          "cell_runs": [
+            [
+              0,
+              0,
+              6574
+            ]
+          ],
+          "changes": {},
+          "parent_runs": [
+            [
+              0,
+              0,
+              64
+            ]
+          ]
+        }
+      ],
+      "inventory": {
+        "degrees": {
+          "24x8x2": 88,
+          "2x2x2": 3054,
+          "2x3x2": 148,
+          "3x2x2": 176,
+          "6x2x2": 8,
+          "8x2x2": 3100
+        },
+        "elements": {
+          "hex": 6574
+        },
+        "interparent": 3170,
+        "neighbours": 240,
+        "pairs": 18354,
+        "parents": 64,
+        "sheets": [
+          222,
+          222,
+          222,
+          222,
+          222,
+          250,
+          222,
+          278,
+          238,
+          238,
+          238,
+          238,
+          238,
+          238,
+          238,
+          238,
+          266,
+          238,
+          238,
+          238,
+          238,
+          278,
+          222,
+          222,
+          222
+        ],
+        "skin": {
+          "back": 368,
+          "base": 452,
+          "bevel": 34,
+          "end": 288,
+          "floor": 64,
+          "front": 304,
+          "lateral": 378,
+          "round": 148,
+          "through": 396,
+          "top": 304
+        },
+        "weights": {
+          "constant": 6426,
+          "varying": 148
+        }
+      },
+      "parents": {
+        "adjacency": true,
+        "oriented": true,
+        "owners": true
+      },
+      "revision": "4dd3b453cf59a623f037cd8203a41beec0e4c14c72937d1c367dbe9724e08dc4"
+    },
+    {
+      "candidates": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        17,
+        18,
+        19,
+        20
+      ],
+      "contract": "first",
+      "fine": [],
+      "inventory": {
+        "degrees": {
+          "24x8x2": 88,
+          "2x2x2": 3048,
+          "2x3x2": 144,
+          "3x2x2": 176,
+          "6x2x2": 8,
+          "8x2x2": 2872
+        },
+        "elements": {
+          "hex": 6336
+        },
+        "interparent": 3137,
+        "neighbours": 240,
+        "pairs": 17698,
+        "parents": 64,
+        "sheets": [
+          222,
+          222,
+          222,
+          222,
+          222,
+          250,
+          222,
+          278,
+          238,
+          238,
+          238,
+          238,
+          238,
+          238,
+          238,
+          266,
+          238,
+          238,
+          238,
+          238,
+          278,
+          222,
+          222,
+          222
+        ],
+        "skin": {
+          "back": 352,
+          "base": 436,
+          "bevel": 32,
+          "end": 288,
+          "floor": 60,
+          "front": 292,
+          "lateral": 356,
+          "round": 144,
+          "through": 368,
+          "top": 292
+        },
+        "weights": {
+          "constant": 6192,
+          "varying": 144
+        }
+      },
+      "parents": {
+        "adjacency": true,
+        "oriented": true,
+        "owners": true
+      },
+      "revision": "94c660ed7822ae2f2331d634067ffc4d398a201845ab6fd63797bd94055712e8",
+      "same_parent_merges": [
+        [
+          8,
+          9
+        ]
+      ],
+      "sheets": {
+        "8": {
+          "constructors": {
+            "grid": 232,
+            "rim-y": 6
+          },
+          "parents": 11,
+          "spliced": 238,
+          "twins": [
+            null,
+            {
+              "changes": {},
+              "sheet": 9
+            }
+          ],
+          "witnesses": [
+            {
+              "cell_runs": [
+                [
+                  0,
+                  0,
+                  2184
+                ],
+                [
+                  2422,
+                  2184,
+                  4152
+                ]
+              ],
+              "changes": {},
+              "parent_runs": [
+                [
+                  0,
+                  0,
+                  64
+                ]
+              ]
+            }
+          ]
+        },
+        "9": {
+          "constructors": {
+            "grid": 232,
+            "rim-y": 6
+          },
+          "parents": 11,
+          "spliced": 238,
+          "twins": [
+            {
+              "changes": {},
+              "sheet": 8
+            },
+            {
+              "changes": {
+                "owners": 12
+              },
+              "sheet": 10
+            }
+          ],
+          "witnesses": [
+            {
+              "cell_runs": [
+                [
+                  0,
+                  0,
+                  2422
+                ],
+                [
+                  2660,
+                  2422,
+                  3914
+                ]
+              ],
+              "changes": {},
+              "parent_runs": [
+                [
+                  0,
+                  0,
+                  64
+                ]
+              ]
+            }
+          ]
+        },
+        "10": {
+          "constructors": {
+            "grid": 232,
+            "rim-y": 6
+          },
+          "parents": 11,
+          "spliced": 238,
+          "twins": [
+            {
+              "changes": {
+                "owners": 12
+              },
+              "sheet": 9
+            },
+            {
+              "changes": {},
+              "sheet": 11
+            }
+          ],
+          "witnesses": [
+            {
+              "cell_runs": [
+                [
+                  0,
+                  0,
+                  2660
+                ],
+                [
+                  2898,
+                  2660,
+                  3676
+                ]
+              ],
+              "changes": {
+                "owners": 12
+              },
+              "parent_runs": [
+                [
+                  0,
+                  0,
+                  64
+                ]
+              ]
+            }
+          ]
+        },
+        "11": {
+          "constructors": {
+            "grid": 232,
+            "rim-y": 6
+          },
+          "parents": 11,
+          "spliced": 238,
+          "twins": [
+            {
+              "changes": {},
+              "sheet": 10
+            },
+            {
+              "changes": {
+                "owners": 14
+              },
+              "sheet": 12
+            }
+          ],
+          "witnesses": [
+            {
+              "cell_runs": [
+                [
+                  0,
+                  0,
+                  2898
+                ],
+                [
+                  3136,
+                  2898,
+                  3438
+                ]
+              ],
+              "changes": {
+                "owners": 12
+              },
+              "parent_runs": [
+                [
+                  0,
+                  0,
+                  64
+                ]
+              ]
+            }
+          ]
+        },
+        "12": {
+          "constructors": {
+            "grid": 232,
+            "rim-y": 6
+          },
+          "parents": 11,
+          "spliced": 238,
+          "twins": [
+            {
+              "changes": {
+                "owners": 14
+              },
+              "sheet": 11
+            },
+            {
+              "changes": {},
+              "sheet": 13
+            }
+          ],
+          "witnesses": [
+            {
+              "cell_runs": [
+                [
+                  0,
+                  0,
+                  3136
+                ],
+                [
+                  3374,
+                  3136,
+                  3200
+                ]
+              ],
+              "changes": {
+                "owners": 26
+              },
+              "parent_runs": [
+                [
+                  0,
+                  0,
+                  64
+                ]
+              ]
+            }
+          ]
+        },
+        "13": {
+          "constructors": {
+            "grid": 232,
+            "rim-y": 6
+          },
+          "parents": 11,
+          "spliced": 238,
+          "twins": [
+            {
+              "changes": {},
+              "sheet": 12
+            },
+            {
+              "changes": {},
+              "sheet": 14
+            }
+          ],
+          "witnesses": [
+            {
+              "cell_runs": [
+                [
+                  0,
+                  0,
+                  3374
+                ],
+                [
+                  3612,
+                  3374,
+                  2962
+                ]
+              ],
+              "changes": {
+                "owners": 26
+              },
+              "parent_runs": [
+                [
+                  0,
+                  0,
+                  64
+                ]
+              ]
+            }
+          ]
+        },
+        "14": {
+          "constructors": {
+            "grid": 232,
+            "rim-y": 6
+          },
+          "parents": 11,
+          "spliced": 238,
+          "twins": [
+            {
+              "changes": {},
+              "sheet": 13
+            },
+            {
+              "changes": {},
+              "sheet": 15
+            }
+          ],
+          "witnesses": [
+            {
+              "cell_runs": [
+                [
+                  0,
+                  0,
+                  3612
+                ],
+                [
+                  3850,
+                  3612,
+                  2724
+                ]
+              ],
+              "changes": {
+                "owners": 26
+              },
+              "parent_runs": [
+                [
+                  0,
+                  0,
+                  64
+                ]
+              ]
+            }
+          ]
+        },
+        "15": {
+          "constructors": {
+            "grid": 232,
+            "rim-y": 6
+          },
+          "parents": 11,
+          "spliced": 238,
+          "twins": [
+            {
+              "changes": {},
+              "sheet": 14
+            },
+            null
+          ],
+          "witnesses": [
+            {
+              "cell_runs": [
+                [
+                  0,
+                  0,
+                  3850
+                ],
+                [
+                  4088,
+                  3850,
+                  2486
+                ]
+              ],
+              "changes": {
+                "owners": 26
+              },
+              "parent_runs": [
+                [
+                  0,
+                  0,
+                  64
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "fine": [
+        {
+          "cell_runs": [
+            [
+              0,
+              0,
+              6574
+            ]
+          ],
+          "changes": {},
+          "parent_runs": [
+            [
+              0,
+              0,
+              64
+            ]
+          ]
+        }
+      ],
+      "inventory": {
+        "degrees": {
+          "24x8x2": 88,
+          "2x2x2": 3054,
+          "2x3x2": 148,
+          "3x2x2": 176,
+          "6x2x2": 8,
+          "8x2x2": 3100
+        },
+        "elements": {
+          "hex": 6574
+        },
+        "interparent": 3170,
+        "neighbours": 240,
+        "pairs": 18354,
+        "parents": 64,
+        "sheets": [
+          222,
+          222,
+          222,
+          222,
+          222,
+          250,
+          222,
+          278,
+          238,
+          238,
+          238,
+          238,
+          238,
+          238,
+          238,
+          238,
+          266,
+          238,
+          238,
+          238,
+          238,
+          278,
+          222,
+          222,
+          222
+        ],
+        "skin": {
+          "back": 368,
+          "base": 452,
+          "bevel": 34,
+          "end": 288,
+          "floor": 64,
+          "front": 304,
+          "lateral": 378,
+          "round": 148,
+          "through": 396,
+          "top": 304
+        },
+        "weights": {
+          "constant": 6426,
+          "varying": 148
+        }
+      },
+      "parents": {
+        "adjacency": true,
+        "oriented": true,
+        "owners": true
+      },
+      "revision": "7d6a1ae0ffa18c0f8328f5d7a801e1940634944400d7fc82d313e5ca676bce18"
+    }
+  ],
+  "inventory": {
+    "degrees": {
+      "24x8x2": 88,
+      "2x2x2": 3054,
+      "2x3x2": 148,
+      "3x2x2": 176,
+      "6x2x2": 8,
+      "8x2x2": 3100
+    },
+    "elements": {
+      "hex": 6574
+    },
+    "interparent": 3170,
+    "neighbours": 240,
+    "pairs": 18354,
+    "parents": 64,
+    "sheets": [
+      222,
+      222,
+      222,
+      222,
+      222,
+      250,
+      222,
+      278,
+      238,
+      238,
+      238,
+      238,
+      238,
+      238,
+      238,
+      238,
+      266,
+      238,
+      238,
+      238,
+      238,
+      278,
+      222,
+      222,
+      222
+    ],
+    "skin": {
+      "back": 368,
+      "base": 452,
+      "bevel": 34,
+      "end": 288,
+      "floor": 64,
+      "front": 304,
+      "lateral": 378,
+      "round": 148,
+      "through": 396,
+      "top": 304
+    },
+    "weights": {
+      "constant": 6426,
+      "varying": 148
+    }
+  },
+  "original": "6eb7e3e18ccad8f95fff22916829bfe5cb38af25afa954de6f451fff126a2ce7"
+}

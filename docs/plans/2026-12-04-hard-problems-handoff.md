@@ -15,8 +15,11 @@ and saved-file digests. Audit the **lateral** opening bevel, not the
 through cut. Editing the upper exterior round from R2 to R2.1 changes
 the support partition from 226 to 215 host faces. All four operations
 remain selectable, but [only eight original span maps survive](../capabilities/canonical-crossing.md#edit-propagation-control).
-This is a nonlocal global recompile, not U1R surgery. Keep this control
-when decoupling the interior turn spacing from the physical radius.
+This is a global recompile, not U1R surgery, but **not** a global rewiring.
+The [oriented comparison](../results/crossing-connectivity.md) preserves all
+240 parent contacts. Only one repeated sheet at the crossing is lost. For
+edits, compare constructor and source assignments first, and use identical
+coefficients separately for reuse. Keep the 2R threshold crossing control.
 Preserve the exposed section clocks and prove the new transition on its
 closed cells; do not lower the condition bound. No owner decision pending.
 

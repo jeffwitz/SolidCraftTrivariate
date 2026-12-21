@@ -1,6 +1,8 @@
 """One isolated fitted solve. Input revision and job belong to a fresh run."""
 
 import argparse
+from contextlib import nullcontext
+import os
 from pathlib import Path
 from time import perf_counter
 
@@ -91,9 +93,20 @@ def run(root, level, study_id, cli):
     limit = inputs(job, level)
     mesh, audit = rebuild(root, read_json(model))
     require(audit["hexes"] <= limit, "fitted macro cell budget exceeded")
-    field, info = solve(mesh, audit, job, level, root)
-    require(before == (sha256(model), sha256(job_path)), "study changed during solve")
-    publish(root, level, study_id, cli, field, info, audit, perf_counter() - start)
+    reuse = os.getenv("SCT_THB_REUSE", "0")
+    require(reuse in ("0", "1"), "SCT_THB_REUSE must be 0 or 1")
+    storage = nullcontext()
+    if reuse == "1":
+        require(audit.get("source"), "Assembly reuse needs a shared native study")
+        from assembly_store import worker_store
+
+        storage = worker_store()
+    with storage as cache:
+        field, info = solve(mesh, audit, job, level, root, cache=cache)
+        require(
+            before == (sha256(model), sha256(job_path)), "study changed during solve"
+        )
+        publish(root, level, study_id, cli, field, info, audit, perf_counter() - start)
 
 
 if __name__ == "__main__":

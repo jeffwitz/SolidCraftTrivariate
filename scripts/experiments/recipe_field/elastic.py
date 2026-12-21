@@ -1,6 +1,6 @@
 """Symmetric block assembly and refactorisation. No penalty or removed small supports."""
 
-from functools import lru_cache
+from functools import lru_cache, partial
 from time import perf_counter
 from pathlib import Path
 import sys
@@ -31,53 +31,104 @@ def structure(s):
     return np.unique(np.concatenate(rows))
 
 
-def element(g, w, lame=(LAM, MU)):
-    lam, mu = lame
+def gradient_product(g, w):
     n = g.shape[1]
     r = g.reshape(len(w), 3 * n) * np.sqrt(w)[:, None]
     a = (r.T @ r).reshape(n, 3, n, 3).transpose(0, 2, 1, 3)
     i, j = upper(n)
-    b = a[i, j]
+    return a[i, j]
+
+
+def isotropic(b, lame):
+    lam, mu = lame
     return lam * b + mu * (
         b.swapaxes(-1, -2) + np.trace(b, axis1=-2, axis2=-1)[:, None, None] * np.eye(3)
     )
 
 
-def assemble(s, q, *, lame=(LAM, MU), traction=None):
+def element(g, w, lame=(LAM, MU)):
+    return isotropic(gradient_product(g, w), lame)
+
+
+def volume_part(net, c, n, sub, q, t, xy):
+    g, w = tabulate(net, c, n, sub, q, t)
+    if np.max(abs(g.sum(axis=1))) > 1e-8:
+        raise ArithmeticError("lost constant")
+    err = np.max(abs(xy.T @ g - np.eye(3)))
+    return gradient_product(g, w), w.sum(), err
+
+
+def surface_part(net, c, n, sub, q, t, side):
+    b, a = tabulate(net, c, n, sub, q, t, side)
+    return a @ b, a.sum()
+
+
+def assemble(s, q, *, lame=(LAM, MU), traction=None, cache=None):
     xy = affine_control(s)
-    keys0 = structure(s)
+    plan = None
+    if cache is None:
+        keys0 = structure(s)
+        data = np.zeros((len(keys0), 3, 3))
+        volume = grad_err = 0.0
+    else:
+        from shared_assembly import Plan
+
+        plan = Plan(cache, s, xy, q, lame)
+        keys0, data = plan.keys, plan.data
+        volume, grad_err = plan.volume, plan.error
     print("scalar upper blocks", len(keys0), flush=True)
-    data = np.zeros((len(keys0), 3, 3))
     rhs = np.zeros((s.n, 3))
-    area = volume = 0.0
-    grad_err = 0.0
+    area = 0.0
+    span = 0
     for e, net in enumerate(s.mesh.nets):
         n = 2 ** int(s.levels[e])
-        c = interpolant(net)
         top = [side for side, k in s.mesh.tags[e].items() if k == "top"]
+        if plan and plan.stats["stiffness"] and not top:
+            span += n**3
+            continue
+        c = interpolant(net)
         for sub, ids, t in transforms(s, e):
-            g, w = tabulate(net, c, n, sub, q, t)
-            if np.max(abs(g.sum(axis=1))) > 1e-8:
-                raise ArithmeticError("lost constant")
-            grad_err = max(grad_err, np.max(abs(xy[ids].T @ g - np.eye(3))))
-            volume += w.sum()
-            row = np.searchsorted(keys0, keys(ids, s.n))
-            data[row] += element(g, w, lame)
+            if not plan or not plan.stats["stiffness"]:
+                if plan:
+                    row = plan.indices(ids, s.n)
+                    b, dv, err = plan.product(
+                        span,
+                        len(row),
+                        partial(volume_part, net, c, n, sub, q, t, xy[ids]),
+                    )
+                else:
+                    row = np.searchsorted(keys0, keys(ids, s.n))
+                    b, dv, err = volume_part(net, c, n, sub, q, t, xy[ids])
+                grad_err = max(grad_err, err)
+                volume += dv
+                data[row] += isotropic(b, lame)
             for side in top:
                 if sub[side[0]] == side[1] * (n - 1):
-                    b, a = tabulate(net, c, n, sub, q, t, side)
-                    if traction is None:
-                        rhs[ids, 2] -= a @ b
+                    if plan:
+                        weights, da = plan.surface(
+                            span,
+                            side,
+                            len(ids),
+                            partial(surface_part, net, c, n, sub, q, t, side),
+                        )
                     else:
-                        rhs[ids] += np.outer(a @ b, traction)
-                    area += a.sum()
+                        weights, da = surface_part(net, c, n, sub, q, t, side)
+                    if traction is None:
+                        rhs[ids, 2] -= weights
+                    else:
+                        rhs[ids] += np.outer(weights, traction)
+                    area += da
+            span += 1
     if grad_err >= 1e-8:
         raise ArithmeticError(("affine modes", grad_err))
     row, col = np.divmod(keys0, s.n)
     starts = np.r_[0, np.bincount(row, minlength=s.n).cumsum()].astype(np.int32)
     k = sparse.bsr_matrix((data, col.astype(np.int32), starts), shape=(3 * s.n,) * 2)
     assert np.array_equal(k.indices[starts[:-1]], np.arange(s.n))
-    return k, rhs, dict(area=area, volume=volume, affine_max=grad_err)
+    audit = dict(area=area, volume=volume, affine_max=grad_err)
+    if plan:
+        audit["reuse"] = plan.finish(volume, grad_err)
+    return k, rhs, audit
 
 
 def components(k, s):
@@ -121,11 +172,11 @@ def apply(k, u):
     return (k @ z + k.T @ z).reshape(-1, 3) - np.einsum("nji,nj->ni", d, u)
 
 
-def solve(s, q, *, lame=(LAM, MU), traction=None):
+def solve(s, q, *, lame=(LAM, MU), traction=None, cache=None):
     if s.nfree > 450000:
         raise ValueError("DOF budget")
     start = perf_counter()
-    k, rhs, result = assemble(s, q, lame=lame, traction=traction)
+    k, rhs, result = assemble(s, q, lame=lame, traction=traction, cache=cache)
     a = components(k, s)
     f = rhs[s.free].ravel()
     fac = Cholesky()

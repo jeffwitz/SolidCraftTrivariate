@@ -57,11 +57,11 @@ def equilibrium(info, audit, traction):
     )
 
 
-def step(mesh, audit, levels, order, physics, out, tag):
+def step(mesh, audit, levels, order, physics, out, tag, cache=None):
     lame, traction = physics
     space = Space(mesh, levels)
     print(tag, space.nfree, "free DOFs", space.spans, "THB spans", flush=True)
-    u, info = elastic.solve(space, order, lame=lame, traction=traction)
+    u, info = elastic.solve(space, order, lame=lame, traction=traction, cache=cache)
     equilibrium(info, audit, traction)
     require(np.isfinite(u).all() and not u[~space.free].any(), "displacement or clamp")
     field = Field(space, u, lame)
@@ -75,11 +75,11 @@ def step(mesh, audit, levels, order, physics, out, tag):
     return field, info, scores
 
 
-def adapt(mesh, audit, parameters, out, depth):
+def adapt(mesh, audit, parameters, out, depth, cache=None):
     levels = marks(mesh)
     if depth < 2:
         return depth * levels
-    _, _, scores = step(mesh, audit, levels, 4, parameters, out, "marking")
+    _, _, scores = step(mesh, audit, levels, 4, parameters, out, "marking", cache)
     active = np.flatnonzero(levels)
     chosen = active[np.argsort(-scores[active], kind="stable")[:160]]
     levels[chosen] = 2
@@ -91,11 +91,11 @@ def adapt(mesh, audit, parameters, out, depth):
     return levels
 
 
-def solve(mesh, audit, job, depth, out):
+def solve(mesh, audit, job, depth, out, *, cache=None):
     require(depth in range(4) and job["order"] in (4, 6), "L0 to L3, Gauss 4 or 6")
     parameters = physics(job)
-    levels = adapt(mesh, audit, parameters, out, depth)
+    levels = adapt(mesh, audit, parameters, out, depth, cache)
     field, info, _ = step(
-        mesh, audit, levels, job["order"], parameters, out, "solution"
+        mesh, audit, levels, job["order"], parameters, out, "solution", cache
     )
     return field, info

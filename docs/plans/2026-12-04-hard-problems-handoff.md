@@ -1,5 +1,14 @@
 # General edge path: resumption guide
 
+**2026-12-22 19:37 CET · local gate checkpoint, not a T3 receipt.**
+`edge_treatment_curved::noncircular_ph_nurbs_rim_uses_its_true_perimeter_and_curvature`
+passed in the running `4b5ab790` T3 and in a release run on `6e86204a`.
+The latter also passed uncached T2, publication and the [directed checks](../reviews/2026-12-22-consolidation/README.md).
+Neither complete T3 has been established. The [axial replay review](../blockers/2026-12-22-station-axial-replay.md)
+at `f081390b` is outside the proposed candidate and changes no admission.
+Keep the historical failed qualification and run all of T3 on the exact
+candidate before integration. No change to D4 or owner decisions.
+
 **2026-12-22 · export follow-up.** `6d5a5a5a` adds a separate
 [STEP presentation rule](../capabilities/ruled-step-gauge.md). It neither
 modifies the PH volume nor rewrites the persistent selection clock. See

@@ -1,5 +1,26 @@
 # Project status
 
+**Capability · local validation checkpoint · 2026-12-22 19:37 CET.**
+The proposed candidate remains `6e86204a`, **not** this separate review
+branch. [Commands and scope](reviews/2026-12-22-consolidation/README.md).
+At that candidate: generality, uncached T2 including 28 named fast cases,
+publication (187 positive and 68 intentional refusals, 52 parity checks,
+67 fresh reconstructions, 301 downloads), CLI parity (69 models and 46
+atomic refusals), both through-section routes, 24 directed library and
+11 release integration tests all passed. Both saved 12-opening bend
+controls also reopened and passed OCCT volume and centroid checks against
+the requested straight and circular legs. These are engineering checks only.
+
+The original PH #28 test passed inside the ongoing uncached `4b5ab790`
+T3, as well as in the candidate's targeted release run. This resolves
+the observed test failure, **not** either full qualification. The failed
+`bcfce3e6` record stands. T3 of `6e86204a` is waiting for the earlier run
+to finish successfully and for enough disk space. No automated integration.
+Keep `main` on `12040f93` until a complete T3 on the intended revision and
+PR review. The [axial policy](blockers/2026-12-22-station-axial-replay.md)
+and [oblique admission](blockers/2026-12-22-oblique-pocket-admission.md)
+questions below are separate and do not authorize retiring any constructor.
+
 **Capability · axial replay review only · 2026-12-22 · owner decision.**
 [Two edits need a layout policy](blockers/2026-12-22-station-axial-replay.md).
 On `6e86204a`, eight of ten native length increments reproduce the saved

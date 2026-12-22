@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Exit"],"fn":["compile","compile_oblique","compile_spatial"],"struct":["Certified","Proof","Request","SpatialRequest"]};

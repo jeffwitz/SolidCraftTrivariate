@@ -1,5 +1,51 @@
 # Project status
 
+**Capability · pre-station geometry integration · 2026-12-22** — The four
+[oblique opening](capabilities/vertex-exit.md) tips and the independent
+[rational graph crossing](capabilities/graph-crossings.md) tip are on
+`origin`. Combined and checked on `capability/integrate-graph-crossings`
+at `5ffcc14b` (parents `3191b2da`, `f042f71e`), **not on main**. The 44
+paths exclusive to either side match that parent exactly. The shared
+`src/exact.rs` registers both modules; this file retains both status and
+matrix entries. No change to either operator, owner decisions, tolerances,
+tracked geometry, field qualifications or host support.
+
+- Review order: [#282](https://github.com/jeffwitz/SolidCraftTrivariate/pull/282)
+  side → [#283](https://github.com/jeffwitz/SolidCraftTrivariate/pull/283)
+  edge → [#284](https://github.com/jeffwitz/SolidCraftTrivariate/pull/284)
+  vertex → [#285](https://github.com/jeffwitz/SolidCraftTrivariate/pull/285)
+  first-hit diagram → [#286](https://github.com/jeffwitz/SolidCraftTrivariate/pull/286)
+  graph integration. A disposable merge rehearsal starting at `a2f08a99`
+  reproduced each reviewed tree. Await owner clearance before merging.
+  Preserve ancestry with merge commits; retarget each dependent PR to
+  `main` only after its predecessor lands. Do not merge into a feature base.
+- `EDGE_GENERALITY_BASE=a2f08a99 make check-edge-generality`, `make check`,
+  `make check-docs-status` and `make check-published-geometry` passed on
+  `5ffcc14b`. 67 fresh gallery builds, one historical publication, 301
+  downloads, 42 parity checks and 255/255 recipe outcomes (187 builds,
+  68 intentional refusals preserving output).
+- The commands below passed on the same revision: 60 active tests and 11
+  explicitly selected additional tests. 140 Open CASCADE STEP readbacks
+  (80 oblique, 35 graph, 25 affine); 58 earlier native/STEP export pairs
+  matched their digests after excluding only the STEP header timestamp.
+  The independent audit on the 80 saved oblique bodies verified positive
+  determinants on 10,035 closed spans; largest reported κ₂ bound 49.099.
+  Build `build/sweep-occt` as in the [readback instructions](capabilities/orthogonal-crossings.md#replay-and-independent-checks).
+
+```bash
+focus=(--test vertex_exit --test edge_exit --test side_exit --test graph_crossings --test orthogonal_crossings)
+cargo test --release --locked --offline "${focus[@]}" --test transverse_profile_history --test canonical_sweeps --test analysis_annulus --test analysis_rails --test native_nurbs_body_views -- --nocapture
+SCT_SWEEP_OCCT="$PWD/build/sweep-occt" cargo test --release --locked --offline "${focus[@]}" -- --ignored --nocapture
+for g in side-exit edge-exit vertex-exit first-hit; do python3 tests/references/side_exit_bounds.py build/"$g"-cases/*.json || exit 1; done
+```
+
+Separate, not included: locality review `f193e634`, station protocol
+`0e36b1ad` and paused L1 checkpoint `5fe0493a` are also on `origin`.
+No station qualification or reserved draw. A future L1 reconciliation
+must retain both status entries and both `regular` and `side_exit` module
+declarations in `src/section_patches/mod.rs`. No operator conflict in the
+preflight; rerun tests on the reconciled tree before resuming the campaign.
+
 **Capability · first-hit diagram of a spatial box opening · 2026-12-21** —
 `capability/first-hit-diagram`, Rust `941f7652` over `69cddc01`.
 [Contract and replay](capabilities/vertex-exit.md). `compile_spatial` now

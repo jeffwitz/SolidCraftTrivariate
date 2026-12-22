@@ -38,6 +38,7 @@ mod continuation;
 mod design_tree;
 mod orthogonal;
 mod station;
+mod wall_lineage;
 use super::native_history::CrossingPolicy;
 pub use design_tree::{DesignKind, DesignRow};
 type Result<T> = std::result::Result<T, &'static str>;
@@ -267,21 +268,14 @@ impl NativeFeature {
         }
         let next = SectionHistory::rebuild_sweep(recipe, compiled.local)?;
         let cap = self.section.caps().first();
-        if cap.is_some() {
-            let op = |s: &SectionHistory| -> Result<_> {
-                Ok(s.base_recipe()
-                    .field("operations")?
-                    .items()?
-                    .first()
-                    .ok_or("missing rim operation")?
-                    .field("operation_id")?
-                    .clone())
-            };
-            if op(&next)? != op(&self.section)? {
-                return Err("replaced rim operation identity");
-            }
+        let replacement = Self::from_sweep(self.uuid.clone(), next.replace_rim(cap)?)?;
+        if (compiled.local || cap.is_some())
+            && wall_lineage::sweep_sources(self.body())?
+                != wall_lineage::sweep_sources(replacement.body())?
+        {
+            return Err("replaced sweep wall identity");
         }
-        *self = Self::from_sweep(self.uuid.clone(), next.replace_rim(cap)?)?;
+        *self = replacement;
         Ok(())
     }
 
@@ -1118,8 +1112,7 @@ fn check_edits_present(body: &NurbsBody, edits: &[NativeEdit]) -> Result<()> {
                 body.boundary_regions.iter().any(|r| r.feature == wall)
             }
             NativeOperation::ThroughCut { request } => {
-                let feature = format!("feature/{}/wall", request.cut.contour);
-                body.boundary_regions.iter().any(|r| r.feature == feature)
+                wall_lineage::check_cut(body, &request.cut).is_ok()
             }
             NativeOperation::BlindPocket { request } => {
                 let wall = format!("feature/{}/wall", request.pocket.contour);

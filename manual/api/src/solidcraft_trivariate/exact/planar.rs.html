@@ -62,4 +62,32 @@
 <a href=#59 id=59 data-nosnippet>59</a></span><span class="kw">pub fn </span>quad_determinants(quad: <span class="kw-2">&amp;</span>[Point; <span class="number">4</span>]) -&gt; [Q; <span class="number">4</span>] {
 <a href=#60 id=60 data-nosnippet>60</a>    std::array::from_fn(|i| orient(<span class="kw-2">&amp;</span>quad[i], <span class="kw-2">&amp;</span>quad[(i + <span class="number">1</span>) % <span class="number">4</span>], <span class="kw-2">&amp;</span>quad[(i + <span class="number">3</span>) % <span class="number">4</span>]))
 <a href=#61 id=61 data-nosnippet>61</a>}
+<a href=#62 id=62 data-nosnippet>62</a>
+<a href=#63 id=63 data-nosnippet>63</a><span class="doccomment">/// Intersect a convex subject with every closed left half-plane of the
+<a href=#64 id=64 data-nosnippet>64</a>/// directed clipper. For a simple CCW clipper this computes its visibility
+<a href=#65 id=65 data-nosnippet>65</a>/// kernel within the subject, not a general nonconvex polygon Boolean.
+<a href=#66 id=66 data-nosnippet>66</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>clip(subject: <span class="kw-2">&amp;</span>[Point], clipper: <span class="kw-2">&amp;</span>[Point]) -&gt; Vec&lt;Point&gt; {
+<a href=#67 id=67 data-nosnippet>67</a>    <span class="kw">let </span><span class="kw-2">mut </span>polygon = subject.to_vec();
+<a href=#68 id=68 data-nosnippet>68</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..clipper.len() {
+<a href=#69 id=69 data-nosnippet>69</a>        <span class="kw">let </span>(a, b) = (<span class="kw-2">&amp;</span>clipper[i], <span class="kw-2">&amp;</span>clipper[(i + <span class="number">1</span>) % clipper.len()]);
+<a href=#70 id=70 data-nosnippet>70</a>        <span class="kw">let </span>input = std::mem::take(<span class="kw-2">&amp;mut </span>polygon);
+<a href=#71 id=71 data-nosnippet>71</a>        <span class="kw">if </span>input.is_empty() {
+<a href=#72 id=72 data-nosnippet>72</a>            <span class="kw">break</span>;
+<a href=#73 id=73 data-nosnippet>73</a>        }
+<a href=#74 id=74 data-nosnippet>74</a>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..input.len() {
+<a href=#75 id=75 data-nosnippet>75</a>            <span class="kw">let </span>(p, r) = (<span class="kw-2">&amp;</span>input[j], <span class="kw-2">&amp;</span>input[(j + <span class="number">1</span>) % input.len()]);
+<a href=#76 id=76 data-nosnippet>76</a>            <span class="kw">let </span>dp = orient(a, b, p);
+<a href=#77 id=77 data-nosnippet>77</a>            <span class="kw">let </span>dr = orient(a, b, r);
+<a href=#78 id=78 data-nosnippet>78</a>            <span class="kw">if </span>dp &gt;= Q::zero() {
+<a href=#79 id=79 data-nosnippet>79</a>                polygon.push(p.clone());
+<a href=#80 id=80 data-nosnippet>80</a>            }
+<a href=#81 id=81 data-nosnippet>81</a>            <span class="kw">if </span>(dp &lt; Q::zero() &amp;&amp; dr &gt; Q::zero()) || (dp &gt; Q::zero() &amp;&amp; dr &lt; Q::zero()) {
+<a href=#82 id=82 data-nosnippet>82</a>                <span class="kw">let </span>t = <span class="kw-2">&amp;</span>dp / (<span class="kw-2">&amp;</span>dp - <span class="kw-2">&amp;</span>dr);
+<a href=#83 id=83 data-nosnippet>83</a>                polygon.push(lerp(p, r, <span class="kw-2">&amp;</span>t));
+<a href=#84 id=84 data-nosnippet>84</a>            }
+<a href=#85 id=85 data-nosnippet>85</a>        }
+<a href=#86 id=86 data-nosnippet>86</a>        polygon.dedup();
+<a href=#87 id=87 data-nosnippet>87</a>    }
+<a href=#88 id=88 data-nosnippet>88</a>    polygon
+<a href=#89 id=89 data-nosnippet>89</a>}
 </code></pre></div></section></main></body></html>

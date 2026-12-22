@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Law","Quality","Step"],"fn":["build","filleted_path","loft","sweep"],"struct":["Frame","Level","Solid"]};

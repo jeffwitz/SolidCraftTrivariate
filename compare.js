@@ -1,4 +1,4 @@
-import { createViewer, partitionColour } from "./renderer.js?v=758bdf44b4a0";
+import { createViewer, partitionColour } from "./renderer.js?v=47bf50968a47";
 
 const byId = id => document.getElementById(id);
 const modes = ["assemble", "optimize"];

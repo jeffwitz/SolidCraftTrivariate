@@ -119,3 +119,35 @@ tools/gismo/build_pinned.sh /tmp/gismo-s51-pinned
   tests/references/gismo/boundary-map.json \
   tests/references/gismo/asymmetric_exact_values.json
 ```
+
+## Temporary conforming transfer: regression only
+
+The direct persistent-parent XML adapter still refuses partial interfaces.
+The [test bridge](../../tests/references/gismo_elasticity/transfer.rs)
+first verifies this refusal, then builds a separate conforming Bézier view
+of two affine boxes with a partial face. It checks the source of every
+boundary region before removing the reserved `parent_region` field **from a
+copy only**. Existing whole-face export can then represent the three cells.
+Both original parent IDs and the source-domain map stay in the original
+view. Transient cell IDs are never design or load identities. Check exact
+positions and Jacobian columns (including the restriction scale), whole-side
+incidence, orientation and XML coefficient order. Cover 50 generated
+contacts with translations, axis permutations and rescalings, including
+swapped/reversed axes. A wrong orientation or insufficient budget refuses
+without mutating the source.
+
+Five [historical FieldCraft h0 inputs](../../tests/references/gismo_elasticity/README.md)
+check the original homogeneous Q2 controls up to one scale per patch,
+interfaces, support and load sets. An independent reader rebuilds the
+canonical scalar IDs from source topology. Integrate the uniform traction
+on the affine face from exported coefficients and check area, resultant
+and moment. The tests do not activate an export mode, build a G+Smo
+basis, qualify a solve, or compare stresses. No new numerical tolerance,
+format or regularity class. A production adapter would need to retain
+source restrictions, including multiple fragments per side, and qualify
+trace constraints independently of the geometry copy.
+
+```sh
+cargo test --release --locked --offline --test gismo_export
+python3 -m unittest discover -s tests -p test_gismo_fieldcraft_references.py -v
+```

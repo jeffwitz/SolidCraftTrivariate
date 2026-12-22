@@ -1,14 +1,5 @@
 # Project status
 
-**Capability · moving polygon lofts · 2026-12-22** — [L3 extension](capabilities/ruled-lofts.md)
-on `capability/polygon-loft-transfer`, off `fdc88db1`. A common ordered
-quadrangulation follows moving corners, including concave outlines, with
-whole-height contact and strict orientation checks. An indeterminate
-condition bound is not certification at 50. Mechanical analysis deferred.
-Polygon-to-circle, arbitrary free-form correspondence and independent
-polygonal holes are not covered here. No new owner decision or change to
-frozen claims. Focused controls: `polygon_lofts` and `ruled_lofts` (non-reserved).
-
 **Claim · regular sections and station solids · 2026-12-22** — The owner
 approved the station stack for `main` after review. Integration does not
 change any gate or confer mechanical admission. [One-page results](results/general-sweeps.md) · [observations,
@@ -20,6 +11,16 @@ fully qualified: just-exterior probes were not systematic, and named lofts
 and L5 lacked independent inverse classification. The supplemental controls
 on four examples and two retained exports are separate. Mechanical analysis
 remains deferred.
+
+**Capability · moving polygon lofts · 2026-12-22** — [L3 extension](capabilities/ruled-lofts.md#a-shared-dissection-for-moving-polygons)
+on `capability/polygon-loft-transfer`, off `fdc88db1`. A common ordered
+quadrangulation follows moving corners, including concave outlines. Test
+for self-contact and prove strict orientation over the full height. Keep
+an indeterminate condition bound separate from certification at 50.
+`polygon_lofts` passed on `27313d6f`, including the 50 distinct seeded
+pairs and transformed copies. This step does not handle arbitrary holes or
+free-form matching. Analysis deferred. No change to owner decisions or
+frozen claims.
 
 **Open owner decision:** [sealed voids](blockers/2026-12-22-station-shells.md).
 L5 failed its 100% gate (78/80). OCCT verified one valid solid but counted

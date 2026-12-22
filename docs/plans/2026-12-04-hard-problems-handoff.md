@@ -1,5 +1,12 @@
 # General edge path: resumption guide
 
+**22 December 2026 · approved integration.** Both outstanding decisions
+were approved and implemented (`4d10de7f`, `9829f3d6`). The combined gate
+includes the PH collar change, not the other way round. Use the clean PR
+head and the [integration record](../reviews/2026-12-22-consolidation/README.md#approved-integration)
+for qualification; retain the earlier T3 failure as historical evidence.
+The following checkpoints describe earlier, different revisions.
+
 **2026-12-22 19:37 CET · local gate checkpoint, not a T3 receipt.**
 `edge_treatment_curved::noncircular_ph_nurbs_rim_uses_its_true_perimeter_and_curvature`
 passed in the running `4b5ab790` T3 and in a release run on `6e86204a`.

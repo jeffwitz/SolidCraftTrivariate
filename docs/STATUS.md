@@ -1,5 +1,20 @@
 # Project status
 
+**Capability · approved consolidation · integration gate, 22 December 2026.**
+The owner approved both proposed changes and integration after validation.
+`4d10de7f` covers [axial retention](capabilities/station-recipes.md#retained-axial-spans)
+and `9829f3d6` covers [ordered oblique pockets](capabilities/oblique-pockets.md).
+The second control passed 50 generated designs plus copies, six independent
+STEP moment checks, source checks and refusal controls. No pending decision
+on those two items. No host undo/redo, solver admission or retirement claim.
+
+Use the [integration record](reviews/2026-12-22-consolidation/README.md#approved-integration)
+and the PR for the exact revision and receipts. Require a clean, complete
+uncached T3 on the proposed head before merging; no prior gate, including
+the PH-only run, qualifies it. Older timestamps and decision requests below
+are historical. Next: host, mechanics and regeneration-cost qualification
+before any retirement. No new geometric extension in this gate.
+
 **Capability · ordered oblique pockets · 22 December 2026.** The owner
 approved the parametric [replacement](capabilities/oblique-pockets.md).
 The first depth now admits the former 8 mm refusal under general crossing,

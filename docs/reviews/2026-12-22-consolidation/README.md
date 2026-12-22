@@ -137,3 +137,33 @@ were identical. Only 16 surface and 16 curve weight lists changed on the
 remaining block-route disk. The station disk is not the reference for the
 block disk. Mechanical qualification, host selection through edits,
 undo/redo and a prospective resource protocol are still required.
+
+## Approved integration
+
+The owner approved both decisions after the initial preflight. Compare
+against `12040f93`. The engineering changes remain separate from the
+frozen interface cost study. No fresh draw, combined performance claim,
+route removal or solver promotion. The review spans the individual
+capability commits, but only the aggregate PR head is to enter `main`.
+
+- `4d10de7f`: [straight-line replay](../../capabilities/station-recipes.md#retained-axial-spans).
+  Keep the original refusal control separate. Use `height_edits.py --retained`
+  with the current editor probe and independent STEP reader. Ten accepted
+  edits, 121 exact wall checks; the disk and plate keep 6 and 2 axial
+  spans, respectively. Their new automatic choices would have been 10 and 3.
+- `9829f3d6`: [oblique construction and certification](../../capabilities/oblique-pockets.md).
+  The initial 7 mm output matched byte for byte and independent readback
+  measured the predicted additional removal of 16 mm³ at 8 mm. The
+  earlier refusal applies only to the old contract.
+
+Reproduce the combined qualification in clean isolated worktrees, with
+`EDGE_GENERALITY_BASE` set to the full base SHA. Enable `STATION_OCCT`
+and a private `STATION_OUT` per worktree. Run `make check VALIDATION_NO_CACHE=1`,
+`make check-published-geometry`, the directed controls above, and
+`cargo test --release --locked --offline --test station_recipes --test oblique_pockets`.
+Run `make check-full VALIDATION_NO_CACHE=1` from the start with no sweep
+filters or resume. For its non-release Cargo steps, use opt-level 3 with
+debug assertions and overflow checks enabled and debug symbols off.
+Release steps use the repository profile. Record the SHA, Git tree, full
+receipt and outcome on the PR instead of modifying the candidate after
+qualification. A failed or partial run is never integration evidence.

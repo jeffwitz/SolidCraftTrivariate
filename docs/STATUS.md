@@ -1,5 +1,13 @@
 # Project status
 
+**Capability · integration gate · 22 December 2026.** The combined T3
+on `b4dca836` failed in two multiblock checks, after the PH regression
+and repeated cuts passed. The [collapse proof correction](reviews/2026-12-22-consolidation/README.md#multiblock-audit)
+retains both kinds of evidence. No promotion to regular maps or analysis
+admission. Both owner approvals below still apply. The corrected PR head
+requires its own complete T3. Use [PR 308](https://github.com/jeffwitz/SolidCraftTrivariate/pull/308)
+for the final revision, qualified tree, receipt and integration outcome.
+
 **Capability · approved consolidation · integration gate, 22 December 2026.**
 The owner approved both proposed changes and integration after validation.
 `4d10de7f` covers [axial retention](capabilities/station-recipes.md#retained-axial-spans)

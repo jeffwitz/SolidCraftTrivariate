@@ -167,3 +167,27 @@ debug assertions and overflow checks enabled and debug symbols off.
 Release steps use the repository profile. Record the SHA, Git tree, full
 receipt and outcome on the PR instead of modifying the candidate after
 qualification. A failed or partial run is never integration evidence.
+
+## Multiblock audit
+
+The full uncached run on `b4dca836` exited 2 after the four named sweeps,
+PH and repeated curved cuts, in `edge_treatment_multiblock`. The generated
+plate and second nonadjacent treatment both require a geometric certificate
+for every block. The structure recognizer had a ruled-strip proof and
+correctly skipped seeking a strictly positive closed-cube determinant on
+a known boundary zero, but also suppressed the separate incidence-based
+quotient certificate. Do not reuse the preflight or partial T3 as a pass.
+
+Keep the closed-cube result indeterminate, and compute the independent
+collapsed-face certificate whenever incidence declares exactly one such
+face. No change to constructors, generated data, mechanical admission or
+the two failing tests. A new analytic control has determinant
+`s^3 a b h (1-v)` for 50 triangular extrusions and their scaled, cyclically
+rotated and translated copies. It checks the vanishing order, quotient
+bound, strip proof and rejection by the analysis gate together.
+
+Before restarting the full gate, `cargo test --locked --offline --lib
+--test edge_treatment_multiblock --test point_collapsed_face --test
+edge_request_preflight --no-fail-fast` (test profile settings above) passed
+526 active library cases, 10 multiblock cases, one point collapse and 21
+preflight cases. The final gate remains the complete run on the new head.

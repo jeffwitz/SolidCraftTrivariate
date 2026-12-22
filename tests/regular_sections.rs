@@ -1,5 +1,7 @@
 #[path = "references/stations/mod.rs"]
 mod data;
+#[path = "references/station_rows.rs"]
+mod rows;
 use data::{oracle::*, *};
 use solidcraft_trivariate::{json::Json, section_patches::regular_section};
 use std::time::Instant;
@@ -28,7 +30,12 @@ fn similarity(j: &Json, s: i64, [u, v]: [i64; 2], turn: bool) -> Json {
     j
 }
 fn verify(j: &Json) -> Result<(usize, usize, usize), String> {
-    let sec = regular_section(j)?;
+    check(j, &regular_section(j)?)
+}
+fn check(
+    j: &Json,
+    sec: &solidcraft_trivariate::section_patches::RegularSection,
+) -> Result<(usize, usize, usize), String> {
     let b = sec.unit_prism();
     let info = b.validate_structure()?;
     b.validate_interface_orientation()?;
@@ -105,33 +112,32 @@ fn positive_but_unqualified() {
 #[test]
 #[ignore = "development probes or one explicitly seeded run per frozen revision"]
 fn cohort() {
-    let seed = std::env::var("STATION_RESERVED_SHA")
-        .ok()
-        .map(|sha| u64::from_str_radix(&sha[..16], 16).unwrap());
-    let all = sections(seed);
-    let run = |i: usize, (name, j): &(String, Json)| {
+    rows::cases(&sections(rows::seed()), |_, (id, j)| {
         let start = Instant::now();
-        let result = verify(j);
+        let got = regular_section(j);
         let us = start.elapsed().as_micros();
-        eprintln!("ROW\t{i}\t{name}\t{us}\t{result:?}");
-    };
-    if seed.is_none() {
-        if let Ok(list) = std::env::var("DEV_INDICES") {
-            for i in list.split(',').map(|s| s.parse::<usize>().unwrap()) {
-                run(i, &all[i]);
-            }
-            return;
-        }
-    }
-    std::thread::scope(|s| {
-        for k in 0..4 {
-            let run = &run;
-            let all = &all;
-            s.spawn(move || {
-                for i in (k..all.len()).step_by(4) {
-                    run(i, &all[i]);
-                }
-            });
-        }
+        (id.clone(), us, got.and_then(|sec| check(j, &sec)))
     });
+}
+
+#[test]
+fn partial_wall_and_clock_survive_the_round_trip() {
+    let j = grid(1000, 2, 2);
+    for input in [j.clone(), similarity(&j, 3, [22, -49], true)] {
+        let section = regular_section(&input).unwrap();
+        assert!(section.within_limit());
+        let b = section.unit_prism();
+        assert!(b
+            .interfaces
+            .iter()
+            .flat_map(|i| [&i.first, &i.second])
+            .any(|r| {
+                let p = b.parent(&r.parent_id).unwrap();
+                !p.knots[1 - r.axis].contains(&r.domain[0][1])
+            }));
+        assert_eq!(
+            b,
+            &solidcraft_trivariate::nurbs_body::NurbsBody::from_json(&b.to_json()).unwrap()
+        );
+    }
 }

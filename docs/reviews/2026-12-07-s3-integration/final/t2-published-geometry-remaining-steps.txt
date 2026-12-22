@@ -1,8 +1,0 @@
-geometry parity passed: 38 checks; STEP comparison ignores only the header timestamp
-annulus four-/ten-map prototypes reproduce complete coefficient models from native Rust examples
-independent SolidCore reference retained: docs/results/g2-cross-solidcore.step
-243/243 recipes passed; report: build/reference-recipe-replay.json
-
-real	2m47,164s
-user	3m40,782s
-sys	0m15,485s

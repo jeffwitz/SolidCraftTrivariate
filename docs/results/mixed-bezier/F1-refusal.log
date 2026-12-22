@@ -1,8 +1,0 @@
-WARNING: Physical groups detected - Be sure to define them for every geometrical entity.
-{'reassigned': 1, 'max_inverse_mm': np.float64(3.5704330589399866e-14), 'min_barycentric': np.float64(9.14972803535468e-05), 'volume': 166950.34946554768, 'area': 3067.859101638875, 'tets': 127385, 'mesh_sha256': '6ac130dc1c2b0ed2ee0ced5ebe5fe0869ebdaabd7a2eced66828d705b57ef975'} free 596829
-Traceback (most recent call last):
-  File "scripts/experiments/recipe_field/rim_control.py", line 219, in <module>
-    system(root, tag)
-  File "scripts/experiments/recipe_field/rim_control.py", line 124, in system
-    raise ValueError("control size or domain")
-ValueError: control size or domain

@@ -1,9 +1,0 @@
-independent over Q3: (0, 1, 2, 3)
-pilot {'n': array([13, 21, 13]), 'axes': array([[-3.98082678e-17,  1.00000000e+00,  0.00000000e+00],
-       [-1.00000000e+00, -3.98082678e-17,  0.00000000e+00],
-       [ 0.00000000e+00,  0.00000000e+00,  1.00000000e+00]]), 'h': array([3.69230769, 3.83333333, 3.84615385]), 'origin': array([-35.5,  23. ,   0. ])} marked [98, 215, 86, 99, 98]
-pilot masks identical; visited charts, enriched charts 76 68
-A 0.5 mm, stations in enriched charts / all 2105 2224 pilot marks [1, 1, 1, 1, 1] peak internal v sides [0, 1] peak cell 345 enriched False at FEM peak: P5, unrefined, final minus direct functions, final, immersed 6.599374159367378 2.4842995003881496 2.496130658313153 2.496130658313153 6.5633329840266414
-A 1.0 mm, stations in enriched charts / all 2062 2224 pilot marks [1, 1, 1, 1, 0] peak internal v sides [0, 1] peak cell 345 enriched False at FEM peak: P5, unrefined, final minus direct functions, final, immersed 4.974582328957291 2.3761155343657814 2.387312044095207 2.387312044095207 4.9898997077627785
-B 0.5 mm, stations in enriched charts / all 2105 2224 pilot marks [1, 1, 1, 1, 1] peak internal v sides [0, 1] peak cell 53 enriched False at FEM peak: P5, unrefined, final minus direct functions, final, immersed 6.474936570562939 3.136022096753087 3.145241447451354 3.145241447451354 6.44809628566379
-B 1.0 mm, stations in enriched charts / all 2062 2224 pilot marks [1, 1, 1, 1, 0] peak internal v sides [0, 1] peak cell 53 enriched False at FEM peak: P5, unrefined, final minus direct functions, final, immersed 4.80022003000051 3.037829570009974 3.0467587220770094 3.0467587220770094 4.75631385258834

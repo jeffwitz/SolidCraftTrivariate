@@ -1,9 +1,0 @@
-{
-  "schema": "solidcraft_mechanical_job_v1",
-  "formulation": "displacement",
-  "material": {"young_mpa": 70000.0, "poisson": 0.33},
-  "supports": [{"select": {"feature": "start"}, "components": [0, 1, 2]}],
-  "loads": [{"select": {"feature": "end"}, "vector_mpa": [0.0, 0.0, -1.0]}],
-  "order": 4,
-  "plan": {"schema": "adaptive_refinement_plan_v1", "max_depth": 0, "max_cells": 1024, "steps": []}
-}

@@ -1,1 +1,0 @@
-{"commands": [{"command": "solid.extrude", "params": {"sketch": 8, "direction": "negative", "distance": 4, "operation": "cut", "profiles": [{"point": [-4, 3.875]}]}}, {"command": "inspect.measure", "params": {}}]}

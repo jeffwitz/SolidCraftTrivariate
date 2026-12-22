@@ -1,5 +1,26 @@
 # Project status
 
+**Capability · station integration and publication · 2026-12-22** — The
+owner approved #293–#297 for `main`. The repair (`4d88abb8`), prospective
+shell checks (`bdcbd114`), moving polygons (`71d6ea2c`), cost diagnostic
+(`5d4b2c42`) and circular transitions (`4fca6971`) retain their original
+commits. Each merge tree matched the independent local integration. The
+combined `src/` is identical to `ef664bfc`. The separate T3 on `aa0e8316`
+is still running; no full pass, new draw or change to the original L5 gate.
+The public manual build exposed a missing `compile-station-solid` entry.
+The [command catalogue](rtd/reference/command-purposes.json) now documents
+[station recipe](capabilities/station-recipes.md) output choices. Verify
+with `make docs-preview SPHINXBUILD=sphinx-build`.
+
+The remote cleanup retired 354 of 391 branch names after restoring and
+checking an independent bundle: 331 ancestors, five merged PRs with the
+same reconstructed tree, and 18 branches with identical per-commit file
+changes already on `main`. Retained `main`, `gh-pages`, the active
+workspace and contract branches, and 33 heads without proof of integration.
+Do not discard those heads without review. Backup and decision inventory:
+`~/solidcraft-artifacts/github-branches-20261222-120654-0LQcWK/` (local).
+No change to the shell policy, tolerances or mechanical admission.
+
 **Claim · prospective station shell and material checks · 2026-12-22** —
 [Results and retained STEP](results/station-shells.md) · [protocol](plans/2026-12-22-station-shells.md).
 Both gates passed on `a8c28716` (80/80 new; 12/12 fixed). Sole draw
@@ -20,11 +41,9 @@ wrong-edge and noncollapsed controls. All 58 designs generated with
 `scripts/experiments/terminal_charts.py OUTPUT --seeded` passed native
 replay and STEP export. This does not repeat the historical OCCT study.
 
-The owner requested a fresh full `make check-full` (T3) after the repair;
-record its outcome separately from the earlier failed run and from the
-station draws. No repeat of a frozen station draw, change to L5 or hybrid
-work. Review priority after T3: prospective closure and membership checks,
-polygon correspondence and sweep cost diagnosis.
+Record the fresh `make check-full` outcome separately from the earlier
+failed run and from the station draws. No repeat of a frozen station draw,
+change to L5 or hybrid work.
 
 **Claim · regular sections and station solids · 2026-12-22** — The owner
 approved the station stack for `main` after review. Integration does not

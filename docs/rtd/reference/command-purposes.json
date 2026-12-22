@@ -4,6 +4,7 @@
   "plan-sketch": "Compute the supported arrangement, junctions and construction events before building a solid.",
   "extrude-sketch": "Extrude the admitted SolidCraft profile with the same planar layout as the preview and audit the result.",
   "sketch-preview": "Run the planar partition on a supported native sketch and export the internal edges as SolidCraft construction geometry.",
+  "compile-station-solid": "Compile a ``station_solid_v1`` extrusion, revolution, ruled loft or sweep. Choose ``.json`` to keep the replayable design and native volume, or ``.step`` or ``.stp`` to export the boundary.",
   "build": "Construct a versioned rational volume model from its family-specific recipe.",
   "audit": "Read the persisted model and repeat its family-specific checks on controls, incidence and geometry.",
   "evaluate": "Evaluate a homogeneous rational map at the three supplied parameters.",

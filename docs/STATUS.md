@@ -1,5 +1,14 @@
 # Project status
 
+**Capability · subdivision-aware station encoding · 2026-12-22.**
+[Common grid over complete legs](capabilities/path-sweeps.md) on the
+station stack. The independent two-bend, twelve-opening reproduction now
+compiles with the original prescribed rotation, bounded transport error
+and certified spatial condition. Exact short control unchanged. No new
+format, approximation budget or solver admission. Full T3 still required
+on a candidate including this change; no merge or owner decision.
+
+
 **Capability · local exact interface validation · 2026-12-22.**
 [One extraction per participating parent](capabilities/local-interface-extraction.md)
 plus full-cell indexing of the common grid, tree based on `4b5ab790`.

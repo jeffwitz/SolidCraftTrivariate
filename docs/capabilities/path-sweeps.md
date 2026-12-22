@@ -33,7 +33,29 @@ gauge. Impose no rounding on volume controls. Over the section control box
 and each entire leg, bound Euclidean displacement by
 `(max |delta H|_1 + max |H/W|_1 max |delta W|) / min W_new` using Bernstein
 controls and box corners. Report the maximum as `matrix_error_mm`; require
-at most `APPROX/100`. A second overflow refuses.
+at most `APPROX/100`.
+
+If that grid still overflows on an open chain, fit **whole-leg**
+coefficients to one shared restriction lattice before giving up. The
+number `m` of subdivisions is the one used by the final parent assembler,
+computed with the original speed bounds. Choose a common denominator D
+using the largest section control numerators, the largest component sums
+of absolute matrix products and the signed storage limit. Prefer multiples
+of complete prefix denominators including the subdivision factors. This
+is a grid proposal only: always encode and check the actual parent nets.
+
+In lattice units choose the second quadratic control `Q=P+m A`, and the
+last `R=2Q-P+m² B`, with A and B rounded componentwise to integers. Then
+subarc i starts at `P+2iA+i²B` with its middle control displaced by `A+iB`;
+all restricted coefficients are integral on the same grid. For straight legs retain the incoming axes and weight, and use translation
+increments divisible by `2m` to allow elevation. Otherwise even a tiny weight drift can overflow the affine endpoint encoding at STEP sewing. Carry each endpoint into
+the next segment exactly. No change of angle to a more convenient rational,
+no rounding of individual subarcs. Thus inserted knots remain exactly
+removable on the STEP copy. Compare to the **original** continuous gauge,
+not the first rounded attempt. Apply the same full-domain budget, weight,
+separation, orientation, incidence and spatial conditioning checks below.
+If storage, geometric validity or error cannot be certified, refuse. The
+existing exact and single-round successes take precedence unchanged.
 
 After rounding, re-prove distant separation and require the signed divided
 difference along every generator projected on the material plane normal at
@@ -42,9 +64,29 @@ a bilinear divided difference times a quartic normal. Check degree-five
 Bernstein coefficients in s at both endpoints of t and all four section
 box corners. The diagonal proves strict closed-span orientation. Bound
 spatial conditioning independently, by L2 for exact rigid lifts and full
-3D Bernstein enclosures for rounded maps. An unresolved bound is not
+3D Bernstein enclosures for rounded maps. The restriction lattice can
+first use a sharper proof for the complete leg. Relative to the ideal
+orthonormal material frame, enclose the first two column errors by
+`(max |delta axis|_1 + max |delta W|)/min W_new`. For position error E,
+`W_new E = delta H - X delta W`. Differentiate this identity, bounding
+first derivatives by degree times maximum consecutive control differences,
+using the original bounds on |X| and speed and the certified bound on |E|.
+Divide the derivative error by the **minimum** ideal speed. The sum e of
+the three column error bounds dominates the spectral perturbation of the
+frame; for e < 1 certify the original block diagonal section/speed factor
+on the actual restricted spans at `SHARED_MAX_KAPPA * (1-e)/(1+e)`.
+Otherwise use the full stored-net test. Separate orientation and global
+separation checks are mandatory in both cases. An unresolved bound is not
 certified at `SHARED_MAX_KAPPA`; mechanical admission remains deferred.
 
 `cargo test --profile iter --offline --locked --test path_sweeps`: 50
 seeded designs, Guldin and inverse checks, motion and scale, near-pole,
 U-return, seam, sketch join, non-quadrant and wide-coefficient controls.
+
+
+The path suite also retains the previously overflowing two-bend perforated
+plate, preserving its requested angle, conditioner, STEP export and native
+revision. `cargo test --profile iter --offline --locked --lib
+stations::path::rounded::lattice_tests` checks 50 seeded designs plus
+transforms against analytic turn positions, restriction grid identities,
+an excessive shear and an unrepresentable envelope.

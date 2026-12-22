@@ -42,5 +42,37 @@
   {
     "target": "embedded_edge_operations",
     "test": "nonorthogonal_rational_corner_has_a_certified_physical_volume_change"
+  },
+  {
+    "target": "bore_identity",
+    "test": "regression::cached_wall_cannot_be_claimed_by_an_unrelated_operation_or_entity"
+  },
+  {
+    "target": "bore_identity",
+    "test": "regression::an_identical_circle_with_a_new_entity_is_not_the_selected_source"
+  },
+  {
+    "target": "transverse_curved_rails",
+    "test": "the_closed_profile_regression_as_drawn_on_the_negative_y_sketch"
+  },
+  {
+    "target": "transverse_curved_rails",
+    "test": "degree_and_gauge_are_not_identity_and_invalid_pairs_do_not_publish"
+  },
+  {
+    "target": "gismo_export",
+    "test": "transfer::fieldcraft_h0_controls_incidence_and_uniform_traction"
+  },
+  {
+    "target": "gismo_export",
+    "test": "transfer::archived_partial_positions_and_parent_derivatives"
+  },
+  {
+    "target": "perimeter_factorization",
+    "test": "both_historical_mitres_retain_their_parent"
+  },
+  {
+    "target": "edge_treatment_complex",
+    "test": "audited_native_operand_replays_two_independent_treatments"
   }
 ]

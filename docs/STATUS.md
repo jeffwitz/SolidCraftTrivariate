@@ -1,42 +1,40 @@
 # Project status
 
-**Capability · [station evidence inventory](capabilities/station-recipes.md#retained-shell-evidence-at-publication) · 2026-12-22.** The `f93db85a` T2 run passed, but the publication audit
-correctly rejected an unregistered shell ZIP from `cd3094bc`, also on
-`de346dbf`. Bind all 184 original members to the frozen audit table.
-No observation, STEP or result was changed. Stop the new T3 on `f93db85a`
-before its known inventory failure, then start afresh with this check.
-No decision needed.
+**Capability · selective recovery · 2026-12-22.** See the [archived studies
+and reproduction commands](reviews/2026-12-22-topic-integration/recovery.md).
+No change to the owner decisions, tolerances, schemas or solver admission.
 
-**Capability · [perimeter guards](capabilities/perimeter-factorization-guards.md) · 2026-12-22.** Protect one-parent end edits and the class of each
-closed span without reviving the singular-face constructor. Retain the
-strict two-arc refusal and explicitly request the tangent runs for the
-second edit and STEP replay. The full T3 failure below is historical;
-passing this targeted retest alone would not qualify the remaining suites.
-No change to the protected crossing, production policy or owner decisions.
+| Integrated on `main` | What it covers | Still outside this scope |
+|---|---|---|
+| #300 · [Cylinder contacts](capabilities/crossing-curved-rail-contact.md) | Exact left-branch curves for two ordered, height-synchronized rational spans under a polynomial-square condition. | Floor crossing, sector volumes, their interfaces and Jacobian proofs. |
+| #301 · [Through-wall identity](capabilities/through-wall-identity.md) | Resolve operation + sketch entity on all current pieces. Move or resize a typed circle, replay later operations and refuse atomically. Reject cache or rim source substitution (both reproduced on `03063c08`). | Persistent host/STEP selections or automatic transfer of boundary conditions. |
+| #302 · [G+Smo test bridge](capabilities/gismo-native-parent-export.md#temporary-conforming-transfer-regression-only) | Temporary, whole-face analysis copy, swapped/reversed interfaces and independent h0 load and geometry checks. | Production export of partial interfaces, new solve or local stress comparison. |
+| #303 · [Perimeter guards](capabilities/perimeter-factorization-guards.md) | Preserve one rectangular-stock parent through radius reduction. Check volume and declared map class separately. Replay the tangent chain only if requested. | No revival of the singular-face builder, no change to the distinct [protected crossing](capabilities/protected-rim-layout.md). |
+| #304 · [Publication inventory](capabilities/station-recipes.md#retained-shell-evidence-at-publication) | Authenticate all 184 original members of the shell evidence ZIP against the pinned table. | No change to a draw, result, STEP or historical gate. |
 
-**Capability · [G+Smo transfer regressions](capabilities/gismo-native-parent-export.md#temporary-conforming-transfer-regression-only) · 2026-12-22.** Reuse `0bb73ff6` h0 geometry, canonical maps and
-traction oracles plus partial-interface derivative witnesses. A test-only
-bridge exports a temporary whole-face copy while the persistent adapter
-continues to refuse partial interfaces. No CLI, identity format or solver
-change. Higher-level comparisons remain historical. No owner decision.
-
-**Capability · [through wall identity](capabilities/through-wall-identity.md) · 2026-12-22.** Two regressions reproduced on `03063c08`: an unrelated edit could claim a cached wall, and a renamed curve could inherit an existing sweep rim. Check all through pieces and protect the source set on local or rim edits. The typed circle edit replays later operations atomically. No new schema or host binding. No owner decision.
-
-**Validation update.** `make check-full` on `aa0e8316` ended with a failure in `edge_treatment_complex::audited_native_operand_replays_two_independent_treatments`, reproduced separately on `03063c08`. The second selection was refused. This supersedes the earlier in-progress notice; no full pass.
-
-**Capability · exact [moving cylinder contacts](capabilities/crossing-curved-rail-contact.md) · 2026-12-22.** Recovered the two synchronized cutter
-rails from `a5c5b722` using shared Rust polynomial operations. Positive
-weights, order, regular height and the left cylinder branch are certified
-on the closed span. No fallback or volume admission. An exact common floor,
-sector volumes and their closed-span proofs remain open. No owner decision.
+**Validation.** T3 on `aa0e8316` stopped at the second, arc-only selection
+in `edge_treatment_complex`; this failure was reproduced on `03063c08`.
+The strict refusal and the successful explicit-chain replay both pass now.
+T2 passed on `f93db85a`, but publication correctly rejected an unregistered
+ZIP already present in `de346dbf`. The `f93db85a` T3 was stopped before
+that known failure. `make check` and `make check-published-geometry`
+passed on `bcfce3e6` (52 parity checks, 187 expected successes and 68
+intentional refusals). Merge trees #300–304 matched their reviewed tips;
+`2d60bf43` has that same tested tree. Eight short cases are now part of
+`make check-fast`. The protected crossing passed the separate OCCT and mechanical replay.
+T3 restarted from the beginning on `bcfce3e6` in an isolated worktree;
+no full pass is recorded. Local logs: `~/solidcraft-artifacts/recovered-capabilities/`
+(`t3.log`, `t3.exit` on completion). Next: check the final exit code and
+investigate any failure before claiming exhaustive validation. No owner
+input is needed for this recovery.
 
 **Capability · station integration and publication · 2026-12-22** — The
 owner approved #293–#297 for `main`. The repair (`4d88abb8`), prospective
 shell checks (`bdcbd114`), moving polygons (`71d6ea2c`), cost diagnostic
 (`5d4b2c42`) and circular transitions (`4fca6971`) retain their original
-commits. Each merge tree matched the independent local integration. The
-combined `src/` is identical to `ef664bfc`. The separate T3 on `aa0e8316`
-is still running; no full pass, new draw or change to the original L5 gate.
+commits. Each merge tree matched the independent local integration. At that point
+the combined `src/` was identical to `ef664bfc`. For the T3 outcome see
+the recovery entry above. No new draw or change to the original L5 gate.
 PR #298 (`5217ede2`) restored the missing `compile-station-solid` entry in
 [the command catalogue](rtd/reference/command-purposes.json). The local
 `make docs-preview SPHINXBUILD=sphinx-build` and GitHub deployment passed;
@@ -52,10 +50,9 @@ on `main`. This is archival reachability, **not integration or approval**.
 The [integration review](reviews/2026-12-22-topic-integration/README.md)
 accounts for all 244 PRs marked merged through #298 (239 original heads,
 five identical merge trees) and lists all 33 archived topics without a
-strict integration match. Preserve the moving cylinder contact and bore
-lineage examples for comparison with current operators. No decision to
-revive an old format, merge prototypes or repeat a study. Owner input is
-only needed to prioritize follow-up work.
+strict integration match at that snapshot. See the [selective recovery](reviews/2026-12-22-topic-integration/recovery.md)
+for the subsequent engineering work. The tag is still an archive, not a
+decision to revive old formats, merge prototypes or repeat a study.
 
 The contract reference `claude/few-patch-sections` refers to `d4709349`.
 Keep the archive out of `main`; recover a specific tip locally instead:

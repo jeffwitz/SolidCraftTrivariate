@@ -1,5 +1,7 @@
 # Project status
 
+**Claim · station cost diagnostic · 2026-12-22** — [Prospective protocol](plans/2026-12-22-station-sweep-cost.md) over `fdc88db1`. New holdouts only; no production changes or owner decision. Test comparison work separately from construction.
+
 **Claim · regular sections and station solids · 2026-12-22** — The owner
 approved the station stack for `main` after review. Integration does not
 change any gate or confer mechanical admission. [One-page results](results/general-sweeps.md) · [observations,

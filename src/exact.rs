@@ -3,6 +3,7 @@
 pub mod bezier;
 pub(crate) mod convex;
 pub mod frame;
+pub(crate) mod graph;
 pub(crate) mod integration;
 pub mod nurbs;
 pub mod planar;

@@ -1,5 +1,49 @@
 # Project status
 
+**Capability · integrated oblique openings and rational graph crossings · 2026-12-22** —
+The owner approved PRs #282–#286 for `main` with merge commits, starting
+at `a2f08a99`. The [oblique opening](capabilities/vertex-exit.md) and
+[rational graph crossing](capabilities/graph-crossings.md) operators are
+unchanged from their respective branches. The combined Rust code and tests
+are those checked at `5ffcc14b` (parents `3191b2da`, `f042f71e`); only this
+status record changed afterwards. No change to owner decisions, tolerances,
+tracked geometry, field qualifications or host support.
+
+- [#282](https://github.com/jeffwitz/SolidCraftTrivariate/pull/282) side
+  (`4e2a815f`), [#283](https://github.com/jeffwitz/SolidCraftTrivariate/pull/283)
+  edge (`f17f6c49`), [#284](https://github.com/jeffwitz/SolidCraftTrivariate/pull/284)
+  vertex (`ca343d88`) and [#285](https://github.com/jeffwitz/SolidCraftTrivariate/pull/285)
+  first-hit diagram (`b79dca45`) each reproduced the reviewed tree on `main`.
+  [#286](https://github.com/jeffwitz/SolidCraftTrivariate/pull/286) brings in
+  the independent graph work by ancestry. The only paths shared by both
+  series are `src/exact.rs` (module declarations) and this status record.
+- `EDGE_GENERALITY_BASE=a2f08a99 make check-edge-generality`, `make check`,
+  `make check-docs-status` and `make check-published-geometry` passed on
+  `5ffcc14b`. 67 fresh gallery builds, one historical publication, 301
+  downloads, 42 parity checks and 255/255 recipe outcomes (187 builds,
+  68 intentional refusals preserving output).
+- The commands below passed on the same revision: 60 active tests and 11
+  explicitly selected additional tests. 140 Open CASCADE STEP readbacks
+  (80 oblique, 35 graph, 25 affine); 58 earlier native/STEP export pairs
+  matched their digests after excluding only the STEP header timestamp.
+  The independent audit on the 80 saved oblique bodies verified positive
+  determinants on 10,035 closed spans; largest reported κ₂ bound 49.099.
+  Build `build/sweep-occt` as in the [readback instructions](capabilities/orthogonal-crossings.md#replay-and-independent-checks).
+
+```bash
+focus=(--test vertex_exit --test edge_exit --test side_exit --test graph_crossings --test orthogonal_crossings)
+cargo test --release --locked --offline "${focus[@]}" --test transverse_profile_history --test canonical_sweeps --test analysis_annulus --test analysis_rails --test native_nurbs_body_views -- --nocapture
+SCT_SWEEP_OCCT="$PWD/build/sweep-occt" cargo test --release --locked --offline "${focus[@]}" -- --ignored --nocapture
+for g in side-exit edge-exit vertex-exit first-hit; do python3 tests/references/side_exit_bounds.py build/"$g"-cases/*.json || exit 1; done
+```
+
+Separate, not included: locality review `f193e634`, station protocol
+`0e36b1ad` and paused L1 checkpoint `5fe0493a` are also on `origin`.
+No station qualification or reserved draw. A future L1 reconciliation
+must retain both status entries and both `regular` and `side_exit` module
+declarations in `src/section_patches/mod.rs`. No operator conflict in the
+preflight; rerun tests on the reconciled tree before resuming the campaign.
+
 **Capability · first-hit diagram of a spatial box opening · 2026-12-21** —
 `capability/first-hit-diagram`, Rust `941f7652` over `69cddc01`.
 [Contract and replay](capabilities/vertex-exit.md). `compile_spatial` now
@@ -156,6 +200,45 @@ parallel extrusion on quantized input, clipped at the selected face.
   from the reopened body, not a native SolidCraft feature or host Boolean.
   The bundle includes the offline viewer, section, archived bodies, STEP
   and an additional mid-width diagnostic (`cd audit && sh rays.sh ../cases/freeform-0.step`).
+
+**Capability · Rust rational graph crossings · 2026-12-21** — The owner-approved
+Rust production policy and affine multi-well crossing were merged by PRs
+[#279](https://github.com/jeffwitz/SolidCraftTrivariate/pull/279) at `416aa71b` and
+[#280](https://github.com/jeffwitz/SolidCraftTrivariate/pull/280) at `a2f08a99`.
+The [curved geometry test](capabilities/graph-crossings.md) is separate:
+`capability/graph-crossings`, tested source `ec9d3d76`. Same explicit library
+entry and native revision. In the entry frame each curved rail is a rational
+graph of affine X. A common positive weight carries both sketch projections
+exactly. Check global station order, orientation and shape on closed spans;
+refuse unresolved order, shape, degree, storage or edit connectivity.
+
+- Ran the [targeted command and OCCT tests](capabilities/graph-crossings.md#replay-and-checks)
+  and the [affine readback](capabilities/orthogonal-crossings.md#replay-and-independent-checks):
+  21 active Rust tests plus both separate exchange tests. The 50 seeded and
+  five named designs in five placements passed exact rail identities and
+  coverage checks. Two independent four-well designs exercise a split floor
+  and 12 curved joints. In the staggered design six joints cross a degree
+  change (18 pieces). Checked selection, reopening and reversible height and
+  side-depth edits, hidden contact and loss of shape certification. No well
+  translation edit or automatic topology change.
+- Read 35 curved and 25 affine STEP exports in Open CASCADE: one valid solid
+  and shell each; volume and centroid checked against independent moments.
+  The six active graph tests ran with empty PATH under `strace -f -e trace=execve,execveat`.
+  Reopened all 35 curved revisions via `target/release/solidcraft-trivariate audit-native-feature FEATURE NEW_STEP`
+  under the same isolation. No child executable; identical STEP except header
+  time. Replayed the extracted local bundle `~/solidcraft-artifacts/graph-crossings-ec9d3d76.zip`.
+  Its optional offline checks use homogeneous minors for non-planarity and
+  Bernstein derivative ratios with Frobenius bounds on the saved maps, not
+  the viewer tessellation or a second production reader.
+- On `ec9d3d76`, `EDGE_GENERALITY_BASE=a2f08a99 make check-edge-generality`,
+  `make check` and `make check-published-geometry` passed (67 fresh gallery
+  builds, 42 geometry parity checks, 255/255 recipe outcomes including 68
+  intended refusals). Checked both offline viewer configurations and all four
+  modes in the extracted ZIP at 390 and 1310 px. No tracked asset changed.
+- Open: general turns and changes of rail order within a slab, wide cubic
+  coefficients, host integration and mechanical qualification of these
+  non-affine maps. No change to the C5 worker, analysis defaults, U0 gates
+  or the separate FEM and radius studies. No new owner decision needed.
 
 **Capability · Rust orthogonal crossings · 2026-12-21** — On
 `capability/orthogonal-crossings` over `77dc4b8b`, the [library test](capabilities/orthogonal-crossings.md)
@@ -613,6 +696,7 @@ entries below refer to their individual revisions, not the current PDF.
 | [Spatial first-hit diagram](capabilities/vertex-exit.md) | Box and one closed rational contour with a certified polar turn. One, two or three first planes; at most one chord or one three-ray junction. | Rust `section_patches::side_exit::compile_spatial`; regular ring and convex fills, exact or bounded wall, saved NURBS and STEP. Conservative refusals; no edits or field qualification. |
 | [First-hit oblique opening](capabilities/edge-exit.md) | Box and one closed rational contour. Side, opposite or both faces across one transverse chord. | Rust `section_patches::side_exit::compile_oblique`; exact or bounded wall, regular closed spans, saved native volume and STEP. No host edit or field qualification. |
 | [Oblique side exit](capabilities/side-exit.md) | One closed rational contour on a box, parallel rulings to an adjacent face, regular strip and two conforming fills. | Rust `section_patches::side_exit::compile`, saved native body and STEP. Polar correspondence required. Static geometry only; no host command, edit or field. |
+| [Rational graph crossings](capabilities/graph-crossings.md) | Through wells and blind side cut with rational walls sharing an affine abscissa. Exact curved joints and closed-span shape bound. | Explicit Rust library, same native revision and picks. Reject unproved order, degree, storage or shape. No arbitrary NURBS intersection or analysis qualification. |
 | [Orthogonal crossings](capabilities/orthogonal-crossings.md) | Through rectangular wells plus an inset blind lateral rectangle, regular exact affine spans. | Opt-in Rust library `NativeFeature::compile_orthogonal_crossing`, not a desktop command. Height and side depth only, preserve incidence or refuse. |
 | [Shared fitted assembly](capabilities/shared-thb-assembly.md) | Opt-in `SCT_THB_REUSE=1` on shared native fitted studies. | Check graph, scatter, integration inputs and neighbouring supports independently. Nine `test_shared_assembly` tests passed on `8a940fba`, including adaptive invalidation. No reuse of solutions or numerical factors. |
 | [Protected outer round](capabilities/protected-rim-layout.md) | Shared crossed sweeps, radius-only edit, certified diagonal and neighbouring transport. | Preserve ordered spans, oriented face maps and owners or refuse; revalidate actual THB inputs for [assembly reuse](capabilities/shared-thb-assembly.md). |

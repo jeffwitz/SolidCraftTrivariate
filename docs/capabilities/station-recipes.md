@@ -69,3 +69,18 @@ Run `cargo test --profile iter --locked --offline --test station_recipes`:
 50 generated reopens, motion and scale, accepted dimensions, refusal atomicity,
 CLI and tamper checks. The [frozen campaign](../plans/2026-12-22-general-sweeps.md)
 uses an independent OCCT reader and a separate single draw.
+
+## Retained shell evidence at publication
+
+`make check-published-geometry` authenticates the [archived shell
+checks](../results/station-shells.md) without drawing new inputs. The
+frozen hash of the original `audit.tsv` binds each key to exactly one
+recipe and one STEP file in `evidence.zip`. Require a unique member name
+and the recorded hash of the **original bytes**, including STEP headers.
+A changed table, missing, duplicate, unlisted or altered entry fails the
+publication audit. Container order is immaterial. This is not a geometry
+rebuild, another solver qualification, or a revision of either L5 gate.
+The accessible examples still undergo native reconstruction and STEP replay.
+
+`python3 -m unittest discover -s tests -p test_station_evidence_inventory.py -v`
+checks the published set and 50 seeded synthetic pairs with negative controls.

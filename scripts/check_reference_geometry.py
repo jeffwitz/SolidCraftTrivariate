@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import subprocess
@@ -64,6 +65,25 @@ def check_frozen_archive(path: Path, manifest_hash: str, external: tuple[str, ..
         expected[member] = digest
     for name in external:
         del expected[name]
+    check_archive_members(path, expected)
+
+
+def check_station_evidence(path: Path) -> None:
+    """Authenticate the retained shell draw. Never invoke the reserved generator."""
+    table = path.with_name("audit.tsv").read_bytes()
+    if sha256(table) != "b08339a5b7231dcfbcea3a7209edad10bd6584c99753c9790274a3966d8361d0":
+        raise RuntimeError(f"Changed shell audit table for {path}")
+    expected = {}
+    for row in csv.DictReader(table.decode().splitlines(), delimiter="\t"):
+        stem = row["key"].replace("/", "-")
+        if stem + ".step" in expected:
+            raise RuntimeError(f"Duplicate shell audit key: {stem}")
+        expected[stem + ".recipe.json"] = row["recipe_sha256"]
+        expected[stem + ".step"] = row["step_sha256"]
+    check_archive_members(path, expected)
+
+
+def check_archive_members(path: Path, expected: dict[str, str]) -> None:
     with zipfile.ZipFile(path) as archive:
         if sorted(archive.namelist()) != sorted(expected):
             raise RuntimeError(f"Missing, duplicate or unverified inputs in {path}")
@@ -223,8 +243,10 @@ def main() -> None:
         # These are retained observations, not inputs to a new reserved draw.
         cavities = results / "general-sweeps" / "cavities.zip"
         check_frozen_archive(cavities, "5ccc34c9252cf112475b62158764564188c6aeda1219fb8b19e056581405ebbd")
-        covered.add(cavities)
-        checks += 1
+        shells = results / "station-shells" / "evidence.zip"
+        check_station_evidence(shells)
+        covered.update((cavities, shells))
+        checks += 2
         station_outputs = check_station_outputs(cli, results / "general-sweeps", work)
         covered.update(station_outputs)
         checks += len(station_outputs)

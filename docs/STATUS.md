@@ -1,5 +1,12 @@
 # Project status
 
+**Capability · [station evidence inventory](capabilities/station-recipes.md#retained-shell-evidence-at-publication) · 2026-12-22.** The `f93db85a` T2 run passed, but the publication audit
+correctly rejected an unregistered shell ZIP from `cd3094bc`, also on
+`de346dbf`. Bind all 184 original members to the frozen audit table.
+No observation, STEP or result was changed. Stop the new T3 on `f93db85a`
+before its known inventory failure, then start afresh with this check.
+No decision needed.
+
 **Capability · [perimeter guards](capabilities/perimeter-factorization-guards.md) · 2026-12-22.** Protect one-parent end edits and the class of each
 closed span without reviving the singular-face constructor. Retain the
 strict two-arc refusal and explicitly request the tangent runs for the

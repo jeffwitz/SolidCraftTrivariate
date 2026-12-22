@@ -18,6 +18,9 @@ IDs, without rename detection). This leaves **33 tips** listed below.
 Several are successive drafts. The 249 commits outside `main` include
 rewritten histories and experiments, not just missing functionality.
 
+For what was subsequently integrated, see the [recovery guide](recovery.md).
+The table below retains the original snapshot.
+
 ## Six implementation questions (eight tips)
 
 | Archived work | What is different from the snapshot? | What to keep |

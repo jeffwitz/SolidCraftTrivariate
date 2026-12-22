@@ -72,6 +72,23 @@ def check_frozen_archive(path: Path, manifest_hash: str, external: tuple[str, ..
                 raise RuntimeError(f"Frozen input differs: {path}:{name}")
 
 
+def check_station_outputs(cli: Path, folder: Path, work: Path) -> set[Path]:
+    """Check the four report illustrations, separately from any scientific draws."""
+    checked = set()
+    for stem in ("plate", "square-round", "three-levels", "tube"):
+        recipe = folder / f"{stem}.recipe.json"
+        native, step = folder / f"{stem}.model.json", folder / f"{stem}.step"
+        model, export = work / native.name, work / step.name
+        run([str(cli), "compile-station-solid", str(recipe), str(model)])
+        compare(native.name, native.read_bytes(), model.read_bytes())
+        audit = load_json(run([str(cli), "audit-native-feature", str(model), str(export)]))
+        if not audit["definition_reproduces_body"] or audit["revision"] != "sha256:" + sha256(model.read_bytes()):
+            raise RuntimeError(f"Station replay failed: {native.name}")
+        compare_step(step.name, step.read_bytes(), export.read_bytes())
+        checked.update((native, step))
+    return checked
+
+
 def check_bevel_replay(cli: Path, path: Path, work: Path, before: Path) -> None:
     check_frozen_archive(
         path, "d882459b8b0c821ca57e8cc98fb821812670c3864d35704f743296dbca34568d",
@@ -203,6 +220,14 @@ def main() -> None:
         check_frozen_archive(traces, "8ae7bbd5cd3b08055110d3372a29871855da0a7ca2790592b2484701be831f3f")
         covered.add(traces)
         checks += 1
+        # These are retained observations, not inputs to a new reserved draw.
+        cavities = results / "general-sweeps" / "cavities.zip"
+        check_frozen_archive(cavities, "5ccc34c9252cf112475b62158764564188c6aeda1219fb8b19e056581405ebbd")
+        covered.add(cavities)
+        checks += 1
+        station_outputs = check_station_outputs(cli, results / "general-sweeps", work)
+        covered.update(station_outputs)
+        checks += len(station_outputs)
         shipped = {p for p in results.rglob("*") if p.is_file()
                    and p.name.endswith((".model.json", ".step", ".zip"))}
         if covered != shipped:

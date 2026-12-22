@@ -1,0 +1,696 @@
+{
+  "schema": "station_solid_v1",
+  "frame": null,
+  "law": {
+    "kind": "extrusion",
+    "length": 8,
+    "section": {
+      "family": "sketch_layers_v2",
+      "base_operation_id": "outline",
+      "outer": {
+        "vertices": [
+          [
+            0,
+            0
+          ],
+          [
+            112,
+            0
+          ],
+          [
+            112,
+            84
+          ],
+          [
+            0,
+            84
+          ]
+        ],
+        "id": "profile",
+        "entity_ids": [
+          "profile-south",
+          "profile-east",
+          "profile-north",
+          "profile-west"
+        ]
+      },
+      "operations": [
+        {
+          "nurbs_entities": [
+            {
+              "degree": 2,
+              "knots": [
+                0,
+                0,
+                0,
+                1,
+                1,
+                3,
+                3,
+                7,
+                7,
+                10,
+                10,
+                10
+              ],
+              "controls": [
+                [
+                  21,
+                  14,
+                  1
+                ],
+                [
+                  21,
+                  21,
+                  1
+                ],
+                [
+                  28,
+                  42,
+                  2
+                ],
+                [
+                  14,
+                  42,
+                  2
+                ],
+                [
+                  28,
+                  56,
+                  4
+                ],
+                [
+                  28,
+                  28,
+                  4
+                ],
+                [
+                  112,
+                  56,
+                  8
+                ],
+                [
+                  168,
+                  56,
+                  8
+                ],
+                [
+                  336,
+                  224,
+                  16
+                ]
+              ],
+              "id": "void-1-circle"
+            }
+          ],
+          "id": "void-1",
+          "operation_id": "void-1-cut",
+          "operation": "remove",
+          "z_interval_mm": [
+            0,
+            8
+          ]
+        },
+        {
+          "vertices": [
+            [
+              34,
+              9
+            ],
+            [
+              52,
+              9
+            ],
+            [
+              52,
+              19
+            ],
+            [
+              34,
+              19
+            ]
+          ],
+          "id": "void-2",
+          "entity_ids": [
+            "void-2-south",
+            "void-2-east",
+            "void-2-north",
+            "void-2-west"
+          ],
+          "operation_id": "void-2-cut",
+          "operation": "remove",
+          "z_interval_mm": [
+            0,
+            8
+          ]
+        },
+        {
+          "nurbs_entities": [
+            {
+              "degree": 2,
+              "knots": [
+                0,
+                0,
+                0,
+                1,
+                1,
+                3,
+                3,
+                7,
+                7,
+                10,
+                10,
+                10
+              ],
+              "controls": [
+                [
+                  79,
+                  13,
+                  1
+                ],
+                [
+                  79,
+                  22,
+                  1
+                ],
+                [
+                  140,
+                  44,
+                  2
+                ],
+                [
+                  122,
+                  44,
+                  2
+                ],
+                [
+                  244,
+                  52,
+                  4
+                ],
+                [
+                  244,
+                  16,
+                  4
+                ],
+                [
+                  560,
+                  32,
+                  8
+                ],
+                [
+                  632,
+                  32,
+                  8
+                ],
+                [
+                  1264,
+                  208,
+                  16
+                ]
+              ],
+              "id": "void-3-circle"
+            }
+          ],
+          "id": "void-3",
+          "operation_id": "void-3-cut",
+          "operation": "remove",
+          "z_interval_mm": [
+            0,
+            8
+          ]
+        },
+        {
+          "vertices": [
+            [
+              93,
+              8
+            ],
+            [
+              105,
+              8
+            ],
+            [
+              105,
+              20
+            ],
+            [
+              93,
+              20
+            ]
+          ],
+          "id": "void-4",
+          "entity_ids": [
+            "void-4-south",
+            "void-4-east",
+            "void-4-north",
+            "void-4-west"
+          ],
+          "operation_id": "void-4-cut",
+          "operation": "remove",
+          "z_interval_mm": [
+            0,
+            8
+          ]
+        },
+        {
+          "vertices": [
+            [
+              8,
+              33
+            ],
+            [
+              22,
+              33
+            ],
+            [
+              22,
+              51
+            ],
+            [
+              8,
+              51
+            ]
+          ],
+          "id": "void-5",
+          "entity_ids": [
+            "void-5-south",
+            "void-5-east",
+            "void-5-north",
+            "void-5-west"
+          ],
+          "operation_id": "void-5-cut",
+          "operation": "remove",
+          "z_interval_mm": [
+            0,
+            8
+          ]
+        },
+        {
+          "nurbs_entities": [
+            {
+              "degree": 2,
+              "knots": [
+                0,
+                0,
+                0,
+                1,
+                1,
+                3,
+                3,
+                7,
+                7,
+                10,
+                10,
+                10
+              ],
+              "controls": [
+                [
+                  51,
+                  42,
+                  1
+                ],
+                [
+                  51,
+                  52,
+                  1
+                ],
+                [
+                  82,
+                  104,
+                  2
+                ],
+                [
+                  62,
+                  104,
+                  2
+                ],
+                [
+                  124,
+                  168,
+                  4
+                ],
+                [
+                  124,
+                  128,
+                  4
+                ],
+                [
+                  328,
+                  256,
+                  8
+                ],
+                [
+                  408,
+                  256,
+                  8
+                ],
+                [
+                  816,
+                  672,
+                  16
+                ]
+              ],
+              "id": "void-6-circle"
+            }
+          ],
+          "id": "void-6",
+          "operation_id": "void-6-cut",
+          "operation": "remove",
+          "z_interval_mm": [
+            0,
+            8
+          ]
+        },
+        {
+          "vertices": [
+            [
+              61,
+              36
+            ],
+            [
+              79,
+              36
+            ],
+            [
+              79,
+              50
+            ],
+            [
+              61,
+              50
+            ]
+          ],
+          "id": "void-7",
+          "entity_ids": [
+            "void-7-south",
+            "void-7-east",
+            "void-7-north",
+            "void-7-west"
+          ],
+          "operation_id": "void-7-cut",
+          "operation": "remove",
+          "z_interval_mm": [
+            0,
+            8
+          ]
+        },
+        {
+          "nurbs_entities": [
+            {
+              "degree": 2,
+              "knots": [
+                0,
+                0,
+                0,
+                1,
+                1,
+                3,
+                3,
+                7,
+                7,
+                10,
+                10,
+                10
+              ],
+              "controls": [
+                [
+                  107,
+                  42,
+                  1
+                ],
+                [
+                  107,
+                  50,
+                  1
+                ],
+                [
+                  198,
+                  100,
+                  2
+                ],
+                [
+                  182,
+                  100,
+                  2
+                ],
+                [
+                  364,
+                  168,
+                  4
+                ],
+                [
+                  364,
+                  136,
+                  4
+                ],
+                [
+                  792,
+                  272,
+                  8
+                ],
+                [
+                  856,
+                  272,
+                  8
+                ],
+                [
+                  1712,
+                  672,
+                  16
+                ]
+              ],
+              "id": "void-8-circle"
+            }
+          ],
+          "id": "void-8",
+          "operation_id": "void-8-cut",
+          "operation": "remove",
+          "z_interval_mm": [
+            0,
+            8
+          ]
+        },
+        {
+          "nurbs_entities": [
+            {
+              "degree": 2,
+              "knots": [
+                0,
+                0,
+                0,
+                1,
+                1,
+                3,
+                3,
+                7,
+                7,
+                10,
+                10,
+                10
+              ],
+              "controls": [
+                [
+                  23,
+                  70,
+                  1
+                ],
+                [
+                  23,
+                  79,
+                  1
+                ],
+                [
+                  28,
+                  158,
+                  2
+                ],
+                [
+                  10,
+                  158,
+                  2
+                ],
+                [
+                  20,
+                  280,
+                  4
+                ],
+                [
+                  20,
+                  244,
+                  4
+                ],
+                [
+                  112,
+                  488,
+                  8
+                ],
+                [
+                  184,
+                  488,
+                  8
+                ],
+                [
+                  368,
+                  1120,
+                  16
+                ]
+              ],
+              "id": "void-9-circle"
+            }
+          ],
+          "id": "void-9",
+          "operation_id": "void-9-cut",
+          "operation": "remove",
+          "z_interval_mm": [
+            0,
+            8
+          ]
+        },
+        {
+          "vertices": [
+            [
+              35,
+              62
+            ],
+            [
+              47,
+              62
+            ],
+            [
+              47,
+              78
+            ],
+            [
+              35,
+              78
+            ]
+          ],
+          "id": "void-10",
+          "entity_ids": [
+            "void-10-south",
+            "void-10-east",
+            "void-10-north",
+            "void-10-west"
+          ],
+          "operation_id": "void-10-cut",
+          "operation": "remove",
+          "z_interval_mm": [
+            0,
+            8
+          ]
+        },
+        {
+          "nurbs_entities": [
+            {
+              "degree": 2,
+              "knots": [
+                0,
+                0,
+                0,
+                1,
+                1,
+                3,
+                3,
+                7,
+                7,
+                10,
+                10,
+                10
+              ],
+              "controls": [
+                [
+                  77,
+                  69,
+                  1
+                ],
+                [
+                  77,
+                  76,
+                  1
+                ],
+                [
+                  140,
+                  152,
+                  2
+                ],
+                [
+                  126,
+                  152,
+                  2
+                ],
+                [
+                  252,
+                  276,
+                  4
+                ],
+                [
+                  252,
+                  248,
+                  4
+                ],
+                [
+                  560,
+                  496,
+                  8
+                ],
+                [
+                  616,
+                  496,
+                  8
+                ],
+                [
+                  1232,
+                  1104,
+                  16
+                ]
+              ],
+              "id": "void-11-circle"
+            }
+          ],
+          "id": "void-11",
+          "operation_id": "void-11-cut",
+          "operation": "remove",
+          "z_interval_mm": [
+            0,
+            8
+          ]
+        },
+        {
+          "vertices": [
+            [
+              89,
+              61
+            ],
+            [
+              107,
+              61
+            ],
+            [
+              107,
+              79
+            ],
+            [
+              89,
+              79
+            ]
+          ],
+          "id": "void-12",
+          "entity_ids": [
+            "void-12-south",
+            "void-12-east",
+            "void-12-north",
+            "void-12-west"
+          ],
+          "operation_id": "void-12-cut",
+          "operation": "remove",
+          "z_interval_mm": [
+            0,
+            8
+          ]
+        }
+      ],
+      "height_mm": 8
+    }
+  }
+}

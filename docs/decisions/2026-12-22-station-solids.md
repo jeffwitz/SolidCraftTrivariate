@@ -17,3 +17,10 @@ review. Applies to this stack, not a replacement of any existing engine.
 * Loft means successive parallel sections, not arbitrary boundary filling.
 * Review branches only, no integration into main. No host change or claim of
   solver readiness. No reserve lots unless all five gates pass.
+
+## Subsequent owner approval · 22 December 2026
+
+After the report, the owner explicitly authorized merging #281 and #287–#292
+into `main` on `origin`. This supersedes only the review-branch hold above.
+The failed one-shell gate, incomplete controls, reserve restriction and
+separate host and analysis decisions stand. See the [integration record](../STATUS.md).

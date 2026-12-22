@@ -351,7 +351,7 @@ function makeHomogeneousEvaluator(block) {
   };
 }
 
-function makeEvaluator(block) {
+export function makeEvaluator(block) {
   const evaluateHomogeneous = makeHomogeneousEvaluator(block);
   return (...parameters) => {
     const h = evaluateHomogeneous(...parameters);

@@ -1,5 +1,12 @@
 # Project status
 
+**Capability · [perimeter guards](capabilities/perimeter-factorization-guards.md) · 2026-12-22.** Protect one-parent end edits and the class of each
+closed span without reviving the singular-face constructor. Retain the
+strict two-arc refusal and explicitly request the tangent runs for the
+second edit and STEP replay. The full T3 failure below is historical;
+passing this targeted retest alone would not qualify the remaining suites.
+No change to the protected crossing, production policy or owner decisions.
+
 **Capability · [G+Smo transfer regressions](capabilities/gismo-native-parent-export.md#temporary-conforming-transfer-regression-only) · 2026-12-22.** Reuse `0bb73ff6` h0 geometry, canonical maps and
 traction oracles plus partial-interface derivative witnesses. A test-only
 bridge exports a temporary whole-face copy while the persistent adapter

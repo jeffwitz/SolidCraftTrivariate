@@ -350,20 +350,32 @@ fn audited_native_operand_replays_two_independent_treatments() {
     let first = request(cap_edges(&source, false, true), "chamfer");
     let (edited_once, step_once) = apply_selected_edit(&source, &first).unwrap();
     assert!(step_once.contains("MANIFOLD_SOLID_BREP"));
-    let second = request(cap_edges(&edited_once, true, false), "fillet");
+    // Two arc spans are not the whole tangent return: offsetting them also
+    // moves the two straight runs. Strict selection may not do that silently.
+    let arcs = cap_edges(&edited_once, true, false);
+    let before = edited_once.to_string();
+    let mut second = request(arcs, "fillet");
+    assert!(apply_selected_edit(&edited_once, &second).is_err());
+    assert_eq!(edited_once.to_string(), before);
+    let Json::Object(map) = &mut second else {
+        unreachable!()
+    };
+    map.insert("tangent_chain".into(), Json::Bool(true));
     let (edited_twice, step_twice) = apply_selected_edit(&edited_once, &second).unwrap();
     assert!(step_twice.contains("MANIFOLD_SOLID_BREP"));
-    assert_eq!(
-        edited_twice
-            .field("solidcraft_operand")
-            .unwrap()
-            .field("operations")
-            .unwrap()
-            .items()
-            .unwrap()
-            .len(),
-        2
-    );
+    let operations = edited_twice
+        .field("solidcraft_operand")
+        .unwrap()
+        .field("operations")
+        .unwrap()
+        .items()
+        .unwrap();
+    assert_eq!(operations.len(), 2);
+    assert!(operations[1]
+        .field("tangent_chain")
+        .unwrap()
+        .bool()
+        .unwrap());
     let replayed = audited_operand_geometry(&edited_twice).unwrap();
     let direct = apply_selected_model(&edited_once, &second).unwrap();
     let direct = audited_operand_geometry(&direct).unwrap();

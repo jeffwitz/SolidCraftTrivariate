@@ -9,6 +9,10 @@ pub fn sub(a: &Point, b: &Point) -> Point {
     std::array::from_fn(|i| &a[i] - &b[i])
 }
 
+pub(crate) fn dot(a: &Point, b: &Point) -> Q {
+    &a[0] * &b[0] + &a[1] * &b[1]
+}
+
 pub fn cross2(a: &Point, b: &Point) -> Q {
     &a[0] * &b[1] - &a[1] * &b[0]
 }

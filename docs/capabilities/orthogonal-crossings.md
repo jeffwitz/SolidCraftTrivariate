@@ -3,7 +3,10 @@
 Kind: Capability. Opt-in `NativeFeature::compile_orthogonal_crossing`.
 Implements the [U0](../decisions/2026-12-20-single-compiled-volume.md)
 construction test for a different intersection topology. Not a port of
-the cubic crossing, a host command or a new format.
+the cubic crossing, a host command or a new format. This page covers the
+affine case. For curved longitudinal edges the same call uses the stricter
+[graph crossing contract](graph-crossings.md); the Q2 checks below do not
+qualify those non-affine maps.
 
 ## Input and refusals
 

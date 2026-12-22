@@ -4,7 +4,7 @@ use crate::{
     analysis_rails::{self as rails, Cycle, Entity},
     exact::{
         bezier::{self, Q},
-        planar::{self, cross2, sub, Point},
+        planar::{self, cross2, dot, sub, Point},
         speed::Net,
         sweep::{self, Result},
     },
@@ -59,10 +59,6 @@ pub(crate) fn q(n: usize) -> Q {
 pub(crate) fn xy(h: &[Q; 3]) -> Point {
     [&h[0] / &h[2], &h[1] / &h[2]]
 }
-fn dot(a: &Point, b: &Point) -> Q {
-    &a[0] * &b[0] + &a[1] * &b[1]
-}
-
 fn stock_polygon(stock: &Cycle) -> Result<Vec<Point>> {
     let mut p = Vec::new();
     for rail in &stock.rails {
@@ -88,6 +84,7 @@ fn stock_polygon(stock: &Cycle) -> Result<Vec<Point>> {
     Ok(p)
 }
 
+#[derive(Clone)]
 pub(crate) struct Arc {
     pub(crate) rail: usize,
     pub(crate) chart: usize,
@@ -130,6 +127,11 @@ pub(crate) fn fan(arcs: &[Arc], p: &[Point]) -> Result<Point> {
     let center: Point = std::array::from_fn(|k| {
         arcs.iter().map(|a| xy(&a.net[0])[k].clone()).sum::<Q>() / q(arcs.len())
     });
+    verify_fan(arcs, p, &center)?;
+    Ok(center)
+}
+
+pub(crate) fn verify_fan(arcs: &[Arc], p: &[Point], center: &Point) -> Result<()> {
     let mut turns = 0;
     for a in arcs {
         let mut earlier = Vec::new();
@@ -138,7 +140,7 @@ pub(crate) fn fan(arcs: &[Arc], p: &[Point]) -> Result<Point> {
             {
                 return Err("inner hull not inside stock");
             }
-            let v = sub(&pos, &center);
+            let v = sub(&pos, center);
             if earlier.iter().any(|u| cross2(u, &v) <= Q::zero()) {
                 return Err("uncertified polar sector");
             }
@@ -151,7 +153,7 @@ pub(crate) fn fan(arcs: &[Arc], p: &[Point]) -> Result<Point> {
     if turns != 1 {
         return Err("invalid winding");
     }
-    Ok(center)
+    Ok(())
 }
 
 /// Pair every outer corner to the closest forward ray, comparing angles
@@ -181,11 +183,16 @@ fn corners(ray: &[Point], p: &[Point], center: &Point) -> Result<Vec<usize>> {
     Ok(out)
 }
 
-struct Side {
-    edge: usize,
-    bounds: [Q; 2],
+pub(crate) struct Side {
+    pub(crate) edge: usize,
+    pub(crate) bounds: [Q; 2],
 }
-fn match_sides(arcs: &[Arc], p: &[Point], center: &Point, uniform: bool) -> Result<Vec<Side>> {
+pub(crate) fn match_sides(
+    arcs: &[Arc],
+    p: &[Point],
+    center: &Point,
+    uniform: bool,
+) -> Result<Vec<Side>> {
     let ray: Vec<_> = arcs.iter().map(|a| sub(&xy(&a.net[0]), center)).collect();
     let starts = corners(&ray, p, center)?;
     let n = arcs.len();

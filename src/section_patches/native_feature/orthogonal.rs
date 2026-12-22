@@ -6,7 +6,9 @@ pub(super) const CONTEXT: &str = "compiled-orthogonal-crossing:exact-closed-50";
 
 impl NativeFeature {
     /// Explicit Rust-only compilation of the complete section and lateral cut.
-    /// No construction of an intermediate ring body and no fallback policy.
+    /// Rectangular stock, disjoint through openings and one blind side cut.
+    /// A longitudinal edge can be a rational graph over the across-entry
+    /// coordinate. No intermediate ring body and no fallback policy.
     pub fn compile_orthogonal_crossing(
         uuid: String,
         base: Json,

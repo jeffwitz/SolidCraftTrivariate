@@ -1,5 +1,15 @@
 # Project status
 
+**Claim · prospective station shell and material checks · 2026-12-22** —
+[Results and retained STEP](results/station-shells.md) · [protocol](plans/2026-12-22-station-shells.md).
+Both gates passed on `a8c28716` (80/80 new; 12/12 fixed). Sole draw
+complete; do not repeat. Of 80 requested edits, 68 were accepted and
+12 refused atomically. Shell counts, signed volumes, cavity correspondence
+and two-sided probes concern the original revisions. No qualification
+of arbitrary sections, edits, mechanical fields or host exchange policy.
+Historical L5 remains failed. The owner can separately decide whether to
+adopt the product rule for other audits. No kernel changes.
+
 **Capability · terminal-chart replay · 2026-12-22** — The separate
 [terminal example](capabilities/terminal-charts.md) now uses the public
 single-span map certificate, retaining strict positivity except for a

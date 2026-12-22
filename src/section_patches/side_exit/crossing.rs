@@ -9,7 +9,7 @@ use num_traits::{Signed, Zero};
 
 // Limit the denominator of a proxy, not the precision of the rational
 // root test. The complete wall must still pass the physical APPROX gate.
-const MAX_PROXY_DENOMINATOR: usize = 1 << 13;
+pub(super) const MAX_PROXY_DENOMINATOR: usize = 1 << 13;
 
 fn cut(strip: &mut Strip<'_>, arc: Arc, pieces: &mut Vec<Arc>) -> Result<()> {
     let values: Vec<_> = arc
@@ -30,14 +30,22 @@ fn cut(strip: &mut Strip<'_>, arc: Arc, pieces: &mut Vec<Arc>) -> Result<()> {
     if changes != 1 {
         return Err("ambiguous box edge intersection");
     }
-    split(arc, &values, 0, &q(1), pieces, |amount, du, a| {
-        let chart = &strip.cycle.rails[a.rail].charts[a.chart];
-        let width = &strip.req.size[0];
-        let speed =
-            width * polynomial::sqrt_enclosure(&(&chart.local_speed2[1] / (width * width)), 32)?.1;
-        let bound = (amount + speed * du) * q(1).max(strip.req.slope.clone());
-        accept(&mut strip.deviation, bound)
-    })
+    split(
+        arc,
+        &values,
+        0,
+        &q(1),
+        MAX_PROXY_DENOMINATOR,
+        pieces,
+        |amount, du, a| {
+            let chart = &strip.cycle.rails[a.rail].charts[a.chart];
+            let width = &strip.req.size[0];
+            let speed = width
+                * polynomial::sqrt_enclosure(&(&chart.local_speed2[1] / (width * width)), 32)?.1;
+            let bound = (amount + speed * du) * q(1).max(strip.req.slope.clone());
+            accept(&mut strip.deviation, bound)
+        },
+    )
 }
 
 pub(super) fn accept(deviation: &mut Q, bound: Q) -> Result<()> {
@@ -55,10 +63,11 @@ pub(super) fn split(
     values: &[Q],
     axis: usize,
     pivot: &Q,
+    budget: usize,
     pieces: &mut Vec<Arc>,
     certify: impl FnOnce(Q, Q, &Arc) -> Result<()>,
 ) -> Result<()> {
-    let (u, du) = polynomial::crossing_parameter(values, MAX_PROXY_DENOMINATOR)?;
+    let (u, du) = polynomial::crossing_parameter(values, budget)?;
     let (mut a, mut b) = bezier::split(&arc.net, &u);
     let delta = -polynomial::evaluate(&polynomial::bernstein_to_power(values), &u) / pivot;
     if !delta.is_zero() {

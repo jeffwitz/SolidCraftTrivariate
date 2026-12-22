@@ -12,6 +12,7 @@ not an editable `NativeFeature`, host command or analysis admission.
 If the exit face should follow from the direction, use
 [`compile_oblique`](edge-exit.md) with the same request. It also admits
 a transverse crossing of the lower edge and an opposite-only exit.
+For drift along both entry axes, use [`compile_spatial`](vertex-exit.md).
 
 Generate all three sketches and their placements with Rust alone:
 

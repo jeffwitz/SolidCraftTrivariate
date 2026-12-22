@@ -1,5 +1,57 @@
 # Project status
 
+**Capability · first-hit diagram of a spatial box opening · 2026-12-21** —
+`capability/first-hit-diagram`, Rust `941f7652` over `69cddc01`.
+[Contract and replay](capabilities/vertex-exit.md). `compile_spatial` now
+derives one, two or three first faces from a closed profile, stock
+and direction. A change of first plane is a seam of the same removal.
+For example, the world vector `1 -1 -6` on the same cube and spline now
+reaches only the bottom; `1 -1 -1` cuts the vertical edge but not the
+bottom; `1 -1 -2` removes the vertex. No topology or target supplied.
+The planar strip keeps its previous layout. This supersedes the earlier
+spatial scope and rejection of `1 -1 -6` below.
+
+- Geometry: one certified polar turn about the derived centre; no switch,
+  one transverse chord or three active rays. Exact on quantized input or
+  certified wall correction including the lips. Every accepted closed
+  span has `det J > 0` and `κ₂ ≤ 50`. A fill can acquire exact midpoint
+  knots without changing its parent or its material. Not a qualification
+  of any field or solver. No host command or in-place edit. Arbitrary
+  loops, tangencies, multiple chords and unrestricted directions remain open.
+- STEP: the example reopens the native body before export. Some scaled
+  oblique side/side cases exceed the integer range of temporary cells in
+  the default presentation. Explicit `--split-edges` presents the native
+  boundary directly; no silent retry or alternate geometry. No new
+  format, tolerance or owner decision; no input needed from the owner.
+- Verified on `941f7652`: `cargo test --release --locked --offline --test vertex_exit --test edge_exit --test side_exit --test analysis_annulus --test analysis_rails --test native_nurbs_body_views --test canonical_sweeps -- --nocapture`
+  (41 active tests), and `SCT_SWEEP_OCCT="$PWD/build/sweep-occt" cargo test --release --locked --offline --test vertex_exit --test edge_exit --test side_exit -- --ignored --nocapture`
+  (9 additional tests). The same 50 seeded profiles in five placements
+  per series: side, planar edge, vertex, and drift distributed over the six
+  other spatial exit sets. Replayed 58 previous successes (45 library
+  exports and 13 CLI vectors): identical native files and STEP except for
+  the header timestamp, also compared directly to fresh runs of the old
+  binaries. The [digest regression](../tests/regressions/first_hit_replay.rs)
+  runs in the ignored suite.
+- `for g in side-exit edge-exit vertex-exit first-hit; do python3 tests/references/side_exit_bounds.py build/"$g"-cases/*.json || exit 1; done`:
+  the independent tensor audit passed on 10,035 closed spans in 80 models
+  (45 default and 35 direct STEP readbacks). The largest reported upper
+  bound was 49.099. The additional skew case (entry direction `5 -6 4`)
+  reproduces the default export limit at scale 3 and at scale 2 with
+  rotation and translation; direct readback passes all five placements.
+- Local bundle `~/solidcraft-artifacts/first-hit-941f7652`:
+  `cargo build --locked --offline --release --example vertex_exit` then
+  `./vertex_exit NEW_DIRECTORY DX DY DZ` for the seven world vectors in
+  `audit/dirs.txt`. `bash audit/replay.sh` and `bash audit/verify.sh` passed
+  after ZIP extraction: empty PATH, exact replay except STEP header time,
+  wall and tensor bounds, SolidCraft and Open CASCADE single-solid readbacks
+  with matching volume and centroid. `strace -f -e trace=execve` on `1 -1 -1`
+  showed only the Rust program. Both explicit STEP presentations on all
+  seven inputs produced identical native bytes and matching readbacks.
+- `EDGE_GENERALITY_BASE=69cddc01 make check-edge-generality`, `make check`
+  and `make check-published-geometry` passed on `941f7652`: 67 fresh gallery
+  builds, one historical publication, 301 downloads, 42 geometry parity
+  checks and 255/255 recipe replays. No tracked geometry changed.
+
 **Capability · first-hit opening across a box vertex · 2026-12-21** —
 `capability/vertex-exit` over `92c3ac02`. The [Rust constructor and example](capabilities/vertex-exit.md)
 use the stock, one closed sketch and a direction. The three earliest-hit
@@ -11,8 +63,9 @@ the library uses the entry frame. The planar path remains available.
 - Geometry: one polar turn about the projected corner, all three first hits
   and a certified ring and convex fill. Exact rational or bounded wall on
   quantized input including both lips. Positive determinant and κ₂ ≤ 50 on
-  closed spans; no mechanical qualification. General spatial one- and two-face
-  exits, non-polar contours, editable replay and host features remain open.
+  closed spans; no mechanical qualification. Spatial one- and two-face exits
+  were not covered at this revision; see the first-hit diagram above.
+  Non-polar contours, editable replay and host features remain open.
   No changes to owner decisions, formats or tolerances. No owner input needed.
 - Checked on `f9728266`: `cargo test --release --locked --offline --test vertex_exit --test side_exit --test edge_exit --test analysis_annulus --test analysis_rails --test native_nurbs_body_views --test canonical_sweeps -- --nocapture`
   (38 active tests), plus both ignored `vertex_exit` tests and the independent
@@ -49,7 +102,7 @@ not in-place edits, host commands or an alternative route on refusal.
   input, otherwise a bounded wall correction including both lips, recorded
   on the native regions. Refuse grazing, ambiguous cuts or missing proofs.
   Maps: positive determinant and κ₂ ≤ 50 on closed spans. Analysis deferred.
-  For spatial three-face exits see [vertex exit](capabilities/vertex-exit.md).
+  For spatial directions see [first-hit diagrams](capabilities/vertex-exit.md).
   Multiple chords, unrestricted directions and editable replay remain open.
   No changes to owner decisions, formats or tolerances. No owner input needed.
 - Checked on `23b92797`: `cargo test --release --locked --offline --test side_exit --test edge_exit --test analysis_annulus --test analysis_rails --test native_nurbs_body_views --test canonical_sweeps -- --nocapture`
@@ -557,7 +610,7 @@ entries below refer to their individual revisions, not the current PDF.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
-| [Spatial opening across a vertex](capabilities/vertex-exit.md) | Box and one closed rational contour with one polar turn about the projected vertex. Three first-hit regions, all lateral sign pairs. | Rust `section_patches::side_exit::compile_spatial`; regular ring and convex fills, exact or bounded wall, saved NURBS and STEP. No general spatial one- or two-face exit, edit or field. |
+| [Spatial first-hit diagram](capabilities/vertex-exit.md) | Box and one closed rational contour with a certified polar turn. One, two or three first planes; at most one chord or one three-ray junction. | Rust `section_patches::side_exit::compile_spatial`; regular ring and convex fills, exact or bounded wall, saved NURBS and STEP. Conservative refusals; no edits or field qualification. |
 | [First-hit oblique opening](capabilities/edge-exit.md) | Box and one closed rational contour. Side, opposite or both faces across one transverse chord. | Rust `section_patches::side_exit::compile_oblique`; exact or bounded wall, regular closed spans, saved native volume and STEP. No host edit or field qualification. |
 | [Oblique side exit](capabilities/side-exit.md) | One closed rational contour on a box, parallel rulings to an adjacent face, regular strip and two conforming fills. | Rust `section_patches::side_exit::compile`, saved native body and STEP. Polar correspondence required. Static geometry only; no host command, edit or field. |
 | [Orthogonal crossings](capabilities/orthogonal-crossings.md) | Through rectangular wells plus an inset blind lateral rectangle, regular exact affine spans. | Opt-in Rust library `NativeFeature::compile_orthogonal_crossing`, not a desktop command. Height and side depth only, preserve incidence or refuse. |

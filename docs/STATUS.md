@@ -48,6 +48,31 @@ pairs and transformed copies. This step does not handle arbitrary holes or
 free-form matching. Analysis deferred. No change to owner decisions or
 frozen claims.
 
+**Capability · polygon/circle lofts · 2026-12-22** — [L3 correspondence](capabilities/ruled-lofts.md#moving-polygons-and-exact-circular-levels)
+on `capability/polygon-round-lofts`, above the moving-polygon PR #295.
+Choose exact circular rails once from a polygon. Keep the same weights and
+one regular core dissection across the levels. Require strict moving winding,
+regular stored spans and exact incidence. Includes gauge-overflow and
+radius-edit regressions. Solid outline only; no arbitrary holes, universal
+partition guarantee, new format, owner decision or change to frozen results.
+Geometry, conditioning and mechanical admission are distinct; analysis
+remains deferred.
+
+On `ef664bfc`, 33 active tests passed in `polygon_round_lofts`,
+`polygon_lofts`, `ruled_lofts` (exclude `cohort`), `nurbs_profile_lineage_v2`
+and `native_nurbs_body_views`. This includes the mixed generator, transformed
+copies and STEP readback. The independent contour checks are engineering
+tests, not new coverage measurements. On the same clean revision,
+`make check VALIDATION_NO_CACHE=1` and `make check-published-geometry`
+passed (67 gallery rebuilds, 301 downloads, 51 parity checks and 255/255
+recipe replays). `make check-edge-generality` passed against `fdc88db1`.
+The separate `make check-full` run on the terminal example repair
+`aa0e8316` passed the four initial campaigns, compiled past the old
+`E0603` stop and was running integration tests at this checkpoint.
+It is neither a completed T3 result nor qualification of these lofts.
+No hybrid work started. The next performance step is to test reusing
+exact face extractions without weakening the interface checks.
+
 **Open owner decision:** [sealed voids](blockers/2026-12-22-station-shells.md).
 L5 failed its 100% gate (78/80). OCCT verified one valid solid but counted
 two shells for both complete turns of a perforated profile. Separate signed
@@ -2211,7 +2236,7 @@ their narrower admitted classes and qualification limits recorded above.
 | Terminal-chart replay (example) | Single-span exact map classification; only a proven outer terminal pole may collapse. No solver admission. | [Terminal charts](capabilities/terminal-charts.md) |
 | Regular section (opt-in) | Through-only loops, true corners and local quadrilateral fans. Exact partial interfaces; planar quality separate. | [L1](capabilities/regular-sections.md) |
 | Rigid stations (opt-in) | One parent per chart for lines and off-axis quarter turns, no axis core. | [L2](capabilities/station-operator.md) |
-| Parallel ruled loft (opt-in) | N levels, compatible rectangular/round collars or a common translation and positive axis scaling, or a single moving polygon with a proven shared dissection. No general free-form correspondence. | [L3](capabilities/ruled-lofts.md) |
+| Parallel ruled loft (opt-in) | N levels, compatible rectangular/round collars or a common translation and positive axis scaling, or a moving polygon with a proven shared dissection, including solid polygon/circle sequences with strict winding and exact common gauges. No general free-form correspondence. | [L3](capabilities/ruled-lofts.md) |
 | Tangent path sweep (opt-in) | Rational bends and lines, remote separation proof, bounded common-matrix rounding on open-chain overflow. | [L4](capabilities/path-sweeps.md) |
 | Station sidecar (opt-in) | Rust replay, topology-preserving atomic edits and STEP. Single-shell gate failed on sealed voids; no solver or host admission. | [L5](capabilities/station-recipes.md) |
 | Offline analysis rails | Oriented, protected, regular sketch cycles; no volume or solver status | [S0](capabilities/analysis-rails.md) |

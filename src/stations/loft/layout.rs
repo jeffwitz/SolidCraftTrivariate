@@ -20,7 +20,7 @@ impl Profile {
         let y = if k % 4 >= 2 { hi } else { lo };
         [x[0].clone(), y[1].clone()]
     }
-    fn parse(l: &Loop) -> Result<Self> {
+    pub(super) fn parse(l: &Loop) -> Result<Self> {
         let first = l.spans.first().ok_or("empty loft contour")?;
         if let Some((c, r)) = crate::section_patches::exact_circle(&first.controls) {
             for s in &l.spans {

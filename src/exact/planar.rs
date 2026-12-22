@@ -59,3 +59,31 @@ pub fn lerp(a: &Point, b: &Point, t: &Q) -> Point {
 pub fn quad_determinants(quad: &[Point; 4]) -> [Q; 4] {
     std::array::from_fn(|i| orient(&quad[i], &quad[(i + 1) % 4], &quad[(i + 3) % 4]))
 }
+
+/// Intersect a convex subject with every closed left half-plane of the
+/// directed clipper. For a simple CCW clipper this computes its visibility
+/// kernel within the subject, not a general nonconvex polygon Boolean.
+pub(crate) fn clip(subject: &[Point], clipper: &[Point]) -> Vec<Point> {
+    let mut polygon = subject.to_vec();
+    for i in 0..clipper.len() {
+        let (a, b) = (&clipper[i], &clipper[(i + 1) % clipper.len()]);
+        let input = std::mem::take(&mut polygon);
+        if input.is_empty() {
+            break;
+        }
+        for j in 0..input.len() {
+            let (p, r) = (&input[j], &input[(j + 1) % input.len()]);
+            let dp = orient(a, b, p);
+            let dr = orient(a, b, r);
+            if dp >= Q::zero() {
+                polygon.push(p.clone());
+            }
+            if (dp < Q::zero() && dr > Q::zero()) || (dp > Q::zero() && dr < Q::zero()) {
+                let t = &dp / (&dp - &dr);
+                polygon.push(lerp(p, r, &t));
+            }
+        }
+        polygon.dedup();
+    }
+    polygon
+}

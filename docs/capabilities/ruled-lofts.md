@@ -84,3 +84,54 @@ rectangle to trapezoid, distorted hexagon, L, pentagon and U, 50 distinct
 seeded pairs with transformed copies, a moving triangle, three levels,
 independent even/odd and area oracles, replay, STEP and atomic refusal of
 intermediate collapse. Set `STATION_OCCT` and `STATION_OUT` for readback.
+
+## Moving polygons and exact circular levels
+
+For a single solid loop one or more levels may instead be full rational
+circles (one entity, zero `shift`). Keep the original rectangle/circle
+route when it applies. Otherwise require the same corner count at all
+polygonal levels, a strict visibility centre for each, and a common
+regular partition for the contracted cores. The mixed construction is not
+an arbitrary boundary match. It has no new tolerance, format or path type.
+
+1. Clip the bounding rectangle by every directed side's left half-plane.
+   Use the mean of the resulting vertices, checking its strict visibility
+   against every original side. The first polygon fixes the circular
+   correspondence at all levels. Rotate each ray in section coordinates
+   to `x>0, y>=0` by quarter turns. With `g` twice the least power of two
+   at least the corner count, choose the nearest multiple of `1/g` to
+   `y/(x + max(x,y) + min(x,y)/2)`. Map that free parameter `s` to the
+   exact unit vector `(1-s²,2s)/(1+s²)` and undo the turns. This chooses a
+   correspondence, not an approximation of the circle or the polygon.
+   Reject collisions and nonpositive consecutive crosses. The quadrant
+   rule is monotone, so the accepted directions go around exactly once.
+2. Between unit directions `a,b` let `T = cross(a,b)/(1 + dot(a,b))`.
+   Traverse the exact minor arc by angle `2 atan(T u)` from `a`, `0≤u≤1`.
+   Represent the paired straight side with the identical denominator and
+   elevate both to cubic. The same weights throughout mean a generator
+   interpolates **physical** positions linearly. Contract the corner
+   polygons halfway to the centres and use the shared dissection above.
+   Restrict the outer rail exactly at any added side midpoint. The collar
+   joins this core with complete common edges; it has no collapsed pole.
+3. For each pair `i<j` of Euclidean rail controls, prove the rays from the
+   interpolated centre have strictly positive cross product at every
+   height using the quadratic sign test above. The angular derivative
+   numerator is a sum of these crosses with positive weights and factors
+   `B_i B'_j − B_j B'_i ≥ 0` (strict for some pair even at an endpoint).
+   The rim therefore advances strictly, cannot cross the centre, and
+   keeps its original winding one. Oriented cancellation, the strictly
+   positive stored Jacobians and strictly increasing height give the same
+   single-coverage argument as for the polygon. Missing proofs, holes in
+   this correspondence, excessive control range or inconsistent gauges
+   refuse atomically. Conditioning remains separate; analysis is deferred.
+
+Polygon interfaces are ordered by parent, side and parameter domain, not
+by changing world coordinates. Edits still require unchanged incidence and
+face ownership. `cargo test --profile iter --offline --locked --test
+polygon_round_lofts` checks 50 distinct seeded pairs, pentagons, hexagons,
+octagons, a reverse loft, three levels, transformed copies, replay, STEP,
+radius edits, near misses and two regressions. Independent tests integrate
+the boundary using Green's theorem and classify interior quadrature points
+by ray bisection on the moving outline. Set `STATION_OCCT` and
+`STATION_OUT` for independent STEP readback. These are engineering tests,
+not an extension or a replay of any frozen campaign.

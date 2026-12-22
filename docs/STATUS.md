@@ -1,5 +1,11 @@
 # Project status
 
+**Capability · [G+Smo transfer regressions](capabilities/gismo-native-parent-export.md#temporary-conforming-transfer-regression-only) · 2026-12-22.** Reuse `0bb73ff6` h0 geometry, canonical maps and
+traction oracles plus partial-interface derivative witnesses. A test-only
+bridge exports a temporary whole-face copy while the persistent adapter
+continues to refuse partial interfaces. No CLI, identity format or solver
+change. Higher-level comparisons remain historical. No owner decision.
+
 **Capability · [through wall identity](capabilities/through-wall-identity.md) · 2026-12-22.** Two regressions reproduced on `03063c08`: an unrelated edit could claim a cached wall, and a renamed curve could inherit an existing sweep rim. Check all through pieces and protect the source set on local or rim edits. The typed circle edit replays later operations atomically. No new schema or host binding. No owner decision.
 
 **Validation update.** `make check-full` on `aa0e8316` ended with a failure in `edge_treatment_complex::audited_native_operand_replays_two_independent_treatments`, reproduced separately on `03063c08`. The second selection was refused. This supersedes the earlier in-progress notice; no full pass.

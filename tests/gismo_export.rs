@@ -552,3 +552,6 @@ fn malformed_parent_refusals_leave_the_input_unchanged() {
     assert!(export_native_parent_representation(&bad_shape).is_err());
     assert_eq!(bad_shape, original_bad_shape);
 }
+
+#[path = "references/gismo_elasticity/transfer.rs"]
+mod transfer;

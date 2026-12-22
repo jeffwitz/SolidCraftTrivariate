@@ -1,5 +1,13 @@
 # Project status
 
+**Capability · affine rational STEP rails · 2026-12-22.**
+[Exact coefficient identity](capabilities/native-nurbs-volumes.md) in the
+split-edge exporter only. A cubic gauge of a unit cube reproduced the
+control reversal refusal independently of lofts. True reversals still
+refuse. No persistent geometry change, new tolerance or owner decision.
+Full T3 on the candidate remains a precondition for integration.
+
+
 **Capability · subdivision-aware station encoding · 2026-12-22.**
 [Common grid over complete legs](capabilities/path-sweeps.md) on the
 station stack. The independent two-bend, twelve-opening reproduction now

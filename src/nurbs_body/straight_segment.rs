@@ -12,7 +12,7 @@
 //! predicates prove that the canonical endpoint line has the same physical
 //! locus, even though its parameterization differs.
 
-use crate::exact::bezier::Q;
+use crate::exact::{bezier::Q, polynomial};
 use num_traits::{One, Zero};
 
 /// A certified physical segment and its affine degree-one representation.
@@ -90,6 +90,9 @@ pub(crate) fn canonical_straight_segment(
             .sum::<Q>()
             / &length_squared;
         if parameter < Q::zero() || parameter > Q::one() || parameter < previous {
+            if affine_trace(controls, &start, &direction) {
+                break;
+            }
             return Err("straight curve controls backtrack along the segment");
         }
         previous = parameter;
@@ -114,6 +117,25 @@ pub(crate) fn canonical_straight_segment(
         end,
         controls,
     }))
+}
+
+// A positive polynomial gauge can reverse the order of the Euclidean
+// controls of a perfectly affine line. After exact collinearity, a single
+// varying coordinate suffices to prove X = (start + t * direction) W on
+// the entire span. No cancellation, sampling or change of parent gauge.
+fn affine_trace(controls: &[[i64; 4]], start: &[Q; 3], direction: &[Q; 3]) -> bool {
+    let Some(axis) = direction.iter().position(|v| !v.is_zero()) else {
+        return false;
+    };
+    let power = |k: usize| {
+        let values = controls
+            .iter()
+            .map(|h| Q::from_integer(h[k].into()))
+            .collect::<Vec<_>>();
+        polynomial::bernstein_to_power(&values)
+    };
+    let line = vec![start[axis].clone(), direction[axis].clone()];
+    power(axis) == polynomial::mul(&line, &power(3))
 }
 
 fn collinear_with_direction(offset: &[Q; 3], direction: &[Q; 3]) -> bool {

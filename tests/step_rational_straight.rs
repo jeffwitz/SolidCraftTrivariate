@@ -533,3 +533,6 @@ fn curved_interface_trace_sews_across_unequal_patch_knot_partitions() {
         assert_eq!(body.to_json(), original);
     }
 }
+
+#[path = "regressions/affine_step_rails.rs"]
+mod affine_step_rails;

@@ -1,5 +1,13 @@
 # Project status
 
+**Claim · prospective station shell and material checks · 2026-12-22** —
+[Follow-up protocol](plans/2026-12-22-station-shells.md) on `aa0e8316`
+with no kernel change. Freeze at the first commit adding that document.
+One fresh 80-recipe draw, plus 12 fixed controls. Predict shells from the
+product topology, check signed volumes, material on both sides and all
+native integration nodes. Do not rerun or rescore the old study. Review
+the prospective rule separately from exchange policy for other solids.
+
 **Capability · terminal-chart replay · 2026-12-22** — The separate
 [terminal example](capabilities/terminal-charts.md) now uses the public
 single-span map certificate, retaining strict positivity except for a

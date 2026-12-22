@@ -56,6 +56,14 @@ Decide whether to require the recipe-predicted shell count in future
 draws. Keep both failures.
 No reserve lots, fallback to an old engine or host change.
 
+**Claim · station sweep cost · 2026-12-22** — [Protocol](plans/2026-12-22-station-sweep-cost.md)
+on `fdc88db1` · [Results and raw rows](results/station-sweep-cost.md)
+(freeze `ef191afb`). Single draw complete; do not repeat. On both held
+perforated plates in both builds, the separate interface replay cost more
+than half as much CPU time as construction. It is not an additive profile
+or a reproduction of the external 181 s. Next candidate: reuse exact face
+extractions within one validation. No kernel changes or owner decision.
+
 **Capability · opt-in Rust stations, integrated above `8f625cad`** —
 The owner lifted the review-only hold in U0-S. Merge commits retain the
 frozen protocol and generators (#281 `c0bedcc6`), regular sections (#287

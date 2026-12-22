@@ -1,5 +1,21 @@
 # Project status
 
+**Capability · terminal-chart replay · 2026-12-22** — The separate
+[terminal example](capabilities/terminal-charts.md) now uses the public
+single-span map certificate, retaining strict positivity except for a
+proved collapsed terminal rail. No kernel changes. `cargo check --locked
+--offline --example terminal_charts` and `cargo test --release --locked
+--offline --example terminal_charts` passed, including transformed, folded,
+wrong-edge and noncollapsed controls. All 58 designs generated with
+`scripts/experiments/terminal_charts.py OUTPUT --seeded` passed native
+replay and STEP export. This does not repeat the historical OCCT study.
+
+The owner requested a fresh full `make check-full` (T3) after the repair;
+record its outcome separately from the earlier failed run and from the
+station draws. No repeat of a frozen station draw, change to L5 or hybrid
+work. Review priority after T3: prospective closure and membership checks,
+polygon correspondence and sweep cost diagnosis.
+
 **Claim · regular sections and station solids · 2026-12-22** — The owner
 approved the station stack for `main` after review. Integration does not
 change any gate or confer mechanical admission. [One-page results](results/general-sweeps.md) · [observations,
@@ -44,13 +60,13 @@ no change to Rust, reference routines, thresholds or results.
 cargo test --release --locked --offline --test station_recipes --test station_reference --test regular_sections --test station_operator --test ruled_lofts --test path_sweeps -- --skip cohort
 ```
 
-**T3 failed; not a full pass.** The single `make check-full` at `0d4e3859`
+**Earlier T3 failed; not a full pass.** The first `make check-full` at `0d4e3859`
 passed the four initial release sweeps and the edge-generality policy check.
 `cargo test` then stopped compiling `examples/terminal_charts.rs` (E0603):
 its path-included `jacobian3.rs` accesses private `exact::tensor_jacobian`.
 `cargo check --offline --locked --example terminal_charts` reproduced the
 same error on pre-integration `8f625cad`. Later T3 targets did not run.
-Repair the example separately; no relaxation of the Jacobian check. Local
+See the separate example repair above. Original local
 logs: `~/solidcraft-artifacts/stations/{t3,pre-station-example,merge-rebuilt}.log`.
 
 **Capability · integrated oblique openings and rational graph crossings · 2026-12-22** —
@@ -2164,6 +2180,7 @@ their narrower admitted classes and qualification limits recorded above.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
+| Terminal-chart replay (example) | Single-span exact map classification; only a proven outer terminal pole may collapse. No solver admission. | [Terminal charts](capabilities/terminal-charts.md) |
 | Regular section (opt-in) | Through-only loops, true corners and local quadrilateral fans. Exact partial interfaces; planar quality separate. | [L1](capabilities/regular-sections.md) |
 | Rigid stations (opt-in) | One parent per chart for lines and off-axis quarter turns, no axis core. | [L2](capabilities/station-operator.md) |
 | Parallel ruled loft (opt-in) | N levels, compatible rectangular/round collars or a common translation and positive axis scaling. No general free-form correspondence. | [L3](capabilities/ruled-lofts.md) |

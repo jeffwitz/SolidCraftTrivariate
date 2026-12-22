@@ -21,7 +21,17 @@ uses exact midpoint elevation after integer quantization. Initial controls
 are floating point candidates. Rust checks the stored homogeneous nets
 with exact rational interface comparisons, orientation and Bernstein
 Jacobian certification except on explicitly collapsed terminal rails.
-The 50 generated variants and eight controls yielded single valid solids
+The Rust example calls `BezierCellView::map_class` on each single-span
+parent, not a second compilation of a private verifier. Accept `Regular`
+or a certified simple or quadratic pole exactly along `u=w=1`. A zero with
+a noncollapsed trace, a pole elsewhere, a fold or an unproved sign refuses
+before STEP output. This experimental rail exception does not apply to
+station solids. No new tolerance or approximation rule.
+
+Run `cargo test --release --locked --offline --example terminal_charts` for
+50 seeded similarity transforms, with a folded and a wrong-rail control,
+and a noncollapsed contact edge. The historical 50 generated variants and
+eight controls yielded single valid solids
 on independent OCCT reimport. The eight volume differences were below
 1e-6 cubic mm. These checks do not certify a global approximation bound
 to the ideal conics, general injectivity or mechanical admissibility.

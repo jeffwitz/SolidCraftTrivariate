@@ -1,5 +1,6 @@
 //! One quadrangulation of a cyclic correspondence, not one mesh per plane.
 //! All feasibility predicates include motion between consecutive stations.
+mod perforated;
 mod round;
 use super::*;
 use crate::{
@@ -30,18 +31,20 @@ impl Outline {
         if !sketch.operations.is_empty() {
             return Err("polygon loft requires one solid contour".into());
         }
-        if sketch.outer.spans.iter().any(|s| !s.exact_line) {
-            let profile = Profile::parse(&sketch.outer)?;
-            if !profile.round || level.shift != 0 {
+        Self::contour(&sketch.outer, level.section.field("outer")?, level.shift)
+    }
+
+    fn contour(contour: &curved_skeleton::Loop, recipe: &Json, shift: usize) -> Result<Self> {
+        if contour.spans.iter().any(|s| !s.exact_line) {
+            let profile = Profile::parse(contour)?;
+            if !profile.round || shift != 0 {
                 return Err("expected one unshifted full circle".into());
             }
             return Ok(Self::Circle(profile));
         }
-        let spans = sketch.outer.spans;
+        let spans = &contour.spans;
         // Gauge normalization can change the seam. Recover the authored one.
-        let first = level
-            .section
-            .field("outer")?
+        let first = recipe
             .field("entity_ids")?
             .items()?
             .first()
@@ -62,11 +65,11 @@ impl Outline {
             points[1..].reverse();
             labels.reverse();
         }
-        if level.shift >= points.len() {
+        if shift >= points.len() {
             return Err("invalid polygon correspondence".into());
         }
-        points.rotate_left(level.shift);
-        labels.rotate_left(level.shift);
+        points.rotate_left(shift);
+        labels.rotate_left(shift);
         Ok(Self::Linear(Ring { points, labels }))
     }
 }
@@ -84,6 +87,8 @@ impl Ring {
     }
 }
 
+const BISECTIONS: usize = 12;
+
 // A first change of a simple polygon requires a vertex on a nonincident
 // edge (also catches edge collapse and backtracking at adjacent sides).
 fn simple(rows: &[Ring]) -> Result<()> {
@@ -94,7 +99,6 @@ fn simple(rows: &[Ring]) -> Result<()> {
     if rows.len() * count > spline::MAX_EXTRACTED_CELLS {
         return Err("loft correspondence budget".into());
     }
-    const BISECTIONS: usize = 12;
     for i in 0..count {
         let j = (i + 1) % count;
         for k in (0..count).filter(|&k| k != i && k != j) {
@@ -219,7 +223,7 @@ fn chart(rows: &[Ring], q: Quad) -> Chart {
         .enumerate()
     {
         let i = q[k];
-        if i < count && q[(k + 1) % 4] == (i + 1) % count {
+        if i < count && !rows[0].labels[i].is_empty() && q[(k + 1) % 4] == (i + 1) % count {
             edges.push((
                 axis,
                 upper,
@@ -231,6 +235,9 @@ fn chart(rows: &[Ring], q: Quad) -> Chart {
 }
 
 pub(super) fn charts(levels: &[Level]) -> Result<Vec<Chart>> {
+    if !levels[0].section.field("operations")?.items()?.is_empty() {
+        return perforated::charts(levels);
+    }
     let outlines = levels
         .iter()
         .map(Outline::parse)

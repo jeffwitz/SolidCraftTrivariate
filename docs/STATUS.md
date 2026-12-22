@@ -1,5 +1,13 @@
 # Project status
 
+**Capability · moving through openings · 2026-12-22.**
+[Ruled lofts](capabilities/ruled-lofts.md) with ordered, independently
+moving polygonal and circular through cuts. Require a common regular
+partition over all heights. No branching, changing corner count, blind
+termination or solver admission. Failure to preserve correspondence on
+edit refuses. No decision or merge; full T3 required on the whole stack.
+
+
 **Capability · affine rational STEP rails · 2026-12-22.**
 [Exact coefficient identity](capabilities/native-nurbs-volumes.md) in the
 split-edge exporter only. A cubic gauge of a unit cube reproduced the

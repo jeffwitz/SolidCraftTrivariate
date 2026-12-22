@@ -250,8 +250,14 @@ pub fn loft(f: &Frame, levels: &[Level]) -> Result<Solid> {
         .iter()
         .map(|l| layout::profiles(&l.section))
         .collect::<Result<Vec<_>>>();
-    let polygonal = rows.is_err();
+    let moving_plate = rows.as_ref().is_ok_and(|rows| {
+        rows[0].len() > 2
+            && rows.iter().all(|l| !l[0].round)
+            && rows.iter().any(|l| l[0].bounds != rows[0][0].bounds)
+    });
+    let polygonal = rows.is_err() || moving_plate;
     let maps = match rows {
+        Ok(_) if moving_plate => polygon::charts(levels)?,
         Ok(rows) => {
             if levels.iter().any(|l| l.shift >= 4) {
                 return Err("invalid rectangular shift".into());

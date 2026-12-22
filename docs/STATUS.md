@@ -1,10 +1,10 @@
 # Project status
 
-**Claim · prospective interface cost comparison · 2026-12-22.**
-[Paired checks](plans/2026-12-22-local-interface-cost.md) of `4b5ab790`
-and `b0fca154` only. No timing verdict before the new draw. No impact on
-T3, retirement gates, the original study or the merge hold.
-
+**Claim · paired interface costs · 2026-12-22.**
+[Report and raw rows](results/local-interface-cost.md) under the protocol
+frozen at `440c03c0`: both held-out construction and structure CPU pairs
+improved, with byte-identical bodies. No general latency or edit claim.
+No change to the original study, retirement gates, T3 or the merge hold.
 
 **Capability · local exact interface validation · 2026-12-22.**
 [One extraction per participating parent](capabilities/local-interface-extraction.md)

@@ -1,5 +1,11 @@
 # Project status
 
+**Capability · exact [moving cylinder contacts](capabilities/crossing-curved-rail-contact.md) · 2026-12-22.** Recovered the two synchronized cutter
+rails from `a5c5b722` using shared Rust polynomial operations. Positive
+weights, order, regular height and the left cylinder branch are certified
+on the closed span. No fallback or volume admission. An exact common floor,
+sector volumes and their closed-span proofs remain open. No owner decision.
+
 **Capability · station integration and publication · 2026-12-22** — The
 owner approved #293–#297 for `main`. The repair (`4d88abb8`), prospective
 shell checks (`bdcbd114`), moving polygons (`71d6ea2c`), cost diagnostic

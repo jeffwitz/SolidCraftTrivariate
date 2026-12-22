@@ -1,5 +1,15 @@
 # Project status
 
+**Capability · station sweep brief review · 2026-12-22** — Planning only,
+reviewed the supplied `CdC_nuit_Astra.zip` against `a2f08a99`. No lot
+started, protocol frozen, hold-out run or format approved. Before launch:
+separate the exposed probe cases from unseen draws; preserve exact rational
+quarter turns; require compatible homogeneous trace clocks through lofts;
+certify the stored 3D maps after rounding, separately from ideal geometry.
+Rust tensor bounds are in `src/exact/regular.rs`; `box_bounds.py` is offline.
+Confirm the scope, storage budget and owner decision record for L5 before
+introducing any new family. No implementation or capability matrix change.
+
 **Capability · mixed transition discussion · 2026-12-21** — A
 [review note](plans/2026-12-21-locality-review.md#discussion-use-a-mixed-transition-before-assuming-a-universal-filler)
 adds a reference 1:2 / 1:3 hex–prism join and a sharp-dihedral obstruction

@@ -12,6 +12,9 @@ pub const QUANTUM: RationalMeasure = RationalMeasure {
 /// Maximum spectral condition number of a closed shared unit span.
 pub const SHARED_MAX_KAPPA: usize = 50;
 
+/// Maximum ratio of speeds along a regular section side.
+pub const SECTION_SPEED_RATIO: usize = 4;
+
 /// Default certified approximation envelope: one micrometer.
 pub const APPROX: RationalMeasure = RationalMeasure {
     numerator: 1,

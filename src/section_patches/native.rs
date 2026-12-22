@@ -250,7 +250,7 @@ pub fn native_body_conforming(recipe: &Json) -> Result<NurbsBody> {
     checked(super::planned_conforming(recipe)?)
 }
 
-fn checked(plan: Planned) -> Result<NurbsBody> {
+pub(super) fn checked(plan: Planned) -> Result<NurbsBody> {
     checked_capped(plan, &[], true)
 }
 

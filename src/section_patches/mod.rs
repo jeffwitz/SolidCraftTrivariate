@@ -36,6 +36,8 @@ mod native_history;
 mod offset_fit;
 mod orthogonal_crossing;
 mod pocket_rim;
+mod regular;
+pub use regular::{regular_section, RegularSection};
 mod sketch_input;
 mod through_cut;
 pub use circle_contact::{left_circle_contacts, CircleContact};
@@ -104,6 +106,24 @@ pub(crate) struct Piece {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Contour {
     pub pieces: Vec<Piece>,
+}
+
+fn contour(l: &crate::curved_skeleton::Loop) -> Contour {
+    Contour {
+        pieces: l
+            .spans
+            .iter()
+            .map(|s| Piece {
+                controls: crate::exact::bezier::remove_common_factor(&s.controls),
+                entity: s.entity_id.clone(),
+                corner_profile: s.corner_profile,
+                source: s
+                    .source
+                    .as_ref()
+                    .map(|r| (r.span_index, r.interval.clone())),
+            })
+            .collect(),
+    }
 }
 
 impl Contour {
@@ -286,21 +306,6 @@ pub fn plan_merged(recipe: &Json) -> Result<SectionPlan, &'static str> {
 
 fn plan_with(recipe: &Json, mirror: bool) -> Result<Planned, &'static str> {
     let sketch = crate::curved_skeleton::parse_section(recipe)?;
-    let contour = |l: &crate::curved_skeleton::Loop| Contour {
-        pieces: l
-            .spans
-            .iter()
-            .map(|s| Piece {
-                controls: crate::exact::bezier::remove_common_factor(&s.controls),
-                entity: s.entity_id.clone(),
-                corner_profile: s.corner_profile,
-                source: s
-                    .source
-                    .as_ref()
-                    .map(|r| (r.span_index, r.interval.clone())),
-            })
-            .collect(),
-    };
     let mut contours = vec![contour(&sketch.outer)];
     contours.extend(sketch.operations.iter().map(|op| contour(&op.contour)));
     let cuts = cuts::cuts(&mut contours, mirror)?;
@@ -511,21 +516,6 @@ fn planned_layout_once(
     seen: Option<&mut Vec<ArrangementInput>>,
 ) -> Result<Planned, &'static str> {
     let sketch = crate::curved_skeleton::parse_section(recipe)?;
-    let contour = |l: &crate::curved_skeleton::Loop| Contour {
-        pieces: l
-            .spans
-            .iter()
-            .map(|s| Piece {
-                controls: crate::exact::bezier::remove_common_factor(&s.controls),
-                entity: s.entity_id.clone(),
-                corner_profile: s.corner_profile,
-                source: s
-                    .source
-                    .as_ref()
-                    .map(|r| (r.span_index, r.interval.clone())),
-            })
-            .collect(),
-    };
     let mut contours = vec![contour(&sketch.outer)];
     contours.extend(sketch.operations.iter().map(|op| contour(&op.contour)));
     let (mut cuts, designated) = if let Some((from_hole, junctions, arcs, dyadic)) = rings {

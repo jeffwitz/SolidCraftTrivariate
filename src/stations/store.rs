@@ -115,6 +115,7 @@ pub(super) fn lift(section: &RegularSection, parts: &[Segment], closed: bool) ->
     body.validate_structure()?;
     body.validate_interface_orientation()?;
     Ok(Solid {
+        matrix_error_mm: Q::zero(),
         body,
         segment_knots: r.segments,
         quality: if r.qualified {

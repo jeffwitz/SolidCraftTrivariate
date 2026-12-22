@@ -3,6 +3,8 @@
 //! homogeneous station columns to the native parent assembler.
 mod loft;
 pub use loft::{loft, Level};
+mod path;
+pub use path::{filleted_path, sweep, Step};
 mod rigid;
 mod store;
 use crate::{
@@ -69,6 +71,8 @@ pub struct Solid {
     pub body: NurbsBody,
     pub segment_knots: Vec<Ratio>,
     pub quality: Quality,
+    /// Maximum displacement over the whole transported section and path.
+    pub matrix_error_mm: Q,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Quality {

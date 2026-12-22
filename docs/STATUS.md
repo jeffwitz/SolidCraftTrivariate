@@ -1,5 +1,13 @@
 # Project status
 
+**Capability · tangent spatial paths · 2026-12-22** — [L4](capabilities/path-sweeps.md)
+transports an L1 atlas along tangent lines and rational bends. The exact
+route checks remote separation; storage overflow on an open chain may use
+one bounded matrix rounding with a fresh separation and regularity proof.
+Analysis deferred. L3 PR #289 (`113c5872`) has one reserved draw; integration
+checks in progress. L5 replay, stable editing and STEP remain open. No merge
+to `main`, no change of tolerances and no owner request.
+
 **Capability · parallel station lofts · 2026-12-22** — [L3](capabilities/ruled-lofts.md)
 transfers a regular atlas by positive axis scaling or uses compatible
 rectangular/round collars across all levels. Other free-form correspondence
@@ -17,7 +25,7 @@ prism and revolution geometry, not parent counts. No solver qualification.
 failed on module order only; passed after rustfmt at `cb20da55`.
 No merge to `main`. No owner action.
 
-**Claim · station campaign · 2026-12-22** — [Frozen draws and gates](plans/2026-12-22-general-sweeps.md) at `0e36b1ad` and [owner scope](decisions/2026-12-22-station-solids.md). Following the approved pre-station consolidation, use `8f625cad` as integration base. No generator, oracle or gate change. Keep one reserved invocation per frozen lot; do not repeat L1 or L2. No merge to main.
+**Claim · station campaign · 2026-12-22** — [Frozen draws and gates](plans/2026-12-22-general-sweeps.md) at `0e36b1ad` and [owner scope](decisions/2026-12-22-station-solids.md). Following the approved pre-station consolidation, use `8f625cad` as integration base. No generator, oracle or gate change. Keep one reserved invocation per frozen lot; do not repeat L1, L2 or L3. No merge to main.
 
 **Capability · integrated oblique openings and rational graph crossings · 2026-12-22** —
 The owner approved PRs #282–#286 for `main` with merge commits, starting

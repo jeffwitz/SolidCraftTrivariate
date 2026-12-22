@@ -1,9 +1,12 @@
 # General edge path: resumption guide
 
-**2026-12-22 · paused opt-in station work.** Local checkpoint `7ca1c786` on
-`capability/regular-sections` is not a replacement of the ring planner or
-a frozen measurement. See [the status entry](../STATUS.md) before resuming;
-the separate oblique stack and prior worktrees were archived, not merged.
+**2026-12-22 · T3 stopped on issue #28.** The previous pause at
+`7ca1c786` is historical. The oblique and opt-in station routes are on
+`main`, not a replacement of ring planning. See the [route inventory](../reviews/2026-12-22-construction-routes/README.md).
+T3 on `bcfce3e6` exited 2. The 1/8 mm noncircular PH chamfer still fails
+alone during `curved_band::oriented_piece` net encoding. Retain the
+whole-body oracle and resume from the [blocker](../blockers/2026-12-22-closed-collar-t3.md),
+not the separate station matrix retry. No change to edge construction.
 
 Kind: Capability (planning). **Single entry point** for resuming the mission
 "general path for fillets and chamfers" (owner brief of 2026-12-04, lots

@@ -1,5 +1,20 @@
 # Project status
 
+**Capability · construction inventory · 2026-12-22 · integration on hold.**
+[Route map, input index and replay commands](reviews/2026-12-22-construction-routes/README.md)
+on `capability/construction-route-inventory` from `12040f93`. No retirement,
+engine change, merge, tolerance or scientific result change. Do not integrate
+before a complete green T3 on the intended candidate.
+
+| Check | Evidence | Still open |
+|---|---|---|
+| T3 `bcfce3e6` | **Failed**, exit 2 at 16:22 CET. [PH collar #28](blockers/2026-12-22-closed-collar-t3.md) also failed alone, during ruled net encoding on the chamfer. | Repair with unchanged oracle; later suites unverified. No full pass. |
+| Rust inventory `12040f93` | Offline `cargo check --locked --offline --lib --bins --tests --message-format=json` passed. 49 family tags in 24 dispatch modules. Four external JSON inputs to the normal library. | Account for the fixture-gated oblique pocket and study selectors. No U0 class cleared for removal. |
+| Station witnesses `bcfce3e6` | Nine direct through-section definitions replayed with STEP output. A supported legacy smooth circle is refused by L1; a blind negative stays refused. A separate 12-hole near-44° path reproduced the second storage overflow. | Keep these distinct from PH. Interface reuse, representation bounds and moving holes remain open. No new coverage or timing claim. |
+
+No owner input needed for the inventory. The original two-bend recipe would
+allow an exact comparison with the independent witness.
+
 **Capability · selective recovery · 2026-12-22.** See the [archived studies
 and reproduction commands](reviews/2026-12-22-topic-integration/recovery.md).
 No change to the owner decisions, tolerances, schemas or solver admission.
@@ -22,11 +37,8 @@ passed on `bcfce3e6` (52 parity checks, 187 expected successes and 68
 intentional refusals). Merge trees #300–304 matched their reviewed tips;
 `2d60bf43` has that same tested tree. Eight short cases are now part of
 `make check-fast`. The protected crossing passed the separate OCCT and mechanical replay.
-T3 restarted from the beginning on `bcfce3e6` in an isolated worktree;
-no full pass is recorded. Local logs: `~/solidcraft-artifacts/recovered-capabilities/`
-(`t3.log`, `t3.exit` on completion). Next: check the final exit code and
-investigate any failure before claiming exhaustive validation. No owner
-input is needed for this recovery.
+The isolated `bcfce3e6` T3 subsequently failed on the PH collar; see the
+[final exit and narrow reproduction](blockers/2026-12-22-closed-collar-t3.md).
 
 **Capability · station integration and publication · 2026-12-22** — The
 owner approved #293–#297 for `main`. The repair (`4d88abb8`), prospective

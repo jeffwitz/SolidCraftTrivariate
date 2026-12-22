@@ -19,6 +19,14 @@ head branches automatically. The 389 retired topic tips are indexed by
 Fetching that tag alone into an empty bare repository passed `git fsck
 --full` and recovered every original topic SHA, including 249 commits not
 on `main`. This is archival reachability, **not integration or approval**.
+The [integration review](reviews/2026-12-22-topic-integration/README.md)
+accounts for all 244 PRs marked merged through #298 (239 original heads,
+five identical merge trees) and lists all 33 archived topics without a
+strict integration match. Preserve the moving cylinder contact and bore
+lineage examples for comparison with current operators. No decision to
+revive an old format, merge prototypes or repeat a study. Owner input is
+only needed to prioritize follow-up work.
+
 The contract reference `claude/few-patch-sections` refers to `d4709349`.
 Keep the archive out of `main`; recover a specific tip locally instead:
 

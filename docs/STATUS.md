@@ -1,5 +1,7 @@
 # Project status
 
+**Claim · station campaign · 2026-12-22** — [Frozen draws and gates](plans/2026-12-22-general-sweeps.md) at `0e36b1ad` and [owner scope](decisions/2026-12-22-station-solids.md). Following the approved pre-station consolidation, use `8f625cad` as integration base. No generator, oracle or gate change. Development only, no reserved measurements yet. No merge to main.
+
 **Capability · integrated oblique openings and rational graph crossings · 2026-12-22** —
 The owner approved PRs #282–#286 for `main` with merge commits, starting
 at `a2f08a99`. The [oblique opening](capabilities/vertex-exit.md) and

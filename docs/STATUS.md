@@ -1,5 +1,11 @@
 # Project status
 
+**Claim · prospective interface cost comparison · 2026-12-22.**
+[Paired checks](plans/2026-12-22-local-interface-cost.md) of `4b5ab790`
+and `b0fca154` only. No timing verdict before the new draw. No impact on
+T3, retirement gates, the original study or the merge hold.
+
+
 **Capability · local exact interface validation · 2026-12-22.**
 [One extraction per participating parent](capabilities/local-interface-extraction.md)
 plus full-cell indexing of the common grid, tree based on `4b5ab790`.

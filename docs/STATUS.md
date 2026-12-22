@@ -7,19 +7,30 @@ shell checks (`bdcbd114`), moving polygons (`71d6ea2c`), cost diagnostic
 commits. Each merge tree matched the independent local integration. The
 combined `src/` is identical to `ef664bfc`. The separate T3 on `aa0e8316`
 is still running; no full pass, new draw or change to the original L5 gate.
-The public manual build exposed a missing `compile-station-solid` entry.
-The [command catalogue](rtd/reference/command-purposes.json) now documents
-[station recipe](capabilities/station-recipes.md) output choices. Verify
-with `make docs-preview SPHINXBUILD=sphinx-build`.
+PR #298 (`5217ede2`) restored the missing `compile-station-solid` entry in
+[the command catalogue](rtd/reference/command-purposes.json). The local
+`make docs-preview SPHINXBUILD=sphinx-build` and GitHub deployment passed;
+the published catalogue lists the [station recipe](capabilities/station-recipes.md).
 
-The remote cleanup retired 354 of 391 branch names after restoring and
-checking an independent bundle: 331 ancestors, five merged PRs with the
-same reconstructed tree, and 18 branches with identical per-commit file
-changes already on `main`. Retained `main`, `gh-pages`, the active
-workspace and contract branches, and 33 heads without proof of integration.
-Do not discard those heads without review. Backup and decision inventory:
-`~/solidcraft-artifacts/github-branches-20261222-120654-0LQcWK/` (local).
-No change to the shell policy, tolerances or mechanical admission.
+**Remote branches · 2026-12-22** — The owner requested only `main` and
+`gh-pages` (live site) outside active reviews. GitHub now deletes merged
+head branches automatically. The 389 retired topic tips are indexed by
+[one recovery tag](https://github.com/jeffwitz/SolidCraftTrivariate/tree/archive-branches-20261222).
+Fetching that tag alone into an empty bare repository passed `git fsck
+--full` and recovered every original topic SHA, including 249 commits not
+on `main`. This is archival reachability, **not integration or approval**.
+The contract reference `claude/few-patch-sections` refers to `d4709349`.
+Keep the archive out of `main`; recover a specific tip locally instead:
+
+```sh
+git fetch origin tag archive-branches-20261222
+git show archive-branches-20261222:branches.tsv
+# Pick the full SHA beside the desired name, then: git branch recovered/name SHA
+```
+
+A separate local bundle and per-branch inventory are in
+`~/solidcraft-artifacts/github-branches-20261222-120654-0LQcWK/`. No change
+to the shell policy, tolerances or mechanical admission.
 
 **Claim · prospective station shell and material checks · 2026-12-22** —
 [Results and retained STEP](results/station-shells.md) · [protocol](plans/2026-12-22-station-shells.md).

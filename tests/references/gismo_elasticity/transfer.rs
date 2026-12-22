@@ -92,6 +92,30 @@ fn check_h0(manifest: &Json, expected: &Json) {
     compare_sides_and_loads(&body, manifest, expected);
 }
 
+// Every face in this frozen set is a whole Q2 side, u-fastest in XML.
+// A design label alone overselects both support and traction. Use all nine
+// Cartesian coefficients, not centroids or inferred near-plane distances.
+fn lies_in_plane(xml: &str, ordinal: usize, face: &str, plane: &Json) -> bool {
+    let xyz = numeric_values(element_contents(geometry_chunk(xml, ordinal), "coefs"));
+    assert_eq!(xyz.len(), 3 * 27);
+    let stride = match face.as_bytes()[0] {
+        b'u' => 1,
+        b'v' => 3,
+        b'w' => 9,
+        _ => panic!("unknown face axis"),
+    };
+    let edge = if face.ends_with('1') { 2 } else { 0 };
+    let axis = plane.field("axis").unwrap().number::<usize>().unwrap();
+    let coordinate = plane
+        .field("coordinate_mm")
+        .unwrap()
+        .number::<f64>()
+        .unwrap();
+    (0..27)
+        .filter(|i| (i / stride) % 3 == edge)
+        .all(|i| xyz[3 * i + axis] == coordinate)
+}
+
 fn compare_sides_and_loads(body: &NurbsBody, manifest: &Json, expected: &Json) {
     let exported = export_native_parent_representation(body).unwrap();
     assert_geometry_matches(body, &exported);
@@ -142,14 +166,26 @@ fn compare_sides_and_loads(body: &NurbsBody, manifest: &Json, expected: &Json) {
         items(map, "design_boundary_regions").len()
     );
     let sets = manifest.field("frozen_boundary_sets").unwrap();
-    for (key, feature) in [
-        ("support_faces", "support_feature"),
-        ("load_faces", "load_feature"),
+    for (key, feature, plane) in [
+        ("support_faces", "support_feature", "support_plane"),
+        ("load_faces", "load_feature", "load_plane"),
     ] {
+        let plane = sets.field(plane).unwrap();
         let addresses: BTreeSet<_> = boundaries
             .iter()
-            .filter_map(|(addr, &(name, _))| (name == text(sets, feature)).then_some(addr.clone()))
+            .filter_map(|(addr, &(name, i))| {
+                (name == text(sets, feature)
+                    && lies_in_plane(&exported.geometry_xml, i, &addr.1, plane))
+                .then_some(addr.clone())
+            })
             .collect();
+        assert!(
+            boundaries
+                .values()
+                .filter(|(name, _)| *name == text(sets, feature))
+                .count()
+                > addresses.len()
+        );
         assert_eq!(
             addresses,
             items(sets, key).iter().map(reference_side).collect()

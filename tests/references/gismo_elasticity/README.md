@@ -18,3 +18,10 @@ export against those inputs and integrates the constant traction using the
 affine load face in the XML. The map named `gismo_expected` is an expected
 ordering, not a new reading of G+Smo's global indices. See the
 [adapter scope](../../../docs/capabilities/gismo-native-parent-export.md).
+
+Counterexample to using the feature alone: `x40_y80` has twenty
+`outer/profile` sides, including both support and load. The frozen selection
+is **feature and plane**, five supports on y=0 and one load on y=50. Check
+all nine Cartesian XML controls on each Q2 side and require the complete
+selected sets. These are geometry checks for a prescribed benchmark load,
+not a rule for inventing a persistent host identity.

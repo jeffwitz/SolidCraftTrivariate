@@ -1,7 +1,8 @@
 # Project status
 
-**Claim · regular sections and station solids · 2026-12-22** — Review only,
-not on `main`. [One-page results](results/general-sweeps.md) · [observations,
+**Claim · regular sections and station solids · 2026-12-22** — The owner
+approved the station stack for `main` after review. Integration does not
+change any gate or confer mechanical admission. [One-page results](results/general-sweeps.md) · [observations,
 replay and gallery](results/general-sweeps/README.md) · [frozen protocol](plans/2026-12-22-general-sweeps.md)
 `0e36b1ad` · [owner scope](decisions/2026-12-22-station-solids.md).
 All five single draws are complete. **Do not run them again.** L1–L4 met
@@ -17,21 +18,40 @@ two shells for both complete turns of a perforated profile. Separate signed
 mass checks and 18 occupancy probes agree with the intended cavities.
 Decide whether to require the recipe-predicted shell count in future
 draws. Keep both failures.
-No reserve lots, fallback to an old engine, host change or merge.
+No reserve lots, fallback to an old engine or host change.
 
-**Review stack:** #281 → #287 → #288 → #289 → #290 → #291 above `8f625cad`.
-The five capability specs are in the matrix below. `make check` passed on
-all five tips (L1 required a rustfmt-only follow-up `cb20da55` to frozen
-`0c07184d`). `make check-published-geometry` passed on all five frozen
-revisions and the results tree (255/255 recipes). The latter passed 51
-parity checks, including the four station sidecars, their STEP exports
-and the retained observations archive. `make check-docs-status` passed.
-`node docs/results/general-sweeps/summary.mjs` reproduces the saved table.
-The single `make check-full` (T3) on `0d4e3859` is in progress, **not**
-a pass. The full vertical-edge and spline-stock suites completed; the
-edge-generality sweep is running. Local log:
-`~/solidcraft-artifacts/stations/t3.log`. No further measurement is needed
-to review the saved rows.
+**Capability · opt-in Rust stations, integrated above `8f625cad`** —
+The owner lifted the review-only hold in U0-S. Merge commits retain the
+frozen protocol and generators (#281 `c0bedcc6`), regular sections (#287
+`dada8407`), rigid transport (#288 `de98467f`), parallel ruled lofts (#289
+`dd20ab3e`), tangent paths (#290 `52e7c34a`) and replay, edits and STEP
+(#291 `87ca8b42`). Each merged tree matched its reviewed head. The last
+one is byte-identical to frozen L5 `0d4e3859`. [Report PR #292](https://github.com/jeffwitz/SolidCraftTrivariate/pull/292)
+adds the saved rows, gallery, publication checks and integration record;
+no change to Rust, reference routines, thresholds or results.
+
+- `make check` passed on the five capability tips (L1 required a rustfmt-only
+  follow-up `cb20da55` to frozen `0c07184d`). `make check-published-geometry`
+  passed on all five frozen revisions and the results tree (255/255 recipes).
+  The latter passed 51 parity checks including the four station sidecars,
+  STEP exports and retained observations archive. `make check-docs-status`
+  passed. `node docs/results/general-sweeps/summary.mjs` reproduces the table.
+- 27 active tests passed on `e2a3d38a` with the original L5 kernel. A copied
+  CLI test binary first referenced a removed build directory; recompiling it
+  locally fixed the invocation without a source change. No repeat draws.
+
+```bash
+cargo test --release --locked --offline --test station_recipes --test station_reference --test regular_sections --test station_operator --test ruled_lofts --test path_sweeps -- --skip cohort
+```
+
+**T3 failed; not a full pass.** The single `make check-full` at `0d4e3859`
+passed the four initial release sweeps and the edge-generality policy check.
+`cargo test` then stopped compiling `examples/terminal_charts.rs` (E0603):
+its path-included `jacobian3.rs` accesses private `exact::tensor_jacobian`.
+`cargo check --offline --locked --example terminal_charts` reproduced the
+same error on pre-integration `8f625cad`. Later T3 targets did not run.
+Repair the example separately; no relaxation of the Jacobian check. Local
+logs: `~/solidcraft-artifacts/stations/{t3,pre-station-example,merge-rebuilt}.log`.
 
 **Capability · integrated oblique openings and rational graph crossings · 2026-12-22** —
 The owner approved PRs #282–#286 for `main` with merge commits, starting
@@ -2144,11 +2164,11 @@ their narrower admitted classes and qualification limits recorded above.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
-| Regular section (review) | Through-only loops, true corners and local quadrilateral fans. Exact partial interfaces; planar quality separate. | [L1](capabilities/regular-sections.md) |
-| Rigid stations (review) | One parent per chart for lines and off-axis quarter turns, no axis core. | [L2](capabilities/station-operator.md) |
-| Parallel ruled loft (review) | N levels, compatible rectangular/round collars or a common translation and positive axis scaling. No general free-form correspondence. | [L3](capabilities/ruled-lofts.md) |
-| Tangent path sweep (review) | Rational bends and lines, remote separation proof, bounded common-matrix rounding on open-chain overflow. | [L4](capabilities/path-sweeps.md) |
-| Station sidecar (review) | Rust replay, topology-preserving atomic edits and STEP. Single-shell gate failed on sealed voids; no solver or host admission. | [L5](capabilities/station-recipes.md) |
+| Regular section (opt-in) | Through-only loops, true corners and local quadrilateral fans. Exact partial interfaces; planar quality separate. | [L1](capabilities/regular-sections.md) |
+| Rigid stations (opt-in) | One parent per chart for lines and off-axis quarter turns, no axis core. | [L2](capabilities/station-operator.md) |
+| Parallel ruled loft (opt-in) | N levels, compatible rectangular/round collars or a common translation and positive axis scaling. No general free-form correspondence. | [L3](capabilities/ruled-lofts.md) |
+| Tangent path sweep (opt-in) | Rational bends and lines, remote separation proof, bounded common-matrix rounding on open-chain overflow. | [L4](capabilities/path-sweeps.md) |
+| Station sidecar (opt-in) | Rust replay, topology-preserving atomic edits and STEP. Single-shell gate failed on sealed voids; no solver or host admission. | [L5](capabilities/station-recipes.md) |
 | Offline analysis rails | Oriented, protected, regular sketch cycles; no volume or solver status | [S0](capabilities/analysis-rails.md) |
 | Offline annular sweep | Through opening in convex affine stock, strict rational map and quality proof; no field | [S1–2](capabilities/analysis-annulus.md) |
 | Curved hex analysis copy | Local proofs and bounded H0 assignments; no conforming mesher or fitted qualification. | [H0–H6](capabilities/curved-hex-analysis.md) |

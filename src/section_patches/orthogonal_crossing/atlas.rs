@@ -1,9 +1,9 @@
-//! The event planes partition the complete stock. On every open rectangle
+//! The reference stations partition the complete stock. On every open rectangle
 //! in XY either the well deletes the whole column or the blind cut removes
 //! exactly its middle interval or all three intervals survive together.
 use super::*;
 use crate::{
-    exact::vector::encode_homogeneous_q,
+    exact::{bezier, vector::encode_homogeneous_q},
     incidence::Orientation,
     json::object,
     nurbs_body::{codec::number, DesignBoundaryRegion},
@@ -15,42 +15,99 @@ use crate::{
 type Index = [usize; 3];
 type Stations = [Vec<Q>; 3];
 
-// The clock uses equal knot intervals so moving the ceiling need not move
-// any interface domain. The certificate is for each extracted unit map.
-fn column(design: &Design, planes: &Stations, [i, j, k]: Index, end: usize) -> Result<NurbsVolume> {
-    let mut controls = vec![];
-    for x in &planes[0][i..=i + 1] {
-        for y in &planes[1][j..=j + 1] {
-            let [u, v, _] = design.basis.point(&[x.clone(), y.clone()]);
-            for z in &planes[2][k..=end] {
-                controls.push([u.clone(), v.clone(), z.clone(), Q::one()]);
+// Every station moves as one function of x in this slab, including across
+// voids. Fixed endpoints make the map continuous where a rail starts or ends.
+struct Slab {
+    rails: graph::Aligned,
+    dx: Q,
+    offset: usize,
+    y: Vec<graph::Gap>,
+    z: Vec<graph::Gap>,
+}
+
+fn stations<'a>(
+    positions: &[Q],
+    bounds: &[Q],
+    tools: impl Iterator<Item = &'a Rectangle>,
+) -> Result<Vec<graph::Rail>> {
+    let mut rails = positions
+        .iter()
+        .map(|s| vec![[s.clone(), Q::one()]])
+        .collect::<Vec<_>>();
+    for tool in tools {
+        let [a, b] = &tool.limits[0];
+        if a > &bounds[0] || b < &bounds[1] {
+            continue;
+        }
+        for (i, c) in tool.limits[1].iter().enumerate() {
+            if let Some(net) = &tool.edges[&(1, i == 1)].graph {
+                let at = positions
+                    .binary_search(c)
+                    .map_err(|_| "missing graph station")?;
+                rails[at] = bezier::restrict(
+                    net,
+                    &((&bounds[0] - a) / (b - a)),
+                    &((&bounds[1] - a) / (b - a)),
+                )?;
             }
         }
     }
-    // By construction J = [across, inward, vertical] diag(dx,dy,dz).
-    // The first factor is a proper rotation. The three lengths are
-    // therefore the singular values everywhere, including at the corners.
-    let dx = &planes[0][i + 1] - &planes[0][i];
-    let dy = &planes[1][j + 1] - &planes[1][j];
-    let cap = Q::from_integer(SHARED_MAX_KAPPA.into());
-    for pair in planes[2][k..=end].windows(2) {
-        let dz = &pair[1] - &pair[0];
-        let lo = (&dx).min(&dy).min(&dz);
-        let hi = (&dx).max(&dy).max(&dz);
-        if lo <= &Q::zero() || hi > &(lo * &cap) {
-            return Err("orthogonal span fails closed shape bound");
+    Ok(rails)
+}
+
+impl Slab {
+    fn new(design: &Design, planes: &Stations, i: usize) -> Result<Self> {
+        let bounds = &planes[0][i..=i + 1];
+        let mut input = stations(&planes[1], bounds, design.wells.iter())?;
+        let offset = input.len();
+        input.extend(stations(&planes[2], bounds, std::iter::once(&design.side))?);
+        let rails = graph::Aligned::from_rails(&bounds[0], &bounds[1], &input)?;
+        let gaps = |a, b| (a..b).map(|k| rails.gap(k)).collect::<Result<Vec<_>>>();
+        let y = gaps(0, offset - 1)?;
+        let z = gaps(offset, input.len() - 1)?;
+        Ok(Self {
+            rails,
+            dx: &bounds[1] - &bounds[0],
+            offset,
+            y,
+            z,
+        })
+    }
+}
+
+// Equal axial knot intervals preserve domains on dimension changes. At each
+// x the interpolation is a product of two increasing piecewise linear maps.
+fn column(design: &Design, slab: &Slab, [i, j, k]: Index, end: usize) -> Result<NurbsVolume> {
+    let r = &slab.rails;
+    let degree = r.w.len() - 1;
+    let mut controls = vec![];
+    for (t, w) in r.w.iter().enumerate() {
+        for y in &r.values[j..=j + 1] {
+            // The orthonormal local frame has zero origin.
+            let [u, v, _] = design.basis.point(&[r.x[t].clone(), y[t].clone()]);
+            for z in &r.values[slab.offset + k..=slab.offset + end] {
+                controls.push([u.clone(), v.clone(), z[t].clone(), w.clone()]);
+            }
         }
+    }
+    let cap = Q::from_integer(SHARED_MAX_KAPPA.into());
+    for z in &slab.z[k..end] {
+        graph::shape(&slab.dx, &slab.y[j], z, &cap)?;
     }
     let unit = native::knots(&[Q::zero(), Q::one()], 1)?;
     let breaks = (0..=end - k)
         .map(|t| Q::new(t.into(), (end - k).into()))
         .collect::<Vec<_>>();
-    let knots = [unit.clone(), unit, native::knots(&breaks, 1)?];
+    let knots = [
+        native::knots(&[Q::zero(), Q::one()], degree)?,
+        unit,
+        native::knots(&breaks, 1)?,
+    ];
     let volume = NurbsVolume::from_exact(
         format!("column/{i}/{j}/{k}"),
-        [1; 3],
+        [degree, 1, 1],
         knots,
-        [2, 2, breaks.len()],
+        [degree + 1, 2, breaks.len()],
         &controls,
     )
     .map_err(|_| "crossing outside exact parent storage")?;
@@ -127,9 +184,9 @@ impl<'a> Atlas<'a> {
         })
     }
 
-    fn fill(&mut self, i: usize, j: usize) -> Result<()> {
-        // Containment of both endpoints is sufficient: every cutter plane
-        // is present. No midpoint classification or tolerance is involved.
+    fn fill(&mut self, slab: &Slab, i: usize, j: usize) -> Result<()> {
+        // In the reference frame all cutter limits are stations. The strict
+        // gap proof transports these inequalities over the entire slab.
         let covers = |axis: usize, index: usize, range: &Pair| {
             range[0] <= self.planes[axis][index] && self.planes[axis][index + 1] <= range[1]
         };
@@ -154,7 +211,7 @@ impl<'a> Atlas<'a> {
                 continue;
             }
             let stop = if cut { k + 1 } else { end };
-            let parent = column(self.design, &self.planes, [i, j, k], stop)?;
+            let parent = column(self.design, slab, [i, j, k], stop)?;
             for t in k..stop {
                 self.tiles
                     .insert([i, j, t], Tile::Solid(self.body.parents.len(), t - k));
@@ -265,8 +322,8 @@ impl<'a> Atlas<'a> {
             let [u, v] = &e.parameters;
             let params = [0, 1]
                 .map(|s| u + (&self.planes[tangent][index[tangent] + s] - a) * (v - u) / (b - a));
-            // Both tangent directions of a plane are affine. Keep the known
-            // sketch direction rather than asking a later split to infer it.
+            // The input graph has affine abscissa. Keep its known sketch
+            // direction even on planes where both tangents are affine.
             let metadata = object([
                 ("source_parameter_axis", number(tangent)),
                 (
@@ -290,8 +347,9 @@ impl<'a> Atlas<'a> {
 pub(super) fn build(d: &Design) -> Result<NurbsBody> {
     let mut atlas = Atlas::new(d)?;
     for i in 0..atlas.planes[0].len() - 1 {
+        let slab = Slab::new(d, &atlas.planes, i)?;
         for j in 0..atlas.planes[1].len() - 1 {
-            atlas.fill(i, j)?;
+            atlas.fill(&slab, i, j)?;
         }
     }
     let material = atlas

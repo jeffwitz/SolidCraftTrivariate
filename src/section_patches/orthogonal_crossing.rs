@@ -1,10 +1,10 @@
-//! Complete-definition compiler for rectangular wells crossed by a blind cut.
+//! Complete-definition compiler for graph-bounded wells crossed by a blind cut.
 //! Work in a right-handed frame: across the entry, inward, extrusion.
 mod atlas;
 use super::{geometry::affine, native, TransverseProfileRequest};
 use crate::{
     curved_skeleton::{parse_section, profile_loop, Loop},
-    exact::{bezier::Q, frame::PlanarFrame, vector::dot3_q},
+    exact::{bezier::Q, frame::PlanarFrame, graph, vector::dot3_q},
     json::Json,
     nurbs_body::NurbsBody,
 };
@@ -18,14 +18,51 @@ struct Edge {
     entity: String,
     span: usize,
     parameters: Pair,
+    graph: Option<graph::Rail>,
 }
 
+/// Reference coordinates: longitudinal walls can be graphs, never chord approximations.
 struct Rectangle {
     name: String,
     op: String,
     limits: [Pair; 2],
-    // Indexed by constant coordinate and whether this is its high side.
+    // Indexed by constant reference coordinate and whether this is its high side.
     edges: BTreeMap<(usize, bool), Edge>,
+}
+
+// The sketch reader may multiply a straight edge by a positive gauge at
+// loop closure. Test its rational parameterisation, not its stored degree.
+fn read_rail(
+    net: &[[Q; 3]],
+    project: &impl Fn(Pair) -> Pair,
+    k: usize,
+    a: &Pair,
+    b: &Pair,
+) -> Result<Option<graph::Rail>> {
+    if net.len() == 2 && net[0][2] == net[1][2] {
+        return Ok(None);
+    }
+    let mut points = net
+        .iter()
+        .map(|h| {
+            let xy = project(affine(h));
+            [&xy[1 - k] * &h[2], &xy[k] * &h[2], h[2].clone()]
+        })
+        .collect::<Vec<_>>();
+    let (lo, hi) = if a[1 - k] < b[1 - k] {
+        (&a[1 - k], &b[1 - k])
+    } else {
+        points.reverse();
+        (&b[1 - k], &a[1 - k])
+    };
+    let rail = graph::ordinate(points, lo, hi)?;
+    if rail.iter().all(|[n, w]| *n == &a[k] * w) {
+        Ok(None)
+    } else if k == 1 {
+        Ok(Some(rail))
+    } else {
+        Err("expected affine graph end segment")
+    }
 }
 
 impl Rectangle {
@@ -35,13 +72,12 @@ impl Rectangle {
         let mut ids = BTreeSet::new();
         let mut sides = vec![];
         for s in path.spans {
-            let [a, b] = s.controls.as_slice() else {
-                return Err("expected affine edge");
-            };
-            if s.corner_profile || a[2] != b[2] || !ids.insert(s.entity_id.clone()) {
-                return Err("expected one affine span per original edge");
+            if s.corner_profile || !ids.insert(s.entity_id.clone()) {
+                return Err("expected one untreated span per original edge");
             }
-            let (a, b) = (project(affine(a)), project(affine(b)));
+            let first = &s.controls[0];
+            let last = s.controls.last().unwrap();
+            let (a, b) = (project(affine(first)), project(affine(last)));
             let k = (0..2)
                 .find(|&k| a[k] == b[k] && a[1 - k] != b[1 - k])
                 .ok_or("edge not aligned with the entry wall frame")?;
@@ -51,6 +87,7 @@ impl Rectangle {
             if a[1 - k] > b[1 - k] {
                 parameters.reverse();
             }
+            let graph = read_rail(&s.controls, &project, k, &a, &b)?;
             sides.push((
                 k,
                 a,
@@ -58,6 +95,7 @@ impl Rectangle {
                     entity: s.entity_id,
                     span,
                     parameters,
+                    graph,
                 },
             ));
         }
@@ -122,6 +160,9 @@ impl Design {
         };
         let section = parse_section(base)?;
         let stock = Rectangle::read(section.outer, section.base_operation_id, local)?;
+        if stock.edges.values().any(|e| e.graph.is_some()) {
+            return Err("expected rectangular stock with affine edges");
+        }
         let entry = &stock.edges[&(1, false)].entity;
         if crate::edge_ops::request::design_face_name(&stock.op, "lateral", Some(entry))
             != request.entry_face_identity

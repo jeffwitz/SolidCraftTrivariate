@@ -1,22 +1,254 @@
 # Project status
 
-**Capability · station section checkpoint · 2026-12-22 — paused by owner.**
-The opt-in [L1 section planner](capabilities/regular-sections.md) is local
-on `capability/regular-sections` at `7ca1c786`, from the [protocol](plans/2026-12-22-general-sweeps.md)
-commit `0e36b1ad` ([owner scope](decisions/2026-12-22-station-solids.md)).
-This is a recovery point, not the L1 freeze. Four development tests passed
-on this tree (`CARGO_PROFILE_ITER_OPT_LEVEL=0 CARGO_PROFILE_ITER_DEBUG_ASSERTIONS=false CARGO_INCREMENTAL=1 cargo test --profile iter --locked --offline --test regular_sections -- --nocapture`);
-the cohort was ignored. No reserved draws, qualification claim, integration
-run or L2–L5 implementation. Resume only after owner confirmation.
+**Capability · station section development resumed · 2026-12-22** — The owner
+resumed the [L1 planner](capabilities/regular-sections.md) from `5fe0493a`
+on the integrated opening stack `8f625cad`. Retain both the new opt-in
+module and the previous oblique constructor. No reserved draw yet. Four
+pre-consolidation tests passed at the checkpoint; rerun them and the
+exposed cohort before any freeze. Keep station work separate from `main`.
+The recovery archive was restored independently (237 local changes).
 
-The private pre-continuation archive was restored into a fresh bare repo;
-`git fsck --full` and byte checks passed for all 237 non-ignored changed
-paths across 60 worktrees. No integration into `main` (`a2f08a99`).
-The oblique stack ends at `capability/first-hit-diagram` (`3191b2da`) and
-includes side, edge and vertex exits. `capability/locality-plan` (`f193e634`)
-is separate. Neither is included in this station branch. `capability/graph-crossings`
-(`f042f71e`) was already on origin. Confirm what to publish without merging;
-never publish the private worktree snapshots as project branches.
+**Claim · station campaign · 2026-12-22** — [Frozen draws and gates](plans/2026-12-22-general-sweeps.md) at `0e36b1ad` and [owner scope](decisions/2026-12-22-station-solids.md). Following the approved pre-station consolidation, use `8f625cad` as integration base. No generator, oracle or gate change. Development only, no reserved measurements yet. No merge to main.
+
+**Capability · integrated oblique openings and rational graph crossings · 2026-12-22** —
+The owner approved PRs #282–#286 for `main` with merge commits, starting
+at `a2f08a99`. The [oblique opening](capabilities/vertex-exit.md) and
+[rational graph crossing](capabilities/graph-crossings.md) operators are
+unchanged from their respective branches. The combined Rust code and tests
+are those checked at `5ffcc14b` (parents `3191b2da`, `f042f71e`); only this
+status record changed afterwards. No change to owner decisions, tolerances,
+tracked geometry, field qualifications or host support.
+
+- [#282](https://github.com/jeffwitz/SolidCraftTrivariate/pull/282) side
+  (`4e2a815f`), [#283](https://github.com/jeffwitz/SolidCraftTrivariate/pull/283)
+  edge (`f17f6c49`), [#284](https://github.com/jeffwitz/SolidCraftTrivariate/pull/284)
+  vertex (`ca343d88`) and [#285](https://github.com/jeffwitz/SolidCraftTrivariate/pull/285)
+  first-hit diagram (`b79dca45`) each reproduced the reviewed tree on `main`.
+  [#286](https://github.com/jeffwitz/SolidCraftTrivariate/pull/286) brings in
+  the independent graph work by ancestry. The only paths shared by both
+  series are `src/exact.rs` (module declarations) and this status record.
+- `EDGE_GENERALITY_BASE=a2f08a99 make check-edge-generality`, `make check`,
+  `make check-docs-status` and `make check-published-geometry` passed on
+  `5ffcc14b`. 67 fresh gallery builds, one historical publication, 301
+  downloads, 42 parity checks and 255/255 recipe outcomes (187 builds,
+  68 intentional refusals preserving output).
+- The commands below passed on the same revision: 60 active tests and 11
+  explicitly selected additional tests. 140 Open CASCADE STEP readbacks
+  (80 oblique, 35 graph, 25 affine); 58 earlier native/STEP export pairs
+  matched their digests after excluding only the STEP header timestamp.
+  The independent audit on the 80 saved oblique bodies verified positive
+  determinants on 10,035 closed spans; largest reported κ₂ bound 49.099.
+  Build `build/sweep-occt` as in the [readback instructions](capabilities/orthogonal-crossings.md#replay-and-independent-checks).
+
+```bash
+focus=(--test vertex_exit --test edge_exit --test side_exit --test graph_crossings --test orthogonal_crossings)
+cargo test --release --locked --offline "${focus[@]}" --test transverse_profile_history --test canonical_sweeps --test analysis_annulus --test analysis_rails --test native_nurbs_body_views -- --nocapture
+SCT_SWEEP_OCCT="$PWD/build/sweep-occt" cargo test --release --locked --offline "${focus[@]}" -- --ignored --nocapture
+for g in side-exit edge-exit vertex-exit first-hit; do python3 tests/references/side_exit_bounds.py build/"$g"-cases/*.json || exit 1; done
+```
+
+Separate, not included: locality review `f193e634`, station protocol
+`0e36b1ad` and paused L1 checkpoint `5fe0493a` are also on `origin`.
+No station qualification or reserved draw. A future L1 reconciliation
+must retain both status entries and both `regular` and `side_exit` module
+declarations in `src/section_patches/mod.rs`. No operator conflict in the
+preflight; rerun tests on the reconciled tree before resuming the campaign.
+
+**Capability · first-hit diagram of a spatial box opening · 2026-12-21** —
+`capability/first-hit-diagram`, Rust `941f7652` over `69cddc01`.
+[Contract and replay](capabilities/vertex-exit.md). `compile_spatial` now
+derives one, two or three first faces from a closed profile, stock
+and direction. A change of first plane is a seam of the same removal.
+For example, the world vector `1 -1 -6` on the same cube and spline now
+reaches only the bottom; `1 -1 -1` cuts the vertical edge but not the
+bottom; `1 -1 -2` removes the vertex. No topology or target supplied.
+The planar strip keeps its previous layout. This supersedes the earlier
+spatial scope and rejection of `1 -1 -6` below.
+
+- Geometry: one certified polar turn about the derived centre; no switch,
+  one transverse chord or three active rays. Exact on quantized input or
+  certified wall correction including the lips. Every accepted closed
+  span has `det J > 0` and `κ₂ ≤ 50`. A fill can acquire exact midpoint
+  knots without changing its parent or its material. Not a qualification
+  of any field or solver. No host command or in-place edit. Arbitrary
+  loops, tangencies, multiple chords and unrestricted directions remain open.
+- STEP: the example reopens the native body before export. Some scaled
+  oblique side/side cases exceed the integer range of temporary cells in
+  the default presentation. Explicit `--split-edges` presents the native
+  boundary directly; no silent retry or alternate geometry. No new
+  format, tolerance or owner decision; no input needed from the owner.
+- Verified on `941f7652`: `cargo test --release --locked --offline --test vertex_exit --test edge_exit --test side_exit --test analysis_annulus --test analysis_rails --test native_nurbs_body_views --test canonical_sweeps -- --nocapture`
+  (41 active tests), and `SCT_SWEEP_OCCT="$PWD/build/sweep-occt" cargo test --release --locked --offline --test vertex_exit --test edge_exit --test side_exit -- --ignored --nocapture`
+  (9 additional tests). The same 50 seeded profiles in five placements
+  per series: side, planar edge, vertex, and drift distributed over the six
+  other spatial exit sets. Replayed 58 previous successes (45 library
+  exports and 13 CLI vectors): identical native files and STEP except for
+  the header timestamp, also compared directly to fresh runs of the old
+  binaries. The [digest regression](../tests/regressions/first_hit_replay.rs)
+  runs in the ignored suite.
+- `for g in side-exit edge-exit vertex-exit first-hit; do python3 tests/references/side_exit_bounds.py build/"$g"-cases/*.json || exit 1; done`:
+  the independent tensor audit passed on 10,035 closed spans in 80 models
+  (45 default and 35 direct STEP readbacks). The largest reported upper
+  bound was 49.099. The additional skew case (entry direction `5 -6 4`)
+  reproduces the default export limit at scale 3 and at scale 2 with
+  rotation and translation; direct readback passes all five placements.
+- Local bundle `~/solidcraft-artifacts/first-hit-941f7652`:
+  `cargo build --locked --offline --release --example vertex_exit` then
+  `./vertex_exit NEW_DIRECTORY DX DY DZ` for the seven world vectors in
+  `audit/dirs.txt`. `bash audit/replay.sh` and `bash audit/verify.sh` passed
+  after ZIP extraction: empty PATH, exact replay except STEP header time,
+  wall and tensor bounds, SolidCraft and Open CASCADE single-solid readbacks
+  with matching volume and centroid. `strace -f -e trace=execve` on `1 -1 -1`
+  showed only the Rust program. Both explicit STEP presentations on all
+  seven inputs produced identical native bytes and matching readbacks.
+- `EDGE_GENERALITY_BASE=69cddc01 make check-edge-generality`, `make check`
+  and `make check-published-geometry` passed on `941f7652`: 67 fresh gallery
+  builds, one historical publication, 301 downloads, 42 geometry parity
+  checks and 255/255 recipe replays. No tracked geometry changed.
+
+**Capability · first-hit opening across a box vertex · 2026-12-21** —
+`capability/vertex-exit` over `92c3ac02`. The [Rust constructor and example](capabilities/vertex-exit.md)
+use the stock, one closed sketch and a direction. The three earliest-hit
+regions meet at the projected vertex. Only the three active half-lines
+split the contour; the removed corner is not a collapsed cell. No target
+face, split points or topology are inputs. The example uses world vectors,
+the library uses the entry frame. The planar path remains available.
+
+- Geometry: one polar turn about the projected corner, all three first hits
+  and a certified ring and convex fill. Exact rational or bounded wall on
+  quantized input including both lips. Positive determinant and κ₂ ≤ 50 on
+  closed spans; no mechanical qualification. Spatial one- and two-face exits
+  were not covered at this revision; see the first-hit diagram above.
+  Non-polar contours, editable replay and host features remain open.
+  No changes to owner decisions, formats or tolerances. No owner input needed.
+- Checked on `f9728266`: `cargo test --release --locked --offline --test vertex_exit --test side_exit --test edge_exit --test analysis_annulus --test analysis_rails --test native_nurbs_body_views --test canonical_sweeps -- --nocapture`
+  (38 active tests), plus both ignored `vertex_exit` tests and the independent
+  [tensor check](capabilities/vertex-exit.md#independent-checks). Fifty seeded
+  contours in five placements each; 15 named STEP readbacks and 1,970 closed
+  spans checked on the saved tensors. Same spline with four sign pairs and
+  off-centre directions. An exact conic also passes on a non-cubic box.
+  `EDGE_GENERALITY_BASE=92c3ac02 make check-edge-generality`, `make check`
+  and `make check-published-geometry` passed (42 parity checks and 255 recipes).
+- Local bundle `~/solidcraft-artifacts/vertex-exit-f9728266`:
+  `cargo build --locked --offline --release --example vertex_exit` then
+  `./vertex_exit NEW_DIRECTORY DX DY DZ` for the seven vectors in `audit/dirs.txt`.
+  Empty PATH, no child executable in `strace -f -e trace=execve`. Also tried
+  `11 -9 -21` outside the menu. `bash audit/replay.sh` and `bash audit/verify.sh`
+  passed after ZIP extraction: native bytes identical, STEP identical except
+  times, independent wall and tensor bounds, one closed solid and shell per
+  import with matching volume and centroid in Open CASCADE and SolidCraft.
+  `solidcraft main/passage.step` opened the `1 -1 -2` case as a boundary only.
+  Vectors `4 0 -3`, `1 0 -2` and `1 0 -6` reproduced the prior planar files
+  byte for byte (native); `1 -1 -6` refused without changing those files.
+
+**Capability · first-hit oblique opening · 2026-12-21** —
+`capability/edge-exit` over `2c4bd6dc`. The [Rust constructor](capabilities/edge-exit.md)
+takes the stock, one closed sketch and a direction. It decides which face
+is reached first. A transverse crossing of the lower edge produces **one
+opening**, not two removals. The edge pulls back to `x = H/s` in the sketch
+(`x` measured from the side); the two contacts become shared seams. No
+exit face, split parameters or layout supplied by the caller. The older
+side-only API retains its stricter refusal. These are fresh static builds,
+not in-place edits, host commands or an alternative route on refusal.
+
+- Geometry: one certified polar turn, no drift along the edge, a single
+  transverse chord for mixed exits. Exact rational splits on quantized
+  input, otherwise a bounded wall correction including both lips, recorded
+  on the native regions. Refuse grazing, ambiguous cuts or missing proofs.
+  Maps: positive determinant and κ₂ ≤ 50 on closed spans. Analysis deferred.
+  For spatial directions see [first-hit diagrams](capabilities/vertex-exit.md).
+  Multiple chords, unrestricted directions and editable replay remain open.
+  No changes to owner decisions, formats or tolerances. No owner input needed.
+- Checked on `23b92797`: `cargo test --release --locked --offline --test side_exit --test edge_exit --test analysis_annulus --test analysis_rails --test native_nurbs_body_views --test canonical_sweeps -- --nocapture`
+  (32 active tests), plus both ignored `edge_exit` tests and the independent
+  [tensor check](capabilities/edge-exit.md#independent-checks). Fifty seeded
+  contours in five placements each; 15 named STEP readbacks and 1,215
+  closed spans checked from the saved tensors. The same sketch changes exit
+  when only the direction changes; a separate test varies only box height.
+  `make check-edge-generality`, `make check` and `make check-published-geometry`
+  passed (42 parity checks and 255 recipes).
+- Local review bundle `~/solidcraft-artifacts/edge-exit-23b92797`:
+  `cargo build --locked --offline --release --example side_exit`, then
+  `./side_exit NEW_DIRECTORY SLOPE` in the bundle for 3/4, 7/4, 2, 9/4
+  and 6. Empty PATH, no child executable in `strace -f -e trace=execve`.
+  Also ran `./side_exit NEW_DIRECTORY 19/10` outside the five viewer entries;
+  Open CASCADE readback and the independent closed-span audit passed.
+  `bash audit/replay.sh` and `bash audit/verify.sh` passed after ZIP extraction:
+  identical native files and STEP except header times, independent wall and
+  span bounds, one closed solid and shell per import with matching volume
+  and centroid in Open CASCADE and SolidCraft. `solidcraft edge/passage.step`
+  opened the central case as a boundary import only, not a native feature.
+
+**Capability · oblique exit on an adjacent face · 2026-12-21** —
+`capability/side-exit` over `a2f08a99` adds a [Rust constructor and replay
+instructions](capabilities/side-exit.md). It cuts one closed NURBS contour
+from the entry plane to the adjacent wall of a box. A regular perforated
+strip plus two swept fills preserve the common edge. The static native body
+stores the oriented interfaces and sketch lineage. The wall is the exact
+parallel extrusion on quantized input, clipped at the selected face.
+
+- Geometry: constructive coverage, injectivity, positive closed-span
+  determinant and κ₂ ≤ 50. Requires a certified polar correspondence and
+  no drift parallel to the shared edge. This side-only entry point excludes
+  wraparound. No general simple-loop support, editable feature or desktop command.
+  Field space, quadrature and stress qualification remain separate. No
+  change to any existing route or owner decision; no blocker for this class.
+- Checks on `0ca6c82b`: `cargo test --release --locked --offline --test side_exit --test analysis_annulus --test analysis_rails --test native_nurbs_body_views --test canonical_sweeps`
+  (27 active tests) and both ignored tests per [replay instructions](capabilities/side-exit.md#regularity-and-checks).
+  Three named and 50 seeded contours in five placements each. All 15 named
+  STEP readbacks passed; the independent exact oracle checked all 1,160
+  saved unit spans. `cargo build --release --locked --offline --example side_exit`
+  followed by `env -i PATH= /usr/bin/strace -f -e trace=execve -o execve.log "$BIN" geometry`
+  in an empty directory (`BIN` is the absolute example executable) launched
+  no child. Native bytes and STEP except header times matched. `make check`,
+  `make check-edge-generality` and `make check-published-geometry` passed
+  (42 parity checks and 255 recipes).
+- Local inspection on `0ca6c82b`: `solidcraft cases/freeform-0.step` and
+  `solidcraft-cli eval cases/freeform-0.step --json-out host-eval.json --quiet`
+  from the review bundle. One closed solid and shell, matching volume and
+  centroid, only the import in the timeline. This is the boundary exported
+  from the reopened body, not a native SolidCraft feature or host Boolean.
+  The bundle includes the offline viewer, section, archived bodies, STEP
+  and an additional mid-width diagnostic (`cd audit && sh rays.sh ../cases/freeform-0.step`).
+
+**Capability · Rust rational graph crossings · 2026-12-21** — The owner-approved
+Rust production policy and affine multi-well crossing were merged by PRs
+[#279](https://github.com/jeffwitz/SolidCraftTrivariate/pull/279) at `416aa71b` and
+[#280](https://github.com/jeffwitz/SolidCraftTrivariate/pull/280) at `a2f08a99`.
+The [curved geometry test](capabilities/graph-crossings.md) is separate:
+`capability/graph-crossings`, tested source `ec9d3d76`. Same explicit library
+entry and native revision. In the entry frame each curved rail is a rational
+graph of affine X. A common positive weight carries both sketch projections
+exactly. Check global station order, orientation and shape on closed spans;
+refuse unresolved order, shape, degree, storage or edit connectivity.
+
+- Ran the [targeted command and OCCT tests](capabilities/graph-crossings.md#replay-and-checks)
+  and the [affine readback](capabilities/orthogonal-crossings.md#replay-and-independent-checks):
+  21 active Rust tests plus both separate exchange tests. The 50 seeded and
+  five named designs in five placements passed exact rail identities and
+  coverage checks. Two independent four-well designs exercise a split floor
+  and 12 curved joints. In the staggered design six joints cross a degree
+  change (18 pieces). Checked selection, reopening and reversible height and
+  side-depth edits, hidden contact and loss of shape certification. No well
+  translation edit or automatic topology change.
+- Read 35 curved and 25 affine STEP exports in Open CASCADE: one valid solid
+  and shell each; volume and centroid checked against independent moments.
+  The six active graph tests ran with empty PATH under `strace -f -e trace=execve,execveat`.
+  Reopened all 35 curved revisions via `target/release/solidcraft-trivariate audit-native-feature FEATURE NEW_STEP`
+  under the same isolation. No child executable; identical STEP except header
+  time. Replayed the extracted local bundle `~/solidcraft-artifacts/graph-crossings-ec9d3d76.zip`.
+  Its optional offline checks use homogeneous minors for non-planarity and
+  Bernstein derivative ratios with Frobenius bounds on the saved maps, not
+  the viewer tessellation or a second production reader.
+- On `ec9d3d76`, `EDGE_GENERALITY_BASE=a2f08a99 make check-edge-generality`,
+  `make check` and `make check-published-geometry` passed (67 fresh gallery
+  builds, 42 geometry parity checks, 255/255 recipe outcomes including 68
+  intended refusals). Checked both offline viewer configurations and all four
+  modes in the extracted ZIP at 390 and 1310 px. No tracked asset changed.
+- Open: general turns and changes of rail order within a slab, wide cubic
+  coefficients, host integration and mechanical qualification of these
+  non-affine maps. No change to the C5 worker, analysis defaults, U0 gates
+  or the separate FEM and radius studies. No new owner decision needed.
 
 **Capability · Rust orthogonal crossings · 2026-12-21** — On
 `capability/orthogonal-crossings` over `77dc4b8b`, the [library test](capabilities/orthogonal-crossings.md)
@@ -471,6 +703,10 @@ entries below refer to their individual revisions, not the current PDF.
 
 | Capability | Verified scope | Status and entry point |
 |---|---|---|
+| [Spatial first-hit diagram](capabilities/vertex-exit.md) | Box and one closed rational contour with a certified polar turn. One, two or three first planes; at most one chord or one three-ray junction. | Rust `section_patches::side_exit::compile_spatial`; regular ring and convex fills, exact or bounded wall, saved NURBS and STEP. Conservative refusals; no edits or field qualification. |
+| [First-hit oblique opening](capabilities/edge-exit.md) | Box and one closed rational contour. Side, opposite or both faces across one transverse chord. | Rust `section_patches::side_exit::compile_oblique`; exact or bounded wall, regular closed spans, saved native volume and STEP. No host edit or field qualification. |
+| [Oblique side exit](capabilities/side-exit.md) | One closed rational contour on a box, parallel rulings to an adjacent face, regular strip and two conforming fills. | Rust `section_patches::side_exit::compile`, saved native body and STEP. Polar correspondence required. Static geometry only; no host command, edit or field. |
+| [Rational graph crossings](capabilities/graph-crossings.md) | Through wells and blind side cut with rational walls sharing an affine abscissa. Exact curved joints and closed-span shape bound. | Explicit Rust library, same native revision and picks. Reject unproved order, degree, storage or shape. No arbitrary NURBS intersection or analysis qualification. |
 | [Orthogonal crossings](capabilities/orthogonal-crossings.md) | Through rectangular wells plus an inset blind lateral rectangle, regular exact affine spans. | Opt-in Rust library `NativeFeature::compile_orthogonal_crossing`, not a desktop command. Height and side depth only, preserve incidence or refuse. |
 | [Shared fitted assembly](capabilities/shared-thb-assembly.md) | Opt-in `SCT_THB_REUSE=1` on shared native fitted studies. | Check graph, scatter, integration inputs and neighbouring supports independently. Nine `test_shared_assembly` tests passed on `8a940fba`, including adaptive invalidation. No reuse of solutions or numerical factors. |
 | [Protected outer round](capabilities/protected-rim-layout.md) | Shared crossed sweeps, radius-only edit, certified diagonal and neighbouring transport. | Preserve ordered spans, oriented face maps and owners or refuse; revalidate actual THB inputs for [assembly reuse](capabilities/shared-thb-assembly.md). |

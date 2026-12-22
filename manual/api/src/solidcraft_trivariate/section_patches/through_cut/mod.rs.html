@@ -91,478 +91,495 @@
 <a href=#88 id=88 data-nosnippet>88</a>    </span><span class="kw">pub </span>split: <span class="prelude-ty">Option</span>&lt;SlabSplit&gt;,
 <a href=#89 id=89 data-nosnippet>89</a>}
 <a href=#90 id=90 data-nosnippet>90</a>
-<a href=#91 id=91 data-nosnippet>91</a><span class="doccomment">/// Cut a circular through hole inside one untreated parent.
-<a href=#92 id=92 data-nosnippet>92</a></span><span class="kw">pub fn </span>through_cut(body: <span class="kw-2">&amp;</span>NurbsBody, cut: <span class="kw-2">&amp;</span>ThroughCut) -&gt; <span class="prelude-ty">Result</span>&lt;ThroughCutEdit&gt; {
-<a href=#93 id=93 data-nosnippet>93</a>    <span class="kw">if </span>!cut.radius.is_positive() {
-<a href=#94 id=94 data-nosnippet>94</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_radius"</span>);
-<a href=#95 id=95 data-nosnippet>95</a>    }
-<a href=#96 id=96 data-nosnippet>96</a>    <span class="kw">let </span>(index, inside) = locate(body, cut)<span class="question-mark">?</span>;
-<a href=#97 id=97 data-nosnippet>97</a>    <span class="kw">let </span>(isolated, index, split) = <span class="kw">match </span><span class="kw">super</span>::native_cap::untreated_breaks(<span class="kw-2">&amp;</span>body.parents[index]) {
-<a href=#98 id=98 data-nosnippet>98</a>        <span class="prelude-val">Ok</span>(<span class="kw">_</span>) =&gt; (<span class="prelude-val">None</span>, index, <span class="prelude-val">None</span>),
-<a href=#99 id=99 data-nosnippet>99</a>        <span class="prelude-val">Err</span>(<span class="string">"through_cut_parent_treated"</span>) =&gt; {
-<a href=#100 id=100 data-nosnippet>100</a>            <span class="kw">let </span>(b, i, s) = isolate::isolate(body, index, cut, inside)<span class="question-mark">?</span>;
-<a href=#101 id=101 data-nosnippet>101</a>            (<span class="prelude-val">Some</span>(b), i, <span class="prelude-val">Some</span>(s))
-<a href=#102 id=102 data-nosnippet>102</a>        }
-<a href=#103 id=103 data-nosnippet>103</a>        <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_parent_not_plain"</span>),
-<a href=#104 id=104 data-nosnippet>104</a>    };
-<a href=#105 id=105 data-nosnippet>105</a>    <span class="kw">let </span>body = isolated.as_ref().unwrap_or(body);
-<a href=#106 id=106 data-nosnippet>106</a>    <span class="kw">let </span>parent = <span class="kw-2">&amp;</span>body.parents[index];
-<a href=#107 id=107 data-nosnippet>107</a>    <span class="kw">let </span>breaks = <span class="kw">super</span>::native_cap::untreated_breaks(parent)<span class="question-mark">?</span>;
-<a href=#108 id=108 data-nosnippet>108</a>    <span class="kw">let </span>(section, heights) = section(parent, breaks)<span class="question-mark">?</span>;
-<a href=#109 id=109 data-nosnippet>109</a>    <span class="kw">for </span>piece <span class="kw">in </span>section.boundary() {
-<a href=#110 id=110 data-nosnippet>110</a>        <span class="kw">match </span>circle_clearance(<span class="kw-2">&amp;</span>piece, <span class="kw-2">&amp;</span>cut.centre, <span class="kw-2">&amp;</span>cut.radius) {
-<a href=#111 id=111 data-nosnippet>111</a>            Clearance::Outside =&gt; {}
-<a href=#112 id=112 data-nosnippet>112</a>            Clearance::Meets =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_crosses_parent_boundary"</span>),
-<a href=#113 id=113 data-nosnippet>113</a>            Clearance::Inconclusive =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_clearance_inconclusive"</span>),
-<a href=#114 id=114 data-nosnippet>114</a>        }
-<a href=#115 id=115 data-nosnippet>115</a>    }
-<a href=#116 id=116 data-nosnippet>116</a>    <span class="kw">let </span>on_parent = |r: <span class="kw-2">&amp;</span>BoundaryRegion| r.parent_id == parent.id;
-<a href=#117 id=117 data-nosnippet>117</a>    <span class="kw">if </span>body.interfaces.iter().any(|i| {
-<a href=#118 id=118 data-nosnippet>118</a>        (on_parent(<span class="kw-2">&amp;</span>i.first) &amp;&amp; i.first.axis == <span class="number">2</span>) || (on_parent(<span class="kw-2">&amp;</span>i.second) &amp;&amp; i.second.axis == <span class="number">2</span>)
-<a href=#119 id=119 data-nosnippet>119</a>    }) {
-<a href=#120 id=120 data-nosnippet>120</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_spans_layers"</span>);
-<a href=#121 id=121 data-nosnippet>121</a>    }
-<a href=#122 id=122 data-nosnippet>122</a>    <span class="kw">if </span>body
-<a href=#123 id=123 data-nosnippet>123</a>        .embedded_edges
-<a href=#124 id=124 data-nosnippet>124</a>        .iter()
-<a href=#125 id=125 data-nosnippet>125</a>        .any(|e| e.segments.iter().any(|s| s.parent_id == parent.id))
-<a href=#126 id=126 data-nosnippet>126</a>    {
-<a href=#127 id=127 data-nosnippet>127</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_embedded_edge"</span>);
-<a href=#128 id=128 data-nosnippet>128</a>    }
-<a href=#129 id=129 data-nosnippet>129</a>    <span class="kw">let </span>ring_ids: Vec&lt;String&gt; = (<span class="number">0</span>..<span class="number">4</span>)
-<a href=#130 id=130 data-nosnippet>130</a>        .map(|k| <span class="macro">format!</span>(<span class="string">"{}.{}.s{k}"</span>, parent.id, cut.contour))
-<a href=#131 id=131 data-nosnippet>131</a>        .collect();
-<a href=#132 id=132 data-nosnippet>132</a>    <span class="kw">let </span>patches = <span class="kw">match </span>ring::ring(<span class="kw-2">&amp;</span>section, <span class="kw-2">&amp;</span>cut.centre, <span class="kw-2">&amp;</span>cut.radius) {
-<a href=#133 id=133 data-nosnippet>133</a>        <span class="prelude-val">Ok</span>(patches) =&gt; patches,
-<a href=#134 id=134 data-nosnippet>134</a>        <span class="prelude-val">Err</span>(e) <span class="kw">if </span>RING_REFUSALS.contains(<span class="kw-2">&amp;</span>e) =&gt; {
-<a href=#135 id=135 data-nosnippet>135</a>            <span class="kw">return </span>in_subregion(body, index, cut, <span class="kw-2">&amp;</span>ring_ids, split)
-<a href=#136 id=136 data-nosnippet>136</a>                .map_err(|other| other.unwrap_or(e));
-<a href=#137 id=137 data-nosnippet>137</a>        }
-<a href=#138 id=138 data-nosnippet>138</a>        <span class="prelude-val">Err</span>(e) =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(e),
-<a href=#139 id=139 data-nosnippet>139</a>    };
-<a href=#140 id=140 data-nosnippet>140</a>    <span class="kw">let </span>ids = ring_ids;
-<a href=#141 id=141 data-nosnippet>141</a>    <span class="kw">if </span>body.parents.iter().any(|p| ids.contains(<span class="kw-2">&amp;</span>p.id)) {
-<a href=#142 id=142 data-nosnippet>142</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_parent_name_taken"</span>);
-<a href=#143 id=143 data-nosnippet>143</a>    }
-<a href=#144 id=144 data-nosnippet>144</a>    <span class="kw">let </span>volumes = patches
-<a href=#145 id=145 data-nosnippet>145</a>        .iter()
-<a href=#146 id=146 data-nosnippet>146</a>        .zip(<span class="kw-2">&amp;</span>ids)
-<a href=#147 id=147 data-nosnippet>147</a>        .map(|(p, id)| volume(id, p, parent, <span class="kw-2">&amp;</span>heights))
-<a href=#148 id=148 data-nosnippet>148</a>        .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
-<a href=#149 id=149 data-nosnippet>149</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = body.clone();
-<a href=#150 id=150 data-nosnippet>150</a>    out.parents.splice(index..=index, volumes);
-<a href=#151 id=151 data-nosnippet>151</a>    out.interfaces = interfaces(body, <span class="kw-2">&amp;</span>parent.id, <span class="kw-2">&amp;</span>ids);
-<a href=#152 id=152 data-nosnippet>152</a>    out.boundary_regions = regions(body, <span class="kw-2">&amp;</span>parent.id, <span class="kw-2">&amp;</span>ids, cut)<span class="question-mark">?</span>;
-<a href=#153 id=153 data-nosnippet>153</a>    out.validate_structure()<span class="question-mark">?</span>;
-<a href=#154 id=154 data-nosnippet>154</a>    <span class="prelude-val">Ok</span>(ThroughCutEdit {
-<a href=#155 id=155 data-nosnippet>155</a>        body: out,
-<a href=#156 id=156 data-nosnippet>156</a>        replaced: parent.id.clone(),
-<a href=#157 id=157 data-nosnippet>157</a>        created: ids,
-<a href=#158 id=158 data-nosnippet>158</a>        restricted: Vec::new(),
-<a href=#159 id=159 data-nosnippet>159</a>        certified_cells: patches.iter().map(|p| p.cells).sum(),
-<a href=#160 id=160 data-nosnippet>160</a>        split,
-<a href=#161 id=161 data-nosnippet>161</a>    })
-<a href=#162 id=162 data-nosnippet>162</a>}
-<a href=#163 id=163 data-nosnippet>163</a>
-<a href=#164 id=164 data-nosnippet>164</a><span class="doccomment">/// Refusals of the ring construction in the whole parent that an exact
-<a href=#165 id=165 data-nosnippet>165</a>/// sub-box may avoid (the section is not star-shaped from the centre, or a
-<a href=#166 id=166 data-nosnippet>166</a>/// ruled cell does not certify).
-<a href=#167 id=167 data-nosnippet>167</a></span><span class="kw">const </span>RING_REFUSALS: [<span class="kw-2">&amp;</span>str; <span class="number">4</span>] = [
-<a href=#168 id=168 data-nosnippet>168</a>    <span class="string">"through_cut_side_not_visible"</span>,
-<a href=#169 id=169 data-nosnippet>169</a>    <span class="string">"through_cut_cell_not_certified"</span>,
-<a href=#170 id=170 data-nosnippet>170</a>    <span class="string">"through_cut_corners_not_around_hole"</span>,
-<a href=#171 id=171 data-nosnippet>171</a>    <span class="string">"through_cut_arc_split"</span>,
-<a href=#172 id=172 data-nosnippet>172</a>];
-<a href=#173 id=173 data-nosnippet>173</a>
-<a href=#174 id=174 data-nosnippet>174</a><span class="doccomment">/// The ring in an exact sub-box of the parent (`subregion`). `Err(None)`:
-<a href=#175 id=175 data-nosnippet>175</a>/// no candidate box gave a ring (the caller reports the whole-parent
-<a href=#176 id=176 data-nosnippet>176</a>/// refusal); `Err(Some(e))`: a refusal of its own (integer capacity).
-<a href=#177 id=177 data-nosnippet>177</a></span><span class="kw">fn </span>in_subregion(
-<a href=#178 id=178 data-nosnippet>178</a>    body: <span class="kw-2">&amp;</span>NurbsBody,
-<a href=#179 id=179 data-nosnippet>179</a>    index: usize,
-<a href=#180 id=180 data-nosnippet>180</a>    cut: <span class="kw-2">&amp;</span>ThroughCut,
-<a href=#181 id=181 data-nosnippet>181</a>    ring_ids: <span class="kw-2">&amp;</span>[String],
-<a href=#182 id=182 data-nosnippet>182</a>    split: <span class="prelude-ty">Option</span>&lt;SlabSplit&gt;,
-<a href=#183 id=183 data-nosnippet>183</a>) -&gt; std::result::Result&lt;ThroughCutEdit, <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt;&gt; {
-<a href=#184 id=184 data-nosnippet>184</a>    <span class="kw">use </span>subregion::{candidates, restrict, ring_in, surrounding, ParamBox, Piece};
-<a href=#185 id=185 data-nosnippet>185</a>    <span class="kw">let </span>parent = <span class="kw-2">&amp;</span>body.parents[index];
-<a href=#186 id=186 data-nosnippet>186</a>    <span class="kw">let </span>q = interior_point(parent, cut).ok_or(<span class="prelude-val">None</span>)<span class="question-mark">?</span>;
-<a href=#187 id=187 data-nosnippet>187</a>    <span class="kw">let </span>start = q.map(|r| f(<span class="kw-2">&amp;</span>rational(r)));
-<a href=#188 id=188 data-nosnippet>188</a>    <span class="kw">let </span>qq = q.map(rational);
-<a href=#189 id=189 data-nosnippet>189</a>    <span class="kw">let </span><span class="kw-2">mut </span>capacity = <span class="bool-val">false</span>;
-<a href=#190 id=190 data-nosnippet>190</a>    <span class="kw">for </span>b <span class="kw">in </span>candidates(parent, cut, start) {
-<a href=#191 id=191 data-nosnippet>191</a>        <span class="kw">if </span>!(<span class="number">0</span>..<span class="number">2</span>).all(|a| b.lo[a] &lt; qq[a] &amp;&amp; qq[a] &lt; b.hi[a]) {
-<a href=#192 id=192 data-nosnippet>192</a>            <span class="kw">continue</span>;
-<a href=#193 id=193 data-nosnippet>193</a>        }
-<a href=#194 id=194 data-nosnippet>194</a>        <span class="kw">let </span>sub = <span class="kw">match </span>restrict(parent, <span class="macro">format!</span>(<span class="string">"{}.{}.box"</span>, parent.id, cut.contour), <span class="kw-2">&amp;</span>b) {
-<a href=#195 id=195 data-nosnippet>195</a>            <span class="prelude-val">Ok</span>(sub) =&gt; sub,
-<a href=#196 id=196 data-nosnippet>196</a>            <span class="prelude-val">Err</span>(e) =&gt; {
-<a href=#197 id=197 data-nosnippet>197</a>                capacity |= e == <span class="string">"through_cut_coefficients_exceed_storage"</span>;
-<a href=#198 id=198 data-nosnippet>198</a>                <span class="kw">continue</span>;
-<a href=#199 id=199 data-nosnippet>199</a>            }
-<a href=#200 id=200 data-nosnippet>200</a>        };
-<a href=#201 id=201 data-nosnippet>201</a>        <span class="kw">let </span>(patches, heights) = <span class="kw">match </span>ring_in(<span class="kw-2">&amp;</span>sub, cut) {
-<a href=#202 id=202 data-nosnippet>202</a>            <span class="prelude-val">Ok</span>(r) =&gt; r,
-<a href=#203 id=203 data-nosnippet>203</a>            <span class="prelude-val">Err</span>(e) =&gt; {
-<a href=#204 id=204 data-nosnippet>204</a>                capacity |= e == <span class="string">"through_cut_coefficients_exceed_storage"</span>;
-<a href=#205 id=205 data-nosnippet>205</a>                <span class="kw">continue</span>;
-<a href=#206 id=206 data-nosnippet>206</a>            }
-<a href=#207 id=207 data-nosnippet>207</a>        };
-<a href=#208 id=208 data-nosnippet>208</a>        <span class="kw">let </span>rects: Vec&lt;ParamBox&gt; = surrounding(<span class="kw-2">&amp;</span>b);
-<a href=#209 id=209 data-nosnippet>209</a>        <span class="kw">let </span>restricted: Vec&lt;String&gt; = (<span class="number">0</span>..rects.len())
-<a href=#210 id=210 data-nosnippet>210</a>            .map(|n| <span class="macro">format!</span>(<span class="string">"{}.{}.r{n}"</span>, parent.id, cut.contour))
-<a href=#211 id=211 data-nosnippet>211</a>            .collect();
-<a href=#212 id=212 data-nosnippet>212</a>        <span class="kw">let </span><span class="kw-2">mut </span>pieces: Vec&lt;Piece&gt; = rects
-<a href=#213 id=213 data-nosnippet>213</a>            .iter()
-<a href=#214 id=214 data-nosnippet>214</a>            .zip(<span class="kw-2">&amp;</span>restricted)
-<a href=#215 id=215 data-nosnippet>215</a>            .map(|(rect, id)| Piece {
-<a href=#216 id=216 data-nosnippet>216</a>                id: id.clone(),
-<a href=#217 id=217 data-nosnippet>217</a>                rect: rect.clone(),
-<a href=#218 id=218 data-nosnippet>218</a>                ring: <span class="prelude-val">None</span>,
-<a href=#219 id=219 data-nosnippet>219</a>            })
-<a href=#220 id=220 data-nosnippet>220</a>            .collect();
-<a href=#221 id=221 data-nosnippet>221</a>        pieces.extend(ring_ids.iter().enumerate().map(|(k, id)| Piece {
-<a href=#222 id=222 data-nosnippet>222</a>            id: id.clone(),
-<a href=#223 id=223 data-nosnippet>223</a>            rect: b.clone(),
-<a href=#224 id=224 data-nosnippet>224</a>            ring: <span class="prelude-val">Some</span>(k),
-<a href=#225 id=225 data-nosnippet>225</a>        }));
-<a href=#226 id=226 data-nosnippet>226</a>        <span class="kw">let </span>built = (|| -&gt; <span class="prelude-ty">Result</span>&lt;ThroughCutEdit&gt; {
-<a href=#227 id=227 data-nosnippet>227</a>            <span class="kw">if </span>body
-<a href=#228 id=228 data-nosnippet>228</a>                .parents
-<a href=#229 id=229 data-nosnippet>229</a>                .iter()
-<a href=#230 id=230 data-nosnippet>230</a>                .any(|p| pieces.iter().any(|piece| piece.id == p.id))
-<a href=#231 id=231 data-nosnippet>231</a>            {
-<a href=#232 id=232 data-nosnippet>232</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_parent_name_taken"</span>);
-<a href=#233 id=233 data-nosnippet>233</a>            }
-<a href=#234 id=234 data-nosnippet>234</a>            <span class="kw">let </span><span class="kw-2">mut </span>volumes = rects
-<a href=#235 id=235 data-nosnippet>235</a>                .iter()
-<a href=#236 id=236 data-nosnippet>236</a>                .zip(<span class="kw-2">&amp;</span>restricted)
-<a href=#237 id=237 data-nosnippet>237</a>                .map(|(rect, id)| restrict(parent, id.clone(), rect))
-<a href=#238 id=238 data-nosnippet>238</a>                .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
-<a href=#239 id=239 data-nosnippet>239</a>            <span class="kw">for </span>(p, id) <span class="kw">in </span>patches.iter().zip(ring_ids) {
-<a href=#240 id=240 data-nosnippet>240</a>                volumes.push(volume(id, p, <span class="kw-2">&amp;</span>sub, <span class="kw-2">&amp;</span>heights)<span class="question-mark">?</span>);
-<a href=#241 id=241 data-nosnippet>241</a>            }
-<a href=#242 id=242 data-nosnippet>242</a>            <span class="kw">let </span><span class="kw-2">mut </span>out = body.clone();
-<a href=#243 id=243 data-nosnippet>243</a>            out.parents.splice(index..=index, volumes);
-<a href=#244 id=244 data-nosnippet>244</a>            out.interfaces = subregion::interfaces(body, <span class="kw-2">&amp;</span>parent.id, <span class="kw-2">&amp;</span>pieces, ring_ids)<span class="question-mark">?</span>;
-<a href=#245 id=245 data-nosnippet>245</a>            out.boundary_regions = subregion::regions(body, <span class="kw-2">&amp;</span>parent.id, <span class="kw-2">&amp;</span>pieces)<span class="question-mark">?</span>;
-<a href=#246 id=246 data-nosnippet>246</a>            out.boundary_regions.extend(wall_regions(ring_ids, cut));
-<a href=#247 id=247 data-nosnippet>247</a>            out.validate_structure()<span class="question-mark">?</span>;
-<a href=#248 id=248 data-nosnippet>248</a>            <span class="kw">let </span><span class="kw-2">mut </span>created = restricted.clone();
-<a href=#249 id=249 data-nosnippet>249</a>            created.extend(ring_ids.iter().cloned());
-<a href=#250 id=250 data-nosnippet>250</a>            <span class="prelude-val">Ok</span>(ThroughCutEdit {
-<a href=#251 id=251 data-nosnippet>251</a>                body: out,
-<a href=#252 id=252 data-nosnippet>252</a>                replaced: parent.id.clone(),
-<a href=#253 id=253 data-nosnippet>253</a>                created,
-<a href=#254 id=254 data-nosnippet>254</a>                restricted: restricted.clone(),
-<a href=#255 id=255 data-nosnippet>255</a>                split: split.clone(),
-<a href=#256 id=256 data-nosnippet>256</a>                certified_cells: patches.iter().map(|p| p.cells).sum(),
-<a href=#257 id=257 data-nosnippet>257</a>            })
-<a href=#258 id=258 data-nosnippet>258</a>        })();
-<a href=#259 id=259 data-nosnippet>259</a>        <span class="kw">match </span>built {
-<a href=#260 id=260 data-nosnippet>260</a>            <span class="prelude-val">Ok</span>(edit) =&gt; <span class="kw">return </span><span class="prelude-val">Ok</span>(edit),
-<a href=#261 id=261 data-nosnippet>261</a>            <span class="prelude-val">Err</span>(e) =&gt; {
-<a href=#262 id=262 data-nosnippet>262</a>                capacity |= e == <span class="string">"through_cut_coefficients_exceed_storage"</span>;
-<a href=#263 id=263 data-nosnippet>263</a>                <span class="kw">if </span>e == <span class="string">"through_cut_parent_name_taken" </span>|| e == <span class="string">"through_cut_interface_layout" </span>{
-<a href=#264 id=264 data-nosnippet>264</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="prelude-val">Some</span>(e));
-<a href=#265 id=265 data-nosnippet>265</a>                }
-<a href=#266 id=266 data-nosnippet>266</a>            }
-<a href=#267 id=267 data-nosnippet>267</a>        }
-<a href=#268 id=268 data-nosnippet>268</a>    }
-<a href=#269 id=269 data-nosnippet>269</a>    <span class="prelude-val">Err</span>(capacity.then_some(<span class="string">"through_cut_coefficients_exceed_storage"</span>))
-<a href=#270 id=270 data-nosnippet>270</a>}
-<a href=#271 id=271 data-nosnippet>271</a>
-<a href=#272 id=272 data-nosnippet>272</a><span class="kw">fn </span>ratio(x: f64) -&gt; Ratio {
-<a href=#273 id=273 data-nosnippet>273</a>    <span class="kw">let </span>scale = <span class="number">1i128 </span>&lt;&lt; <span class="number">40</span>;
-<a href=#274 id=274 data-nosnippet>274</a>    Ratio::new((x * scale <span class="kw">as </span>f64).round() <span class="kw">as </span>i128, scale).expect(<span class="string">"nonzero denominator"</span>)
-<a href=#275 id=275 data-nosnippet>275</a>}
-<a href=#276 id=276 data-nosnippet>276</a>
-<a href=#277 id=277 data-nosnippet>277</a><span class="kw">fn </span>f(q: <span class="kw-2">&amp;</span>Q) -&gt; f64 {
-<a href=#278 id=278 data-nosnippet>278</a>    q.to_f64().unwrap_or(f64::NAN)
-<a href=#279 id=279 data-nosnippet>279</a>}
-<a href=#280 id=280 data-nosnippet>280</a>
-<a href=#281 id=281 data-nosnippet>281</a><span class="doccomment">/// Floating damped Newton inversion of the section map at `w = 0` from a
-<a href=#282 id=282 data-nosnippet>282</a>/// grid of seeds in every Bézier cell (selection only); returns a parameter
-<a href=#283 id=283 data-nosnippet>283</a>/// whose exact image lies in the open disk.
-<a href=#284 id=284 data-nosnippet>284</a></span><span class="kw">fn </span>interior_point(parent: <span class="kw-2">&amp;</span>NurbsVolume, cut: <span class="kw-2">&amp;</span>ThroughCut) -&gt; <span class="prelude-ty">Option</span>&lt;[Ratio; <span class="number">2</span>]&gt; {
-<a href=#285 id=285 data-nosnippet>285</a>    <span class="kw">let </span>distinct = |axis: usize| {
-<a href=#286 id=286 data-nosnippet>286</a>        <span class="kw">let </span><span class="kw-2">mut </span>k: Vec&lt;f64&gt; = parent.knots[axis]
-<a href=#287 id=287 data-nosnippet>287</a>            .iter()
-<a href=#288 id=288 data-nosnippet>288</a>            .map(|r| f(<span class="kw-2">&amp;</span>rational(<span class="kw-2">*</span>r)))
-<a href=#289 id=289 data-nosnippet>289</a>            .collect();
-<a href=#290 id=290 data-nosnippet>290</a>        k.dedup();
-<a href=#291 id=291 data-nosnippet>291</a>        k
-<a href=#292 id=292 data-nosnippet>292</a>    };
-<a href=#293 id=293 data-nosnippet>293</a>    <span class="kw">let </span>(ku, kv) = (distinct(<span class="number">0</span>), distinct(<span class="number">1</span>));
-<a href=#294 id=294 data-nosnippet>294</a>    <span class="kw">let </span>fractions = [<span class="number">0.1</span>, <span class="number">0.3</span>, <span class="number">0.5</span>, <span class="number">0.7</span>, <span class="number">0.9</span>];
-<a href=#295 id=295 data-nosnippet>295</a>    <span class="kw">let </span><span class="kw-2">mut </span>seeds = Vec::new();
-<a href=#296 id=296 data-nosnippet>296</a>    <span class="kw">for </span>u <span class="kw">in </span>ku.windows(<span class="number">2</span>) {
-<a href=#297 id=297 data-nosnippet>297</a>        <span class="kw">for </span>v <span class="kw">in </span>kv.windows(<span class="number">2</span>) {
-<a href=#298 id=298 data-nosnippet>298</a>            <span class="kw">for </span>a <span class="kw">in </span>fractions {
-<a href=#299 id=299 data-nosnippet>299</a>                <span class="kw">for </span>b <span class="kw">in </span>fractions {
-<a href=#300 id=300 data-nosnippet>300</a>                    seeds.push([u[<span class="number">0</span>] + a * (u[<span class="number">1</span>] - u[<span class="number">0</span>]), v[<span class="number">0</span>] + b * (v[<span class="number">1</span>] - v[<span class="number">0</span>])]);
-<a href=#301 id=301 data-nosnippet>301</a>                }
-<a href=#302 id=302 data-nosnippet>302</a>            }
-<a href=#303 id=303 data-nosnippet>303</a>        }
-<a href=#304 id=304 data-nosnippet>304</a>    }
-<a href=#305 id=305 data-nosnippet>305</a>    <span class="kw">let </span>[cx, cy] = [f(<span class="kw-2">&amp;</span>cut.centre[<span class="number">0</span>]), f(<span class="kw-2">&amp;</span>cut.centre[<span class="number">1</span>])];
-<a href=#306 id=306 data-nosnippet>306</a>    <span class="kw">let </span>radius = f(<span class="kw-2">&amp;</span>cut.radius);
-<a href=#307 id=307 data-nosnippet>307</a>    <span class="kw">let </span>eps = <span class="number">1e-9</span>;
-<a href=#308 id=308 data-nosnippet>308</a>    <span class="kw">let </span>inside = |q: [Ratio; <span class="number">2</span>]| -&gt; <span class="prelude-ty">Option</span>&lt;bool&gt; {
-<a href=#309 id=309 data-nosnippet>309</a>        <span class="kw">let </span>e = parent.evaluate([q[<span class="number">0</span>], q[<span class="number">1</span>], Ratio::zero()]).ok()<span class="question-mark">?</span>;
-<a href=#310 id=310 data-nosnippet>310</a>        <span class="kw">let </span>d = [<span class="kw-2">&amp;</span>e.point[<span class="number">0</span>] - <span class="kw-2">&amp;</span>cut.centre[<span class="number">0</span>], <span class="kw-2">&amp;</span>e.point[<span class="number">1</span>] - <span class="kw-2">&amp;</span>cut.centre[<span class="number">1</span>]];
-<a href=#311 id=311 data-nosnippet>311</a>        <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>d[<span class="number">0</span>] * <span class="kw-2">&amp;</span>d[<span class="number">0</span>] + <span class="kw-2">&amp;</span>d[<span class="number">1</span>] * <span class="kw-2">&amp;</span>d[<span class="number">1</span>] &lt; <span class="kw-2">&amp;</span>cut.radius * <span class="kw-2">&amp;</span>cut.radius)
-<a href=#312 id=312 data-nosnippet>312</a>    };
-<a href=#313 id=313 data-nosnippet>313</a>    <span class="comment">// Residual and Jacobian at a parameter (clamped to the domain).
-<a href=#314 id=314 data-nosnippet>314</a>    </span><span class="kw">let </span>eval = |at: [f64; <span class="number">2</span>]| -&gt; <span class="prelude-ty">Option</span>&lt;([f64; <span class="number">2</span>], [[f64; <span class="number">2</span>]; <span class="number">2</span>])&gt; {
-<a href=#315 id=315 data-nosnippet>315</a>        <span class="kw">let </span>q = at.map(|x| ratio(x.clamp(<span class="number">0.0</span>, <span class="number">1.0</span>)));
-<a href=#316 id=316 data-nosnippet>316</a>        <span class="kw">let </span>e = parent.evaluate([q[<span class="number">0</span>], q[<span class="number">1</span>], Ratio::zero()]).ok()<span class="question-mark">?</span>;
-<a href=#317 id=317 data-nosnippet>317</a>        <span class="prelude-val">Some</span>((
-<a href=#318 id=318 data-nosnippet>318</a>            [f(<span class="kw-2">&amp;</span>e.point[<span class="number">0</span>]) - cx, f(<span class="kw-2">&amp;</span>e.point[<span class="number">1</span>]) - cy],
-<a href=#319 id=319 data-nosnippet>319</a>            [
-<a href=#320 id=320 data-nosnippet>320</a>                [f(<span class="kw-2">&amp;</span>e.derivatives[<span class="number">0</span>][<span class="number">0</span>]), f(<span class="kw-2">&amp;</span>e.derivatives[<span class="number">1</span>][<span class="number">0</span>])],
-<a href=#321 id=321 data-nosnippet>321</a>                [f(<span class="kw-2">&amp;</span>e.derivatives[<span class="number">0</span>][<span class="number">1</span>]), f(<span class="kw-2">&amp;</span>e.derivatives[<span class="number">1</span>][<span class="number">1</span>])],
-<a href=#322 id=322 data-nosnippet>322</a>            ],
-<a href=#323 id=323 data-nosnippet>323</a>        ))
-<a href=#324 id=324 data-nosnippet>324</a>    };
-<a href=#325 id=325 data-nosnippet>325</a>    <span class="kw">let </span>norm = |r: [f64; <span class="number">2</span>]| r[<span class="number">0</span>].hypot(r[<span class="number">1</span>]);
-<a href=#326 id=326 data-nosnippet>326</a>    <span class="kw">for </span><span class="kw-2">mut </span>at <span class="kw">in </span>seeds {
-<a href=#327 id=327 data-nosnippet>327</a>        <span class="kw">let </span><span class="prelude-val">Some</span>((<span class="kw-2">mut </span>r, <span class="kw-2">mut </span>j)) = eval(at) <span class="kw">else </span>{
-<a href=#328 id=328 data-nosnippet>328</a>            <span class="kw">continue</span>;
-<a href=#329 id=329 data-nosnippet>329</a>        };
-<a href=#330 id=330 data-nosnippet>330</a>        <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">40 </span>{
-<a href=#331 id=331 data-nosnippet>331</a>            <span class="kw">if </span>norm(r) &lt; radius / <span class="number">2.0 </span>&amp;&amp; at.iter().all(|x| <span class="kw-2">*</span>x &gt; eps &amp;&amp; <span class="kw-2">*</span>x &lt; <span class="number">1.0 </span>- eps) {
-<a href=#332 id=332 data-nosnippet>332</a>                <span class="kw">let </span>q = at.map(ratio);
-<a href=#333 id=333 data-nosnippet>333</a>                <span class="kw">if </span>inside(q) == <span class="prelude-val">Some</span>(<span class="bool-val">true</span>) {
-<a href=#334 id=334 data-nosnippet>334</a>                    <span class="kw">return </span><span class="prelude-val">Some</span>(q);
-<a href=#335 id=335 data-nosnippet>335</a>                }
-<a href=#336 id=336 data-nosnippet>336</a>            }
-<a href=#337 id=337 data-nosnippet>337</a>            <span class="kw">let </span>det = j[<span class="number">0</span>][<span class="number">0</span>] * j[<span class="number">1</span>][<span class="number">1</span>] - j[<span class="number">0</span>][<span class="number">1</span>] * j[<span class="number">1</span>][<span class="number">0</span>];
-<a href=#338 id=338 data-nosnippet>338</a>            <span class="kw">if </span>det == <span class="number">0.0 </span>|| !det.is_finite() {
-<a href=#339 id=339 data-nosnippet>339</a>                <span class="kw">break</span>;
-<a href=#340 id=340 data-nosnippet>340</a>            }
-<a href=#341 id=341 data-nosnippet>341</a>            <span class="kw">let </span>step = [
-<a href=#342 id=342 data-nosnippet>342</a>                (r[<span class="number">0</span>] * j[<span class="number">1</span>][<span class="number">1</span>] - r[<span class="number">1</span>] * j[<span class="number">0</span>][<span class="number">1</span>]) / det,
-<a href=#343 id=343 data-nosnippet>343</a>                (j[<span class="number">0</span>][<span class="number">0</span>] * r[<span class="number">1</span>] - j[<span class="number">1</span>][<span class="number">0</span>] * r[<span class="number">0</span>]) / det,
-<a href=#344 id=344 data-nosnippet>344</a>            ];
-<a href=#345 id=345 data-nosnippet>345</a>            <span class="comment">// Backtracking: halve the step until the residual decreases.
-<a href=#346 id=346 data-nosnippet>346</a>            </span><span class="kw">let </span><span class="kw-2">mut </span>t = <span class="number">1.0</span>;
-<a href=#347 id=347 data-nosnippet>347</a>            <span class="kw">let </span><span class="kw-2">mut </span>next = <span class="prelude-val">None</span>;
-<a href=#348 id=348 data-nosnippet>348</a>            <span class="kw">while </span>t &gt; <span class="number">1e-4 </span>{
-<a href=#349 id=349 data-nosnippet>349</a>                <span class="kw">let </span>cand = [
-<a href=#350 id=350 data-nosnippet>350</a>                    (at[<span class="number">0</span>] - t * step[<span class="number">0</span>]).clamp(<span class="number">0.0</span>, <span class="number">1.0</span>),
-<a href=#351 id=351 data-nosnippet>351</a>                    (at[<span class="number">1</span>] - t * step[<span class="number">1</span>]).clamp(<span class="number">0.0</span>, <span class="number">1.0</span>),
-<a href=#352 id=352 data-nosnippet>352</a>                ];
-<a href=#353 id=353 data-nosnippet>353</a>                <span class="kw">if let </span><span class="prelude-val">Some</span>((rc, jc)) = eval(cand) {
-<a href=#354 id=354 data-nosnippet>354</a>                    <span class="kw">if </span>norm(rc) &lt; norm(r) {
-<a href=#355 id=355 data-nosnippet>355</a>                        next = <span class="prelude-val">Some</span>((cand, rc, jc));
-<a href=#356 id=356 data-nosnippet>356</a>                        <span class="kw">break</span>;
-<a href=#357 id=357 data-nosnippet>357</a>                    }
-<a href=#358 id=358 data-nosnippet>358</a>                }
-<a href=#359 id=359 data-nosnippet>359</a>                t /= <span class="number">2.0</span>;
-<a href=#360 id=360 data-nosnippet>360</a>            }
-<a href=#361 id=361 data-nosnippet>361</a>            <span class="kw">let </span><span class="prelude-val">Some</span>((cand, rc, jc)) = next <span class="kw">else </span>{
-<a href=#362 id=362 data-nosnippet>362</a>                <span class="kw">break</span>;
-<a href=#363 id=363 data-nosnippet>363</a>            };
-<a href=#364 id=364 data-nosnippet>364</a>            (at, r, j) = (cand, rc, jc);
-<a href=#365 id=365 data-nosnippet>365</a>        }
-<a href=#366 id=366 data-nosnippet>366</a>    }
-<a href=#367 id=367 data-nosnippet>367</a>    <span class="prelude-val">None
-<a href=#368 id=368 data-nosnippet>368</a></span>}
-<a href=#369 id=369 data-nosnippet>369</a>
-<a href=#370 id=370 data-nosnippet>370</a><span class="doccomment">/// The parent whose section has an interior point in the open disk.
-<a href=#371 id=371 data-nosnippet>371</a></span><span class="kw">fn </span>locate(body: <span class="kw-2">&amp;</span>NurbsBody, cut: <span class="kw-2">&amp;</span>ThroughCut) -&gt; <span class="prelude-ty">Result</span>&lt;(usize, [Ratio; <span class="number">2</span>])&gt; {
-<a href=#372 id=372 data-nosnippet>372</a>    body.parents
-<a href=#373 id=373 data-nosnippet>373</a>        .iter()
-<a href=#374 id=374 data-nosnippet>374</a>        .enumerate()
-<a href=#375 id=375 data-nosnippet>375</a>        .find_map(|(i, p)| interior_point(p, cut).map(|q| (i, q)))
-<a href=#376 id=376 data-nosnippet>376</a>        .ok_or(<span class="string">"through_cut_centre_not_in_material"</span>)
-<a href=#377 id=377 data-nosnippet>377</a>}
-<a href=#378 id=378 data-nosnippet>378</a>
-<a href=#379 id=379 data-nosnippet>379</a><span class="doccomment">/// The planar section of a plain parent and the heights of its `w` controls.
-<a href=#380 id=380 data-nosnippet>380</a></span><span class="kw">fn </span>section(parent: <span class="kw-2">&amp;</span>NurbsVolume, breaks: [Vec&lt;Q&gt;; <span class="number">2</span>]) -&gt; <span class="prelude-ty">Result</span>&lt;(Section, Vec&lt;Q&gt;)&gt; {
-<a href=#381 id=381 data-nosnippet>381</a>    <span class="kw">let </span>[su, sv, sw] = parent.shape;
-<a href=#382 id=382 data-nosnippet>382</a>    <span class="kw">let </span>at = |i: usize, j: usize, l: usize| parent.controls[(i * sv + j) * sw + l];
-<a href=#383 id=383 data-nosnippet>383</a>    <span class="kw">let </span>q = |v: i64| Q::from_integer(v.into());
-<a href=#384 id=384 data-nosnippet>384</a>    <span class="kw">let </span>net = (<span class="number">0</span>..su)
-<a href=#385 id=385 data-nosnippet>385</a>        .flat_map(|i| (<span class="number">0</span>..sv).map(<span class="kw">move </span>|j| (i, j)))
-<a href=#386 id=386 data-nosnippet>386</a>        .map(|(i, j)| {
-<a href=#387 id=387 data-nosnippet>387</a>            <span class="kw">let </span>h = at(i, j, <span class="number">0</span>);
-<a href=#388 id=388 data-nosnippet>388</a>            [q(h[<span class="number">0</span>]), q(h[<span class="number">1</span>]), q(h[<span class="number">3</span>])]
-<a href=#389 id=389 data-nosnippet>389</a>        })
-<a href=#390 id=390 data-nosnippet>390</a>        .collect();
-<a href=#391 id=391 data-nosnippet>391</a>    <span class="kw">let </span>heights = (<span class="number">0</span>..sw)
-<a href=#392 id=392 data-nosnippet>392</a>        .map(|l| {
-<a href=#393 id=393 data-nosnippet>393</a>            <span class="kw">let </span>h = at(<span class="number">0</span>, <span class="number">0</span>, l);
-<a href=#394 id=394 data-nosnippet>394</a>            Q::new(h[<span class="number">2</span>].into(), h[<span class="number">3</span>].into())
-<a href=#395 id=395 data-nosnippet>395</a>        })
-<a href=#396 id=396 data-nosnippet>396</a>        .collect();
-<a href=#397 id=397 data-nosnippet>397</a>    <span class="prelude-val">Ok</span>((
-<a href=#398 id=398 data-nosnippet>398</a>        Section {
-<a href=#399 id=399 data-nosnippet>399</a>            degrees: [parent.degrees[<span class="number">0</span>], parent.degrees[<span class="number">1</span>]],
-<a href=#400 id=400 data-nosnippet>400</a>            breaks,
-<a href=#401 id=401 data-nosnippet>401</a>            shape: [su, sv],
-<a href=#402 id=402 data-nosnippet>402</a>            net,
-<a href=#403 id=403 data-nosnippet>403</a>        },
-<a href=#404 id=404 data-nosnippet>404</a>        heights,
-<a href=#405 id=405 data-nosnippet>405</a>    ))
-<a href=#406 id=406 data-nosnippet>406</a>}
-<a href=#407 id=407 data-nosnippet>407</a>
-<a href=#408 id=408 data-nosnippet>408</a><span class="doccomment">/// The extruded parent of a ring patch: same `w` degree, knots and heights
-<a href=#409 id=409 data-nosnippet>409</a>/// as the replaced parent.
-<a href=#410 id=410 data-nosnippet>410</a></span><span class="kw">fn </span>volume(id: <span class="kw-2">&amp;</span>str, patch: <span class="kw-2">&amp;</span>RingPatch, parent: <span class="kw-2">&amp;</span>NurbsVolume, heights: <span class="kw-2">&amp;</span>[Q]) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsVolume&gt; {
-<a href=#411 id=411 data-nosnippet>411</a>    <span class="kw">let </span>[su, sv] = patch.shape;
-<a href=#412 id=412 data-nosnippet>412</a>    <span class="kw">let </span>sw = parent.shape[<span class="number">2</span>];
-<a href=#413 id=413 data-nosnippet>413</a>    <span class="kw">let </span><span class="kw-2">mut </span>controls = Vec::with_capacity(su * sv * sw);
-<a href=#414 id=414 data-nosnippet>414</a>    <span class="kw">for </span>h <span class="kw">in </span><span class="kw-2">&amp;</span>patch.net {
-<a href=#415 id=415 data-nosnippet>415</a>        <span class="kw">for </span>z <span class="kw">in </span>heights {
-<a href=#416 id=416 data-nosnippet>416</a>            controls.push([h[<span class="number">0</span>].clone(), h[<span class="number">1</span>].clone(), <span class="kw-2">&amp;</span>h[<span class="number">2</span>] * z, h[<span class="number">2</span>].clone()]);
-<a href=#417 id=417 data-nosnippet>417</a>        }
-<a href=#418 id=418 data-nosnippet>418</a>    }
-<a href=#419 id=419 data-nosnippet>419</a>    <span class="kw">let </span>knots = [
-<a href=#420 id=420 data-nosnippet>420</a>        <span class="kw">super</span>::native::knots(<span class="kw-2">&amp;</span>patch.breaks[<span class="number">0</span>], patch.degrees[<span class="number">0</span>])<span class="question-mark">?</span>,
-<a href=#421 id=421 data-nosnippet>421</a>        <span class="kw">super</span>::native::knots(<span class="kw-2">&amp;</span>patch.breaks[<span class="number">1</span>], patch.degrees[<span class="number">1</span>])<span class="question-mark">?</span>,
-<a href=#422 id=422 data-nosnippet>422</a>        parent.knots[<span class="number">2</span>].clone(),
-<a href=#423 id=423 data-nosnippet>423</a>    ];
-<a href=#424 id=424 data-nosnippet>424</a>    NurbsVolume::from_exact(
-<a href=#425 id=425 data-nosnippet>425</a>        id.to_owned(),
-<a href=#426 id=426 data-nosnippet>426</a>        [patch.degrees[<span class="number">0</span>], patch.degrees[<span class="number">1</span>], parent.degrees[<span class="number">2</span>]],
-<a href=#427 id=427 data-nosnippet>427</a>        knots,
-<a href=#428 id=428 data-nosnippet>428</a>        [su, sv, sw],
-<a href=#429 id=429 data-nosnippet>429</a>        <span class="kw-2">&amp;</span>controls,
-<a href=#430 id=430 data-nosnippet>430</a>    )
-<a href=#431 id=431 data-nosnippet>431</a>    .map_err(|<span class="kw">_</span>| <span class="string">"through_cut_coefficients_exceed_storage"</span>)
-<a href=#432 id=432 data-nosnippet>432</a>}
-<a href=#433 id=433 data-nosnippet>433</a>
-<a href=#434 id=434 data-nosnippet>434</a><span class="doccomment">/// Side index of a parent side region: 0 `v = 0`, 1 `u = 1`, 2 `v = 1`,
-<a href=#435 id=435 data-nosnippet>435</a>/// 3 `u = 0`.
-<a href=#436 id=436 data-nosnippet>436</a></span><span class="kw">fn </span>side_of(r: <span class="kw-2">&amp;</span>BoundaryRegion) -&gt; usize {
-<a href=#437 id=437 data-nosnippet>437</a>    side_of_pair((r.axis, r.upper))
-<a href=#438 id=438 data-nosnippet>438</a>}
-<a href=#439 id=439 data-nosnippet>439</a>
-<a href=#440 id=440 data-nosnippet>440</a><span class="kw">fn </span>unit() -&gt; [Ratio; <span class="number">2</span>] {
-<a href=#441 id=441 data-nosnippet>441</a>    [Ratio::zero(), Ratio::one()]
-<a href=#442 id=442 data-nosnippet>442</a>}
-<a href=#443 id=443 data-nosnippet>443</a>
-<a href=#444 id=444 data-nosnippet>444</a><span class="kw">fn </span>side(id: <span class="kw-2">&amp;</span>str, axis: usize, upper: bool) -&gt; BoundaryRegion {
-<a href=#445 id=445 data-nosnippet>445</a>    BoundaryRegion {
-<a href=#446 id=446 data-nosnippet>446</a>        parent_id: id.to_owned(),
-<a href=#447 id=447 data-nosnippet>447</a>        axis,
-<a href=#448 id=448 data-nosnippet>448</a>        upper,
-<a href=#449 id=449 data-nosnippet>449</a>        domain: [unit(), unit()],
-<a href=#450 id=450 data-nosnippet>450</a>    }
-<a href=#451 id=451 data-nosnippet>451</a>}
-<a href=#452 id=452 data-nosnippet>452</a>
-<a href=#453 id=453 data-nosnippet>453</a><span class="doccomment">/// Interfaces of the replaced parent moved to the patch owning that side
-<a href=#454 id=454 data-nosnippet>454</a>/// (same side, domain and orientation), plus the four corner lines.
-<a href=#455 id=455 data-nosnippet>455</a></span><span class="kw">fn </span>interfaces(body: <span class="kw-2">&amp;</span>NurbsBody, replaced: <span class="kw-2">&amp;</span>str, ids: <span class="kw-2">&amp;</span>[String]) -&gt; Vec&lt;VolumeInterface&gt; {
-<a href=#456 id=456 data-nosnippet>456</a>    <span class="kw">let </span>moved = |r: <span class="kw-2">&amp;</span>BoundaryRegion| {
-<a href=#457 id=457 data-nosnippet>457</a>        <span class="kw">let </span><span class="kw-2">mut </span>r = r.clone();
-<a href=#458 id=458 data-nosnippet>458</a>        <span class="kw">if </span>r.parent_id == replaced {
-<a href=#459 id=459 data-nosnippet>459</a>            r.parent_id = ids[side_of(<span class="kw-2">&amp;</span>r)].clone();
-<a href=#460 id=460 data-nosnippet>460</a>        }
-<a href=#461 id=461 data-nosnippet>461</a>        r
-<a href=#462 id=462 data-nosnippet>462</a>    };
-<a href=#463 id=463 data-nosnippet>463</a>    <span class="kw">let </span><span class="kw-2">mut </span>out: Vec&lt;VolumeInterface&gt; = body
-<a href=#464 id=464 data-nosnippet>464</a>        .interfaces
-<a href=#465 id=465 data-nosnippet>465</a>        .iter()
-<a href=#466 id=466 data-nosnippet>466</a>        .map(|i| VolumeInterface {
-<a href=#467 id=467 data-nosnippet>467</a>            first: moved(<span class="kw-2">&amp;</span>i.first),
-<a href=#468 id=468 data-nosnippet>468</a>            second: moved(<span class="kw-2">&amp;</span>i.second),
-<a href=#469 id=469 data-nosnippet>469</a>            orientation: i.orientation.clone(),
-<a href=#470 id=470 data-nosnippet>470</a>        })
-<a href=#471 id=471 data-nosnippet>471</a>        .collect();
-<a href=#472 id=472 data-nosnippet>472</a>    out.extend(corner_lines(ids));
-<a href=#473 id=473 data-nosnippet>473</a>    out
-<a href=#474 id=474 data-nosnippet>474</a>}
-<a href=#475 id=475 data-nosnippet>475</a>
-<a href=#476 id=476 data-nosnippet>476</a><span class="doccomment">/// Side index of a `(axis, upper)` pair (as `side_of`).
-<a href=#477 id=477 data-nosnippet>477</a></span><span class="kw">fn </span>side_of_pair(side: (usize, bool)) -&gt; usize {
-<a href=#478 id=478 data-nosnippet>478</a>    <span class="kw">match </span>side {
-<a href=#479 id=479 data-nosnippet>479</a>        (<span class="number">1</span>, <span class="bool-val">false</span>) =&gt; <span class="number">0</span>,
-<a href=#480 id=480 data-nosnippet>480</a>        (<span class="number">0</span>, <span class="bool-val">true</span>) =&gt; <span class="number">1</span>,
-<a href=#481 id=481 data-nosnippet>481</a>        (<span class="number">1</span>, <span class="bool-val">true</span>) =&gt; <span class="number">2</span>,
-<a href=#482 id=482 data-nosnippet>482</a>        <span class="kw">_ </span>=&gt; <span class="number">3</span>,
-<a href=#483 id=483 data-nosnippet>483</a>    }
-<a href=#484 id=484 data-nosnippet>484</a>}
-<a href=#485 id=485 data-nosnippet>485</a>
-<a href=#486 id=486 data-nosnippet>486</a><span class="doccomment">/// Corner line k between ring patch k-1 and patch k; both run from the
-<a href=#487 id=487 data-nosnippet>487</a>/// corner to the circle, or opposite (flip).
-<a href=#488 id=488 data-nosnippet>488</a></span><span class="kw">fn </span>corner_lines(ids: <span class="kw-2">&amp;</span>[String]) -&gt; Vec&lt;VolumeInterface&gt; {
-<a href=#489 id=489 data-nosnippet>489</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::new();
-<a href=#490 id=490 data-nosnippet>490</a>    <span class="kw">let </span>lines = [
-<a href=#491 id=491 data-nosnippet>491</a>        ((<span class="number">0</span>, <span class="number">0</span>, <span class="bool-val">false</span>), (<span class="number">3</span>, <span class="number">1</span>, <span class="bool-val">false</span>), <span class="bool-val">false</span>),
-<a href=#492 id=492 data-nosnippet>492</a>        ((<span class="number">0</span>, <span class="number">0</span>, <span class="bool-val">true</span>), (<span class="number">1</span>, <span class="number">1</span>, <span class="bool-val">false</span>), <span class="bool-val">true</span>),
-<a href=#493 id=493 data-nosnippet>493</a>        ((<span class="number">1</span>, <span class="number">1</span>, <span class="bool-val">true</span>), (<span class="number">2</span>, <span class="number">0</span>, <span class="bool-val">true</span>), <span class="bool-val">false</span>),
-<a href=#494 id=494 data-nosnippet>494</a>        ((<span class="number">2</span>, <span class="number">0</span>, <span class="bool-val">false</span>), (<span class="number">3</span>, <span class="number">1</span>, <span class="bool-val">true</span>), <span class="bool-val">true</span>),
-<a href=#495 id=495 data-nosnippet>495</a>    ];
-<a href=#496 id=496 data-nosnippet>496</a>    <span class="kw">for </span>((a, axis_a, upper_a), (b, axis_b, upper_b), flip) <span class="kw">in </span>lines {
-<a href=#497 id=497 data-nosnippet>497</a>        out.push(VolumeInterface {
-<a href=#498 id=498 data-nosnippet>498</a>            first: side(<span class="kw-2">&amp;</span>ids[a], axis_a, upper_a),
-<a href=#499 id=499 data-nosnippet>499</a>            second: side(<span class="kw-2">&amp;</span>ids[b], axis_b, upper_b),
-<a href=#500 id=500 data-nosnippet>500</a>            orientation: Orientation {
-<a href=#501 id=501 data-nosnippet>501</a>                swap: <span class="bool-val">false</span>,
-<a href=#502 id=502 data-nosnippet>502</a>                flip_first: flip,
-<a href=#503 id=503 data-nosnippet>503</a>                flip_second: <span class="bool-val">false</span>,
-<a href=#504 id=504 data-nosnippet>504</a>            },
-<a href=#505 id=505 data-nosnippet>505</a>        });
-<a href=#506 id=506 data-nosnippet>506</a>    }
-<a href=#507 id=507 data-nosnippet>507</a>    out
-<a href=#508 id=508 data-nosnippet>508</a>}
-<a href=#509 id=509 data-nosnippet>509</a>
-<a href=#510 id=510 data-nosnippet>510</a><span class="doccomment">/// Regions of the replaced parent moved to the patches (a cap region to
-<a href=#511 id=511 data-nosnippet>511</a>/// every patch), plus the wall of the new hole.
-<a href=#512 id=512 data-nosnippet>512</a></span><span class="kw">fn </span>regions(
-<a href=#513 id=513 data-nosnippet>513</a>    body: <span class="kw-2">&amp;</span>NurbsBody,
-<a href=#514 id=514 data-nosnippet>514</a>    replaced: <span class="kw-2">&amp;</span>str,
-<a href=#515 id=515 data-nosnippet>515</a>    ids: <span class="kw-2">&amp;</span>[String],
-<a href=#516 id=516 data-nosnippet>516</a>    cut: <span class="kw-2">&amp;</span>ThroughCut,
-<a href=#517 id=517 data-nosnippet>517</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;DesignBoundaryRegion&gt;&gt; {
-<a href=#518 id=518 data-nosnippet>518</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::new();
-<a href=#519 id=519 data-nosnippet>519</a>    <span class="kw">for </span>region <span class="kw">in </span><span class="kw-2">&amp;</span>body.boundary_regions {
-<a href=#520 id=520 data-nosnippet>520</a>        <span class="kw">if </span>region.region.parent_id != replaced {
-<a href=#521 id=521 data-nosnippet>521</a>            out.push(region.clone());
-<a href=#522 id=522 data-nosnippet>522</a>            <span class="kw">continue</span>;
-<a href=#523 id=523 data-nosnippet>523</a>        }
-<a href=#524 id=524 data-nosnippet>524</a>        <span class="kw">if </span>region.region.axis == <span class="number">2 </span>{
-<a href=#525 id=525 data-nosnippet>525</a>            <span class="kw">if </span>region.region.domain != [unit(), unit()] {
-<a href=#526 id=526 data-nosnippet>526</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_split_cap_region"</span>);
-<a href=#527 id=527 data-nosnippet>527</a>            }
-<a href=#528 id=528 data-nosnippet>528</a>            <span class="kw">for </span>id <span class="kw">in </span>ids {
-<a href=#529 id=529 data-nosnippet>529</a>                <span class="kw">let </span><span class="kw-2">mut </span>r = region.clone();
-<a href=#530 id=530 data-nosnippet>530</a>                r.region.parent_id = id.clone();
-<a href=#531 id=531 data-nosnippet>531</a>                out.push(r);
-<a href=#532 id=532 data-nosnippet>532</a>            }
-<a href=#533 id=533 data-nosnippet>533</a>        } <span class="kw">else </span>{
-<a href=#534 id=534 data-nosnippet>534</a>            <span class="kw">let </span><span class="kw-2">mut </span>r = region.clone();
-<a href=#535 id=535 data-nosnippet>535</a>            r.region.parent_id = ids[side_of(<span class="kw-2">&amp;</span>region.region)].clone();
-<a href=#536 id=536 data-nosnippet>536</a>            out.push(r);
-<a href=#537 id=537 data-nosnippet>537</a>        }
-<a href=#538 id=538 data-nosnippet>538</a>    }
-<a href=#539 id=539 data-nosnippet>539</a>    out.extend(wall_regions(ids, cut));
-<a href=#540 id=540 data-nosnippet>540</a>    <span class="prelude-val">Ok</span>(out)
-<a href=#541 id=541 data-nosnippet>541</a>}
-<a href=#542 id=542 data-nosnippet>542</a>
-<a href=#543 id=543 data-nosnippet>543</a><span class="doccomment">/// The wall of the new hole: the inner side of each ring patch.
-<a href=#544 id=544 data-nosnippet>544</a></span><span class="kw">fn </span>wall_regions(ids: <span class="kw-2">&amp;</span>[String], cut: <span class="kw-2">&amp;</span>ThroughCut) -&gt; Vec&lt;DesignBoundaryRegion&gt; {
-<a href=#545 id=545 data-nosnippet>545</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::new();
-<a href=#546 id=546 data-nosnippet>546</a>    <span class="kw">let </span>lineage = object([
-<a href=#547 id=547 data-nosnippet>547</a>        (<span class="string">"operation_id"</span>, Json::String(cut.operation_id.clone())),
-<a href=#548 id=548 data-nosnippet>548</a>        (<span class="string">"role"</span>, Json::String(<span class="string">"through_wall"</span>.into())),
-<a href=#549 id=549 data-nosnippet>549</a>        (<span class="string">"sketch_entity_id"</span>, Json::String(cut.entity.clone())),
-<a href=#550 id=550 data-nosnippet>550</a>    ]);
-<a href=#551 id=551 data-nosnippet>551</a>    <span class="comment">// Inner sides: opposite the outer side of each patch.
-<a href=#552 id=552 data-nosnippet>552</a>    </span><span class="kw">for </span>(k, (axis, upper)) <span class="kw">in </span>[(<span class="number">1</span>, <span class="bool-val">true</span>), (<span class="number">0</span>, <span class="bool-val">false</span>), (<span class="number">1</span>, <span class="bool-val">false</span>), (<span class="number">0</span>, <span class="bool-val">true</span>)]
-<a href=#553 id=553 data-nosnippet>553</a>        .into_iter()
-<a href=#554 id=554 data-nosnippet>554</a>        .enumerate()
-<a href=#555 id=555 data-nosnippet>555</a>    {
-<a href=#556 id=556 data-nosnippet>556</a>        out.push(DesignBoundaryRegion {
-<a href=#557 id=557 data-nosnippet>557</a>            region: side(<span class="kw-2">&amp;</span>ids[k], axis, upper),
-<a href=#558 id=558 data-nosnippet>558</a>            feature: <span class="macro">format!</span>(<span class="string">"feature/{}/wall"</span>, cut.contour),
-<a href=#559 id=559 data-nosnippet>559</a>            lineage: lineage.clone(),
-<a href=#560 id=560 data-nosnippet>560</a>            metadata: object([]),
-<a href=#561 id=561 data-nosnippet>561</a>        });
-<a href=#562 id=562 data-nosnippet>562</a>    }
-<a href=#563 id=563 data-nosnippet>563</a>    out
-<a href=#564 id=564 data-nosnippet>564</a>}
+<a href=#91 id=91 data-nosnippet>91</a><span class="kw">impl </span>ThroughCut {
+<a href=#92 id=92 data-nosnippet>92</a>    <span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>validate_source(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
+<a href=#93 id=93 data-nosnippet>93</a>        <span class="kw">for </span>id <span class="kw">in </span>[<span class="kw-2">&amp;</span><span class="self">self</span>.contour, <span class="kw-2">&amp;</span><span class="self">self</span>.operation_id, <span class="kw-2">&amp;</span><span class="self">self</span>.entity] {
+<a href=#94 id=94 data-nosnippet>94</a>            <span class="kw">crate</span>::face_profile_lineage::validate_identity(id)<span class="question-mark">?</span>;
+<a href=#95 id=95 data-nosnippet>95</a>        }
+<a href=#96 id=96 data-nosnippet>96</a>        <span class="prelude-val">Ok</span>(())
+<a href=#97 id=97 data-nosnippet>97</a>    }
+<a href=#98 id=98 data-nosnippet>98</a>}
+<a href=#99 id=99 data-nosnippet>99</a>
+<a href=#100 id=100 data-nosnippet>100</a><span class="doccomment">/// Cut a circular through hole inside one untreated parent.
+<a href=#101 id=101 data-nosnippet>101</a></span><span class="kw">pub fn </span>through_cut(body: <span class="kw-2">&amp;</span>NurbsBody, cut: <span class="kw-2">&amp;</span>ThroughCut) -&gt; <span class="prelude-ty">Result</span>&lt;ThroughCutEdit&gt; {
+<a href=#102 id=102 data-nosnippet>102</a>    <span class="kw">if </span>!cut.radius.is_positive() {
+<a href=#103 id=103 data-nosnippet>103</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_radius"</span>);
+<a href=#104 id=104 data-nosnippet>104</a>    }
+<a href=#105 id=105 data-nosnippet>105</a>    cut.validate_source()<span class="question-mark">?</span>;
+<a href=#106 id=106 data-nosnippet>106</a>    <span class="kw">let </span>wall = <span class="macro">format!</span>(<span class="string">"feature/{}/wall"</span>, cut.contour);
+<a href=#107 id=107 data-nosnippet>107</a>    <span class="kw">if </span>body.boundary_regions.iter().any(|face| {
+<a href=#108 id=108 data-nosnippet>108</a>        face.feature == wall
+<a href=#109 id=109 data-nosnippet>109</a>            || face.lineage.field(<span class="string">"operation_id"</span>).and_then(Json::text) == <span class="prelude-val">Ok</span>(<span class="kw-2">&amp;</span>cut.operation_id)
+<a href=#110 id=110 data-nosnippet>110</a>    }) {
+<a href=#111 id=111 data-nosnippet>111</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"duplicate_through_cut_source"</span>);
+<a href=#112 id=112 data-nosnippet>112</a>    }
+<a href=#113 id=113 data-nosnippet>113</a>    <span class="kw">let </span>(index, inside) = locate(body, cut)<span class="question-mark">?</span>;
+<a href=#114 id=114 data-nosnippet>114</a>    <span class="kw">let </span>(isolated, index, split) = <span class="kw">match </span><span class="kw">super</span>::native_cap::untreated_breaks(<span class="kw-2">&amp;</span>body.parents[index]) {
+<a href=#115 id=115 data-nosnippet>115</a>        <span class="prelude-val">Ok</span>(<span class="kw">_</span>) =&gt; (<span class="prelude-val">None</span>, index, <span class="prelude-val">None</span>),
+<a href=#116 id=116 data-nosnippet>116</a>        <span class="prelude-val">Err</span>(<span class="string">"through_cut_parent_treated"</span>) =&gt; {
+<a href=#117 id=117 data-nosnippet>117</a>            <span class="kw">let </span>(b, i, s) = isolate::isolate(body, index, cut, inside)<span class="question-mark">?</span>;
+<a href=#118 id=118 data-nosnippet>118</a>            (<span class="prelude-val">Some</span>(b), i, <span class="prelude-val">Some</span>(s))
+<a href=#119 id=119 data-nosnippet>119</a>        }
+<a href=#120 id=120 data-nosnippet>120</a>        <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_parent_not_plain"</span>),
+<a href=#121 id=121 data-nosnippet>121</a>    };
+<a href=#122 id=122 data-nosnippet>122</a>    <span class="kw">let </span>body = isolated.as_ref().unwrap_or(body);
+<a href=#123 id=123 data-nosnippet>123</a>    <span class="kw">let </span>parent = <span class="kw-2">&amp;</span>body.parents[index];
+<a href=#124 id=124 data-nosnippet>124</a>    <span class="kw">let </span>breaks = <span class="kw">super</span>::native_cap::untreated_breaks(parent)<span class="question-mark">?</span>;
+<a href=#125 id=125 data-nosnippet>125</a>    <span class="kw">let </span>(section, heights) = section(parent, breaks)<span class="question-mark">?</span>;
+<a href=#126 id=126 data-nosnippet>126</a>    <span class="kw">for </span>piece <span class="kw">in </span>section.boundary() {
+<a href=#127 id=127 data-nosnippet>127</a>        <span class="kw">match </span>circle_clearance(<span class="kw-2">&amp;</span>piece, <span class="kw-2">&amp;</span>cut.centre, <span class="kw-2">&amp;</span>cut.radius) {
+<a href=#128 id=128 data-nosnippet>128</a>            Clearance::Outside =&gt; {}
+<a href=#129 id=129 data-nosnippet>129</a>            Clearance::Meets =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_crosses_parent_boundary"</span>),
+<a href=#130 id=130 data-nosnippet>130</a>            Clearance::Inconclusive =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_clearance_inconclusive"</span>),
+<a href=#131 id=131 data-nosnippet>131</a>        }
+<a href=#132 id=132 data-nosnippet>132</a>    }
+<a href=#133 id=133 data-nosnippet>133</a>    <span class="kw">let </span>on_parent = |r: <span class="kw-2">&amp;</span>BoundaryRegion| r.parent_id == parent.id;
+<a href=#134 id=134 data-nosnippet>134</a>    <span class="kw">if </span>body.interfaces.iter().any(|i| {
+<a href=#135 id=135 data-nosnippet>135</a>        (on_parent(<span class="kw-2">&amp;</span>i.first) &amp;&amp; i.first.axis == <span class="number">2</span>) || (on_parent(<span class="kw-2">&amp;</span>i.second) &amp;&amp; i.second.axis == <span class="number">2</span>)
+<a href=#136 id=136 data-nosnippet>136</a>    }) {
+<a href=#137 id=137 data-nosnippet>137</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_spans_layers"</span>);
+<a href=#138 id=138 data-nosnippet>138</a>    }
+<a href=#139 id=139 data-nosnippet>139</a>    <span class="kw">if </span>body
+<a href=#140 id=140 data-nosnippet>140</a>        .embedded_edges
+<a href=#141 id=141 data-nosnippet>141</a>        .iter()
+<a href=#142 id=142 data-nosnippet>142</a>        .any(|e| e.segments.iter().any(|s| s.parent_id == parent.id))
+<a href=#143 id=143 data-nosnippet>143</a>    {
+<a href=#144 id=144 data-nosnippet>144</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_embedded_edge"</span>);
+<a href=#145 id=145 data-nosnippet>145</a>    }
+<a href=#146 id=146 data-nosnippet>146</a>    <span class="kw">let </span>ring_ids: Vec&lt;String&gt; = (<span class="number">0</span>..<span class="number">4</span>)
+<a href=#147 id=147 data-nosnippet>147</a>        .map(|k| <span class="macro">format!</span>(<span class="string">"{}.{}.s{k}"</span>, parent.id, cut.contour))
+<a href=#148 id=148 data-nosnippet>148</a>        .collect();
+<a href=#149 id=149 data-nosnippet>149</a>    <span class="kw">let </span>patches = <span class="kw">match </span>ring::ring(<span class="kw-2">&amp;</span>section, <span class="kw-2">&amp;</span>cut.centre, <span class="kw-2">&amp;</span>cut.radius) {
+<a href=#150 id=150 data-nosnippet>150</a>        <span class="prelude-val">Ok</span>(patches) =&gt; patches,
+<a href=#151 id=151 data-nosnippet>151</a>        <span class="prelude-val">Err</span>(e) <span class="kw">if </span>RING_REFUSALS.contains(<span class="kw-2">&amp;</span>e) =&gt; {
+<a href=#152 id=152 data-nosnippet>152</a>            <span class="kw">return </span>in_subregion(body, index, cut, <span class="kw-2">&amp;</span>ring_ids, split)
+<a href=#153 id=153 data-nosnippet>153</a>                .map_err(|other| other.unwrap_or(e));
+<a href=#154 id=154 data-nosnippet>154</a>        }
+<a href=#155 id=155 data-nosnippet>155</a>        <span class="prelude-val">Err</span>(e) =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(e),
+<a href=#156 id=156 data-nosnippet>156</a>    };
+<a href=#157 id=157 data-nosnippet>157</a>    <span class="kw">let </span>ids = ring_ids;
+<a href=#158 id=158 data-nosnippet>158</a>    <span class="kw">if </span>body.parents.iter().any(|p| ids.contains(<span class="kw-2">&amp;</span>p.id)) {
+<a href=#159 id=159 data-nosnippet>159</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_parent_name_taken"</span>);
+<a href=#160 id=160 data-nosnippet>160</a>    }
+<a href=#161 id=161 data-nosnippet>161</a>    <span class="kw">let </span>volumes = patches
+<a href=#162 id=162 data-nosnippet>162</a>        .iter()
+<a href=#163 id=163 data-nosnippet>163</a>        .zip(<span class="kw-2">&amp;</span>ids)
+<a href=#164 id=164 data-nosnippet>164</a>        .map(|(p, id)| volume(id, p, parent, <span class="kw-2">&amp;</span>heights))
+<a href=#165 id=165 data-nosnippet>165</a>        .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
+<a href=#166 id=166 data-nosnippet>166</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = body.clone();
+<a href=#167 id=167 data-nosnippet>167</a>    out.parents.splice(index..=index, volumes);
+<a href=#168 id=168 data-nosnippet>168</a>    out.interfaces = interfaces(body, <span class="kw-2">&amp;</span>parent.id, <span class="kw-2">&amp;</span>ids);
+<a href=#169 id=169 data-nosnippet>169</a>    out.boundary_regions = regions(body, <span class="kw-2">&amp;</span>parent.id, <span class="kw-2">&amp;</span>ids, cut)<span class="question-mark">?</span>;
+<a href=#170 id=170 data-nosnippet>170</a>    out.validate_structure()<span class="question-mark">?</span>;
+<a href=#171 id=171 data-nosnippet>171</a>    <span class="prelude-val">Ok</span>(ThroughCutEdit {
+<a href=#172 id=172 data-nosnippet>172</a>        body: out,
+<a href=#173 id=173 data-nosnippet>173</a>        replaced: parent.id.clone(),
+<a href=#174 id=174 data-nosnippet>174</a>        created: ids,
+<a href=#175 id=175 data-nosnippet>175</a>        restricted: Vec::new(),
+<a href=#176 id=176 data-nosnippet>176</a>        certified_cells: patches.iter().map(|p| p.cells).sum(),
+<a href=#177 id=177 data-nosnippet>177</a>        split,
+<a href=#178 id=178 data-nosnippet>178</a>    })
+<a href=#179 id=179 data-nosnippet>179</a>}
+<a href=#180 id=180 data-nosnippet>180</a>
+<a href=#181 id=181 data-nosnippet>181</a><span class="doccomment">/// Refusals of the ring construction in the whole parent that an exact
+<a href=#182 id=182 data-nosnippet>182</a>/// sub-box may avoid (the section is not star-shaped from the centre, or a
+<a href=#183 id=183 data-nosnippet>183</a>/// ruled cell does not certify).
+<a href=#184 id=184 data-nosnippet>184</a></span><span class="kw">const </span>RING_REFUSALS: [<span class="kw-2">&amp;</span>str; <span class="number">4</span>] = [
+<a href=#185 id=185 data-nosnippet>185</a>    <span class="string">"through_cut_side_not_visible"</span>,
+<a href=#186 id=186 data-nosnippet>186</a>    <span class="string">"through_cut_cell_not_certified"</span>,
+<a href=#187 id=187 data-nosnippet>187</a>    <span class="string">"through_cut_corners_not_around_hole"</span>,
+<a href=#188 id=188 data-nosnippet>188</a>    <span class="string">"through_cut_arc_split"</span>,
+<a href=#189 id=189 data-nosnippet>189</a>];
+<a href=#190 id=190 data-nosnippet>190</a>
+<a href=#191 id=191 data-nosnippet>191</a><span class="doccomment">/// The ring in an exact sub-box of the parent (`subregion`). `Err(None)`:
+<a href=#192 id=192 data-nosnippet>192</a>/// no candidate box gave a ring (the caller reports the whole-parent
+<a href=#193 id=193 data-nosnippet>193</a>/// refusal); `Err(Some(e))`: a refusal of its own (integer capacity).
+<a href=#194 id=194 data-nosnippet>194</a></span><span class="kw">fn </span>in_subregion(
+<a href=#195 id=195 data-nosnippet>195</a>    body: <span class="kw-2">&amp;</span>NurbsBody,
+<a href=#196 id=196 data-nosnippet>196</a>    index: usize,
+<a href=#197 id=197 data-nosnippet>197</a>    cut: <span class="kw-2">&amp;</span>ThroughCut,
+<a href=#198 id=198 data-nosnippet>198</a>    ring_ids: <span class="kw-2">&amp;</span>[String],
+<a href=#199 id=199 data-nosnippet>199</a>    split: <span class="prelude-ty">Option</span>&lt;SlabSplit&gt;,
+<a href=#200 id=200 data-nosnippet>200</a>) -&gt; std::result::Result&lt;ThroughCutEdit, <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt;&gt; {
+<a href=#201 id=201 data-nosnippet>201</a>    <span class="kw">use </span>subregion::{candidates, restrict, ring_in, surrounding, ParamBox, Piece};
+<a href=#202 id=202 data-nosnippet>202</a>    <span class="kw">let </span>parent = <span class="kw-2">&amp;</span>body.parents[index];
+<a href=#203 id=203 data-nosnippet>203</a>    <span class="kw">let </span>q = interior_point(parent, cut).ok_or(<span class="prelude-val">None</span>)<span class="question-mark">?</span>;
+<a href=#204 id=204 data-nosnippet>204</a>    <span class="kw">let </span>start = q.map(|r| f(<span class="kw-2">&amp;</span>rational(r)));
+<a href=#205 id=205 data-nosnippet>205</a>    <span class="kw">let </span>qq = q.map(rational);
+<a href=#206 id=206 data-nosnippet>206</a>    <span class="kw">let </span><span class="kw-2">mut </span>capacity = <span class="bool-val">false</span>;
+<a href=#207 id=207 data-nosnippet>207</a>    <span class="kw">for </span>b <span class="kw">in </span>candidates(parent, cut, start) {
+<a href=#208 id=208 data-nosnippet>208</a>        <span class="kw">if </span>!(<span class="number">0</span>..<span class="number">2</span>).all(|a| b.lo[a] &lt; qq[a] &amp;&amp; qq[a] &lt; b.hi[a]) {
+<a href=#209 id=209 data-nosnippet>209</a>            <span class="kw">continue</span>;
+<a href=#210 id=210 data-nosnippet>210</a>        }
+<a href=#211 id=211 data-nosnippet>211</a>        <span class="kw">let </span>sub = <span class="kw">match </span>restrict(parent, <span class="macro">format!</span>(<span class="string">"{}.{}.box"</span>, parent.id, cut.contour), <span class="kw-2">&amp;</span>b) {
+<a href=#212 id=212 data-nosnippet>212</a>            <span class="prelude-val">Ok</span>(sub) =&gt; sub,
+<a href=#213 id=213 data-nosnippet>213</a>            <span class="prelude-val">Err</span>(e) =&gt; {
+<a href=#214 id=214 data-nosnippet>214</a>                capacity |= e == <span class="string">"through_cut_coefficients_exceed_storage"</span>;
+<a href=#215 id=215 data-nosnippet>215</a>                <span class="kw">continue</span>;
+<a href=#216 id=216 data-nosnippet>216</a>            }
+<a href=#217 id=217 data-nosnippet>217</a>        };
+<a href=#218 id=218 data-nosnippet>218</a>        <span class="kw">let </span>(patches, heights) = <span class="kw">match </span>ring_in(<span class="kw-2">&amp;</span>sub, cut) {
+<a href=#219 id=219 data-nosnippet>219</a>            <span class="prelude-val">Ok</span>(r) =&gt; r,
+<a href=#220 id=220 data-nosnippet>220</a>            <span class="prelude-val">Err</span>(e) =&gt; {
+<a href=#221 id=221 data-nosnippet>221</a>                capacity |= e == <span class="string">"through_cut_coefficients_exceed_storage"</span>;
+<a href=#222 id=222 data-nosnippet>222</a>                <span class="kw">continue</span>;
+<a href=#223 id=223 data-nosnippet>223</a>            }
+<a href=#224 id=224 data-nosnippet>224</a>        };
+<a href=#225 id=225 data-nosnippet>225</a>        <span class="kw">let </span>rects: Vec&lt;ParamBox&gt; = surrounding(<span class="kw-2">&amp;</span>b);
+<a href=#226 id=226 data-nosnippet>226</a>        <span class="kw">let </span>restricted: Vec&lt;String&gt; = (<span class="number">0</span>..rects.len())
+<a href=#227 id=227 data-nosnippet>227</a>            .map(|n| <span class="macro">format!</span>(<span class="string">"{}.{}.r{n}"</span>, parent.id, cut.contour))
+<a href=#228 id=228 data-nosnippet>228</a>            .collect();
+<a href=#229 id=229 data-nosnippet>229</a>        <span class="kw">let </span><span class="kw-2">mut </span>pieces: Vec&lt;Piece&gt; = rects
+<a href=#230 id=230 data-nosnippet>230</a>            .iter()
+<a href=#231 id=231 data-nosnippet>231</a>            .zip(<span class="kw-2">&amp;</span>restricted)
+<a href=#232 id=232 data-nosnippet>232</a>            .map(|(rect, id)| Piece {
+<a href=#233 id=233 data-nosnippet>233</a>                id: id.clone(),
+<a href=#234 id=234 data-nosnippet>234</a>                rect: rect.clone(),
+<a href=#235 id=235 data-nosnippet>235</a>                ring: <span class="prelude-val">None</span>,
+<a href=#236 id=236 data-nosnippet>236</a>            })
+<a href=#237 id=237 data-nosnippet>237</a>            .collect();
+<a href=#238 id=238 data-nosnippet>238</a>        pieces.extend(ring_ids.iter().enumerate().map(|(k, id)| Piece {
+<a href=#239 id=239 data-nosnippet>239</a>            id: id.clone(),
+<a href=#240 id=240 data-nosnippet>240</a>            rect: b.clone(),
+<a href=#241 id=241 data-nosnippet>241</a>            ring: <span class="prelude-val">Some</span>(k),
+<a href=#242 id=242 data-nosnippet>242</a>        }));
+<a href=#243 id=243 data-nosnippet>243</a>        <span class="kw">let </span>built = (|| -&gt; <span class="prelude-ty">Result</span>&lt;ThroughCutEdit&gt; {
+<a href=#244 id=244 data-nosnippet>244</a>            <span class="kw">if </span>body
+<a href=#245 id=245 data-nosnippet>245</a>                .parents
+<a href=#246 id=246 data-nosnippet>246</a>                .iter()
+<a href=#247 id=247 data-nosnippet>247</a>                .any(|p| pieces.iter().any(|piece| piece.id == p.id))
+<a href=#248 id=248 data-nosnippet>248</a>            {
+<a href=#249 id=249 data-nosnippet>249</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_parent_name_taken"</span>);
+<a href=#250 id=250 data-nosnippet>250</a>            }
+<a href=#251 id=251 data-nosnippet>251</a>            <span class="kw">let </span><span class="kw-2">mut </span>volumes = rects
+<a href=#252 id=252 data-nosnippet>252</a>                .iter()
+<a href=#253 id=253 data-nosnippet>253</a>                .zip(<span class="kw-2">&amp;</span>restricted)
+<a href=#254 id=254 data-nosnippet>254</a>                .map(|(rect, id)| restrict(parent, id.clone(), rect))
+<a href=#255 id=255 data-nosnippet>255</a>                .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
+<a href=#256 id=256 data-nosnippet>256</a>            <span class="kw">for </span>(p, id) <span class="kw">in </span>patches.iter().zip(ring_ids) {
+<a href=#257 id=257 data-nosnippet>257</a>                volumes.push(volume(id, p, <span class="kw-2">&amp;</span>sub, <span class="kw-2">&amp;</span>heights)<span class="question-mark">?</span>);
+<a href=#258 id=258 data-nosnippet>258</a>            }
+<a href=#259 id=259 data-nosnippet>259</a>            <span class="kw">let </span><span class="kw-2">mut </span>out = body.clone();
+<a href=#260 id=260 data-nosnippet>260</a>            out.parents.splice(index..=index, volumes);
+<a href=#261 id=261 data-nosnippet>261</a>            out.interfaces = subregion::interfaces(body, <span class="kw-2">&amp;</span>parent.id, <span class="kw-2">&amp;</span>pieces, ring_ids)<span class="question-mark">?</span>;
+<a href=#262 id=262 data-nosnippet>262</a>            out.boundary_regions = subregion::regions(body, <span class="kw-2">&amp;</span>parent.id, <span class="kw-2">&amp;</span>pieces)<span class="question-mark">?</span>;
+<a href=#263 id=263 data-nosnippet>263</a>            out.boundary_regions.extend(wall_regions(ring_ids, cut));
+<a href=#264 id=264 data-nosnippet>264</a>            out.validate_structure()<span class="question-mark">?</span>;
+<a href=#265 id=265 data-nosnippet>265</a>            <span class="kw">let </span><span class="kw-2">mut </span>created = restricted.clone();
+<a href=#266 id=266 data-nosnippet>266</a>            created.extend(ring_ids.iter().cloned());
+<a href=#267 id=267 data-nosnippet>267</a>            <span class="prelude-val">Ok</span>(ThroughCutEdit {
+<a href=#268 id=268 data-nosnippet>268</a>                body: out,
+<a href=#269 id=269 data-nosnippet>269</a>                replaced: parent.id.clone(),
+<a href=#270 id=270 data-nosnippet>270</a>                created,
+<a href=#271 id=271 data-nosnippet>271</a>                restricted: restricted.clone(),
+<a href=#272 id=272 data-nosnippet>272</a>                split: split.clone(),
+<a href=#273 id=273 data-nosnippet>273</a>                certified_cells: patches.iter().map(|p| p.cells).sum(),
+<a href=#274 id=274 data-nosnippet>274</a>            })
+<a href=#275 id=275 data-nosnippet>275</a>        })();
+<a href=#276 id=276 data-nosnippet>276</a>        <span class="kw">match </span>built {
+<a href=#277 id=277 data-nosnippet>277</a>            <span class="prelude-val">Ok</span>(edit) =&gt; <span class="kw">return </span><span class="prelude-val">Ok</span>(edit),
+<a href=#278 id=278 data-nosnippet>278</a>            <span class="prelude-val">Err</span>(e) =&gt; {
+<a href=#279 id=279 data-nosnippet>279</a>                capacity |= e == <span class="string">"through_cut_coefficients_exceed_storage"</span>;
+<a href=#280 id=280 data-nosnippet>280</a>                <span class="kw">if </span>e == <span class="string">"through_cut_parent_name_taken" </span>|| e == <span class="string">"through_cut_interface_layout" </span>{
+<a href=#281 id=281 data-nosnippet>281</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="prelude-val">Some</span>(e));
+<a href=#282 id=282 data-nosnippet>282</a>                }
+<a href=#283 id=283 data-nosnippet>283</a>            }
+<a href=#284 id=284 data-nosnippet>284</a>        }
+<a href=#285 id=285 data-nosnippet>285</a>    }
+<a href=#286 id=286 data-nosnippet>286</a>    <span class="prelude-val">Err</span>(capacity.then_some(<span class="string">"through_cut_coefficients_exceed_storage"</span>))
+<a href=#287 id=287 data-nosnippet>287</a>}
+<a href=#288 id=288 data-nosnippet>288</a>
+<a href=#289 id=289 data-nosnippet>289</a><span class="kw">fn </span>ratio(x: f64) -&gt; Ratio {
+<a href=#290 id=290 data-nosnippet>290</a>    <span class="kw">let </span>scale = <span class="number">1i128 </span>&lt;&lt; <span class="number">40</span>;
+<a href=#291 id=291 data-nosnippet>291</a>    Ratio::new((x * scale <span class="kw">as </span>f64).round() <span class="kw">as </span>i128, scale).expect(<span class="string">"nonzero denominator"</span>)
+<a href=#292 id=292 data-nosnippet>292</a>}
+<a href=#293 id=293 data-nosnippet>293</a>
+<a href=#294 id=294 data-nosnippet>294</a><span class="kw">fn </span>f(q: <span class="kw-2">&amp;</span>Q) -&gt; f64 {
+<a href=#295 id=295 data-nosnippet>295</a>    q.to_f64().unwrap_or(f64::NAN)
+<a href=#296 id=296 data-nosnippet>296</a>}
+<a href=#297 id=297 data-nosnippet>297</a>
+<a href=#298 id=298 data-nosnippet>298</a><span class="doccomment">/// Floating damped Newton inversion of the section map at `w = 0` from a
+<a href=#299 id=299 data-nosnippet>299</a>/// grid of seeds in every Bézier cell (selection only); returns a parameter
+<a href=#300 id=300 data-nosnippet>300</a>/// whose exact image lies in the open disk.
+<a href=#301 id=301 data-nosnippet>301</a></span><span class="kw">fn </span>interior_point(parent: <span class="kw-2">&amp;</span>NurbsVolume, cut: <span class="kw-2">&amp;</span>ThroughCut) -&gt; <span class="prelude-ty">Option</span>&lt;[Ratio; <span class="number">2</span>]&gt; {
+<a href=#302 id=302 data-nosnippet>302</a>    <span class="kw">let </span>distinct = |axis: usize| {
+<a href=#303 id=303 data-nosnippet>303</a>        <span class="kw">let </span><span class="kw-2">mut </span>k: Vec&lt;f64&gt; = parent.knots[axis]
+<a href=#304 id=304 data-nosnippet>304</a>            .iter()
+<a href=#305 id=305 data-nosnippet>305</a>            .map(|r| f(<span class="kw-2">&amp;</span>rational(<span class="kw-2">*</span>r)))
+<a href=#306 id=306 data-nosnippet>306</a>            .collect();
+<a href=#307 id=307 data-nosnippet>307</a>        k.dedup();
+<a href=#308 id=308 data-nosnippet>308</a>        k
+<a href=#309 id=309 data-nosnippet>309</a>    };
+<a href=#310 id=310 data-nosnippet>310</a>    <span class="kw">let </span>(ku, kv) = (distinct(<span class="number">0</span>), distinct(<span class="number">1</span>));
+<a href=#311 id=311 data-nosnippet>311</a>    <span class="kw">let </span>fractions = [<span class="number">0.1</span>, <span class="number">0.3</span>, <span class="number">0.5</span>, <span class="number">0.7</span>, <span class="number">0.9</span>];
+<a href=#312 id=312 data-nosnippet>312</a>    <span class="kw">let </span><span class="kw-2">mut </span>seeds = Vec::new();
+<a href=#313 id=313 data-nosnippet>313</a>    <span class="kw">for </span>u <span class="kw">in </span>ku.windows(<span class="number">2</span>) {
+<a href=#314 id=314 data-nosnippet>314</a>        <span class="kw">for </span>v <span class="kw">in </span>kv.windows(<span class="number">2</span>) {
+<a href=#315 id=315 data-nosnippet>315</a>            <span class="kw">for </span>a <span class="kw">in </span>fractions {
+<a href=#316 id=316 data-nosnippet>316</a>                <span class="kw">for </span>b <span class="kw">in </span>fractions {
+<a href=#317 id=317 data-nosnippet>317</a>                    seeds.push([u[<span class="number">0</span>] + a * (u[<span class="number">1</span>] - u[<span class="number">0</span>]), v[<span class="number">0</span>] + b * (v[<span class="number">1</span>] - v[<span class="number">0</span>])]);
+<a href=#318 id=318 data-nosnippet>318</a>                }
+<a href=#319 id=319 data-nosnippet>319</a>            }
+<a href=#320 id=320 data-nosnippet>320</a>        }
+<a href=#321 id=321 data-nosnippet>321</a>    }
+<a href=#322 id=322 data-nosnippet>322</a>    <span class="kw">let </span>[cx, cy] = [f(<span class="kw-2">&amp;</span>cut.centre[<span class="number">0</span>]), f(<span class="kw-2">&amp;</span>cut.centre[<span class="number">1</span>])];
+<a href=#323 id=323 data-nosnippet>323</a>    <span class="kw">let </span>radius = f(<span class="kw-2">&amp;</span>cut.radius);
+<a href=#324 id=324 data-nosnippet>324</a>    <span class="kw">let </span>eps = <span class="number">1e-9</span>;
+<a href=#325 id=325 data-nosnippet>325</a>    <span class="kw">let </span>inside = |q: [Ratio; <span class="number">2</span>]| -&gt; <span class="prelude-ty">Option</span>&lt;bool&gt; {
+<a href=#326 id=326 data-nosnippet>326</a>        <span class="kw">let </span>e = parent.evaluate([q[<span class="number">0</span>], q[<span class="number">1</span>], Ratio::zero()]).ok()<span class="question-mark">?</span>;
+<a href=#327 id=327 data-nosnippet>327</a>        <span class="kw">let </span>d = [<span class="kw-2">&amp;</span>e.point[<span class="number">0</span>] - <span class="kw-2">&amp;</span>cut.centre[<span class="number">0</span>], <span class="kw-2">&amp;</span>e.point[<span class="number">1</span>] - <span class="kw-2">&amp;</span>cut.centre[<span class="number">1</span>]];
+<a href=#328 id=328 data-nosnippet>328</a>        <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>d[<span class="number">0</span>] * <span class="kw-2">&amp;</span>d[<span class="number">0</span>] + <span class="kw-2">&amp;</span>d[<span class="number">1</span>] * <span class="kw-2">&amp;</span>d[<span class="number">1</span>] &lt; <span class="kw-2">&amp;</span>cut.radius * <span class="kw-2">&amp;</span>cut.radius)
+<a href=#329 id=329 data-nosnippet>329</a>    };
+<a href=#330 id=330 data-nosnippet>330</a>    <span class="comment">// Residual and Jacobian at a parameter (clamped to the domain).
+<a href=#331 id=331 data-nosnippet>331</a>    </span><span class="kw">let </span>eval = |at: [f64; <span class="number">2</span>]| -&gt; <span class="prelude-ty">Option</span>&lt;([f64; <span class="number">2</span>], [[f64; <span class="number">2</span>]; <span class="number">2</span>])&gt; {
+<a href=#332 id=332 data-nosnippet>332</a>        <span class="kw">let </span>q = at.map(|x| ratio(x.clamp(<span class="number">0.0</span>, <span class="number">1.0</span>)));
+<a href=#333 id=333 data-nosnippet>333</a>        <span class="kw">let </span>e = parent.evaluate([q[<span class="number">0</span>], q[<span class="number">1</span>], Ratio::zero()]).ok()<span class="question-mark">?</span>;
+<a href=#334 id=334 data-nosnippet>334</a>        <span class="prelude-val">Some</span>((
+<a href=#335 id=335 data-nosnippet>335</a>            [f(<span class="kw-2">&amp;</span>e.point[<span class="number">0</span>]) - cx, f(<span class="kw-2">&amp;</span>e.point[<span class="number">1</span>]) - cy],
+<a href=#336 id=336 data-nosnippet>336</a>            [
+<a href=#337 id=337 data-nosnippet>337</a>                [f(<span class="kw-2">&amp;</span>e.derivatives[<span class="number">0</span>][<span class="number">0</span>]), f(<span class="kw-2">&amp;</span>e.derivatives[<span class="number">1</span>][<span class="number">0</span>])],
+<a href=#338 id=338 data-nosnippet>338</a>                [f(<span class="kw-2">&amp;</span>e.derivatives[<span class="number">0</span>][<span class="number">1</span>]), f(<span class="kw-2">&amp;</span>e.derivatives[<span class="number">1</span>][<span class="number">1</span>])],
+<a href=#339 id=339 data-nosnippet>339</a>            ],
+<a href=#340 id=340 data-nosnippet>340</a>        ))
+<a href=#341 id=341 data-nosnippet>341</a>    };
+<a href=#342 id=342 data-nosnippet>342</a>    <span class="kw">let </span>norm = |r: [f64; <span class="number">2</span>]| r[<span class="number">0</span>].hypot(r[<span class="number">1</span>]);
+<a href=#343 id=343 data-nosnippet>343</a>    <span class="kw">for </span><span class="kw-2">mut </span>at <span class="kw">in </span>seeds {
+<a href=#344 id=344 data-nosnippet>344</a>        <span class="kw">let </span><span class="prelude-val">Some</span>((<span class="kw-2">mut </span>r, <span class="kw-2">mut </span>j)) = eval(at) <span class="kw">else </span>{
+<a href=#345 id=345 data-nosnippet>345</a>            <span class="kw">continue</span>;
+<a href=#346 id=346 data-nosnippet>346</a>        };
+<a href=#347 id=347 data-nosnippet>347</a>        <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">40 </span>{
+<a href=#348 id=348 data-nosnippet>348</a>            <span class="kw">if </span>norm(r) &lt; radius / <span class="number">2.0 </span>&amp;&amp; at.iter().all(|x| <span class="kw-2">*</span>x &gt; eps &amp;&amp; <span class="kw-2">*</span>x &lt; <span class="number">1.0 </span>- eps) {
+<a href=#349 id=349 data-nosnippet>349</a>                <span class="kw">let </span>q = at.map(ratio);
+<a href=#350 id=350 data-nosnippet>350</a>                <span class="kw">if </span>inside(q) == <span class="prelude-val">Some</span>(<span class="bool-val">true</span>) {
+<a href=#351 id=351 data-nosnippet>351</a>                    <span class="kw">return </span><span class="prelude-val">Some</span>(q);
+<a href=#352 id=352 data-nosnippet>352</a>                }
+<a href=#353 id=353 data-nosnippet>353</a>            }
+<a href=#354 id=354 data-nosnippet>354</a>            <span class="kw">let </span>det = j[<span class="number">0</span>][<span class="number">0</span>] * j[<span class="number">1</span>][<span class="number">1</span>] - j[<span class="number">0</span>][<span class="number">1</span>] * j[<span class="number">1</span>][<span class="number">0</span>];
+<a href=#355 id=355 data-nosnippet>355</a>            <span class="kw">if </span>det == <span class="number">0.0 </span>|| !det.is_finite() {
+<a href=#356 id=356 data-nosnippet>356</a>                <span class="kw">break</span>;
+<a href=#357 id=357 data-nosnippet>357</a>            }
+<a href=#358 id=358 data-nosnippet>358</a>            <span class="kw">let </span>step = [
+<a href=#359 id=359 data-nosnippet>359</a>                (r[<span class="number">0</span>] * j[<span class="number">1</span>][<span class="number">1</span>] - r[<span class="number">1</span>] * j[<span class="number">0</span>][<span class="number">1</span>]) / det,
+<a href=#360 id=360 data-nosnippet>360</a>                (j[<span class="number">0</span>][<span class="number">0</span>] * r[<span class="number">1</span>] - j[<span class="number">1</span>][<span class="number">0</span>] * r[<span class="number">0</span>]) / det,
+<a href=#361 id=361 data-nosnippet>361</a>            ];
+<a href=#362 id=362 data-nosnippet>362</a>            <span class="comment">// Backtracking: halve the step until the residual decreases.
+<a href=#363 id=363 data-nosnippet>363</a>            </span><span class="kw">let </span><span class="kw-2">mut </span>t = <span class="number">1.0</span>;
+<a href=#364 id=364 data-nosnippet>364</a>            <span class="kw">let </span><span class="kw-2">mut </span>next = <span class="prelude-val">None</span>;
+<a href=#365 id=365 data-nosnippet>365</a>            <span class="kw">while </span>t &gt; <span class="number">1e-4 </span>{
+<a href=#366 id=366 data-nosnippet>366</a>                <span class="kw">let </span>cand = [
+<a href=#367 id=367 data-nosnippet>367</a>                    (at[<span class="number">0</span>] - t * step[<span class="number">0</span>]).clamp(<span class="number">0.0</span>, <span class="number">1.0</span>),
+<a href=#368 id=368 data-nosnippet>368</a>                    (at[<span class="number">1</span>] - t * step[<span class="number">1</span>]).clamp(<span class="number">0.0</span>, <span class="number">1.0</span>),
+<a href=#369 id=369 data-nosnippet>369</a>                ];
+<a href=#370 id=370 data-nosnippet>370</a>                <span class="kw">if let </span><span class="prelude-val">Some</span>((rc, jc)) = eval(cand) {
+<a href=#371 id=371 data-nosnippet>371</a>                    <span class="kw">if </span>norm(rc) &lt; norm(r) {
+<a href=#372 id=372 data-nosnippet>372</a>                        next = <span class="prelude-val">Some</span>((cand, rc, jc));
+<a href=#373 id=373 data-nosnippet>373</a>                        <span class="kw">break</span>;
+<a href=#374 id=374 data-nosnippet>374</a>                    }
+<a href=#375 id=375 data-nosnippet>375</a>                }
+<a href=#376 id=376 data-nosnippet>376</a>                t /= <span class="number">2.0</span>;
+<a href=#377 id=377 data-nosnippet>377</a>            }
+<a href=#378 id=378 data-nosnippet>378</a>            <span class="kw">let </span><span class="prelude-val">Some</span>((cand, rc, jc)) = next <span class="kw">else </span>{
+<a href=#379 id=379 data-nosnippet>379</a>                <span class="kw">break</span>;
+<a href=#380 id=380 data-nosnippet>380</a>            };
+<a href=#381 id=381 data-nosnippet>381</a>            (at, r, j) = (cand, rc, jc);
+<a href=#382 id=382 data-nosnippet>382</a>        }
+<a href=#383 id=383 data-nosnippet>383</a>    }
+<a href=#384 id=384 data-nosnippet>384</a>    <span class="prelude-val">None
+<a href=#385 id=385 data-nosnippet>385</a></span>}
+<a href=#386 id=386 data-nosnippet>386</a>
+<a href=#387 id=387 data-nosnippet>387</a><span class="doccomment">/// The parent whose section has an interior point in the open disk.
+<a href=#388 id=388 data-nosnippet>388</a></span><span class="kw">fn </span>locate(body: <span class="kw-2">&amp;</span>NurbsBody, cut: <span class="kw-2">&amp;</span>ThroughCut) -&gt; <span class="prelude-ty">Result</span>&lt;(usize, [Ratio; <span class="number">2</span>])&gt; {
+<a href=#389 id=389 data-nosnippet>389</a>    body.parents
+<a href=#390 id=390 data-nosnippet>390</a>        .iter()
+<a href=#391 id=391 data-nosnippet>391</a>        .enumerate()
+<a href=#392 id=392 data-nosnippet>392</a>        .find_map(|(i, p)| interior_point(p, cut).map(|q| (i, q)))
+<a href=#393 id=393 data-nosnippet>393</a>        .ok_or(<span class="string">"through_cut_centre_not_in_material"</span>)
+<a href=#394 id=394 data-nosnippet>394</a>}
+<a href=#395 id=395 data-nosnippet>395</a>
+<a href=#396 id=396 data-nosnippet>396</a><span class="doccomment">/// The planar section of a plain parent and the heights of its `w` controls.
+<a href=#397 id=397 data-nosnippet>397</a></span><span class="kw">fn </span>section(parent: <span class="kw-2">&amp;</span>NurbsVolume, breaks: [Vec&lt;Q&gt;; <span class="number">2</span>]) -&gt; <span class="prelude-ty">Result</span>&lt;(Section, Vec&lt;Q&gt;)&gt; {
+<a href=#398 id=398 data-nosnippet>398</a>    <span class="kw">let </span>[su, sv, sw] = parent.shape;
+<a href=#399 id=399 data-nosnippet>399</a>    <span class="kw">let </span>at = |i: usize, j: usize, l: usize| parent.controls[(i * sv + j) * sw + l];
+<a href=#400 id=400 data-nosnippet>400</a>    <span class="kw">let </span>q = |v: i64| Q::from_integer(v.into());
+<a href=#401 id=401 data-nosnippet>401</a>    <span class="kw">let </span>net = (<span class="number">0</span>..su)
+<a href=#402 id=402 data-nosnippet>402</a>        .flat_map(|i| (<span class="number">0</span>..sv).map(<span class="kw">move </span>|j| (i, j)))
+<a href=#403 id=403 data-nosnippet>403</a>        .map(|(i, j)| {
+<a href=#404 id=404 data-nosnippet>404</a>            <span class="kw">let </span>h = at(i, j, <span class="number">0</span>);
+<a href=#405 id=405 data-nosnippet>405</a>            [q(h[<span class="number">0</span>]), q(h[<span class="number">1</span>]), q(h[<span class="number">3</span>])]
+<a href=#406 id=406 data-nosnippet>406</a>        })
+<a href=#407 id=407 data-nosnippet>407</a>        .collect();
+<a href=#408 id=408 data-nosnippet>408</a>    <span class="kw">let </span>heights = (<span class="number">0</span>..sw)
+<a href=#409 id=409 data-nosnippet>409</a>        .map(|l| {
+<a href=#410 id=410 data-nosnippet>410</a>            <span class="kw">let </span>h = at(<span class="number">0</span>, <span class="number">0</span>, l);
+<a href=#411 id=411 data-nosnippet>411</a>            Q::new(h[<span class="number">2</span>].into(), h[<span class="number">3</span>].into())
+<a href=#412 id=412 data-nosnippet>412</a>        })
+<a href=#413 id=413 data-nosnippet>413</a>        .collect();
+<a href=#414 id=414 data-nosnippet>414</a>    <span class="prelude-val">Ok</span>((
+<a href=#415 id=415 data-nosnippet>415</a>        Section {
+<a href=#416 id=416 data-nosnippet>416</a>            degrees: [parent.degrees[<span class="number">0</span>], parent.degrees[<span class="number">1</span>]],
+<a href=#417 id=417 data-nosnippet>417</a>            breaks,
+<a href=#418 id=418 data-nosnippet>418</a>            shape: [su, sv],
+<a href=#419 id=419 data-nosnippet>419</a>            net,
+<a href=#420 id=420 data-nosnippet>420</a>        },
+<a href=#421 id=421 data-nosnippet>421</a>        heights,
+<a href=#422 id=422 data-nosnippet>422</a>    ))
+<a href=#423 id=423 data-nosnippet>423</a>}
+<a href=#424 id=424 data-nosnippet>424</a>
+<a href=#425 id=425 data-nosnippet>425</a><span class="doccomment">/// The extruded parent of a ring patch: same `w` degree, knots and heights
+<a href=#426 id=426 data-nosnippet>426</a>/// as the replaced parent.
+<a href=#427 id=427 data-nosnippet>427</a></span><span class="kw">fn </span>volume(id: <span class="kw-2">&amp;</span>str, patch: <span class="kw-2">&amp;</span>RingPatch, parent: <span class="kw-2">&amp;</span>NurbsVolume, heights: <span class="kw-2">&amp;</span>[Q]) -&gt; <span class="prelude-ty">Result</span>&lt;NurbsVolume&gt; {
+<a href=#428 id=428 data-nosnippet>428</a>    <span class="kw">let </span>[su, sv] = patch.shape;
+<a href=#429 id=429 data-nosnippet>429</a>    <span class="kw">let </span>sw = parent.shape[<span class="number">2</span>];
+<a href=#430 id=430 data-nosnippet>430</a>    <span class="kw">let </span><span class="kw-2">mut </span>controls = Vec::with_capacity(su * sv * sw);
+<a href=#431 id=431 data-nosnippet>431</a>    <span class="kw">for </span>h <span class="kw">in </span><span class="kw-2">&amp;</span>patch.net {
+<a href=#432 id=432 data-nosnippet>432</a>        <span class="kw">for </span>z <span class="kw">in </span>heights {
+<a href=#433 id=433 data-nosnippet>433</a>            controls.push([h[<span class="number">0</span>].clone(), h[<span class="number">1</span>].clone(), <span class="kw-2">&amp;</span>h[<span class="number">2</span>] * z, h[<span class="number">2</span>].clone()]);
+<a href=#434 id=434 data-nosnippet>434</a>        }
+<a href=#435 id=435 data-nosnippet>435</a>    }
+<a href=#436 id=436 data-nosnippet>436</a>    <span class="kw">let </span>knots = [
+<a href=#437 id=437 data-nosnippet>437</a>        <span class="kw">super</span>::native::knots(<span class="kw-2">&amp;</span>patch.breaks[<span class="number">0</span>], patch.degrees[<span class="number">0</span>])<span class="question-mark">?</span>,
+<a href=#438 id=438 data-nosnippet>438</a>        <span class="kw">super</span>::native::knots(<span class="kw-2">&amp;</span>patch.breaks[<span class="number">1</span>], patch.degrees[<span class="number">1</span>])<span class="question-mark">?</span>,
+<a href=#439 id=439 data-nosnippet>439</a>        parent.knots[<span class="number">2</span>].clone(),
+<a href=#440 id=440 data-nosnippet>440</a>    ];
+<a href=#441 id=441 data-nosnippet>441</a>    NurbsVolume::from_exact(
+<a href=#442 id=442 data-nosnippet>442</a>        id.to_owned(),
+<a href=#443 id=443 data-nosnippet>443</a>        [patch.degrees[<span class="number">0</span>], patch.degrees[<span class="number">1</span>], parent.degrees[<span class="number">2</span>]],
+<a href=#444 id=444 data-nosnippet>444</a>        knots,
+<a href=#445 id=445 data-nosnippet>445</a>        [su, sv, sw],
+<a href=#446 id=446 data-nosnippet>446</a>        <span class="kw-2">&amp;</span>controls,
+<a href=#447 id=447 data-nosnippet>447</a>    )
+<a href=#448 id=448 data-nosnippet>448</a>    .map_err(|<span class="kw">_</span>| <span class="string">"through_cut_coefficients_exceed_storage"</span>)
+<a href=#449 id=449 data-nosnippet>449</a>}
+<a href=#450 id=450 data-nosnippet>450</a>
+<a href=#451 id=451 data-nosnippet>451</a><span class="doccomment">/// Side index of a parent side region: 0 `v = 0`, 1 `u = 1`, 2 `v = 1`,
+<a href=#452 id=452 data-nosnippet>452</a>/// 3 `u = 0`.
+<a href=#453 id=453 data-nosnippet>453</a></span><span class="kw">fn </span>side_of(r: <span class="kw-2">&amp;</span>BoundaryRegion) -&gt; usize {
+<a href=#454 id=454 data-nosnippet>454</a>    side_of_pair((r.axis, r.upper))
+<a href=#455 id=455 data-nosnippet>455</a>}
+<a href=#456 id=456 data-nosnippet>456</a>
+<a href=#457 id=457 data-nosnippet>457</a><span class="kw">fn </span>unit() -&gt; [Ratio; <span class="number">2</span>] {
+<a href=#458 id=458 data-nosnippet>458</a>    [Ratio::zero(), Ratio::one()]
+<a href=#459 id=459 data-nosnippet>459</a>}
+<a href=#460 id=460 data-nosnippet>460</a>
+<a href=#461 id=461 data-nosnippet>461</a><span class="kw">fn </span>side(id: <span class="kw-2">&amp;</span>str, axis: usize, upper: bool) -&gt; BoundaryRegion {
+<a href=#462 id=462 data-nosnippet>462</a>    BoundaryRegion {
+<a href=#463 id=463 data-nosnippet>463</a>        parent_id: id.to_owned(),
+<a href=#464 id=464 data-nosnippet>464</a>        axis,
+<a href=#465 id=465 data-nosnippet>465</a>        upper,
+<a href=#466 id=466 data-nosnippet>466</a>        domain: [unit(), unit()],
+<a href=#467 id=467 data-nosnippet>467</a>    }
+<a href=#468 id=468 data-nosnippet>468</a>}
+<a href=#469 id=469 data-nosnippet>469</a>
+<a href=#470 id=470 data-nosnippet>470</a><span class="doccomment">/// Interfaces of the replaced parent moved to the patch owning that side
+<a href=#471 id=471 data-nosnippet>471</a>/// (same side, domain and orientation), plus the four corner lines.
+<a href=#472 id=472 data-nosnippet>472</a></span><span class="kw">fn </span>interfaces(body: <span class="kw-2">&amp;</span>NurbsBody, replaced: <span class="kw-2">&amp;</span>str, ids: <span class="kw-2">&amp;</span>[String]) -&gt; Vec&lt;VolumeInterface&gt; {
+<a href=#473 id=473 data-nosnippet>473</a>    <span class="kw">let </span>moved = |r: <span class="kw-2">&amp;</span>BoundaryRegion| {
+<a href=#474 id=474 data-nosnippet>474</a>        <span class="kw">let </span><span class="kw-2">mut </span>r = r.clone();
+<a href=#475 id=475 data-nosnippet>475</a>        <span class="kw">if </span>r.parent_id == replaced {
+<a href=#476 id=476 data-nosnippet>476</a>            r.parent_id = ids[side_of(<span class="kw-2">&amp;</span>r)].clone();
+<a href=#477 id=477 data-nosnippet>477</a>        }
+<a href=#478 id=478 data-nosnippet>478</a>        r
+<a href=#479 id=479 data-nosnippet>479</a>    };
+<a href=#480 id=480 data-nosnippet>480</a>    <span class="kw">let </span><span class="kw-2">mut </span>out: Vec&lt;VolumeInterface&gt; = body
+<a href=#481 id=481 data-nosnippet>481</a>        .interfaces
+<a href=#482 id=482 data-nosnippet>482</a>        .iter()
+<a href=#483 id=483 data-nosnippet>483</a>        .map(|i| VolumeInterface {
+<a href=#484 id=484 data-nosnippet>484</a>            first: moved(<span class="kw-2">&amp;</span>i.first),
+<a href=#485 id=485 data-nosnippet>485</a>            second: moved(<span class="kw-2">&amp;</span>i.second),
+<a href=#486 id=486 data-nosnippet>486</a>            orientation: i.orientation.clone(),
+<a href=#487 id=487 data-nosnippet>487</a>        })
+<a href=#488 id=488 data-nosnippet>488</a>        .collect();
+<a href=#489 id=489 data-nosnippet>489</a>    out.extend(corner_lines(ids));
+<a href=#490 id=490 data-nosnippet>490</a>    out
+<a href=#491 id=491 data-nosnippet>491</a>}
+<a href=#492 id=492 data-nosnippet>492</a>
+<a href=#493 id=493 data-nosnippet>493</a><span class="doccomment">/// Side index of a `(axis, upper)` pair (as `side_of`).
+<a href=#494 id=494 data-nosnippet>494</a></span><span class="kw">fn </span>side_of_pair(side: (usize, bool)) -&gt; usize {
+<a href=#495 id=495 data-nosnippet>495</a>    <span class="kw">match </span>side {
+<a href=#496 id=496 data-nosnippet>496</a>        (<span class="number">1</span>, <span class="bool-val">false</span>) =&gt; <span class="number">0</span>,
+<a href=#497 id=497 data-nosnippet>497</a>        (<span class="number">0</span>, <span class="bool-val">true</span>) =&gt; <span class="number">1</span>,
+<a href=#498 id=498 data-nosnippet>498</a>        (<span class="number">1</span>, <span class="bool-val">true</span>) =&gt; <span class="number">2</span>,
+<a href=#499 id=499 data-nosnippet>499</a>        <span class="kw">_ </span>=&gt; <span class="number">3</span>,
+<a href=#500 id=500 data-nosnippet>500</a>    }
+<a href=#501 id=501 data-nosnippet>501</a>}
+<a href=#502 id=502 data-nosnippet>502</a>
+<a href=#503 id=503 data-nosnippet>503</a><span class="doccomment">/// Corner line k between ring patch k-1 and patch k; both run from the
+<a href=#504 id=504 data-nosnippet>504</a>/// corner to the circle, or opposite (flip).
+<a href=#505 id=505 data-nosnippet>505</a></span><span class="kw">fn </span>corner_lines(ids: <span class="kw-2">&amp;</span>[String]) -&gt; Vec&lt;VolumeInterface&gt; {
+<a href=#506 id=506 data-nosnippet>506</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::new();
+<a href=#507 id=507 data-nosnippet>507</a>    <span class="kw">let </span>lines = [
+<a href=#508 id=508 data-nosnippet>508</a>        ((<span class="number">0</span>, <span class="number">0</span>, <span class="bool-val">false</span>), (<span class="number">3</span>, <span class="number">1</span>, <span class="bool-val">false</span>), <span class="bool-val">false</span>),
+<a href=#509 id=509 data-nosnippet>509</a>        ((<span class="number">0</span>, <span class="number">0</span>, <span class="bool-val">true</span>), (<span class="number">1</span>, <span class="number">1</span>, <span class="bool-val">false</span>), <span class="bool-val">true</span>),
+<a href=#510 id=510 data-nosnippet>510</a>        ((<span class="number">1</span>, <span class="number">1</span>, <span class="bool-val">true</span>), (<span class="number">2</span>, <span class="number">0</span>, <span class="bool-val">true</span>), <span class="bool-val">false</span>),
+<a href=#511 id=511 data-nosnippet>511</a>        ((<span class="number">2</span>, <span class="number">0</span>, <span class="bool-val">false</span>), (<span class="number">3</span>, <span class="number">1</span>, <span class="bool-val">true</span>), <span class="bool-val">true</span>),
+<a href=#512 id=512 data-nosnippet>512</a>    ];
+<a href=#513 id=513 data-nosnippet>513</a>    <span class="kw">for </span>((a, axis_a, upper_a), (b, axis_b, upper_b), flip) <span class="kw">in </span>lines {
+<a href=#514 id=514 data-nosnippet>514</a>        out.push(VolumeInterface {
+<a href=#515 id=515 data-nosnippet>515</a>            first: side(<span class="kw-2">&amp;</span>ids[a], axis_a, upper_a),
+<a href=#516 id=516 data-nosnippet>516</a>            second: side(<span class="kw-2">&amp;</span>ids[b], axis_b, upper_b),
+<a href=#517 id=517 data-nosnippet>517</a>            orientation: Orientation {
+<a href=#518 id=518 data-nosnippet>518</a>                swap: <span class="bool-val">false</span>,
+<a href=#519 id=519 data-nosnippet>519</a>                flip_first: flip,
+<a href=#520 id=520 data-nosnippet>520</a>                flip_second: <span class="bool-val">false</span>,
+<a href=#521 id=521 data-nosnippet>521</a>            },
+<a href=#522 id=522 data-nosnippet>522</a>        });
+<a href=#523 id=523 data-nosnippet>523</a>    }
+<a href=#524 id=524 data-nosnippet>524</a>    out
+<a href=#525 id=525 data-nosnippet>525</a>}
+<a href=#526 id=526 data-nosnippet>526</a>
+<a href=#527 id=527 data-nosnippet>527</a><span class="doccomment">/// Regions of the replaced parent moved to the patches (a cap region to
+<a href=#528 id=528 data-nosnippet>528</a>/// every patch), plus the wall of the new hole.
+<a href=#529 id=529 data-nosnippet>529</a></span><span class="kw">fn </span>regions(
+<a href=#530 id=530 data-nosnippet>530</a>    body: <span class="kw-2">&amp;</span>NurbsBody,
+<a href=#531 id=531 data-nosnippet>531</a>    replaced: <span class="kw-2">&amp;</span>str,
+<a href=#532 id=532 data-nosnippet>532</a>    ids: <span class="kw-2">&amp;</span>[String],
+<a href=#533 id=533 data-nosnippet>533</a>    cut: <span class="kw-2">&amp;</span>ThroughCut,
+<a href=#534 id=534 data-nosnippet>534</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;DesignBoundaryRegion&gt;&gt; {
+<a href=#535 id=535 data-nosnippet>535</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::new();
+<a href=#536 id=536 data-nosnippet>536</a>    <span class="kw">for </span>region <span class="kw">in </span><span class="kw-2">&amp;</span>body.boundary_regions {
+<a href=#537 id=537 data-nosnippet>537</a>        <span class="kw">if </span>region.region.parent_id != replaced {
+<a href=#538 id=538 data-nosnippet>538</a>            out.push(region.clone());
+<a href=#539 id=539 data-nosnippet>539</a>            <span class="kw">continue</span>;
+<a href=#540 id=540 data-nosnippet>540</a>        }
+<a href=#541 id=541 data-nosnippet>541</a>        <span class="kw">if </span>region.region.axis == <span class="number">2 </span>{
+<a href=#542 id=542 data-nosnippet>542</a>            <span class="kw">if </span>region.region.domain != [unit(), unit()] {
+<a href=#543 id=543 data-nosnippet>543</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"through_cut_split_cap_region"</span>);
+<a href=#544 id=544 data-nosnippet>544</a>            }
+<a href=#545 id=545 data-nosnippet>545</a>            <span class="kw">for </span>id <span class="kw">in </span>ids {
+<a href=#546 id=546 data-nosnippet>546</a>                <span class="kw">let </span><span class="kw-2">mut </span>r = region.clone();
+<a href=#547 id=547 data-nosnippet>547</a>                r.region.parent_id = id.clone();
+<a href=#548 id=548 data-nosnippet>548</a>                out.push(r);
+<a href=#549 id=549 data-nosnippet>549</a>            }
+<a href=#550 id=550 data-nosnippet>550</a>        } <span class="kw">else </span>{
+<a href=#551 id=551 data-nosnippet>551</a>            <span class="kw">let </span><span class="kw-2">mut </span>r = region.clone();
+<a href=#552 id=552 data-nosnippet>552</a>            r.region.parent_id = ids[side_of(<span class="kw-2">&amp;</span>region.region)].clone();
+<a href=#553 id=553 data-nosnippet>553</a>            out.push(r);
+<a href=#554 id=554 data-nosnippet>554</a>        }
+<a href=#555 id=555 data-nosnippet>555</a>    }
+<a href=#556 id=556 data-nosnippet>556</a>    out.extend(wall_regions(ids, cut));
+<a href=#557 id=557 data-nosnippet>557</a>    <span class="prelude-val">Ok</span>(out)
+<a href=#558 id=558 data-nosnippet>558</a>}
+<a href=#559 id=559 data-nosnippet>559</a>
+<a href=#560 id=560 data-nosnippet>560</a><span class="doccomment">/// The wall of the new hole: the inner side of each ring patch.
+<a href=#561 id=561 data-nosnippet>561</a></span><span class="kw">fn </span>wall_regions(ids: <span class="kw-2">&amp;</span>[String], cut: <span class="kw-2">&amp;</span>ThroughCut) -&gt; Vec&lt;DesignBoundaryRegion&gt; {
+<a href=#562 id=562 data-nosnippet>562</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::new();
+<a href=#563 id=563 data-nosnippet>563</a>    <span class="kw">let </span>lineage = object([
+<a href=#564 id=564 data-nosnippet>564</a>        (<span class="string">"operation_id"</span>, Json::String(cut.operation_id.clone())),
+<a href=#565 id=565 data-nosnippet>565</a>        (<span class="string">"role"</span>, Json::String(<span class="string">"through_wall"</span>.into())),
+<a href=#566 id=566 data-nosnippet>566</a>        (<span class="string">"sketch_entity_id"</span>, Json::String(cut.entity.clone())),
+<a href=#567 id=567 data-nosnippet>567</a>    ]);
+<a href=#568 id=568 data-nosnippet>568</a>    <span class="comment">// Inner sides: opposite the outer side of each patch.
+<a href=#569 id=569 data-nosnippet>569</a>    </span><span class="kw">for </span>(k, (axis, upper)) <span class="kw">in </span>[(<span class="number">1</span>, <span class="bool-val">true</span>), (<span class="number">0</span>, <span class="bool-val">false</span>), (<span class="number">1</span>, <span class="bool-val">false</span>), (<span class="number">0</span>, <span class="bool-val">true</span>)]
+<a href=#570 id=570 data-nosnippet>570</a>        .into_iter()
+<a href=#571 id=571 data-nosnippet>571</a>        .enumerate()
+<a href=#572 id=572 data-nosnippet>572</a>    {
+<a href=#573 id=573 data-nosnippet>573</a>        out.push(DesignBoundaryRegion {
+<a href=#574 id=574 data-nosnippet>574</a>            region: side(<span class="kw-2">&amp;</span>ids[k], axis, upper),
+<a href=#575 id=575 data-nosnippet>575</a>            feature: <span class="macro">format!</span>(<span class="string">"feature/{}/wall"</span>, cut.contour),
+<a href=#576 id=576 data-nosnippet>576</a>            lineage: lineage.clone(),
+<a href=#577 id=577 data-nosnippet>577</a>            metadata: object([]),
+<a href=#578 id=578 data-nosnippet>578</a>        });
+<a href=#579 id=579 data-nosnippet>579</a>    }
+<a href=#580 id=580 data-nosnippet>580</a>    out
+<a href=#581 id=581 data-nosnippet>581</a>}
 </code></pre></div></section></main></body></html>

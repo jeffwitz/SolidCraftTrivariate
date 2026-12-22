@@ -1,13 +1,15 @@
 # Project status
 
-**Capability · station section qualification · 2026-12-22** — [L1](capabilities/regular-sections.md)
-on `8f625cad`: independent material and round-trip tests, positive closed
-span proof, local T-interfaces and separate quality status. Exposed cohort
-completed at `b98e2593`. Freeze the additional T-junction regression and
-timed runner here. See [protocol](plans/2026-12-22-general-sweeps.md).
-No owner action. Keep station work separate from `main`.
+**Capability · station operator · 2026-12-22** — [L2](capabilities/station-operator.md)
+adds an opt-in common rational lift (lines and off-axis quarter turns),
+closed seam and independent spatial quality status. Compare to current
+prism and revolution geometry, not parent counts. No solver qualification.
+[L1](capabilities/regular-sections.md) PR #287: single reserved run and
+`make check-published-geometry` on `0c07184d`. `make check` initially
+failed on module order only; passed after rustfmt at `cb20da55`.
+No merge to `main`. No owner action.
 
-**Claim · station campaign · 2026-12-22** — [Frozen draws and gates](plans/2026-12-22-general-sweeps.md) at `0e36b1ad` and [owner scope](decisions/2026-12-22-station-solids.md). Following the approved pre-station consolidation, use `8f625cad` as integration base. No generator, oracle or gate change. Development only, no reserved measurements yet. No merge to main.
+**Claim · station campaign · 2026-12-22** — [Frozen draws and gates](plans/2026-12-22-general-sweeps.md) at `0e36b1ad` and [owner scope](decisions/2026-12-22-station-solids.md). Following the approved pre-station consolidation, use `8f625cad` as integration base. No generator, oracle or gate change. Keep one reserved invocation per frozen lot; do not repeat L1. No merge to main.
 
 **Capability · integrated oblique openings and rational graph crossings · 2026-12-22** —
 The owner approved PRs #282–#286 for `main` with merge commits, starting

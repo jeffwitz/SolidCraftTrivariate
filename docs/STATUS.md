@@ -1,5 +1,13 @@
 # Project status
 
+**Capability · smooth section boundary · 2026-12-22.**
+[Regular core and ring](capabilities/regular-sections.md) for a smooth
+material disk. The single nonuniform closed rational source from the
+inventory now retains its wall identity through a station extrusion.
+Strict Jacobian and distortion checks unchanged. No legacy dispatch or
+solver change. No owner decision; final T3 and merge hold still apply.
+
+
 **Capability · moving through openings · 2026-12-22.**
 [Ruled lofts](capabilities/ruled-lofts.md) with ordered, independently
 moving polygonal and circular through cuts. Require a common regular

@@ -1,5 +1,9 @@
 # General edge path: resumption guide
 
+**2026-12-22 · PH focused repair.** [Common radial substitution](../capabilities/compact-ruled-collars.md)
+passes the original exact 1/8 mm chamfer and fillet, volume and STEP oracle.
+The full-suite failure below is historical; the replacement T3 is not yet qualified.
+
 **2026-12-22 · T3 stopped on issue #28.** The previous pause at
 `7ca1c786` is historical. The oblique and opt-in station routes are on
 `main`, not a replacement of ring planning. See the [route inventory](../reviews/2026-12-22-construction-routes/README.md).

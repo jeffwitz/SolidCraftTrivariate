@@ -1,5 +1,15 @@
 # Project status
 
+**Capability · compact ruled collars · 2026-12-22 · integration on hold.**
+[Exact residual coordinates](capabilities/compact-ruled-collars.md) on
+`capability/compact-ruled-collars` preserve the two rails and operation
+history without changing the storage format. The original issue #28 PH
+regression now passes both treatments, volume, STEP and replay. The seeded
+clock and refusal tests exercise the storage boundary separately. The
+failed `bcfce3e6` T3 below remains a failure. Require fresh full validation
+on any proposed integration tree. No owner decision requested.
+
+
 **Capability · construction inventory · 2026-12-22 · integration on hold.**
 [Route map, input index and replay commands](reviews/2026-12-22-construction-routes/README.md)
 on `capability/construction-route-inventory` from `12040f93`. No retirement,

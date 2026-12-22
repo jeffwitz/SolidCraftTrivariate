@@ -1,7 +1,7 @@
 //! Rational normal-coordinate bands for curved extrusion-cap treatments.
 //!
-//! The curve parameter is retained exactly. Euclidean interpolation uses a
-//! common polynomial denominator, never interpolation of unequal gauges.
+//! The curve parameter is retained exactly. Normal templates use a common
+//! denominator. Residual strips may use a shared monotone radial substitution.
 //! Global collar coverage is established by the caller from unchanged boundary
 //! traces, closed seams and the certified orientation of every partition cell.
 
@@ -21,6 +21,10 @@ use crate::{
     },
 };
 use num_traits::{Signed, Zero};
+
+const MAX_RULED_DEGREE: usize = 12;
+#[path = "ruled_residual.rs"]
+pub(crate) mod residual;
 
 #[path = "curved_offset.rs"]
 mod offset;
@@ -268,7 +272,7 @@ fn common_pair(first: &Curve, second: &Curve) -> Result<CommonPair, CurvedBandRe
     }
     let p = components.iter().map(degree).max().unwrap_or(0);
     // This is a representation budget, not a curve-family predicate.
-    if p == 0 || p > 12 {
+    if p == 0 || p > MAX_RULED_DEGREE {
         return Err(CurvedBandRefusal::UnsupportedDegree);
     }
     let bernstein: Vec<Vec<Q>> = components

@@ -51,3 +51,9 @@ Keep both operations, independent material checks, generated and transformed
 controls and refusal atomicity. Run the focused test, then T2 and publication,
 then a fresh full T3 on the actual integration candidate; a passing focused
 test does not clear this hold. No owner decision is needed for diagnosis.
+
+## Follow-up, 2026-12-22
+
+[Whole-family alternate radial coordinates](../capabilities/compact-ruled-collars.md)
+resolve the focused failure without changing the oracle or format. This does
+not change the historical exit status or clear the full integration hold.

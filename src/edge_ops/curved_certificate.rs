@@ -144,10 +144,15 @@ fn certify_strip(block: &BracketBlock) -> Option<CurvedPieceCertificate> {
     if constant_difference(&b, &curve(block, 1, 1))? != e {
         return None;
     }
-    // Equal weights across the two affine parameters make the stored tensor
-    // precisely the Euclidean ruled/extruded chart, not only its boundary.
+    // Equal axial weights and the two translation identities above give a
+    // true extrusion. Radially this is Euclidean interpolation at
+    // alpha = v Wb / ((1-v) Wa + v Wb). Its v derivative is Wa Wb / W^2 > 0
+    // everywhere; the extra longitudinal derivative is parallel to the
+    // radial column. Thus orientation and the chart image are unchanged.
+    let mut projective = false;
     for row in block.controls.chunks_exact(4) {
-        if row.iter().any(|h| h[3] != row[0][3]) {
+        projective |= row[0][3] != row[2][3];
+        if row[0][3] != row[1][3] || row[2][3] != row[3][3] {
             return None;
         }
     }
@@ -161,8 +166,11 @@ fn certify_strip(block: &BracketBlock) -> Option<CurvedPieceCertificate> {
             collapse_axis: 0,
         }),
         radial_lower_bound: None,
-        method:
-            "stored Euclidean ruled extrusion; exact positive radial-endpoint Jacobian polynomials",
+        method: if projective {
+            "positive-weight ruled extrusion; monotone radial substitution and exact endpoint Jacobian polynomials"
+        } else {
+            "stored Euclidean ruled extrusion; exact positive radial-endpoint Jacobian polynomials"
+        },
     })
 }
 

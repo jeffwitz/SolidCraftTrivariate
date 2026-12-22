@@ -344,7 +344,31 @@ fn add_ruled(
     Ok(())
 }
 
+fn residuals(
+    blocks: &[BracketBlock],
+    columns: &[CollarColumn],
+    offsets: &[NormalOffsetSpan],
+    operation: &str,
+) -> Result<Vec<CurvedPiece>, CollarAssemblyRefusal> {
+    let mut strips = Vec::new();
+    for (column, offset) in columns.iter().zip(offsets) {
+        let origin = curve_endpoint(&column.layers[0].curve, false);
+        for layer in &column.layers {
+            let point = curve_endpoint(&layer.curve, false);
+            let displacement = std::array::from_fn(|a| &point[a] - &origin[a]);
+            strips.push(curved_band::residual::Strip {
+                id: format!("{}::{operation}::residual", blocks[layer.source].id),
+                front: translated(&offset.offset, &displacement),
+                back: &layer.back,
+                inward: &layer.inward,
+            });
+        }
+    }
+    Ok(curved_band::residual::build(&strips)?)
+}
+
 fn replace_column(
+    residuals: &mut impl Iterator<Item = CurvedPiece>,
     result: &mut CollarAssembly,
     ancestry: &BTreeMap<BlockSide, BlockSide>,
     blocks: &[BracketBlock],
@@ -370,13 +394,9 @@ fn replace_column(
         let displacement = std::array::from_fn(|a| &point[a] - &origin[a]);
         let moved_offset = translated(&offset.offset, &displacement);
         let prefix = format!("{}::{}", blocks[layer.source].id, operation);
-        let residual = curved_band::ruled_extrusion(
-            format!("{prefix}::residual"),
-            &moved_offset,
-            &layer.back,
-            &layer.inward,
-            [Q::zero(), Q::one()],
-        )?;
+        let residual = residuals
+            .next()
+            .ok_or(CollarAssemblyRefusal::InvalidBoundaryTransfer)?;
         add_ruled(result, ancestry, blocks, layer, residual, false)?;
         if ordinal == 0 {
             let tile = curved_band::normal_tile(
@@ -479,8 +499,10 @@ pub(crate) fn assemble_closed_collar(
             }
         }
     }
+    let mut residuals = residuals(&plan.blocks, &columns, &offsets, operation)?.into_iter();
     for (column, offset) in columns.iter().zip(&offsets) {
         replace_column(
+            &mut residuals,
             &mut result,
             &ancestry,
             &plan.blocks,

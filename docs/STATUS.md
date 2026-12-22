@@ -157,6 +157,45 @@ parallel extrusion on quantized input, clipped at the selected face.
   The bundle includes the offline viewer, section, archived bodies, STEP
   and an additional mid-width diagnostic (`cd audit && sh rays.sh ../cases/freeform-0.step`).
 
+**Capability · Rust rational graph crossings · 2026-12-21** — The owner-approved
+Rust production policy and affine multi-well crossing were merged by PRs
+[#279](https://github.com/jeffwitz/SolidCraftTrivariate/pull/279) at `416aa71b` and
+[#280](https://github.com/jeffwitz/SolidCraftTrivariate/pull/280) at `a2f08a99`.
+The [curved geometry test](capabilities/graph-crossings.md) is separate:
+`capability/graph-crossings`, tested source `ec9d3d76`. Same explicit library
+entry and native revision. In the entry frame each curved rail is a rational
+graph of affine X. A common positive weight carries both sketch projections
+exactly. Check global station order, orientation and shape on closed spans;
+refuse unresolved order, shape, degree, storage or edit connectivity.
+
+- Ran the [targeted command and OCCT tests](capabilities/graph-crossings.md#replay-and-checks)
+  and the [affine readback](capabilities/orthogonal-crossings.md#replay-and-independent-checks):
+  21 active Rust tests plus both separate exchange tests. The 50 seeded and
+  five named designs in five placements passed exact rail identities and
+  coverage checks. Two independent four-well designs exercise a split floor
+  and 12 curved joints. In the staggered design six joints cross a degree
+  change (18 pieces). Checked selection, reopening and reversible height and
+  side-depth edits, hidden contact and loss of shape certification. No well
+  translation edit or automatic topology change.
+- Read 35 curved and 25 affine STEP exports in Open CASCADE: one valid solid
+  and shell each; volume and centroid checked against independent moments.
+  The six active graph tests ran with empty PATH under `strace -f -e trace=execve,execveat`.
+  Reopened all 35 curved revisions via `target/release/solidcraft-trivariate audit-native-feature FEATURE NEW_STEP`
+  under the same isolation. No child executable; identical STEP except header
+  time. Replayed the extracted local bundle `~/solidcraft-artifacts/graph-crossings-ec9d3d76.zip`.
+  Its optional offline checks use homogeneous minors for non-planarity and
+  Bernstein derivative ratios with Frobenius bounds on the saved maps, not
+  the viewer tessellation or a second production reader.
+- On `ec9d3d76`, `EDGE_GENERALITY_BASE=a2f08a99 make check-edge-generality`,
+  `make check` and `make check-published-geometry` passed (67 fresh gallery
+  builds, 42 geometry parity checks, 255/255 recipe outcomes including 68
+  intended refusals). Checked both offline viewer configurations and all four
+  modes in the extracted ZIP at 390 and 1310 px. No tracked asset changed.
+- Open: general turns and changes of rail order within a slab, wide cubic
+  coefficients, host integration and mechanical qualification of these
+  non-affine maps. No change to the C5 worker, analysis defaults, U0 gates
+  or the separate FEM and radius studies. No new owner decision needed.
+
 **Capability · Rust orthogonal crossings · 2026-12-21** — On
 `capability/orthogonal-crossings` over `77dc4b8b`, the [library test](capabilities/orthogonal-crossings.md)
 compiles the complete design once for both STEP and fitted polynomial Q2.
@@ -613,6 +652,7 @@ entries below refer to their individual revisions, not the current PDF.
 | [Spatial first-hit diagram](capabilities/vertex-exit.md) | Box and one closed rational contour with a certified polar turn. One, two or three first planes; at most one chord or one three-ray junction. | Rust `section_patches::side_exit::compile_spatial`; regular ring and convex fills, exact or bounded wall, saved NURBS and STEP. Conservative refusals; no edits or field qualification. |
 | [First-hit oblique opening](capabilities/edge-exit.md) | Box and one closed rational contour. Side, opposite or both faces across one transverse chord. | Rust `section_patches::side_exit::compile_oblique`; exact or bounded wall, regular closed spans, saved native volume and STEP. No host edit or field qualification. |
 | [Oblique side exit](capabilities/side-exit.md) | One closed rational contour on a box, parallel rulings to an adjacent face, regular strip and two conforming fills. | Rust `section_patches::side_exit::compile`, saved native body and STEP. Polar correspondence required. Static geometry only; no host command, edit or field. |
+| [Rational graph crossings](capabilities/graph-crossings.md) | Through wells and blind side cut with rational walls sharing an affine abscissa. Exact curved joints and closed-span shape bound. | Explicit Rust library, same native revision and picks. Reject unproved order, degree, storage or shape. No arbitrary NURBS intersection or analysis qualification. |
 | [Orthogonal crossings](capabilities/orthogonal-crossings.md) | Through rectangular wells plus an inset blind lateral rectangle, regular exact affine spans. | Opt-in Rust library `NativeFeature::compile_orthogonal_crossing`, not a desktop command. Height and side depth only, preserve incidence or refuse. |
 | [Shared fitted assembly](capabilities/shared-thb-assembly.md) | Opt-in `SCT_THB_REUSE=1` on shared native fitted studies. | Check graph, scatter, integration inputs and neighbouring supports independently. Nine `test_shared_assembly` tests passed on `8a940fba`, including adaptive invalidation. No reuse of solutions or numerical factors. |
 | [Protected outer round](capabilities/protected-rim-layout.md) | Shared crossed sweeps, radius-only edit, certified diagonal and neighbouring transport. | Preserve ordered spans, oriented face maps and owners or refuse; revalidate actual THB inputs for [assembly reuse](capabilities/shared-thb-assembly.md). |

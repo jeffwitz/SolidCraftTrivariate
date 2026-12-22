@@ -182,6 +182,7 @@ mod sketch_quad_separators;
 pub mod sketch_quads;
 mod sketch_radial;
 mod sketch_ring_footprint;
+pub mod stations;
 
 mod compact_hosts;
 mod compact_orthogonal;

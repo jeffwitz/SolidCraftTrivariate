@@ -109,7 +109,10 @@ fn transfer_affine_and_deformed_triangles() {
     ));
     levels[1].section = tri([[0, 0], [11, 0], [2, 7]]);
     let changed = loft(&Frame::default(), &levels).unwrap();
-    assert!(close(integrate(&changed.body, None).unwrap()[0], 16. * 38.5));
+    assert!(close(
+        integrate(&changed.body, None).unwrap()[0],
+        16. * 38.5
+    ));
     levels[1].section = tri([[0, 0], [-11, 0], [-3, -7]]);
     assert!(loft(&Frame::default(), &levels).is_err());
 }

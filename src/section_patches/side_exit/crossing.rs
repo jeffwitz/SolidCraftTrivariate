@@ -30,10 +30,37 @@ fn cut(strip: &mut Strip<'_>, arc: Arc, pieces: &mut Vec<Arc>) -> Result<()> {
     if changes != 1 {
         return Err("ambiguous box edge intersection");
     }
-    // Descartes in Bernstein form proves exactly one simple interior root.
-    let (u, du) = polynomial::crossing_parameter(&values, MAX_PROXY_DENOMINATOR)?;
+    split(arc, &values, 0, &q(1), pieces, |amount, du, a| {
+        let chart = &strip.cycle.rails[a.rail].charts[a.chart];
+        let width = &strip.req.size[0];
+        let speed =
+            width * polynomial::sqrt_enclosure(&(&chart.local_speed2[1] / (width * width)), 32)?.1;
+        let bound = (amount + speed * du) * q(1).max(strip.req.slope.clone());
+        accept(&mut strip.deviation, bound)
+    })
+}
+
+pub(super) fn accept(deviation: &mut Q, bound: Q) -> Result<()> {
+    if bound > Q::new(APPROX.numerator.into(), APPROX.denominator.into()) {
+        return Err("edge approximation exceeds envelope");
+    }
+    *deviation = deviation.clone().max(bound);
+    Ok(())
+}
+
+/// One isolated crossing of a homogeneous linear form. Fix one coordinate
+/// with a nonzero pivot. The caller proves uniqueness and bounds the lift.
+pub(super) fn split(
+    arc: Arc,
+    values: &[Q],
+    axis: usize,
+    pivot: &Q,
+    pieces: &mut Vec<Arc>,
+    certify: impl FnOnce(Q, Q, &Arc) -> Result<()>,
+) -> Result<()> {
+    let (u, du) = polynomial::crossing_parameter(values, MAX_PROXY_DENOMINATOR)?;
     let (mut a, mut b) = bezier::split(&arc.net, &u);
-    let delta = &strip.limit * &b[0][2] - &b[0][0];
+    let delta = -polynomial::evaluate(&polynomial::bernstein_to_power(values), &u) / pivot;
     if !delta.is_zero() {
         if a.len() < 4 {
             // Cubic is the lowest degree with two independent endpoint jets.
@@ -43,21 +70,10 @@ fn cut(strip: &mut Strip<'_>, arc: Arc, pieces: &mut Vec<Arc>) -> Result<()> {
         // Equal homogeneous shifts on the two controls adjoining each end
         // preserve both jets at the old ends and C1 at the new join.
         for h in a.iter_mut().rev().take(2).chain(b.iter_mut().take(2)) {
-            h[0] += &delta;
+            h[axis] += &delta;
         }
         let w = arc.net.iter().map(|h| &h[2]).min().unwrap();
-        let chart = &strip.cycle.rails[arc.rail].charts[arc.chart];
-        let width = &strip.req.size[0];
-        let speed =
-            width * polynomial::sqrt_enclosure(&(&chart.local_speed2[1] / (width * width)), 32)?.1;
-        // Match the exact root to u by linear clocks on both subarcs.
-        // Their parameter displacement is <= du. The clipped sweep is
-        // max(1,s)-Lipschitz in the entry plane at every fixed t.
-        let bound = (delta.abs() / w + speed * du) * q(1).max(strip.req.slope.clone());
-        if bound > Q::new(APPROX.numerator.into(), APPROX.denominator.into()) {
-            return Err("edge approximation exceeds envelope");
-        }
-        strip.deviation = strip.deviation.clone().max(bound);
+        certify(delta.abs() / w, du, &arc)?;
     }
     let [start, end] = &arc.interval;
     let middle = start + (end - start) * u;

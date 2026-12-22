@@ -10,6 +10,10 @@ a seam, a chart count or a correspondence. `exit()` reports `Side`,
 host Boolean or fallback on refusal. These are fresh constructions, not
 in-place edits or authority to discard a previous layout under U0-E.
 
+For a vector with both lateral components nonzero, see the
+[three-face exit](vertex-exit.md). It requires a first-hit vertex inside
+the opening, not just an oblique direction.
+
 ## Replay: change only the slope
 
 ```sh

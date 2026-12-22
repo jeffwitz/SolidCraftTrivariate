@@ -28,11 +28,11 @@ const ENTRY: Face = (2, false);
 const EXIT: Face = (0, false);
 const BOTTOM: Face = (2, true);
 
-fn side(p: &NurbsVolume, axis: usize, upper: bool) -> Result<BoundaryRegion> {
+pub(super) fn side(p: &NurbsVolume, axis: usize, upper: bool) -> Result<BoundaryRegion> {
     BoundaryRegion::whole(p, axis, upper).map_err(|_| "invalid side exit region")
 }
 
-fn parent(
+pub(super) fn parent(
     id: String,
     degree: [usize; 3],
     knots: [Vec<Ratio>; 3],
@@ -44,7 +44,7 @@ fn parent(
 }
 
 impl Certified {
-    fn link(
+    pub(super) fn link(
         &mut self,
         first: BoundaryRegion,
         second: BoundaryRegion,
@@ -62,7 +62,7 @@ impl Certified {
             },
         });
     }
-    fn stock(&mut self, id: &str, region: BoundaryRegion, (axis, high): Face) {
+    pub(super) fn stock(&mut self, id: &str, region: BoundaryRegion, (axis, high): Face) {
         let owner = format!("axis_{axis}_{}", if high { "max" } else { "min" });
         self.body.boundary_regions.push(DesignBoundaryRegion {
             region,
@@ -145,46 +145,7 @@ fn annulus(
 ) -> Result<()> {
     for (i, (a, s)) in arcs.iter().zip(sides).enumerate() {
         let (p, exit) = strip_parent(strip, i, a, s, layers, &mut out.bounds)?;
-        let trace = trace(&strip.cycle, a.rail, a.chart, a.interval.clone());
-        let mut metadata = vec![(
-            "sketch_clock",
-            object([
-                (
-                    "endpoints",
-                    crate::json::Json::Array(
-                        trace.interval.iter().map(|x| text(x.to_string())).collect(),
-                    ),
-                ),
-                ("ratio", text(trace.clock_ratio.to_string())),
-            ]),
-        )];
-        if strip.deviation > q(0) {
-            metadata.push((
-                "wall_approximation",
-                object([
-                    (
-                        "method",
-                        text("homogeneous endpoint correction at isolated box edge roots"),
-                    ),
-                    (
-                        "domain",
-                        text("entire swept wall including first-hit traces"),
-                    ),
-                    ("bound_mm", text(strip.deviation.to_string())),
-                ]),
-            ));
-        }
-        out.body.boundary_regions.push(DesignBoundaryRegion {
-            region: side(&p, 0, false)?,
-            feature: format!("feature/{}/wall", trace.operation),
-            lineage: lineage(&trace.operation, "through_wall", Some(&trace.entity)),
-            metadata: crate::json::Json::Object(
-                metadata
-                    .into_iter()
-                    .map(|(k, v)| (k.to_owned(), v))
-                    .collect(),
-            ),
-        });
+        wall(out, &p, &strip.cycle, a)?;
         out.stock(strip.req.stock, side(&p, 2, false)?, ENTRY);
         out.stock(strip.req.stock, side(&p, 2, true)?, exit);
         if matches!(s.edge, 0 | 2) {
@@ -192,11 +153,64 @@ fn annulus(
         }
         out.body.parents.push(p);
     }
-    for i in 0..arcs.len() {
+    close_ring(out, arcs.len())
+}
+
+pub(super) fn wall(
+    out: &mut Certified,
+    p: &NurbsVolume,
+    cycle: &super::Cycle,
+    a: &Arc,
+) -> Result<()> {
+    let trace = trace(cycle, a.rail, a.chart, a.interval.clone());
+    let mut metadata = vec![(
+        "sketch_clock",
+        object([
+            (
+                "endpoints",
+                crate::json::Json::Array(
+                    trace.interval.iter().map(|x| text(x.to_string())).collect(),
+                ),
+            ),
+            ("ratio", text(trace.clock_ratio.to_string())),
+        ]),
+    )];
+    if out.deviation > q(0) {
+        metadata.push((
+            "wall_approximation",
+            object([
+                (
+                    "method",
+                    text("homogeneous endpoint correction at isolated box edge roots"),
+                ),
+                (
+                    "domain",
+                    text("entire swept wall including first-hit traces"),
+                ),
+                ("bound_mm", text(out.deviation.to_string())),
+            ]),
+        ));
+    }
+    out.body.boundary_regions.push(DesignBoundaryRegion {
+        region: side(p, 0, false)?,
+        feature: format!("feature/{}/wall", trace.operation),
+        lineage: lineage(&trace.operation, "through_wall", Some(&trace.entity)),
+        metadata: crate::json::Json::Object(
+            metadata
+                .into_iter()
+                .map(|(k, v)| (k.to_owned(), v))
+                .collect(),
+        ),
+    });
+    Ok(())
+}
+
+pub(super) fn close_ring(out: &mut Certified, count: usize) -> Result<()> {
+    for i in 0..count {
         let p = &out.body.parents;
         out.link(
             side(&p[i], 1, true)?,
-            side(&p[(i + 1) % arcs.len()], 1, false)?,
+            side(&p[(i + 1) % count], 1, false)?,
             false,
             false,
             false,
@@ -373,7 +387,16 @@ pub(super) fn build(
     sides: &[Side],
     layers: usize,
 ) -> Result<Certified> {
-    let mut out = Certified {
+    let mut out = empty(strip.exit, strip.deviation.clone());
+    annulus(&mut out, strip, arcs, sides, layers)?;
+    for near in [true, false] {
+        fill(&mut out, strip, sides, near)?;
+    }
+    finish(out, strip.req.frame)
+}
+
+pub(super) fn empty(exit: Exit, deviation: Q) -> Certified {
+    Certified {
         body: NurbsBody {
             parents: vec![],
             interfaces: vec![],
@@ -381,15 +404,14 @@ pub(super) fn build(
             embedded_edges: vec![],
         },
         bounds: vec![],
-        exit: strip.exit,
-        deviation: strip.deviation.clone(),
-    };
-    annulus(&mut out, strip, arcs, sides, layers)?;
-    for near in [true, false] {
-        fill(&mut out, strip, sides, near)?;
+        exit,
+        deviation,
     }
+}
+
+pub(super) fn finish(mut out: Certified, frame: &super::PocketFrame) -> Result<Certified> {
     for p in &mut out.body.parents {
-        *p = worldize_pocket_volume(p, strip.req.frame)?;
+        *p = worldize_pocket_volume(p, frame)?;
     }
     let report = out.body.validate_structure()?;
     out.body.validate_interface_orientation()?;

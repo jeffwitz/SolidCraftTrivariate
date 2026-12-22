@@ -1,7 +1,8 @@
-//! Oblique removal along (-1, 0, slope) to the first box boundary.
+//! Parallel removal along a planar or spatial direction to the first box boundary.
 //! The design input is one closed NURBS cycle, not a discretized tool.
 mod atlas;
 mod crossing;
+mod spatial;
 use super::{through_cut::validate_pocket_frame, PocketFrame};
 pub use crate::exact::sweep::Proof;
 use crate::{
@@ -11,6 +12,7 @@ use crate::{
     nurbs_body::NurbsBody,
 };
 use num_traits::Zero;
+pub use spatial::{compile_spatial, SpatialRequest};
 
 /// One box and one through removal. The cycle may have either winding.
 /// The exit is derived, never supplied. `compile` requires side-only.
@@ -33,6 +35,7 @@ pub struct Request<'a> {
 pub enum Exit {
     Side,
     AcrossEdge,
+    AcrossVertex,
     Opposite,
 }
 
@@ -50,7 +53,7 @@ impl Certified {
         self.exit
     }
     /// Certified upper bound on the distance in mm to the ideal clipped wall, including the
-    /// entry and both exit traces. Zero means exact on the quantized input.
+    /// entry and all exit traces. Zero means exact on the quantized input.
     pub fn deviation(&self) -> &Q {
         &self.deviation
     }

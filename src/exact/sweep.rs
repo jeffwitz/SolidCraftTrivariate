@@ -91,14 +91,13 @@ fn norm2(x: &Point) -> Q {
 /// determinant is bilinear; the squared norm is convex. With planar block
 /// M, f=||M||²_F, d=det M and height h, the Frobenius product squared is
 /// (f+h²)(h⁻²+f/d²). Compare on the unit cube, not a rescaled proof leaf.
-fn planar_bounds(net: &[[Q; 7]]) -> Option<(Q, Q)> {
+fn planar_bounds(net: &[[Q; 7]]) -> Option<(Vec<Point>, Vec<Point>, Q)> {
     let column = |row: &[Q; 7], k: usize| [&row[k] / &row[6], &row[k + 1] / &row[6]];
     let r: Vec<_> = net.iter().map(|c| column(c, 0)).collect();
     let t: Vec<_> = net
         .iter()
         .flat_map(|c| [column(c, 2), column(c, 4)])
         .collect();
-    let f = r.iter().map(norm2).max()? + t.iter().map(norm2).max()?;
     let d = r
         .iter()
         .flat_map(|a| t.iter().map(move |b| cross2(a, b)))
@@ -106,7 +105,11 @@ fn planar_bounds(net: &[[Q; 7]]) -> Option<(Q, Q)> {
     if d <= Q::zero() {
         return None;
     }
-    Some((f, d))
+    Some((r, t, d))
+}
+
+fn frobenius(r: &[Point], t: &[Point]) -> Q {
+    r.iter().map(norm2).max().unwrap() + t.iter().map(norm2).max().unwrap()
 }
 
 fn straight(f: Q, d: Q, h: &Q, miter: Option<&Q>) -> Proof {
@@ -126,9 +129,14 @@ fn straight(f: Q, d: Q, h: &Q, miter: Option<&Q>) -> Proof {
     }
 }
 
-fn prove(net: &[[Q; 7]], cap2: &Q, depth: usize, lift: &impl Fn(Q, Q) -> Proof) -> Option<Proof> {
+fn prove(
+    net: &[[Q; 7]],
+    cap2: &Q,
+    depth: usize,
+    lift: &impl Fn(&[Point], &[Point], Q) -> Proof,
+) -> Option<Proof> {
     if let Some(bound) = planar_bounds(net)
-        .map(|(f, d)| lift(f, d))
+        .map(|(r, t, d)| lift(&r, &t, d))
         .filter(|p| p.kappa2_squared_upper <= *cap2)
     {
         return Some(bound);
@@ -161,7 +169,8 @@ pub(crate) fn certify_span(a: &Net, b: &Net, h: &Q, cap: &Q, miter: Option<&Q>) 
     {
         return Err("invalid ruled sweep");
     }
-    prove(&columns(a, b)?, &(cap * cap), 8, &|f, d| {
+    prove(&columns(a, b)?, &(cap * cap), 8, &|r, t, d| {
+        let f = frobenius(r, t);
         straight(f, d, h, miter)
     })
     .ok_or("ruled cell orientation or quality not proved")
@@ -202,7 +211,8 @@ pub(crate) fn certify_oblique(
         return Err("side exit reaches common edge");
     }
     let s2 = s * s;
-    prove(&columns(a, b)?, &(cap * cap), 8, &|f, d| {
+    prove(&columns(a, b)?, &(cap * cap), 8, &|r, t, d| {
+        let f = frobenius(r, t);
         // Sum squared column lengths for J and squared row lengths for
         // its inverse. Each t-dependent quadratic peaks at an endpoint.
         let direct = (if travel.is_some() {
@@ -262,4 +272,66 @@ pub(crate) fn gauged_quad(corners: &[[Q; 3]; 4], first: &Net, second: &Net) -> R
         return Err("nonpositive core weights");
     }
     Ok(out)
+}
+
+/// First hit with lateral velocity v per unit depth. The invariant is
+/// p=(X,Y)-vZ; inverse axial coordinate t=Z/depth(p). The active wall
+/// has gradient -e_i/v_i for depth(p); the opposite face has zero gradient.
+pub(crate) fn certify_spatial(
+    a: &Net,
+    b: &Net,
+    v: &Point,
+    axis: usize,
+    range: [Q; 2],
+    cap: &Q,
+) -> Result<Proof> {
+    let [lo, hi] = range;
+    if lo <= Q::zero()
+        || hi < lo
+        || a.len() != b.len()
+        || a.len() < 2
+        || axis > 2
+        || v.iter().any(Zero::is_zero)
+        || a.iter()
+            .zip(b)
+            .any(|(x, y)| x[2] <= Q::zero() || x[2] != y[2])
+    {
+        return Err("invalid spatial sweep");
+    }
+    let h = Q::one() + norm2(v);
+    // The projected derivative of a planar column z is affine in depth
+    // fraction. At a lateral exit i its squared length is
+    // (z_i² + cross(z,v)²)/v_i². At the entry it is just |z|².
+    let last = if axis < 2 {
+        v[axis].pow(2).recip().max(Q::one())
+    } else {
+        Q::one()
+    };
+    let bounds = |columns: &[Point]| {
+        let mut forward = Q::zero();
+        let mut back = Q::zero();
+        for z in columns {
+            let start = norm2(z);
+            let shear = cross2(z, v).pow(2);
+            forward = forward.max(start.clone());
+            if axis < 2 {
+                forward = forward.max((z[axis].pow(2) + &shear) / v[axis].pow(2));
+            }
+            // Top two inverse rows are M^-1 [I | -v].
+            back = back.max(start + shear);
+        }
+        (forward, back)
+    };
+    prove(&columns(a, b)?, &(cap * cap), 8, &|r, t, d| {
+        let (f, g) = bounds(r);
+        let (j, k) = bounds(t);
+        let direct = f + j + &h * &hi * &hi;
+        let inverse = (g + k) / d.pow(2) + &last / lo.pow(2);
+        Proof {
+            det_lower: d * &lo,
+            kappa2_squared_upper: direct * inverse,
+            leaves: 1,
+        }
+    })
+    .ok_or(OBLIQUE_QUALITY)
 }

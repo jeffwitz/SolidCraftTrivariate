@@ -1,5 +1,6 @@
 //! One quadrangulation of a cyclic correspondence, not one mesh per plane.
 //! All feasibility predicates include motion between consecutive stations.
+mod round;
 use super::*;
 use crate::{
     curved_skeleton,
@@ -18,13 +19,25 @@ struct Ring {
     labels: Vec<String>,
 }
 
-impl Ring {
+enum Outline {
+    Linear(Ring),
+    Circle(Profile),
+}
+
+impl Outline {
     fn parse(level: &Level) -> Result<Self> {
         let sketch = curved_skeleton::separated_section(&level.section)?;
-        let spans = sketch.outer.spans;
-        if !sketch.operations.is_empty() || spans.iter().any(|s| !s.exact_line) {
-            return Err("polygon loft requires one straight-sided contour".into());
+        if !sketch.operations.is_empty() {
+            return Err("polygon loft requires one solid contour".into());
         }
+        if sketch.outer.spans.iter().any(|s| !s.exact_line) {
+            let profile = Profile::parse(&sketch.outer)?;
+            if !profile.round || level.shift != 0 {
+                return Err("expected one unshifted full circle".into());
+            }
+            return Ok(Self::Circle(profile));
+        }
+        let spans = sketch.outer.spans;
         // Gauge normalization can change the seam. Recover the authored one.
         let first = level
             .section
@@ -54,9 +67,11 @@ impl Ring {
         }
         points.rotate_left(level.shift);
         labels.rotate_left(level.shift);
-        Ok(Self { points, labels })
+        Ok(Self::Linear(Ring { points, labels }))
     }
+}
 
+impl Ring {
     fn split(&mut self, i: usize) {
         let j = (i + 1) % self.labels.len();
         let p = lerp(&self.points[i], &self.points[j], &(Q::one() / n(2)));
@@ -216,6 +231,21 @@ fn chart(rows: &[Ring], q: Quad) -> Chart {
 }
 
 pub(super) fn charts(levels: &[Level]) -> Result<Vec<Chart>> {
-    let (rows, quads) = plan(levels.iter().map(Ring::parse).collect::<Result<_>>()?)?;
+    let outlines = levels
+        .iter()
+        .map(Outline::parse)
+        .collect::<Result<Vec<_>>>()?;
+    if outlines.iter().any(|r| matches!(r, Outline::Circle(_))) {
+        return round::charts(outlines);
+    }
+    let (rows, quads) = plan(
+        outlines
+            .into_iter()
+            .filter_map(|r| match r {
+                Outline::Linear(r) => Some(r),
+                Outline::Circle(_) => None,
+            })
+            .collect(),
+    )?;
     Ok(quads.into_iter().map(|q| chart(&rows, q)).collect())
 }

@@ -250,6 +250,7 @@ pub fn loft(f: &Frame, levels: &[Level]) -> Result<Solid> {
         .iter()
         .map(|l| layout::profiles(&l.section))
         .collect::<Result<Vec<_>>>();
+    let polygonal = rows.is_err();
     let maps = match rows {
         Ok(rows) => {
             if levels.iter().any(|l| l.shift >= 4) {
@@ -271,9 +272,25 @@ pub fn loft(f: &Frame, levels: &[Level]) -> Result<Solid> {
         certify(&parent, &mut quality)?;
         parents.push(parent);
     }
+    let mut body = assemble(&maps, parents, &clock)?;
+    if polygonal {
+        // Incidence discovers links by physical corner keys. Motion can
+        // permute those keys without changing any neighbour. Polygon charts
+        // have complete sides, uniquely identified by parent and domain.
+        body.interfaces.sort_by(|a, b| {
+            let x = &a.first;
+            let y = &b.first;
+            (&x.parent_id, x.axis, x.upper, x.domain).cmp(&(
+                &y.parent_id,
+                y.axis,
+                y.upper,
+                y.domain,
+            ))
+        });
+    }
     Ok(Solid {
         matrix_error_mm: Q::zero(),
-        body: assemble(&maps, parents, &clock)?,
+        body,
         segment_knots: clock,
         quality,
     })

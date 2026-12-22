@@ -1,12 +1,24 @@
 # Project status
 
+**Capability · polygon/circle lofts · 2026-12-22** — [L3 correspondence](capabilities/ruled-lofts.md#moving-polygons-and-exact-circular-levels)
+on `capability/polygon-round-lofts`, above the moving-polygon PR #295.
+Choose exact circular rails once from a polygon; keep their gauges and
+one regular core dissection across the levels. Incorporates regression
+cases for gauge overflow and reordering unchanged links on a radius edit.
+Require strict moving winding, regular stored spans and exact incidence.
+Separate the condition bound from geometry; analysis remains deferred.
+One solid outline only; no free-form matching, arbitrary holes, universal
+partition guarantee, new format, owner decision or change to frozen results.
+Engineering tests: `polygon_round_lofts`, `polygon_lofts`, `ruled_lofts`
+(exclude `cohort`), `nurbs_profile_lineage_v2`, `native_nurbs_body_views`.
+
 **Capability · moving polygon lofts · 2026-12-22** — [L3 extension](capabilities/ruled-lofts.md)
 on `capability/polygon-loft-transfer`, off `fdc88db1`. A common ordered
 quadrangulation follows moving corners, including concave outlines, with
 whole-height contact and strict orientation checks. An indeterminate
 condition bound is not certification at 50. Mechanical analysis deferred.
-Polygon-to-circle, arbitrary free-form correspondence and independent
-polygonal holes are not covered here. No new owner decision or change to
+The polygon-only step excludes circles (see the extension above), arbitrary
+free-form correspondence and independent polygonal holes. No new owner decision or change to
 frozen claims. Focused controls: `polygon_lofts` and `ruled_lofts` (non-reserved).
 
 **Claim · regular sections and station solids · 2026-12-22** — The owner
@@ -2175,7 +2187,7 @@ their narrower admitted classes and qualification limits recorded above.
 |---|---|---|
 | Regular section (opt-in) | Through-only loops, true corners and local quadrilateral fans. Exact partial interfaces; planar quality separate. | [L1](capabilities/regular-sections.md) |
 | Rigid stations (opt-in) | One parent per chart for lines and off-axis quarter turns, no axis core. | [L2](capabilities/station-operator.md) |
-| Parallel ruled loft (opt-in) | N levels, compatible rectangular/round collars or a common translation and positive axis scaling, or a single moving polygon with a proven shared dissection. No general free-form correspondence. | [L3](capabilities/ruled-lofts.md) |
+| Parallel ruled loft (opt-in) | N levels, compatible rectangular/round collars or a common translation and positive axis scaling, or a moving polygon with a proven shared dissection, including solid polygon/circle sequences with strict winding and exact common gauges. No general free-form correspondence. | [L3](capabilities/ruled-lofts.md) |
 | Tangent path sweep (opt-in) | Rational bends and lines, remote separation proof, bounded common-matrix rounding on open-chain overflow. | [L4](capabilities/path-sweeps.md) |
 | Station sidecar (opt-in) | Rust replay, topology-preserving atomic edits and STEP. Single-shell gate failed on sealed voids; no solver or host admission. | [L5](capabilities/station-recipes.md) |
 | Offline analysis rails | Oriented, protected, regular sketch cycles; no volume or solver status | [S0](capabilities/analysis-rails.md) |

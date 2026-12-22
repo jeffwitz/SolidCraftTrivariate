@@ -104,6 +104,7 @@ pub(super) fn lift(f: &Frame, levels: &[Level], clock: Vec<Ratio>) -> Result<Sol
     body.validate_structure()?;
     body.validate_interface_orientation()?;
     Ok(Solid {
+        matrix_error_mm: Q::zero(),
         body,
         segment_knots: clock,
         quality,

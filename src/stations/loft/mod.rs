@@ -262,6 +262,7 @@ pub fn loft(f: &Frame, levels: &[Level]) -> Result<Solid> {
         parents.push(parent);
     }
     Ok(Solid {
+        matrix_error_mm: Q::zero(),
         body: assemble(&maps, parents, &clock)?,
         segment_knots: clock,
         quality,

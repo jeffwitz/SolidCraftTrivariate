@@ -1,5 +1,7 @@
 # Project status
 
+**Claim · station campaign · 2026-12-22** — [Frozen draws and gates](plans/2026-12-22-general-sweeps.md) on `claim/general-sweeps` from `a2f08a99`; [owner scope](decisions/2026-12-22-station-solids.md). Development probes are not reserved evidence. No new builder or measurement yet; next L1. No merge or outstanding owner request.
+
 **Capability · Rust orthogonal crossings · 2026-12-21** — On
 `capability/orthogonal-crossings` over `77dc4b8b`, the [library test](capabilities/orthogonal-crossings.md)
 compiles the complete design once for both STEP and fitted polynomial Q2.

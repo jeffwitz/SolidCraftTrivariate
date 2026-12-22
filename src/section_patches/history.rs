@@ -38,6 +38,7 @@ pub struct SectionHistory {
     // The full orthogonal definition includes an off-section cut. No
     // separately usable geometric revision exists for the section prefix.
     pub(super) crossing: bool,
+    pub(super) station: Option<Json>,
     pub(super) sweep: Option<std::sync::Arc<Compiled>>,
     steps: Vec<TreatmentStep>,
     /// Treated cap contours, built after the vertex treatments.
@@ -72,6 +73,7 @@ impl PartialEq for SectionHistory {
     fn eq(&self, other: &Self) -> bool {
         self.sweep.as_ref().map(|s| s.local) == other.sweep.as_ref().map(|s| s.local)
             && self.crossing == other.crossing
+            && self.station == other.station
             && self.base == other.base
             && self.steps == other.steps
             && self.caps == other.caps
@@ -111,6 +113,7 @@ impl SectionHistory {
             base,
             crossing,
             sweep: None,
+            station: None,
             steps: Vec::new(),
             caps: Vec::new(),
             built: BuiltBody::default(),
@@ -354,6 +357,9 @@ impl SectionHistory {
     /// were certified when it was accepted; the host comparison of the
     /// rebuilt boundary still applies); every edit is certified.
     fn built(&self) -> Result<(NurbsBody, usize, bool)> {
+        if self.station.is_some() {
+            return Err("a station has no independent base body");
+        }
         if self.crossing {
             return Err("the crossing requires its complete definition");
         }
@@ -454,7 +460,7 @@ impl SectionHistory {
                     }),
                 ),
             ]),
-            Err(_) => Json::Null,
+            Err(_) => self.station.clone().unwrap_or(Json::Null),
         };
         let caps = self
             .caps
@@ -531,6 +537,7 @@ impl SectionHistory {
             base: value.field("base")?.clone(),
             crossing: false,
             sweep: None,
+            station: None,
             steps,
             caps,
             built: BuiltBody::default(),

@@ -5,6 +5,7 @@ mod loft;
 pub use loft::{loft, Level};
 mod path;
 pub use path::{filleted_path, sweep, Step};
+pub(crate) mod recipe;
 mod rigid;
 mod store;
 use crate::{

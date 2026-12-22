@@ -37,6 +37,7 @@ use crate::nurbs_body::NurbsBody;
 mod continuation;
 mod design_tree;
 mod orthogonal;
+mod station;
 use super::native_history::CrossingPolicy;
 pub use design_tree::{DesignKind, DesignRow};
 type Result<T> = std::result::Result<T, &'static str>;
@@ -326,6 +327,9 @@ impl NativeFeature {
     }
 
     fn edit_state(&self) -> Result<NativeHistory> {
+        if self.station_report().is_some() {
+            return Err("replace the complete station definition");
+        }
         if self.section.crossing {
             return Err("unsupported orthogonal crossing edit");
         }
@@ -374,6 +378,9 @@ impl NativeFeature {
 
     /// Reproduce the stored geometry exactly before field-specific mechanical admission.
     pub(crate) fn replayed_analysis_parents(&self) -> Result<NurbsBody> {
+        if self.station_report().is_some() {
+            return Err("station analysis is deferred");
+        }
         let rebuilt = self.definition_body()?;
         if rebuilt.to_json() != self.body().to_json() {
             return Err("native mechanical definition does not reproduce the stored body");
@@ -871,7 +878,9 @@ impl NativeFeature {
             ("body_digest", Json::String(digest(self.body()))),
             (
                 "context",
-                Json::String(if self.section.crossing {
+                Json::String(if self.station_report().is_some() {
+                    station::CONTEXT.into()
+                } else if self.section.crossing {
                     orthogonal::CONTEXT.into()
                 } else if let Some(s) = &self.section.sweep {
                     s.context().into()
@@ -906,6 +915,16 @@ impl NativeFeature {
         ])?;
         if value.field("schema")?.text()? != FEATURE_SCHEMA {
             return Err("native_feature_unknown_schema");
+        }
+        if value.field("context")?.text()? == station::CONTEXT
+            || value
+                .field("section")?
+                .field("base")?
+                .field("schema")
+                .and_then(Json::text)
+                == Ok(crate::stations::recipe::SCHEMA)
+        {
+            return Self::read_station(value);
         }
         // A compiled crossing has no independently replayable section.
         // A changed context must not send it to the incremental planner.
@@ -975,6 +994,11 @@ impl NativeFeature {
     /// then every native edit with the same fallback rules), for audits of
     /// the stored state.
     pub fn definition_body(&self) -> Result<NurbsBody> {
+        if self.station_report().is_some() {
+            return crate::stations::recipe::compile(self.section.base_recipe())
+                .map(|(body, _)| body)
+                .map_err(|_| "station definition did not recompile");
+        }
         if self.section.crossing {
             return super::orthogonal_crossing::compile(
                 self.section.base_recipe(),

@@ -1,7 +1,8 @@
 # Capability: ruled station lofts with local collars
 
 `stations::loft` accepts ordered parallel sections in a common rigid frame.
-A contour is an axis-aligned rectangle or a certified full rational circle.
+In the collar construction a contour is an axis-aligned rectangle or a
+certified full rational circle. Other classes are described below.
 Through removals correspond by explicit sketch order. Heights increase
 strictly. A constant rectangular envelope can have independently changing
 holes if a common tree of separating planes exists for all their swept
@@ -46,5 +47,40 @@ scaling at each level, verified against *every* homogeneous control and
 source identity. Apply that affine change to the original L1 charts including
 partial boundaries. The interpolated scales stay positive. No nearest-vertex
 pairing or independent refitting. Other unequal free-form correspondences
-remain outside the admitted class. For rectangles only, `shift` explicitly
+remain outside the admitted class. For rectangle-only lofts, `shift` explicitly
 specifies the cyclic corner correspondence; zero selects the canonical one.
+
+## A shared dissection for moving polygons
+
+For solid, simple, straight-sided profiles with the same number of corners,
+use the input seam (first vertex), normalize traversal to counterclockwise
+without moving that vertex and then apply `shift` in `[0,n)`. This is a
+correspondence, not a closest-point search. Rectangle-only and common affine
+lofts retain their original rules. Wall lineage uses the two incident design
+entities in order; an auxiliary midpoint does not create another entity.
+
+1. Between two levels every corner moves linearly. Exclude every encounter
+   of a corner and a nonincident side. Use strict coordinate separation or
+   strict orientation on the interval, bisecting at most twelve times. This
+   rules out the first self-contact, including collapse and backtracking.
+2. Find a single chord dissection valid at **all** heights. A quad on a
+   closing chord leaves three shorter chains, each with an odd number of
+   edges; retain a witness for each feasible chain. For odd corner count
+   try a common edge midpoint. A second construction uses the vertex mean
+   and all side midpoints. Both require four strict left turns per quad at
+   every height. For linear motion the orientation has the sign of
+   `a+b*s+c*s²` with `s=t/(1−t)`. Require `a,c>0` and either `b>=0` or
+   `b²<4ac`. No sampling, singular triangular chart or fitted coordinates.
+3. Oppositely oriented internal edges cancel. Positive bilinear maps and
+   the simple exterior's unit winding imply coverage exactly once in the
+   interior. Strictly increasing physical height separates the slices.
+   Check incidence, all stored 3D spans and conditioning as above.
+
+Changed corner count, missing seam, unresolved separation, exhausted search
+or no shared regular partition refuse. This is not a completeness theorem
+for simple polygons or a new treatment of holes. `cargo test --profile iter
+--offline --locked --test polygon_lofts --test ruled_lofts` exercises a
+rectangle to trapezoid, distorted hexagon, L, pentagon and U, 50 distinct
+seeded pairs with transformed copies, a moving triangle, three levels,
+independent even/odd and area oracles, replay, STEP and atomic refusal of
+intermediate collapse. Set `STATION_OCCT` and `STATION_OUT` for readback.

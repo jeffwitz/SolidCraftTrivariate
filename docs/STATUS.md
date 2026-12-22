@@ -1,5 +1,14 @@
 # Project status
 
+**Capability · moving polygon lofts · 2026-12-22** — [L3 extension](capabilities/ruled-lofts.md)
+on `capability/polygon-loft-transfer`, off `fdc88db1`. A common ordered
+quadrangulation follows moving corners, including concave outlines, with
+whole-height contact and strict orientation checks. An indeterminate
+condition bound is not certification at 50. Mechanical analysis deferred.
+Polygon-to-circle, arbitrary free-form correspondence and independent
+polygonal holes are not covered here. No new owner decision or change to
+frozen claims. Focused controls: `polygon_lofts` and `ruled_lofts` (non-reserved).
+
 **Claim · regular sections and station solids · 2026-12-22** — The owner
 approved the station stack for `main` after review. Integration does not
 change any gate or confer mechanical admission. [One-page results](results/general-sweeps.md) · [observations,
@@ -2166,7 +2175,7 @@ their narrower admitted classes and qualification limits recorded above.
 |---|---|---|
 | Regular section (opt-in) | Through-only loops, true corners and local quadrilateral fans. Exact partial interfaces; planar quality separate. | [L1](capabilities/regular-sections.md) |
 | Rigid stations (opt-in) | One parent per chart for lines and off-axis quarter turns, no axis core. | [L2](capabilities/station-operator.md) |
-| Parallel ruled loft (opt-in) | N levels, compatible rectangular/round collars or a common translation and positive axis scaling. No general free-form correspondence. | [L3](capabilities/ruled-lofts.md) |
+| Parallel ruled loft (opt-in) | N levels, compatible rectangular/round collars or a common translation and positive axis scaling, or a single moving polygon with a proven shared dissection. No general free-form correspondence. | [L3](capabilities/ruled-lofts.md) |
 | Tangent path sweep (opt-in) | Rational bends and lines, remote separation proof, bounded common-matrix rounding on open-chain overflow. | [L4](capabilities/path-sweeps.md) |
 | Station sidecar (opt-in) | Rust replay, topology-preserving atomic edits and STEP. Single-shell gate failed on sealed voids; no solver or host admission. | [L5](capabilities/station-recipes.md) |
 | Offline analysis rails | Oriented, protected, regular sketch cycles; no volume or solver status | [S0](capabilities/analysis-rails.md) |

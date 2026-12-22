@@ -29,10 +29,11 @@ status. Keep it separate from production changes.
 ## Reproduction
 
 Use a private Cargo target for each checkout, `--locked --offline`, and
-keep the checkout fixed during each command. T1 now has eight additional
+keep the checkout fixed during each command. `7ee4b3b8` added eight
 named cases: one true reversal, two moving-opening checks (including an
 affine-gauge STEP export), two smooth rims, the radial seam, damaged
-shoulder controls and extreme square guards. Large generators, the 12-hole
+shoulder controls and extreme square guards. The later STEP gauge added a separate ninth case on the original block route.
+Large generators, the 12-hole
 sweep and PH history remain outside the fast manifest. For an independent
 STEP readback also set `STATION_OCCT` and use a private `STATION_OUT`.
 
@@ -76,3 +77,63 @@ not enough. Review the [oblique decision](../../blockers/2026-12-22-oblique-pock
 before changing the historical admission rule. No historical family has
 been removed. Remaining migration work includes host identity and undo,
 material and mechanical parity and a prospective resource protocol.
+
+## Through-section recovery check
+
+Engineering controls on the eleven historical `sketch_layers_v2` inputs
+from the [inventory](../2026-12-22-construction-routes/README.md), **not**
+a new draw, timing claim or U0 retirement qualification. Invoke the offline
+[probe](../2026-12-22-construction-routes/through_sections.py) with the
+unchanged OCCT single-solid/single-shell reader, Python, NumPy and SciPy.
+The CLI must be built from the revision being checked. The original source
+numbers are passed to both Rust routes. Never load a volume through a
+substitute constructor.
+
+```sh
+mkdir -p build
+c++ -std=c++17 -isystem /usr/include/opencascade tests/references/compiled_sweep_step.cpp \
+  -o build/sweep-occt -lTKSTEP -lTKXSBase -lTKTopAlgo -lTKBRep -lTKG3d -lTKMath -lTKernel
+cargo build --locked --offline --release --bin solidcraft-trivariate
+python3 -B docs/reviews/2026-12-22-construction-routes/through_sections.py \
+  target/release/solidcraft-trivariate build/sweep-occt
+```
+
+The `6d5a5a5a` development binary (the production and test tree also used
+for its pre-commit directed run) produced ten audited block complexes and
+ten station features. `audit-native-feature` reproduced the ten station
+bodies from the unchanged definitions. OCCT accepted all twenty STEP solids
+without repair. Compare volume and centroid with numerical Green integrals
+of the authored loops: Gauss–Legendre order 40 per nonempty knot interval,
+the existing station test criterion, **not** a certificate of material
+coverage. The blind negative preserved an existing output on both routes;
+`curved_skeleton_two_sided_curved_loop_unsupported` and `station sections
+require through removals` are different diagnostics.
+
+The [independent wall oracle](../2026-12-22-construction-routes/wall_oracle.py)
+checks the stored lateral pieces, not pasted labels on STEP faces:
+
+* For each fixed parent side, check every homogeneous column along the
+  linear height axis. Compare its planar trace with the signed restriction
+  of the authored NURBS. Under the affine parameter correspondence the
+  cross product has degree at most the sum of the two degrees, so one more
+  distinct **rational** argument per nonempty span determines the identity.
+* For straight pieces of degree one or two, check collinearity and order of
+  the projected Bernstein controls on each clipped interval. Require the
+  whole line or each original knot span to be covered once, without gaps,
+  under the correct operation, role and entity. Reversals of local clocks
+  are allowed, but not a reversed interval on an unchanged map.
+* 208 NURBS and 80 straight pieces on blocks, 72 NURBS and 49 straight
+  pieces on stations. These are counts of derived pieces, not design walls.
+  The oracle also rejected 54 deliberate mutations: a removed identity and
+  repeated face in each model, plus a reversed interval where present.
+
+The old block-route nonuniform disk failed OCCT validity with STEP data
+reproduced on `4b5ab790`. A surface-only change still failed integration
+on two enlarged copies. [The combined fix](../../capabilities/ruled-step-gauge.md)
+passed four disk controls, 28 active integration and two directed library
+tests (one reserved test excluded). Against the pre-change binary with the
+production sources of `e796ab1c`, models, streams and 19 STEP DATA sections
+were identical. Only 16 surface and 16 curve weight lists changed on the
+remaining block-route disk. The station disk is not the reference for the
+block disk. Mechanical qualification, host selection through edits,
+undo/redo and a prospective resource protocol are still required.

@@ -1,5 +1,20 @@
 # Project status
 
+**Capability · through-section recovery controls · 2026-12-22 · integration on hold.**
+[Replay and limitations](reviews/2026-12-22-consolidation/README.md#through-section-recovery-check).
+On `6d5a5a5a`, independent readback and input moments passed for the ten
+historical through sections on both native routes. The separate wall oracle
+checked 409 pieces and detected 54 provenance mutations. The blind control
+was refused atomically with different diagnostics. No default dispatch
+change. Host edits, undo/redo, mechanics and prospective cost remain U0
+requirements, not results of these checks.
+
+On `e796ab1c`, T2 and publication passed (255 recipes, 52 parity checks,
+67 fresh builds and 301 downloads). This was **before** the STEP gauge and
+is not reusable for its successor. Preserve `12040f93` on `main` and rerun
+all gates, including T3, on the intended integration revision. The only
+new decision requested in this series is the [oblique pocket contract](blockers/2026-12-22-oblique-pocket-admission.md).
+
 **Capability · ruled STEP gauge · 2026-12-22 · not qualified.**
 [Conditioning of independent STEP carriers](capabilities/ruled-step-gauge.md)
 above `e796ab1c`. The historical block-route disk now passes OCCT including

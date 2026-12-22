@@ -1,5 +1,13 @@
 # General edge path: resumption guide
 
+**2026-12-22 · export follow-up.** `6d5a5a5a` adds a separate
+[STEP presentation rule](../capabilities/ruled-step-gauge.md). It neither
+modifies the PH volume nor rewrites the persistent selection clock. See
+[through-section controls](../reviews/2026-12-22-consolidation/README.md#through-section-recovery-check).
+The earlier T2 and publication on `e796ab1c` predate this change. Do not
+reuse them as a final qualification or integrate on the strength of the
+separate PH-only T3.
+
 **2026-12-22 · local consolidation, not yet integrated.** The
 [regression index](../reviews/2026-12-22-consolidation/README.md) lists
 the individual tips and exact commands. The PH repair is `4b5ab790`.

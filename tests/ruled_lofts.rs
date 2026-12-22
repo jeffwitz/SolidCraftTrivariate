@@ -94,7 +94,7 @@ fn several_levels() {
 }
 
 #[test]
-fn transfer_free_polygon_and_refuse_changed_correspondence() {
+fn transfer_affine_and_deformed_triangles() {
     let base = [[0, 0], [11, 0], [3, 7]];
     let tri = |a: [[i64; 2]; 3]| sketch(&poly("s", &a, None), &[], 8);
     let mut levels = levels(&[
@@ -108,6 +108,12 @@ fn transfer_free_polygon_and_refuse_changed_correspondence() {
         16. * 38.5 * (1. + 4. * 3. + 6.) / 6.
     ));
     levels[1].section = tri([[0, 0], [11, 0], [2, 7]]);
+    let changed = loft(&Frame::default(), &levels).unwrap();
+    assert!(close(
+        integrate(&changed.body, None).unwrap()[0],
+        16. * 38.5
+    ));
+    levels[1].section = tri([[0, 0], [-11, 0], [-3, -7]]);
     assert!(loft(&Frame::default(), &levels).is_err());
 }
 // Green's theorem on the two prescribed end rails, independent of all

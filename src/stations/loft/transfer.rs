@@ -66,15 +66,18 @@ fn affine(a: &Sketch, b: &Sketch) -> Result<Change> {
     Ok(m)
 }
 
-pub(super) fn lift(f: &Frame, levels: &[Level], clock: Vec<Ratio>) -> Result<Solid> {
+pub(super) fn lift(f: &Frame, levels: &[Level], clock: &[Ratio]) -> Result<Option<Solid>> {
     if levels.iter().any(|l| l.shift != 0) {
-        return Err("forced shift requires a solid rectangular contour".into());
+        return Ok(None);
     }
     let a = curved_skeleton::parse_section(&levels[0].section)?;
-    let maps = levels
+    let Ok(maps) = levels
         .iter()
         .map(|l| affine(&a, &curved_skeleton::parse_section(&l.section)?))
-        .collect::<Result<Vec<_>>>()?;
+        .collect::<Result<Vec<_>>>()
+    else {
+        return Ok(None);
+    };
     let section = regular_section(&levels[0].section)?;
     let mut body = section.unit_prism().clone();
     let mut quality = Quality::Certified;
@@ -98,15 +101,15 @@ pub(super) fn lift(f: &Frame, levels: &[Level], clock: Vec<Ratio>) -> Result<Sol
         }
         p.controls = encode_homogeneous_q(&net)?;
         p.shape[2] = levels.len();
-        p.knots[2] = [&[Ratio::zero()][..], &clock, &[Ratio::one()]].concat();
+        p.knots[2] = [&[Ratio::zero()][..], clock, &[Ratio::one()]].concat();
         certify(p, &mut quality)?;
     }
     body.validate_structure()?;
     body.validate_interface_orientation()?;
-    Ok(Solid {
+    Ok(Some(Solid {
         matrix_error_mm: Q::zero(),
         body,
-        segment_knots: clock,
+        segment_knots: clock.to_vec(),
         quality,
-    })
+    }))
 }

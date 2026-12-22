@@ -5,6 +5,7 @@ pub(crate) mod convex;
 pub mod frame;
 pub(crate) mod graph;
 pub(crate) mod integration;
+pub(crate) mod moving;
 pub mod nurbs;
 pub mod planar;
 pub(crate) mod polynomial;

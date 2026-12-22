@@ -38,6 +38,16 @@ and L5 lacked independent inverse classification. The supplemental controls
 on four examples and two retained exports are separate. Mechanical analysis
 remains deferred.
 
+**Capability · moving polygon lofts · 2026-12-22** — [L3 extension](capabilities/ruled-lofts.md#a-shared-dissection-for-moving-polygons)
+on `capability/polygon-loft-transfer`, off `fdc88db1`. A common ordered
+quadrangulation follows moving corners, including concave outlines. Test
+for self-contact and prove strict orientation over the full height. Keep
+an indeterminate condition bound separate from certification at 50.
+`polygon_lofts` passed on `27313d6f`, including the 50 distinct seeded
+pairs and transformed copies. This step does not handle arbitrary holes or
+free-form matching. Analysis deferred. No change to owner decisions or
+frozen claims.
+
 **Open owner decision:** [sealed voids](blockers/2026-12-22-station-shells.md).
 L5 failed its 100% gate (78/80). OCCT verified one valid solid but counted
 two shells for both complete turns of a perforated profile. Separate signed
@@ -2193,7 +2203,7 @@ their narrower admitted classes and qualification limits recorded above.
 | Terminal-chart replay (example) | Single-span exact map classification; only a proven outer terminal pole may collapse. No solver admission. | [Terminal charts](capabilities/terminal-charts.md) |
 | Regular section (opt-in) | Through-only loops, true corners and local quadrilateral fans. Exact partial interfaces; planar quality separate. | [L1](capabilities/regular-sections.md) |
 | Rigid stations (opt-in) | One parent per chart for lines and off-axis quarter turns, no axis core. | [L2](capabilities/station-operator.md) |
-| Parallel ruled loft (opt-in) | N levels, compatible rectangular/round collars or a common translation and positive axis scaling. No general free-form correspondence. | [L3](capabilities/ruled-lofts.md) |
+| Parallel ruled loft (opt-in) | N levels, compatible rectangular/round collars or a common translation and positive axis scaling, or a single moving polygon with a proven shared dissection. No general free-form correspondence. | [L3](capabilities/ruled-lofts.md) |
 | Tangent path sweep (opt-in) | Rational bends and lines, remote separation proof, bounded common-matrix rounding on open-chain overflow. | [L4](capabilities/path-sweeps.md) |
 | Station sidecar (opt-in) | Rust replay, topology-preserving atomic edits and STEP. Single-shell gate failed on sealed voids; no solver or host admission. | [L5](capabilities/station-recipes.md) |
 | Offline analysis rails | Oriented, protected, regular sketch cycles; no volume or solver status | [S0](capabilities/analysis-rails.md) |

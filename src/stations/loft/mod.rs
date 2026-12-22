@@ -1,6 +1,7 @@
 //! Ruled stations. A fixed slot partition and identical homogeneous
 //! gauges at every height make the physical correspondence explicit.
 mod layout;
+mod polygon;
 mod rails;
 mod transfer;
 use super::*;
@@ -16,7 +17,7 @@ use layout::Profile;
 pub struct Level {
     pub height: Q,
     pub section: Json,
-    /// Cyclic corner shift relative to the canonical lower-left start.
+    /// Cyclic corner shift from the authored seam (lower-left for rectangle-only lofts).
     pub shift: usize,
 }
 
@@ -239,7 +240,6 @@ pub fn loft(f: &Frame, levels: &[Level]) -> Result<Solid> {
     if levels.len() < 2
         || levels.len() > spline::MAX_EXTRACTED_CELLS + 1
         || levels.windows(2).any(|w| w[0].height >= w[1].height)
-        || levels.iter().any(|l| l.shift >= 4)
     {
         return Err("invalid loft levels or corner shift".into());
     }
@@ -250,10 +250,20 @@ pub fn loft(f: &Frame, levels: &[Level]) -> Result<Solid> {
         .iter()
         .map(|l| layout::profiles(&l.section))
         .collect::<Result<Vec<_>>>();
-    let Ok(rows) = rows else {
-        return transfer::lift(f, levels, clock);
+    let maps = match rows {
+        Ok(rows) => {
+            if levels.iter().any(|l| l.shift >= 4) {
+                return Err("invalid rectangular shift".into());
+            }
+            charts(&rows, levels)?
+        }
+        Err(_) => {
+            if let Some(solid) = transfer::lift(f, levels, &clock)? {
+                return Ok(solid);
+            }
+            polygon::charts(levels)?
+        }
     };
-    let maps = charts(&rows, levels)?;
     let mut parents = vec![];
     let mut quality = Quality::Certified;
     for (i, map) in maps.iter().enumerate() {

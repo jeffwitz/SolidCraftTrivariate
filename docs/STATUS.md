@@ -1,26 +1,5 @@
 # Project status
 
-**Capability · polygon/circle lofts · 2026-12-22** — [L3 correspondence](capabilities/ruled-lofts.md#moving-polygons-and-exact-circular-levels)
-on `capability/polygon-round-lofts`, above the moving-polygon PR #295.
-Choose exact circular rails once from a polygon; keep their gauges and
-one regular core dissection across the levels. Incorporates regression
-cases for gauge overflow and reordering unchanged links on a radius edit.
-Require strict moving winding, regular stored spans and exact incidence.
-Separate the condition bound from geometry; analysis remains deferred.
-One solid outline only; no free-form matching, arbitrary holes, universal
-partition guarantee, new format, owner decision or change to frozen results.
-Engineering tests: `polygon_round_lofts`, `polygon_lofts`, `ruled_lofts`
-(exclude `cohort`), `nurbs_profile_lineage_v2`, `native_nurbs_body_views`.
-
-**Capability · moving polygon lofts · 2026-12-22** — [L3 extension](capabilities/ruled-lofts.md)
-on `capability/polygon-loft-transfer`, off `fdc88db1`. A common ordered
-quadrangulation follows moving corners, including concave outlines, with
-whole-height contact and strict orientation checks. An indeterminate
-condition bound is not certification at 50. Mechanical analysis deferred.
-The polygon-only step excludes circles (see the extension above), arbitrary
-free-form correspondence and independent polygonal holes. No new owner decision or change to
-frozen claims. Focused controls: `polygon_lofts` and `ruled_lofts` (non-reserved).
-
 **Claim · regular sections and station solids · 2026-12-22** — The owner
 approved the station stack for `main` after review. Integration does not
 change any gate or confer mechanical admission. [One-page results](results/general-sweeps.md) · [observations,
@@ -32,6 +11,33 @@ fully qualified: just-exterior probes were not systematic, and named lofts
 and L5 lacked independent inverse classification. The supplemental controls
 on four examples and two retained exports are separate. Mechanical analysis
 remains deferred.
+
+**Capability · moving polygon lofts · 2026-12-22** — [L3 extension](capabilities/ruled-lofts.md#a-shared-dissection-for-moving-polygons)
+on `capability/polygon-loft-transfer`, off `fdc88db1`. A common ordered
+quadrangulation follows moving corners, including concave outlines. Test
+for self-contact and prove strict orientation over the full height. Keep
+an indeterminate condition bound separate from certification at 50.
+`polygon_lofts` passed on `27313d6f`, including the 50 distinct seeded
+pairs and transformed copies. This step does not handle arbitrary holes or
+free-form matching. Analysis deferred. No change to owner decisions or
+frozen claims.
+
+**Capability · polygon/circle lofts · 2026-12-22** — [L3 correspondence](capabilities/ruled-lofts.md#moving-polygons-and-exact-circular-levels)
+on `capability/polygon-round-lofts`, above the moving-polygon PR #295.
+Choose exact circular rails once from a polygon. Keep the same weights and
+one regular core dissection across the levels. Require strict moving winding,
+regular stored spans and exact incidence. Includes gauge-overflow and
+radius-edit regressions. Solid outline only; no arbitrary holes, universal
+partition guarantee, new format, owner decision or change to frozen results.
+Geometry, conditioning and mechanical admission are distinct; analysis
+remains deferred.
+
+On `ef664bfc`, 33 active tests passed in `polygon_round_lofts`,
+`polygon_lofts`, `ruled_lofts` (exclude `cohort`), `nurbs_profile_lineage_v2`
+and `native_nurbs_body_views`. This includes the mixed generator, transformed
+copies and STEP readback. The independent contour checks are engineering
+tests, not new coverage measurements. T3 on the separate example repair
+does not qualify these lofts.
 
 **Open owner decision:** [sealed voids](blockers/2026-12-22-station-shells.md).
 L5 failed its 100% gate (78/80). OCCT verified one valid solid but counted

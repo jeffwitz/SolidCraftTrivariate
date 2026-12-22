@@ -1,40 +1,37 @@
 # Project status
 
-**Capability · station sidecars · 2026-12-22** — [L5](capabilities/station-recipes.md)
-adds strict Rust recipe compilation, whole-revision replay, atomic dimension
-edits, segment ownership and exact STEP presentation. Analysis remains
-deferred. Five focused tests passed. L3 integration passed, published audit
-in progress. L4 PR #290 (`232d271a`) has one draw; integration in progress.
-L5 measurement and final review remain open; no merge or reserve work.
-A closed sweep of a perforated section can have an enclosed void: keep the
-one-shell gate unchanged and record failures. No owner action during the run.
+**Claim · regular sections and station solids · 2026-12-22** — Review only,
+not on `main`. [One-page results](results/general-sweeps.md) · [observations,
+replay and gallery](results/general-sweeps/README.md) · [frozen protocol](plans/2026-12-22-general-sweeps.md)
+`0e36b1ad` · [owner scope](decisions/2026-12-22-station-solids.md).
+All five single draws are complete. **Do not run them again.** L1–L4 met
+their numerical thresholds on the implemented checks. The protocol is not
+fully qualified: just-exterior probes were not systematic, and named lofts
+and L5 lacked independent inverse classification. The supplemental controls
+on four examples and two retained exports are separate. Mechanical analysis
+remains deferred.
 
-**Capability · tangent spatial paths · 2026-12-22** — [L4](capabilities/path-sweeps.md)
-transports an L1 atlas along tangent lines and rational bends. The exact
-route checks remote separation; storage overflow on an open chain may use
-one bounded matrix rounding with a fresh separation and regularity proof.
-Analysis deferred. L3 PR #289 (`113c5872`) has one reserved draw; integration
-checks in progress. L5 replay, stable editing and STEP remain open. No merge
-to `main`, no change of tolerances and no owner request.
+**Open owner decision:** [sealed voids](blockers/2026-12-22-station-shells.md).
+L5 failed its 100% gate (78/80). OCCT verified one valid solid but counted
+two shells for both complete turns of a perforated profile. Separate signed
+mass checks and 18 occupancy probes agree with the intended cavities.
+Decide whether to require the recipe-predicted shell count in future
+draws. Keep both failures.
+No reserve lots, fallback to an old engine, host change or merge.
 
-**Capability · parallel station lofts · 2026-12-22** — [L3](capabilities/ruled-lofts.md)
-transfers a regular atlas by positive axis scaling or uses compatible
-rectangular/round collars across all levels. Other free-form correspondence
-is not admitted. Exact geometry, closed-cell check, analysis deferred.
-L2 PR #288 (`c296fc0e`): one reserved draw, `make check` and
-`make check-published-geometry` passed. No changes to the protocol, existing
-operators or `main`. No owner action.
-
-**Capability · station operator · 2026-12-22** — [L2](capabilities/station-operator.md)
-adds an opt-in common rational lift (lines and off-axis quarter turns),
-closed seam and independent spatial quality status. Compare to current
-prism and revolution geometry, not parent counts. No solver qualification.
-[L1](capabilities/regular-sections.md) PR #287: single reserved run and
-`make check-published-geometry` on `0c07184d`. `make check` initially
-failed on module order only; passed after rustfmt at `cb20da55`.
-No merge to `main`. No owner action.
-
-**Claim · station campaign · 2026-12-22** — [Frozen draws and gates](plans/2026-12-22-general-sweeps.md) at `0e36b1ad` and [owner scope](decisions/2026-12-22-station-solids.md). Following the approved pre-station consolidation, use `8f625cad` as integration base. No generator, oracle or gate change. Keep one reserved invocation per frozen lot; do not repeat L1–L4. No merge to main.
+**Review stack:** #281 → #287 → #288 → #289 → #290 → #291 above `8f625cad`.
+The five capability specs are in the matrix below. `make check` passed on
+all five tips (L1 required a rustfmt-only follow-up `cb20da55` to frozen
+`0c07184d`). `make check-published-geometry` passed on all five frozen
+revisions and the results tree (255/255 recipes). The latter passed 51
+parity checks, including the four station sidecars, their STEP exports
+and the retained observations archive. `make check-docs-status` passed.
+`node docs/results/general-sweeps/summary.mjs` reproduces the saved table.
+The single `make check-full` (T3) on `0d4e3859` is in progress, **not**
+a pass. The full vertical-edge and spline-stock suites completed; the
+edge-generality sweep is running. Local log:
+`~/solidcraft-artifacts/stations/t3.log`. No further measurement is needed
+to review the saved rows.
 
 **Capability · integrated oblique openings and rational graph crossings · 2026-12-22** —
 The owner approved PRs #282–#286 for `main` with merge commits, starting
@@ -73,12 +70,8 @@ SCT_SWEEP_OCCT="$PWD/build/sweep-occt" cargo test --release --locked --offline "
 for g in side-exit edge-exit vertex-exit first-hit; do python3 tests/references/side_exit_bounds.py build/"$g"-cases/*.json || exit 1; done
 ```
 
-Separate, not included: locality review `f193e634`, station protocol
-`0e36b1ad` and paused L1 checkpoint `5fe0493a` are also on `origin`.
-No station qualification or reserved draw. A future L1 reconciliation
-must retain both status entries and both `regular` and `side_exit` module
-declarations in `src/section_patches/mod.rs`. No operator conflict in the
-preflight; rerun tests on the reconciled tree before resuming the campaign.
+Not part of that integration: locality review `f193e634` and the station
+stack above. The later L1 branch reconciles `regular` with `side_exit`.
 
 **Capability · first-hit diagram of a spatial box opening · 2026-12-21** —
 `capability/first-hit-diagram`, Rust `941f7652` over `69cddc01`.
@@ -2151,6 +2144,11 @@ their narrower admitted classes and qualification limits recorded above.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
+| Regular section (review) | Through-only loops, true corners and local quadrilateral fans. Exact partial interfaces; planar quality separate. | [L1](capabilities/regular-sections.md) |
+| Rigid stations (review) | One parent per chart for lines and off-axis quarter turns, no axis core. | [L2](capabilities/station-operator.md) |
+| Parallel ruled loft (review) | N levels, compatible rectangular/round collars or a common translation and positive axis scaling. No general free-form correspondence. | [L3](capabilities/ruled-lofts.md) |
+| Tangent path sweep (review) | Rational bends and lines, remote separation proof, bounded common-matrix rounding on open-chain overflow. | [L4](capabilities/path-sweeps.md) |
+| Station sidecar (review) | Rust replay, topology-preserving atomic edits and STEP. Single-shell gate failed on sealed voids; no solver or host admission. | [L5](capabilities/station-recipes.md) |
 | Offline analysis rails | Oriented, protected, regular sketch cycles; no volume or solver status | [S0](capabilities/analysis-rails.md) |
 | Offline annular sweep | Through opening in convex affine stock, strict rational map and quality proof; no field | [S1–2](capabilities/analysis-annulus.md) |
 | Curved hex analysis copy | Local proofs and bounded H0 assignments; no conforming mesher or fitted qualification. | [H0–H6](capabilities/curved-hex-analysis.md) |

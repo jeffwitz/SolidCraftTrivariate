@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Station solids · SolidCraft Trivariate</title>
+<style>
+* { box-sizing:border-box }
+body { margin:auto; padding:2rem 4vw; max-width:1420px; color:#163546; background:#faf9f4; font:17px/1.45 'IBM Plex Sans',sans-serif }
+header,nav,footer,.row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem }
+main { display:grid; grid-template-columns: minmax(0,2fr) minmax(290px,1fr); gap:3vw; align-items:center; margin:1.6rem 0 }
+h1 { margin:.25rem 0; font:600 clamp(28px,3vw,49px)/1.2 'IBM Plex Sans',sans-serif; letter-spacing:-.03em }
+h2,header,#stats { margin:0; font:500 15px/1.6 'DM Mono',monospace; text-transform:uppercase; letter-spacing:.06em; color:#166756 }
+nav,footer { justify-content:flex-start; font-size:16px; border-top:1px solid #afc0bb; padding:1rem 0 }
+a { color:#16596c; text-underline-offset:.2em }
+nav a[aria-current] { color:#fff; background:#164554; padding:.2rem .65rem; border-radius:4px; text-decoration:none }
+p { margin:1rem 0 .4rem } #stats { color:#375666; margin:.6rem 0 }
+canvas { display:block; width:100%; height:auto } #solid { cursor:grab; touch-action:none }
+aside { padding:1.2rem 1.6rem; background:#eff2ed; border-left:3px solid #337966 }
+button,select { color:#15465a; background:white; padding:.3em .6em; border:1px solid #9db5b8; font:inherit; border-radius:3px }
+input { width:100%; accent-color:#166756 } small { color:#3e6070 } #pick { font-family:monospace }
+.poster .live { display:none } .poster main { margin-top:.7rem } .poster #solid { cursor:auto }
+@media (max-width:780px) { main { display:block } #section { max-width:400px; margin:auto } }
+</style>
+<nav class="live" id="demos" aria-label="Examples"></nav>
+<header><span>SolidCraft Trivariate &nbsp; / &nbsp; Station solids</span><span id="number"></span></header>
+<h1 id="title">Loading the native body…</h1>
+<div id="stats"></div>
+<main>
+  <div>
+    <canvas id="solid" width="1440" height="1060" tabindex="0" aria-label="Exterior, drag or use arrow keys to rotate"></canvas>
+    <div class="row live">
+      <label>Show <select id="mode"><option value="parents">NURBS parents</option><option value="spans">Knot spans</option><option value="surface">Body</option></select></label>
+      <button id="reset">Reset view</button><small id="pick">Drag to rotate</small>
+    </div>
+  </div>
+  <aside>
+    <h2 class="row"><span>Cross-section</span> <span id="where"></span></h2>
+    <canvas id="section" width="760" height="620" aria-label="Cut at constant station parameter"></canvas>
+    <input class="live" id="station" aria-label="Station parameter" type="range" min="0" max="100" value="50">
+    <p id="caption"></p>
+    <small>Colour follows the same parent from one end to the other.</small>
+  </aside>
+</main>
+<footer class="live"><span>Download</span><a id="recipe" download>Source recipe</a><a id="native" download>Native body</a><a id="step" download>STEP</a></footer>
+<small id="proof"></small>
+<script type="module" src="view.js"></script>
+</html>

@@ -1,5 +1,17 @@
 # Project status
 
+**Capability · axial replay review only · 2026-12-22 · owner decision.**
+[Two edits need a layout policy](blockers/2026-12-22-station-axial-replay.md).
+On `6e86204a`, eight of ten native length increments reproduce the saved
+and edited revisions exactly. Two refuse atomically because a fresh build
+changes axial subdivisions. An independent bound still gives κ₂ < 50 on
+all 142 original closed cells at the new lengths. This is not host undo/redo,
+solver qualification, or permission to change the replay format. Keep the
+current refusals until a decision. The separate [oblique pocket question](blockers/2026-12-22-oblique-pocket-admission.md)
+also stands. This review is outside the integration candidate; no production
+change. T2 passed on `6e86204a`. No integration without full T3 on the
+exact revision, regardless of earlier checks.
+
 **Capability · through-section recovery controls · 2026-12-22 · integration on hold.**
 [Replay and limitations](reviews/2026-12-22-consolidation/README.md#through-section-recovery-check).
 On `6d5a5a5a`, independent readback and input moments passed for the ten

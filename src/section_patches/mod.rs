@@ -89,6 +89,7 @@ use crate::exact::bezier::Q;
 use crate::json::Json;
 pub use crate::spatial_certificate::CertificateStatus;
 pub use coons::{CoonsPatch, PatchCell};
+pub(crate) use geometry::exact_circle;
 use geometry::*;
 use num_traits::Zero;
 

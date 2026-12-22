@@ -1,6 +1,8 @@
 //! Rigid lifts of certified sections. The section carries the proof of
 //! coverage. A law certifies its foliation **before** sending common
 //! homogeneous station columns to the native parent assembler.
+mod loft;
+pub use loft::{loft, Level};
 mod rigid;
 mod store;
 use crate::{

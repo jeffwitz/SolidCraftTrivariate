@@ -82,3 +82,27 @@ pub(crate) fn certify(d: [usize; 3], net: &[[i64; 4]], cap: &Q) -> Result<Proof>
     let nets = polys.into_iter().map(IntegerNet::from).collect::<Vec<_>>();
     proof(&nets, &(cap * cap), 0, &mut 2048).ok_or("rim closed-cell regularity not proved")
 }
+
+/// Separate orientation from the quality budget. The subdivision is a
+/// restriction of the determinant numerator on the original closed span.
+pub(crate) fn positive(d: [usize; 3], net: &[[i64; 4]]) -> Result<()> {
+    fn visit(p: &IntegerNet, depth: usize, fuel: &mut usize) -> bool {
+        if p.coeff.iter().all(Signed::is_positive) {
+            return true;
+        }
+        if depth == 0 || *fuel == 0 || p.coeff.iter().all(|c| !c.is_positive()) {
+            return false;
+        }
+        *fuel -= 1;
+        let Ok((l, r)) = p.half(depth % 3) else {
+            return false;
+        };
+        visit(&l, depth - 1, fuel) && visit(&r, depth - 1, fuel)
+    }
+    let p = IntegerNet::from(jac::homogeneous_jacobian_coefficients(d, net)?);
+    if net.iter().all(|h| h[3] > 0) && visit(&p, 21, &mut 2048) {
+        Ok(())
+    } else {
+        Err("indeterminate: positive closed-span Jacobian not proved")
+    }
+}

@@ -1,7 +1,5 @@
 # Project status
 
-**Claim · station cost diagnostic · 2026-12-22** — [Prospective protocol](plans/2026-12-22-station-sweep-cost.md) over `fdc88db1`. [Result and raw rows](results/station-sweep-cost.md) at `ef191afb`: single draw complete; do not repeat. Link comparison replay exceeded half of production CPU time for the two held perforated plates in both builds. Replays are not additive or exclusive. No reproduction of outside timings. Next: test reuse of exact face extraction, without weakening checks. No production changes or owner decision.
-
 **Claim · regular sections and station solids · 2026-12-22** — The owner
 approved the station stack for `main` after review. Integration does not
 change any gate or confer mechanical admission. [One-page results](results/general-sweeps.md) · [observations,
@@ -21,6 +19,14 @@ mass checks and 18 occupancy probes agree with the intended cavities.
 Decide whether to require the recipe-predicted shell count in future
 draws. Keep both failures.
 No reserve lots, fallback to an old engine or host change.
+
+**Claim · station sweep cost · 2026-12-22** — [Protocol](plans/2026-12-22-station-sweep-cost.md)
+on `fdc88db1` · [Results and raw rows](results/station-sweep-cost.md)
+(freeze `ef191afb`). Single draw complete; do not repeat. On both held
+perforated plates in both builds, the separate interface replay cost more
+than half as much CPU time as construction. It is not an additive profile
+or a reproduction of the external 181 s. Next candidate: reuse exact face
+extractions within one validation. No kernel changes or owner decision.
 
 **Capability · opt-in Rust stations, integrated above `8f625cad`** —
 The owner lifted the review-only hold in U0-S. Merge commits retain the

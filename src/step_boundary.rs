@@ -6,6 +6,7 @@ use crate::{
 };
 use std::fmt::Write as _;
 mod rims;
+mod ruled;
 pub(crate) use rims::write as write_native_rims;
 
 /// Proleptic Gregorian UTC timestamp for the Part 21 exchange header.
@@ -124,6 +125,7 @@ fn curve_entity(
     {
         return Err("unsupported_boundary_curve");
     }
+    let unit_weights = joined.is_some() || ruled::balance_segment(controls);
     let max_weight = controls.iter().map(|p| p[3]).max().unwrap() as f64;
     let mut poles = Vec::new();
     let mut weights = Vec::new();
@@ -136,7 +138,7 @@ fn curve_entity(
                 p[2] as f64 / p[3] as f64,
             ],
         ));
-        weights.push(number(if joined.is_some() {
+        weights.push(number(if unit_weights {
             1.
         } else {
             p[3] as f64 / max_weight
@@ -184,13 +186,14 @@ fn surface_entity(
     if face.controls.iter().any(|p| p[3] <= 0) {
         return Err("invalid_boundary_weight");
     }
-    let max_weight = face.controls.iter().map(|p| p[3]).max().unwrap() as f64;
+    let max_weight = face.controls.iter().map(|p| p[3]).max().unwrap();
+    let gauge = ruled::Gauge::for_face(face, max_weight);
     let mut rows = Vec::new();
     let mut weight_rows = Vec::new();
-    for row in controls {
+    for (u, row) in controls.into_iter().enumerate() {
         let mut poles = Vec::new();
         let mut weights = Vec::new();
-        for p in row {
+        for (v, p) in row.iter().enumerate() {
             poles.push(format!(
                 "#{}",
                 cartesian(
@@ -202,7 +205,7 @@ fn surface_entity(
                     ]
                 )
             ));
-            weights.push(number(p[3] as f64 / max_weight));
+            weights.push(number(gauge.weight(u, v, p[3])));
         }
         rows.push(format!("({})", poles.join(",")));
         weight_rows.push(format!("({})", weights.join(",")));

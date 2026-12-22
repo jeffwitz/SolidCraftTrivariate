@@ -1,5 +1,13 @@
 # Project status
 
+**Capability · ruled STEP gauge · 2026-12-22 · not qualified.**
+[Conditioning of independent STEP carriers](capabilities/ruled-step-gauge.md)
+above `e796ab1c`. The historical block-route disk now passes OCCT including
+three transformed controls, without a change of stored model or engine.
+Only single-span linear directions and independent segments with extremely
+separated rail weights qualify. No owner decision, tolerance or analysis
+change. Repeat T2, publication and full T3 on the amended candidate.
+
 **Capability · local consolidation candidate · 2026-12-22 · not qualified.**
 `main` remains at `12040f93`. [Review order and checks](reviews/2026-12-22-consolidation/README.md).
 The inventory, PH repair, local validation, sweep storage, affine STEP traces,

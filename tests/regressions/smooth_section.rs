@@ -161,3 +161,49 @@ fn malformed_seam_is_not_a_smooth_rim() {
         assert_eq!(before, j.to_string());
     }
 }
+
+#[test]
+fn disk_step_from_the_original_block_route() {
+    use solidcraft_trivariate::{interchange, step_boundary};
+    for (s, [cx, cy], turn, knot) in [
+        (1, [0, 0], false, 1),
+        (3, [-13, 2], true, 1),
+        (2, [7, -5], true, 2),
+        (4, [12, 16], true, 2),
+    ] {
+        let source = oval(disk(), 1, 1, knot);
+        let mut recipe = super::similarity(&source, s, [cx, cy], turn);
+        fields(&mut recipe).insert("height_mm".into(), Json::Number((2 * s).to_string()));
+        let model = interchange::build(&recipe).unwrap();
+        let bytes = model.to_string();
+        let reopened = parse(&bytes).unwrap();
+        let step = step_boundary::export_step(&reopened).unwrap();
+        assert_eq!(bytes, reopened.to_string());
+        assert_eq!(step.matches("MANIFOLD_SOLID_BREP(").count(), 1);
+        let mut n = 0;
+        for line in step.lines() {
+            let Some((_, tail)) = line
+                .split_once("RATIONAL_B_SPLINE_SURFACE(")
+                .or_else(|| line.split_once("RATIONAL_B_SPLINE_CURVE("))
+            else {
+                continue;
+            };
+            let weights = tail.split_once(" REPRESENTATION_ITEM").unwrap().0;
+            for w in weights.split([',', '(', ')']).filter(|x| !x.is_empty()) {
+                let weight = w.parse::<f64>().unwrap();
+                // The exact arc weights of this disk are comparable; the
+                // auxiliary radial gauge may not dominate a surface or edge.
+                assert!((0.25..=1.).contains(&weight), "{line}");
+            }
+            n += 1;
+        }
+        assert!(n > 0);
+        if std::env::var_os("STATION_OCCT").is_some() {
+            let s = s as f64;
+            assert!(compare(
+                readback(&step).unwrap(),
+                [2. * PI * s.powi(3), cx as f64, cy as f64, s]
+            ));
+        }
+    }
+}

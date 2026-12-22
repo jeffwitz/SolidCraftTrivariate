@@ -106,5 +106,9 @@
   {
     "target": "sketch_bore_chart",
     "test": "invalid_domains_and_ids_are_refused_and_i32_extremes_remain_representable"
+  },
+  {
+    "target": "regular_sections",
+    "test": "smooth_section::disk_step_from_the_original_block_route"
   }
 ]

@@ -27,7 +27,7 @@ fn audit_native_feature(path: &str, target: &str) -> Result<Json, String> {
     };
     let feature = verified_revision(&text, &reference)?;
     let rebuilt = feature.definition_body()?;
-    let step = feature.body().export_step_split_edges()?;
+    let step = feature.export_feature_step()?;
     publish(Path::new(target), &step).map_err(|e| e.to_string())?;
     let engines = feature
         .edits()
@@ -126,6 +126,9 @@ fn distinct_export_paths(paths: &[&String]) -> Result<(), String> {
 }
 
 fn publish(target: &Path, contents: &str) -> std::io::Result<()> {
+    publish_text(target, contents, true)
+}
+fn publish_text(target: &Path, contents: &str, newline: bool) -> std::io::Result<()> {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let dir = target
         .parent()
@@ -148,7 +151,7 @@ fn publish(target: &Path, contents: &str) -> std::io::Result<()> {
         };
         let result = (|| {
             file.write_all(contents.as_bytes())?;
-            if !contents.ends_with('\n') {
+            if newline && !contents.ends_with('\n') {
                 file.write_all(b"\n")?;
             }
             file.sync_all()?;
@@ -162,7 +165,7 @@ fn publish(target: &Path, contents: &str) -> std::io::Result<()> {
     }
 }
 
-const COMMANDS_AND_EVALUATORS: &str = r#"{"commands":["build","audit","classify-transverse-transitions","crossed-bending","conforming-bending","cover-cylinder","compose-axial","annulus-edges","assemble-patches","plan-patches","reduce-axial-knots","recover-spline-parent","recover-pair-parents","refine-thb-strip","export-thb-extraction","solve-thb-strip","check-thb-galerkin","export-parent-field","audit-parent-field","check-parent-galerkin","export-parent-stiffness","solve-parent-field","spline-eligibility","recover-translation-columns","solve-inherited","export-inherited-space","audit-inherited-space","solve-inherited-space","plan-sketch","crossed-boolean","evaluate","capabilities","export-step","export-host-step","certify-map","export-analysis","export-sketch-analysis","export-nurbs-space","export-adaptive","inspect-travel","solve-job","differentiate-job","import-solidcraft","import-solidcraft-sketch","sketch-preview","extrude-sketch","export-field-vtu","export-geometry-vtu","edit-bore-intervals","edit-s3-stock-rim","edit-fieldcraft-bore-rims","audit-native-feature"],"evaluators":{"rational_bezier_tensor":{"degrees":[[1,1,1],[1,1,2],[1,1,3],[1,2,1],[1,2,2],[1,2,3],[1,3,1],[1,3,2],[1,3,3],[2,1,1],[2,1,2],[2,1,3],[2,2,1],[2,2,2],[2,2,3],[2,3,1],[2,3,2],[2,3,3],[3,1,1],[3,1,2],[3,1,3],[3,2,1],[3,2,2],[3,2,3],[3,3,1],[3,3,2],[3,3,3]],"domain":[[0,1],[0,1],[0,1]]}}}"#;
+const COMMANDS_AND_EVALUATORS: &str = r#"{"commands":["build","audit","classify-transverse-transitions","crossed-bending","conforming-bending","cover-cylinder","compose-axial","annulus-edges","assemble-patches","plan-patches","reduce-axial-knots","recover-spline-parent","recover-pair-parents","refine-thb-strip","export-thb-extraction","solve-thb-strip","check-thb-galerkin","export-parent-field","audit-parent-field","check-parent-galerkin","export-parent-stiffness","solve-parent-field","spline-eligibility","recover-translation-columns","solve-inherited","export-inherited-space","audit-inherited-space","solve-inherited-space","plan-sketch","crossed-boolean","evaluate","capabilities","export-step","export-host-step","certify-map","export-analysis","export-sketch-analysis","export-nurbs-space","export-adaptive","inspect-travel","solve-job","differentiate-job","import-solidcraft","import-solidcraft-sketch","sketch-preview","extrude-sketch","export-field-vtu","export-geometry-vtu","edit-bore-intervals","edit-s3-stock-rim","edit-fieldcraft-bore-rims","audit-native-feature","compile-station-solid"],"evaluators":{"rational_bezier_tensor":{"degrees":[[1,1,1],[1,1,2],[1,1,3],[1,2,1],[1,2,2],[1,2,3],[1,3,1],[1,3,2],[1,3,3],[2,1,1],[2,1,2],[2,1,3],[2,2,1],[2,2,2],[2,2,3],[2,3,1],[2,3,2],[2,3,3],[3,1,1],[3,1,2],[3,1,3],[3,2,1],[3,2,2],[3,2,3],[3,3,1],[3,3,2],[3,3,3]],"domain":[[0,1],[0,1],[0,1]]}}}"#;
 
 fn capabilities() -> Result<Json, String> {
     let mut result = parse(COMMANDS_AND_EVALUATORS)?;
@@ -401,7 +404,7 @@ fn inspect_travel(center: &str) -> Result<Json, &'static str> {
     ]))
 }
 
-const USAGE: &str = "usage: solidcraft-trivariate classify-transverse-transitions MODEL OUTPUT | refine-thb-strip MODEL PLAN PACKAGE | export-thb-extraction PACKAGE OUT | solve-thb-strip PACKAGE prepared|local JOB OUT | check-thb-galerkin PACKAGE ORDER | recover-spline-parent MODEL OUT | recover-pair-parents MODEL REPORT | export-parent-field MODEL OUT | audit-parent-field MODEL FIELD | check-parent-galerkin MODEL ORDER | export-parent-stiffness MODEL ORDER OUT | solve-parent-field MODEL JOB OUT | recover-translation-columns MODEL AXIS | spline-eligibility MODEL | export-inherited-space MODEL PLAN OUT | audit-inherited-space PACKAGE | solve-inherited-space PACKAGE JOB OUT | solve-inherited MODEL JOB OUT | cover-cylinder MODEL 2|3 OUT | compose-axial JOB OUT | annulus-edges LAYOUT PROFILE OUT | assemble-patches MODEL LAYOUT OUTPUT | plan-patches MODEL OUTPUT | reduce-axial-knots PATCHES OUTPUT | capabilities | crossed-boolean RECIPE OP OUTPUT | crossed-bending MODEL NV NW QUADRATURE OUTPUT | conforming-bending MODEL NV NW QUADRATURE C0|C1 OUTPUT | plan-sketch RECIPE | build RECIPE OUTPUT | audit MODEL | evaluate MAP U V W | export-step MODEL OUTPUT | export-host-step MODEL OUTPUT | certify-map MAP MAX_LEAVES MAX_DEPTH | export-analysis MODEL GAUSS_ORDER OUTPUT | export-sketch-analysis MODEL GAUSS_ORDER OUTPUT | export-nurbs-space MODEL OUTPUT | export-adaptive MODEL PLAN GAUSS_ORDER OUTPUT | extrude-sketch TIMELINE OUTPUT | sketch-preview TIMELINE SKETCH_ID OUTPUT | import-solidcraft SCRIPT OUTPUT | import-solidcraft-sketch TIMELINE OUTPUT | solve-job MODEL JOB OUTPUT | differentiate-job MODEL JOB DIRECTION OUTPUT | export-field-vtu RESULT SUBDIVISIONS OUTPUT | export-geometry-vtu MODEL SUBDIVISIONS OUTPUT | edit-bore-intervals MODEL EDITS OUTPUT | edit-s3-stock-rim MODEL sharp|chamfer|fillet OUTPUT.json|OUTPUT.step | edit-fieldcraft-bore-rims MODEL STATE OUTPUT.json|OUTPUT.step | inspect-travel CENTER_X_UM | audit-native-feature SIDECAR OUTPUT.step";
+const USAGE: &str = "usage: solidcraft-trivariate classify-transverse-transitions MODEL OUTPUT | refine-thb-strip MODEL PLAN PACKAGE | export-thb-extraction PACKAGE OUT | solve-thb-strip PACKAGE prepared|local JOB OUT | check-thb-galerkin PACKAGE ORDER | recover-spline-parent MODEL OUT | recover-pair-parents MODEL REPORT | export-parent-field MODEL OUT | audit-parent-field MODEL FIELD | check-parent-galerkin MODEL ORDER | export-parent-stiffness MODEL ORDER OUT | solve-parent-field MODEL JOB OUT | recover-translation-columns MODEL AXIS | spline-eligibility MODEL | export-inherited-space MODEL PLAN OUT | audit-inherited-space PACKAGE | solve-inherited-space PACKAGE JOB OUT | solve-inherited MODEL JOB OUT | cover-cylinder MODEL 2|3 OUT | compose-axial JOB OUT | annulus-edges LAYOUT PROFILE OUT | assemble-patches MODEL LAYOUT OUTPUT | plan-patches MODEL OUTPUT | reduce-axial-knots PATCHES OUTPUT | capabilities | crossed-boolean RECIPE OP OUTPUT | crossed-bending MODEL NV NW QUADRATURE OUTPUT | conforming-bending MODEL NV NW QUADRATURE C0|C1 OUTPUT | plan-sketch RECIPE | build RECIPE OUTPUT | audit MODEL | evaluate MAP U V W | export-step MODEL OUTPUT | export-host-step MODEL OUTPUT | certify-map MAP MAX_LEAVES MAX_DEPTH | export-analysis MODEL GAUSS_ORDER OUTPUT | export-sketch-analysis MODEL GAUSS_ORDER OUTPUT | export-nurbs-space MODEL OUTPUT | export-adaptive MODEL PLAN GAUSS_ORDER OUTPUT | extrude-sketch TIMELINE OUTPUT | sketch-preview TIMELINE SKETCH_ID OUTPUT | import-solidcraft SCRIPT OUTPUT | import-solidcraft-sketch TIMELINE OUTPUT | solve-job MODEL JOB OUTPUT | differentiate-job MODEL JOB DIRECTION OUTPUT | export-field-vtu RESULT SUBDIVISIONS OUTPUT | export-geometry-vtu MODEL SUBDIVISIONS OUTPUT | edit-bore-intervals MODEL EDITS OUTPUT | edit-s3-stock-rim MODEL sharp|chamfer|fillet OUTPUT.json|OUTPUT.step | edit-fieldcraft-bore-rims MODEL STATE OUTPUT.json|OUTPUT.step | inspect-travel CENTER_X_UM | compile-station-solid RECIPE OUTPUT.json|OUTPUT.step | audit-native-feature SIDECAR OUTPUT.step";
 
 fn run(args: &[String]) -> Result<Json, String> {
     match args {
@@ -761,6 +764,33 @@ fn run(args: &[String]) -> Result<Json, String> {
             Ok(object([
                 ("status", Json::String("exported".into())),
                 ("scalar_ndof", package.field("scalar_ndof")?.clone()),
+            ]))
+        }
+        [cmd, path, target] if cmd == "compile-station-solid" => {
+            use solidcraft_trivariate::section_patches::{derived_uuid, NativeFeature};
+            distinct_export_paths(&[path, target])
+                .map_err(|_| "station input and output must be distinct")?;
+            let design = read(path)?;
+            let uuid = derived_uuid(design.to_string().as_bytes());
+            let feature = NativeFeature::compile_station(uuid, design)?;
+            let (revision, digest) = feature.revision();
+            let out = Path::new(target);
+            let data = match out.extension().and_then(|v| v.to_str()) {
+                Some("json") => revision,
+                Some("step" | "stp") => feature.export_feature_step()?,
+                _ => return Err("expected a .json or .step station output".into()),
+            };
+            publish_text(out, &data, false).map_err(|e| e.to_string())?;
+            Ok(object([
+                ("uuid", Json::String(feature.uuid().into())),
+                ("revision", Json::String(digest)),
+                (
+                    "certificate",
+                    feature
+                        .station_report()
+                        .ok_or("missing station report")?
+                        .clone(),
+                ),
             ]))
         }
         [cmd, path, target] if cmd == "audit-native-feature" => audit_native_feature(path, target),

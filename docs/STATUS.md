@@ -1,5 +1,14 @@
 # Project status
 
+**Capability · station sidecars · 2026-12-22** — [L5](capabilities/station-recipes.md)
+adds strict Rust recipe compilation, whole-revision replay, atomic dimension
+edits, segment ownership and exact STEP presentation. Analysis remains
+deferred. Five focused tests passed. L3 integration passed, published audit
+in progress. L4 PR #290 (`232d271a`) has one draw; integration in progress.
+L5 measurement and final review remain open; no merge or reserve work.
+A closed sweep of a perforated section can have an enclosed void: keep the
+one-shell gate unchanged and record failures. No owner action during the run.
+
 **Capability · tangent spatial paths · 2026-12-22** — [L4](capabilities/path-sweeps.md)
 transports an L1 atlas along tangent lines and rational bends. The exact
 route checks remote separation; storage overflow on an open chain may use
@@ -25,7 +34,7 @@ prism and revolution geometry, not parent counts. No solver qualification.
 failed on module order only; passed after rustfmt at `cb20da55`.
 No merge to `main`. No owner action.
 
-**Claim · station campaign · 2026-12-22** — [Frozen draws and gates](plans/2026-12-22-general-sweeps.md) at `0e36b1ad` and [owner scope](decisions/2026-12-22-station-solids.md). Following the approved pre-station consolidation, use `8f625cad` as integration base. No generator, oracle or gate change. Keep one reserved invocation per frozen lot; do not repeat L1, L2 or L3. No merge to main.
+**Claim · station campaign · 2026-12-22** — [Frozen draws and gates](plans/2026-12-22-general-sweeps.md) at `0e36b1ad` and [owner scope](decisions/2026-12-22-station-solids.md). Following the approved pre-station consolidation, use `8f625cad` as integration base. No generator, oracle or gate change. Keep one reserved invocation per frozen lot; do not repeat L1–L4. No merge to main.
 
 **Capability · integrated oblique openings and rational graph crossings · 2026-12-22** —
 The owner approved PRs #282–#286 for `main` with merge commits, starting

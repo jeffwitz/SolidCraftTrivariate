@@ -71,10 +71,21 @@ fn run(dir: &Path, out: &Path) {
     }
     let next = f.revision();
     assert_ne!(original.1, next.1);
-    assert_eq!(
-        f.to_json().field("section").unwrap().field("base").unwrap(),
-        &request
-    );
+    let mut expected = request.clone();
+    let saved = f.to_json();
+    let stored = saved.field("section").unwrap().field("base").unwrap();
+    if stored.field("retained_axial_spans").is_ok() {
+        let Json::Object(map) = &mut expected else {
+            unreachable!()
+        };
+        let spans = source.body().parents[0].shape[2] - 1;
+        map.insert(
+            "retained_axial_spans".into(),
+            Json::Number(spans.to_string()),
+        );
+    }
+    assert_eq!(stored, &expected);
+    assert_eq!(f.definition_body().unwrap(), *f.body());
     check_sources(&source, &f);
     let after = FeatureReference {
         uuid: before.uuid.clone(),

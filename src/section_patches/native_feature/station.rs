@@ -45,6 +45,15 @@ impl NativeFeature {
             return Err("empty station identity".into());
         }
         let (body, report) = recipe::compile(&design)?;
+        Self::station_revision(uuid, design, body, report)
+    }
+
+    fn station_revision(
+        uuid: String,
+        design: Json,
+        body: NurbsBody,
+        report: Json,
+    ) -> Outcome<Self> {
         let mut section = SectionHistory::definition(design, false);
         section.station = Some(report);
         Ok(Self {
@@ -72,7 +81,7 @@ impl NativeFeature {
 
     /// Commit only when the replacement reproduces all semantic ownership,
     /// partial joins and span structure. No alternate engine or new topology.
-    pub fn edit_station(&mut self, design: Json) -> Outcome<()> {
+    pub fn edit_station(&mut self, mut design: Json) -> Outcome<()> {
         if self.station_report().is_none()
             || !same_definition(
                 self.section.base_recipe().field("law")?,
@@ -81,7 +90,15 @@ impl NativeFeature {
         {
             return Err("station edit changes definition structure".into());
         }
-        let next = Self::compile_station(self.uuid.clone(), design)?;
+        let next = if design.field("law")?.field("kind")?.text()? == "extrusion" {
+            // NativeFeature is private and can only be constructed or fully
+            // replayed. Never use a count from the body supplied to read_station.
+            let old = self.body().parents.first().ok_or("empty station body")?;
+            let (body, report) = recipe::edit_line(&mut design, old.shape[2] - 1)?;
+            Self::station_revision(self.uuid.clone(), design, body, report)?
+        } else {
+            Self::compile_station(self.uuid.clone(), design)?
+        };
         if !compatible(self.body(), next.body()) {
             return Err("station edit changes topology or face ownership".into());
         }

@@ -171,12 +171,65 @@ fn provenance(s: &mut Solid) -> Result<()> {
     Ok(())
 }
 
+const RETAINED: &str = "retained_axial_spans";
+
 pub(crate) fn compile(j: &Json) -> Result<(NurbsBody, Json)> {
-    j.keys(&["schema", "frame", "law"])?;
+    let (solid, _) = plan(j, None)?;
+    finish(solid)
+}
+
+/// Only the editor gets a count from an already verified revision. Persist
+/// an override iff automatic construction would not reproduce that grid.
+pub(crate) fn edit_line(j: &mut Json, old_count: usize) -> Result<(NurbsBody, Json)> {
+    let (solid, pinned) = plan(j, Some(old_count))?;
+    let result = finish(solid)?;
+    let Json::Object(fields) = j else {
+        return Err("expected a station design".into());
+    };
+    if pinned {
+        fields.insert(RETAINED.into(), number(old_count));
+    } else {
+        fields.remove(RETAINED);
+    }
+    Ok(result)
+}
+
+fn plan(j: &Json, previous: Option<usize>) -> Result<(Solid, bool)> {
+    let requested = match j.field(RETAINED) {
+        Ok(value) => {
+            j.keys(&["schema", "frame", "law", RETAINED])?;
+            Some(value.number::<usize>()?)
+        }
+        Err(_) => {
+            j.keys(&["schema", "frame", "law"])?;
+            None
+        }
+    };
     if j.field("schema")?.text()? != SCHEMA {
         return Err("unknown station schema".into());
     }
-    let mut s = construct(&frame(j.field("frame")?)?, j.field("law")?)?;
+    let f = frame(j.field("frame")?)?;
+    let law = j.field("law")?;
+    let Some(count) = previous.or(requested) else {
+        return Ok((construct(&f, law)?, false));
+    };
+    if requested.is_some_and(|n| n != count) || law.field("kind")?.text()? != "extrusion" {
+        return Err("station edit cannot replace the axial grid or law".into());
+    }
+    law.keys(&["kind", "section", "length"])?;
+    let (s, pinned) = store::retained_line(
+        &regular_section(law.field("section")?)?,
+        &f,
+        scalar(law.field("length")?)?,
+        count,
+    )?;
+    if previous.is_none() && !pinned {
+        return Err("redundant station grid policy".into());
+    }
+    Ok((s, pinned))
+}
+
+fn finish(mut s: Solid) -> Result<(NurbsBody, Json)> {
     provenance(&mut s)?;
     let record = object([
         ("geometry", text("single_coverage")),

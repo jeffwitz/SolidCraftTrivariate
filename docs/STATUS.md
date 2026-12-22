@@ -1,37 +1,20 @@
 # Project status
 
-**Capability · local validation checkpoint · 2026-12-22 19:37 CET.**
-The proposed candidate remains `6e86204a`, **not** this separate review
-branch. [Commands and scope](reviews/2026-12-22-consolidation/README.md).
-At that candidate: generality, uncached T2 including 28 named fast cases,
-publication (187 positive and 68 intentional refusals, 52 parity checks,
-67 fresh reconstructions, 301 downloads), CLI parity (69 models and 46
-atomic refusals), both through-section routes, 24 directed library and
-11 release integration tests all passed. Both saved 12-opening bend
-controls also reopened and passed OCCT volume and centroid checks against
-the requested straight and circular legs. These are engineering checks only.
+**Capability · retained station grids · 22 December 2026.** The owner
+approved both pending options. [Straight extrusion edits](capabilities/station-recipes.md#retained-axial-spans)
+retain the old subdivision with a fresh quality proof, explicit replay and
+unchanged identity checks. The disk and plate and 50 seeded edits plus
+transformed copies pass. All ten offline edits reopened and restored their
+revisions, with 121 wall pieces, STEP moments and the 142 previously blocked
+closed spans checked independently. [Earlier refusals](blockers/2026-12-22-station-axial-replay.md)
+remain historical. The [oblique replacement](blockers/2026-12-22-oblique-pocket-admission.md)
+is a separate change. No U0 retirement or solver admission.
 
-The original PH #28 test passed inside the ongoing uncached `4b5ab790`
-T3, as well as in the candidate's targeted release run. This resolves
-the observed test failure, **not** either full qualification. The failed
-`bcfce3e6` record stands. T3 of `6e86204a` is waiting for the earlier run
-to finish successfully and for enough disk space. No automated integration.
-Keep `main` on `12040f93` until a complete T3 on the intended revision and
-PR review. The [axial policy](blockers/2026-12-22-station-axial-replay.md)
-and [oblique admission](blockers/2026-12-22-oblique-pocket-admission.md)
-questions below are separate and do not authorize retiring any constructor.
-
-**Capability · axial replay review only · 2026-12-22 · owner decision.**
-[Two edits need a layout policy](blockers/2026-12-22-station-axial-replay.md).
-On `6e86204a`, eight of ten native length increments reproduce the saved
-and edited revisions exactly. Two refuse atomically because a fresh build
-changes axial subdivisions. An independent bound still gives κ₂ < 50 on
-all 142 original closed cells at the new lengths. This is not host undo/redo,
-solver qualification, or permission to change the replay format. Keep the
-current refusals until a decision. The separate [oblique pocket question](blockers/2026-12-22-oblique-pocket-admission.md)
-also stands. This review is outside the integration candidate; no production
-change. T2 passed on `6e86204a`. No integration without full T3 on the
-exact revision, regardless of earlier checks.
+The preflight at `6e86204a` passed but its queued T3 was superseded **before
+launch**. `4b5ab790` passed the isolated and in-suite PH regression but is not
+the integration revision. Keep `main` at `12040f93` until the new aggregate
+candidate passes a complete uncached T3 and PR review. The previous failure
+on `bcfce3e6` remains recorded. Older checkpoints below are historical.
 
 **Capability · through-section recovery controls · 2026-12-22 · integration on hold.**
 [Replay and limitations](reviews/2026-12-22-consolidation/README.md#through-section-recovery-check).

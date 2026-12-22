@@ -1,4 +1,4 @@
-"""Reproduce the two fixed-grid obstructions. Offline tests, not a host editor."""
+"""Reproduce the two historical obstructions or verify the new retained grids. Offline tests, not a host editor."""
 
 import argparse
 from collections import Counter
@@ -17,14 +17,17 @@ def load(p):
     return json.loads(p.read_bytes(), parse_float=Q)
 
 
-def old_grid(original, design, work, cli):
+def old_grid(original, design, work, cli, retained=False):
     # Compare an independent fresh insertion with the refused edit. Never
     # deliver this other feature as a replacement for the existing one.
-    assert (
-        work / "refusal"
-    ).read_text() == "station edit changes topology or face ownership"
-    assert not (work / "native.step").exists() and not (work / "native.json").exists()
     request = work / "request.json"
+    if retained:
+        raw = json.loads((work / "native.json").read_bytes())["section"]["base"]
+        del raw["retained_axial_spans"]
+        request.write_text(json.dumps(raw))
+    else:
+        assert (work / "refusal").read_text() == "station edit changes topology or face ownership"
+        assert not (work / "native.step").exists() and not (work / "native.json").exists()
     assert load(request) == design
     report = run(cli, "compile-station-solid", request, work / "fresh.json")
     assert report["certificate"]["condition"] == "certified"
@@ -45,7 +48,7 @@ def old_grid(original, design, work, cli):
     ((before, after),) = shifts
     assert before != after
     print(
-        "  unchanged revision; fresh axial spans",
+        "  retained vs fresh axial spans" if retained else "  unchanged revision; fresh axial spans",
         before,
         "->",
         after,
@@ -94,7 +97,8 @@ def successful(original, design, work, source, occt):
     return audit_route(occt, oracle_input, new, work / "native.step", ideal)
 
 
-def replay(cli, occt, editor, root):
+def replay(cli, occt, editor, root, retained):
+    overrides = []
     fixed_grid.control()
     sources, edits = root / "initial", root / "edited"
     sources.mkdir()
@@ -122,14 +126,19 @@ def replay(cli, occt, editor, root):
         if (d / "refusal").exists():
             denied.append(old_grid(original, design, d, cli))
         else:
+            if retained and "retained_axial_spans" in load(d / "native.json")["section"]["base"]:
+                overrides.append(old_grid(original, design, d, cli, True))
+                design["retained_axial_spans"] = overrides[-1][0]
             counts.update(successful(original, design, d, source, occt))
             accepted += 1
-    # Record this historical behavior, not a requested long-term refusal.
-    assert accepted == 8 and sorted(denied) == [(2, 3, 46), (6, 10, 96)], (
-        accepted,
-        denied,
-    )
-    assert counts == {"line": 49, "nurbs": 42}, counts
+    comparisons = [(2, 3, 46), (6, 10, 96)]
+    if retained:
+        assert accepted == 10 and not denied and sorted(overrides) == comparisons
+        assert counts == {"line": 49, "nurbs": 72}, counts
+    else:
+        # The old run and its counts belong to the historical control only.
+        assert accepted == 8 and sorted(denied) == comparisons, (accepted, denied)
+        assert counts == {"line": 49, "nurbs": 42}, counts
     print(
         "Accepted and reopened",
         accepted,
@@ -146,8 +155,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("cli", "occt", "editor"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--retained", action="store_true")
     args = parser.parse_args()
     with TemporaryDirectory() as work:
         replay(
-            args.cli.resolve(), args.occt.resolve(), args.editor.resolve(), Path(work)
+            args.cli.resolve(), args.occt.resolve(), args.editor.resolve(), Path(work), args.retained
         )

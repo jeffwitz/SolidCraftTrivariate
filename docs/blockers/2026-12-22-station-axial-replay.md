@@ -1,5 +1,10 @@
 # Blocker: retaining axial spans when a station extrusion is edited
 
+**Resolved by owner approval of [option 1](../decisions/2026-12-22-retained-station-grid.md).**
+The observation below remains historical. Use the same commands with
+`--retained` on the Python command for the new ten-edit control; use the
+original production revision for the historical eight-edit control.
+
 **Capability · 2026-12-22 · decision on replay policy requested.**
 Offline review on `6e86204a`. No change to admission, production code,
 canonical volumes, tolerances, solver, host, or frozen measurements.

@@ -16,6 +16,7 @@
 mod cap_parent;
 mod caps;
 mod circle_contact;
+mod circular_rails;
 mod compiled_sweep;
 mod conforming;
 mod connected_blind_pocket;
@@ -42,6 +43,7 @@ pub mod side_exit;
 mod sketch_input;
 mod through_cut;
 pub use circle_contact::{left_circle_contacts, CircleContact};
+pub use circular_rails::circular_crossing_rails;
 mod transverse_profile;
 pub use transverse_profile::mixed as mixed_sweep;
 pub use transverse_profile::{transverse_profile_cut, transverse_profile_cut_compact};

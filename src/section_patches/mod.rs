@@ -36,6 +36,7 @@ mod native_history;
 mod offset_fit;
 mod orthogonal_crossing;
 mod pocket_rim;
+pub mod side_exit;
 mod sketch_input;
 mod through_cut;
 pub use circle_contact::{left_circle_contacts, CircleContact};

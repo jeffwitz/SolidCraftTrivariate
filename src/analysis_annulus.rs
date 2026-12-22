@@ -4,7 +4,7 @@ use crate::{
     analysis_rails::{self as rails, Cycle, Entity},
     exact::{
         bezier::{self, Q},
-        planar::{self, cross2, sub, Point},
+        planar::{self, cross2, dot, sub, Point},
         speed::Net,
         sweep::{self, Result},
     },
@@ -59,10 +59,6 @@ pub(crate) fn q(n: usize) -> Q {
 pub(crate) fn xy(h: &[Q; 3]) -> Point {
     [&h[0] / &h[2], &h[1] / &h[2]]
 }
-fn dot(a: &Point, b: &Point) -> Q {
-    &a[0] * &b[0] + &a[1] * &b[1]
-}
-
 fn stock_polygon(stock: &Cycle) -> Result<Vec<Point>> {
     let mut p = Vec::new();
     for rail in &stock.rails {
@@ -181,11 +177,16 @@ fn corners(ray: &[Point], p: &[Point], center: &Point) -> Result<Vec<usize>> {
     Ok(out)
 }
 
-struct Side {
-    edge: usize,
-    bounds: [Q; 2],
+pub(crate) struct Side {
+    pub(crate) edge: usize,
+    pub(crate) bounds: [Q; 2],
 }
-fn match_sides(arcs: &[Arc], p: &[Point], center: &Point, uniform: bool) -> Result<Vec<Side>> {
+pub(crate) fn match_sides(
+    arcs: &[Arc],
+    p: &[Point],
+    center: &Point,
+    uniform: bool,
+) -> Result<Vec<Side>> {
     let ray: Vec<_> = arcs.iter().map(|a| sub(&xy(&a.net[0]), center)).collect();
     let starts = corners(&ray, p, center)?;
     let n = arcs.len();

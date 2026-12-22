@@ -1,5 +1,15 @@
 # Project status
 
+**Capability · shared integer storage · 2026-12-22.**
+[Nine callers](capabilities/whole-net-storage.md) now use the same Rust
+whole-net reduction and checked narrowing. Fixed gauges and independent
+oracles stay separate. No geometry, schema, tolerance, route retirement
+or change of admissibility. Final T3 still required before integration.
+
+[Decision requested: historical oblique pocket](blockers/2026-12-22-oblique-pocket-admission.md).
+The depth-only refusal and parameter-free route are unchanged.
+
+
 **Capability · smooth section boundary · 2026-12-22.**
 [Regular core and ring](capabilities/regular-sections.md) for a smooth
 material disk. The single nonuniform closed rational source from the

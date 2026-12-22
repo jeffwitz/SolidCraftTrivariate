@@ -47,17 +47,10 @@ fn mul(a: i128, b: i128) -> Result<i128, &'static str> {
     a.checked_mul(b).ok_or("counterbore_integer_overflow")
 }
 
-fn gcd(mut a: u128, mut b: u128) -> u128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a
-}
-
 fn make_block(
     id: String,
     degrees: [usize; 3],
-    mut controls: Vec<[i128; 4]>,
+    controls: Vec<[i128; 4]>,
 ) -> Result<BracketBlock, &'static str> {
     let expected = degrees.into_iter().try_fold(1_usize, |count, degree| {
         count
@@ -70,33 +63,15 @@ fn make_block(
     if controls.iter().any(|control| control[3] <= 0) {
         return Err("counterbore_nonpositive_weight");
     }
-    let common = controls
-        .iter()
-        .flatten()
-        .fold(0_u128, |current, value| gcd(current, value.unsigned_abs()));
-    if common == 0 {
-        return Err("counterbore_zero_homogeneous_net");
-    }
-    let divisor = i128::try_from(common).map_err(|_| "counterbore_integer_overflow")?;
-    for control in &mut controls {
-        for coordinate in control {
-            *coordinate /= divisor;
-        }
-    }
+    let controls = crate::exact::homogeneous_i64(
+        &controls,
+        "counterbore_zero_homogeneous_net",
+        ["counterbore_control_exceeds_i64"; 4],
+    )?;
     Ok(BracketBlock {
         id,
         degrees,
-        controls: controls
-            .into_iter()
-            .map(|control| {
-                Ok([
-                    i64::try_from(control[0]).map_err(|_| "counterbore_control_exceeds_i64")?,
-                    i64::try_from(control[1]).map_err(|_| "counterbore_control_exceeds_i64")?,
-                    i64::try_from(control[2]).map_err(|_| "counterbore_control_exceeds_i64")?,
-                    i64::try_from(control[3]).map_err(|_| "counterbore_control_exceeds_i64")?,
-                ])
-            })
-            .collect::<Result<Vec<_>, _>>()?,
+        controls,
     })
 }
 

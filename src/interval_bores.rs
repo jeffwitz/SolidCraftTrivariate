@@ -29,17 +29,10 @@ fn mul(a: i128, b: i128) -> Result<i128, &'static str> {
     a.checked_mul(b).ok_or("interval_bore_integer_overflow")
 }
 
-fn gcd(mut a: u128, mut b: u128) -> u128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a
-}
-
 fn block_from_homogeneous(
     id: String,
     degrees: [usize; 3],
-    mut controls: Vec<[i128; 4]>,
+    controls: Vec<[i128; 4]>,
 ) -> Result<BracketBlock, &'static str> {
     let expected = degrees.into_iter().try_fold(1_usize, |n, degree| {
         n.checked_mul(degree + 1)
@@ -51,29 +44,11 @@ fn block_from_homogeneous(
     if controls.iter().any(|p| p[3] <= 0) {
         return Err("interval_bore_nonpositive_weight");
     }
-    let common = controls
-        .iter()
-        .flatten()
-        .fold(0_u128, |g, x| gcd(g, x.unsigned_abs()));
-    if common == 0 {
-        return Err("interval_bore_zero_homogeneous_net");
-    }
-    for p in &mut controls {
-        for x in p {
-            *x /= i128::try_from(common).map_err(|_| "interval_bore_integer_overflow")?;
-        }
-    }
-    let controls = controls
-        .into_iter()
-        .map(|p| {
-            Ok([
-                i64::try_from(p[0]).map_err(|_| "interval_bore_control_exceeds_i64")?,
-                i64::try_from(p[1]).map_err(|_| "interval_bore_control_exceeds_i64")?,
-                i64::try_from(p[2]).map_err(|_| "interval_bore_control_exceeds_i64")?,
-                i64::try_from(p[3]).map_err(|_| "interval_bore_control_exceeds_i64")?,
-            ])
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+    let controls = crate::exact::homogeneous_i64(
+        &controls,
+        "interval_bore_zero_homogeneous_net",
+        ["interval_bore_control_exceeds_i64"; 4],
+    )?;
     Ok(BracketBlock {
         id,
         degrees,

@@ -10,37 +10,15 @@ fn mul(a: i128, b: i128) -> Result<i128, &'static str> {
     a.checked_mul(b).ok_or("sketch_bore_integer_overflow")
 }
 
-fn gcd(mut a: u128, mut b: u128) -> u128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a
-}
-
 fn block(id: String, controls: Vec<[i128; 4]>) -> Result<BracketBlock, &'static str> {
     if controls.len() != 12 || controls.iter().any(|p| p[3] <= 0) {
         return Err("sketch_bore_invalid_net");
     }
-    let common = controls
-        .iter()
-        .flatten()
-        .fold(0_u128, |g, x| gcd(g, x.unsigned_abs()));
-    if common == 0 {
-        return Err("sketch_bore_zero_net");
-    }
-    let common = i128::try_from(common).map_err(|_| "sketch_bore_integer_overflow")?;
-    let controls = controls
-        .into_iter()
-        .map(|p| {
-            let p = p.map(|v| v / common);
-            Ok([
-                i64::try_from(p[0]).map_err(|_| "sketch_bore_control_exceeds_i64")?,
-                i64::try_from(p[1]).map_err(|_| "sketch_bore_control_exceeds_i64")?,
-                i64::try_from(p[2]).map_err(|_| "sketch_bore_control_exceeds_i64")?,
-                i64::try_from(p[3]).map_err(|_| "sketch_bore_control_exceeds_i64")?,
-            ])
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+    let controls = crate::exact::homogeneous_i64(
+        &controls,
+        "sketch_bore_zero_net",
+        ["sketch_bore_control_exceeds_i64"; 4],
+    )?;
     Ok(BracketBlock {
         id,
         degrees: [2, 1, 1],

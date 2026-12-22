@@ -136,13 +136,6 @@ fn perimeter(
         out
     })
 }
-fn gcd(mut a: i128, mut b: i128) -> i128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a.abs()
-}
-
 fn enclosing_patch(
     source: &SectionPatch,
     a: [f64; 2],
@@ -169,18 +162,15 @@ fn enclosing_patch(
         }));
         net.push(h.map(|v| i128::from(v) * SCALE * d));
     }
-    let g = net.iter().flatten().copied().fold(0, gcd).max(1);
-    let controls = net
-        .into_iter()
-        .map(|h| {
-            let [x, y, w] = h.map(|v| i64::try_from(v / g));
-            Ok([
-                x.map_err(|_| "stock coordinate overflow")?,
-                y.map_err(|_| "stock coordinate overflow")?,
-                w.map_err(|_| "stock weight overflow")?,
-            ])
-        })
-        .collect::<Result<Vec<_>, &'static str>>()?;
+    let controls = crate::exact::homogeneous_i64(
+        &net,
+        "stock weight overflow",
+        [
+            "stock coordinate overflow",
+            "stock coordinate overflow",
+            "stock weight overflow",
+        ],
+    )?;
     Ok(SectionPatch {
         degree: source.degree,
         controls,

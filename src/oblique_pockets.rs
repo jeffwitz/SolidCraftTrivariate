@@ -189,18 +189,11 @@ fn bernstein_controls(values: &[Q; 3]) -> Result<[Q; 3], Error> {
     Ok([p0, p1, p2])
 }
 
-fn gcd(mut a: u128, mut b: u128) -> u128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a.max(1)
-}
-
 fn common_scale(values: &[Q]) -> Result<i128, Error> {
     let mut scale = 1i128;
     for value in values {
         let den = value.denominator();
-        let common = i128::try_from(gcd(scale as u128, den as u128))
+        let common = i128::try_from(crate::exact::gcd_i128(scale, den))
             .map_err(|_| "oblique_pocket_scale_exceeds_i128")?;
         scale = (scale / common)
             .checked_mul(den)
@@ -239,8 +232,6 @@ fn block(id: String, spec: ChartSpec) -> Result<BracketBlock, Error> {
             .flat_map(|p| p.iter().copied())
             .collect::<Vec<_>>(),
     )?;
-    let mut integer_controls = Vec::with_capacity(12);
-    let mut divisor = 0u128;
     let mut scaled = Vec::with_capacity(12);
     for p in controls {
         let mut h = [0i128; 4];
@@ -249,19 +240,20 @@ fn block(id: String, spec: ChartSpec) -> Result<BracketBlock, Error> {
                 .numerator()
                 .checked_mul(scale / p[axis].denominator())
                 .ok_or("oblique_pocket_control_overflow")?;
-            divisor = gcd(divisor, h[axis].unsigned_abs());
         }
         scaled.push(h);
     }
-    let divisor = i128::try_from(divisor).map_err(|_| "oblique_pocket_scale_exceeds_i128")?;
-    for h in scaled {
-        integer_controls.push([
-            i64::try_from(h[0] / divisor).map_err(|_| "oblique_pocket_control_overflow")?,
-            i64::try_from(h[1] / divisor).map_err(|_| "oblique_pocket_control_overflow")?,
-            i64::try_from(h[2] / divisor).map_err(|_| "oblique_pocket_control_overflow")?,
-            i64::try_from(h[3] / divisor).map_err(|_| "oblique_pocket_weight_overflow")?,
-        ]);
-    }
+    const POSITION: &str = "oblique_pocket_control_overflow";
+    let integer_controls = crate::exact::homogeneous_i64(
+        &scaled,
+        "oblique_pocket_scale_exceeds_i128",
+        [
+            POSITION,
+            POSITION,
+            POSITION,
+            "oblique_pocket_weight_overflow",
+        ],
+    )?;
     Ok(BracketBlock {
         id,
         degrees: DEGREES,

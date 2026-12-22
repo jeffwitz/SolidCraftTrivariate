@@ -1,5 +1,8 @@
 //! Exact rational annular charts for a transverse bore in a square guard.
-use crate::bracket::BracketBlock;
+use crate::{
+    bracket::BracketBlock,
+    circular_polygon::sector::{Rail, QUADRANTS},
+};
 use std::collections::BTreeSet;
 
 fn add(a: i128, b: i128) -> Result<i128, &'static str> {
@@ -24,40 +27,6 @@ fn block(id: String, controls: Vec<[i128; 4]>) -> Result<BracketBlock, &'static 
         degrees: [2, 1, 1],
         controls,
     })
-}
-
-fn restrict(p: [[i128; 3]; 3], half: usize) -> [[i128; 3]; 3] {
-    let mut result = [[0_i128; 3]; 3];
-    for coordinate in 0..3 {
-        let [a, b, c] = [p[0][coordinate], p[1][coordinate], p[2][coordinate]];
-        let values = if half == 0 {
-            [4 * a, 2 * (a + b), a + 2 * b + c]
-        } else {
-            [a + 2 * b + c, 2 * (b + c), 4 * c]
-        };
-        for i in 0..3 {
-            result[i][coordinate] = values[i];
-        }
-    }
-    result
-}
-
-fn source_index(i: usize, quadrant: usize) -> usize {
-    if quadrant % 2 == 1 {
-        2 - i
-    } else {
-        i
-    }
-}
-
-fn rotate(point: [i128; 3], quadrant: usize) -> [i128; 3] {
-    let [x, y, w] = point;
-    match quadrant {
-        0 => [x, y, w],
-        1 => [-x, y, w],
-        2 => [-x, -y, w],
-        _ => [x, -y, w],
-    }
 }
 
 fn outer_segment(half_width: i128, quadrant: usize, half: usize) -> [[i128; 2]; 3] {
@@ -102,18 +71,11 @@ pub fn bore_charts(
     let c0 = i128::from(center[axes[0]]);
     let c1 = i128::from(center[axes[1]]);
     let scale = 2_i128;
-    let r = i128::from(radius);
-    let arc = [[2 * r, 0, 2], [2 * r, 2 * r, 2], [0, 4 * r, 4]];
-    let names = ["east", "north", "west", "south"];
     let mut blocks = Vec::with_capacity(8);
     let mut ids = BTreeSet::new();
     for quadrant in 0..4 {
-        let mut full = [[0_i128; 3]; 3];
-        for u in 0..3 {
-            full[u] = rotate(arc[source_index(u, quadrant)], quadrant);
-        }
         for half in 0..2 {
-            let inner = restrict(full, half);
+            let inner = Rail::Circle(radius).arc(quadrant, half);
             let outer = outer_segment(i128::from(half_width), quadrant, half);
             let mut controls = Vec::with_capacity(12);
             for u in 0..3 {
@@ -138,7 +100,7 @@ pub fn bore_charts(
             }
             let block_id = format!(
                 "bore_{id}_sector_{}_half_{half}_axis_{axis}_{}_{}",
-                names[quadrant], interval[0], interval[1]
+                QUADRANTS[quadrant], interval[0], interval[1]
             );
             if !ids.insert(block_id.clone()) {
                 return Err("sketch_bore_duplicate_block_id");

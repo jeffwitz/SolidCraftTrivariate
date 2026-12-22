@@ -1,5 +1,13 @@
 # Project status
 
+**Capability · shared bore sectors · 2026-12-22.**
+[One rail generator](capabilities/guarded-bore-sectors.md) replaces the
+parallel angular constructions for the full prism, layers and shoulders;
+square guards share the arc, and three builders share axial restriction.
+Retain fixed and primitive gauges, source identities and independent audits.
+No route retirement, domain extension or new decision. Integration on hold.
+
+
 **Capability · shared integer storage · 2026-12-22.**
 [Nine callers](capabilities/whole-net-storage.md) now use the same Rust
 whole-net reduction and checked narrowing. Fixed gauges and independent

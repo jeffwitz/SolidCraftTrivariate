@@ -29,25 +29,9 @@ fn normalize(id: &'static str, controls: Vec<HPoint>) -> Result<BracketBlock, &'
 }
 
 fn restrict(source: &[HPoint], second: bool) -> Vec<HPoint> {
-    let mut result = Vec::with_capacity(12);
-    for u in 0..3 {
-        for j in 0..4 {
-            let a = source[j];
-            let b = source[4 + j];
-            let c = source[8 + j];
-            let middle = std::array::from_fn(|k| a[k] + 2 * b[k] + c[k]);
-            let p = match (second, u) {
-                (false, 0) => a.map(|x| 4 * x),
-                (false, 1) => std::array::from_fn(|k| 2 * (a[k] + b[k])),
-                (false, 2) | (true, 0) => middle,
-                (true, 1) => std::array::from_fn(|k| 2 * (b[k] + c[k])),
-                (true, 2) => c.map(|x| 4 * x),
-                _ => unreachable!(),
-            };
-            result.push(p);
-        }
-    }
-    result
+    let columns = [0, 1, 2, 3]
+        .map(|j| crate::exact::quadratic_half([source[j], source[4 + j], source[8 + j]], second));
+    (0..3).flat_map(|i| columns.map(|c| c[i])).collect()
 }
 
 fn validate(recipe: &RationalSector) -> Result<(i128, i128, i128, i128, bool), &'static str> {

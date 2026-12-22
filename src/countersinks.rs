@@ -56,22 +56,11 @@ fn slice_block(
     height: i32,
     layer: Layer,
 ) -> Result<BracketBlock, &'static str> {
-    let [du, dv, dw] = block.degrees;
+    let dw = block.degrees[2];
     if dw != 1 {
         return Err("countersink_source_not_linear_in_z");
     }
-    let mut controls = Vec::with_capacity(block.controls.len());
-    for u in 0..=du {
-        for v in 0..=dv {
-            let lower = block.controls[(u * (dv + 1) + v) * 2].map(i128::from);
-            let upper = block.controls[(u * (dv + 1) + v) * 2 + 1].map(i128::from);
-            for z in [layer.z0, layer.z1] {
-                controls.push(std::array::from_fn(|k| {
-                    i128::from(height - z) * lower[k] + i128::from(z) * upper[k]
-                }));
-            }
-        }
-    }
+    let controls = crate::exact::linear_layer(&block.controls, height, [layer.z0, layer.z1])?;
     let prefix = block
         .id
         .strip_suffix(&format!("_z0_{height}"))

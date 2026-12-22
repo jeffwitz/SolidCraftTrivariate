@@ -100,6 +100,58 @@ pub(crate) fn homogeneous_i64<const N: usize>(
         .collect()
 }
 
+/// Half of a quadratic Bezier row in a common integer gauge 4. Internal
+/// callers use i64 inputs widened before arithmetic or rails constructed
+/// from i32 dimensions (all components strictly below 2^125 in magnitude).
+pub(crate) fn quadratic_half<const N: usize>(
+    [a, b, c]: [[i128; N]; 3],
+    second: bool,
+) -> [[i128; N]; 3] {
+    let mid = std::array::from_fn(|k| a[k] + 2 * b[k] + c[k]);
+    if second {
+        [
+            mid,
+            std::array::from_fn(|k| 2 * (b[k] + c[k])),
+            c.map(|x| 4 * x),
+        ]
+    } else {
+        [
+            a.map(|x| 4 * x),
+            std::array::from_fn(|k| 2 * (a[k] + b[k])),
+            mid,
+        ]
+    }
+}
+
+/// Restrict the last (linear) direction of a validated homogeneous net
+/// to heights z/height. Keep one common factor height for the full net.
+/// Each sum of two i64 by (widened) i32 products fits in i128.
+pub(crate) fn linear_layer<const N: usize>(
+    controls: &[[i64; N]],
+    height: i32,
+    z: [i32; 2],
+) -> Result<Vec<[i128; N]>, &'static str> {
+    if height <= 0
+        || z[0] < 0
+        || z[0] >= z[1]
+        || z[1] > height
+        || controls.is_empty()
+        || controls.len() % 2 != 0
+    {
+        return Err("invalid linear net or layer");
+    }
+    let h = i128::from(height);
+    let mut result = Vec::with_capacity(controls.len());
+    for endpoints in controls.chunks_exact(2) {
+        for t in z.map(i128::from) {
+            result.push(std::array::from_fn(|k| {
+                (h - t) * i128::from(endpoints[0][k]) + t * i128::from(endpoints[1][k])
+            }));
+        }
+    }
+    Ok(result)
+}
+
 /// Normalize each projective point independently, for point or corner keys.
 pub fn normalize_homogeneous_points<const N: usize>(
     points: &[[i128; N]],

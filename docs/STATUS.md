@@ -1,5 +1,12 @@
 # Project status
 
+**Capability · station section qualification · 2026-12-22** — [L1](capabilities/regular-sections.md)
+on `8f625cad`: independent material and round-trip tests, positive closed
+span proof, local T-interfaces and separate quality status. Exposed cohort
+completed at `b98e2593`. Freeze the additional T-junction regression and
+timed runner here. See [protocol](plans/2026-12-22-general-sweeps.md).
+No owner action. Keep station work separate from `main`.
+
 **Claim · station campaign · 2026-12-22** — [Frozen draws and gates](plans/2026-12-22-general-sweeps.md) at `0e36b1ad` and [owner scope](decisions/2026-12-22-station-solids.md). Following the approved pre-station consolidation, use `8f625cad` as integration base. No generator, oracle or gate change. Development only, no reserved measurements yet. No merge to main.
 
 **Capability · integrated oblique openings and rational graph crossings · 2026-12-22** —

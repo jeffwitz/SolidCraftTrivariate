@@ -93,7 +93,7 @@ impl TensorBernstein {
         (terms, denominator)
     }
 
-    fn add_signed(&mut self, other: &Self, sign: i8) -> Result<(), &'static str> {
+    pub(super) fn add_signed(&mut self, other: &Self, sign: i8) -> Result<(), &'static str> {
         if self.degrees != other.degrees {
             return Err("exact Jacobian determinant terms have inconsistent degrees");
         }

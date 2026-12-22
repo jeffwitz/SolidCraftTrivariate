@@ -12,6 +12,7 @@ pub(crate) mod projective;
 pub(crate) mod regular;
 pub mod ruled_plane;
 pub mod ruled_strip;
+pub(crate) mod section_bound;
 pub(crate) mod speed;
 pub mod spline;
 pub(crate) mod spline_tensor;

@@ -303,7 +303,7 @@ pub(crate) fn plan(base: &Json, native: Option<ring::Accept>) -> Result<View> {
         radial_break: q(1) / q(4),
         max_elements: 4096,
         max_kappa: q(crate::tolerance::SHARED_MAX_KAPPA),
-        speed_ratio: q(4),
+        speed_ratio: q(crate::tolerance::SECTION_SPEED_RATIO),
         chart_budget: 32,
     };
     let mut v = View {

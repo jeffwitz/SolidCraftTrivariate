@@ -1,6 +1,6 @@
 # Project status
 
-**Claim · station cost diagnostic · 2026-12-22** — [Prospective protocol](plans/2026-12-22-station-sweep-cost.md) over `fdc88db1`. New holdouts only; no production changes or owner decision. Test comparison work separately from construction.
+**Claim · station cost diagnostic · 2026-12-22** — [Prospective protocol](plans/2026-12-22-station-sweep-cost.md) over `fdc88db1`. [Result and raw rows](results/station-sweep-cost.md) at `ef191afb`: single draw complete; do not repeat. Link comparison replay exceeded half of production CPU time for the two held perforated plates in both builds. Replays are not additive or exclusive. No reproduction of outside timings. Next: test reuse of exact face extraction, without weakening checks. No production changes or owner decision.
 
 **Claim · regular sections and station solids · 2026-12-22** — The owner
 approved the station stack for `main` after review. Integration does not

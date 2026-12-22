@@ -1,24 +1,22 @@
 # Project status
 
-**Capability · pre-station geometry integration · 2026-12-22** — The four
-[oblique opening](capabilities/vertex-exit.md) tips and the independent
-[rational graph crossing](capabilities/graph-crossings.md) tip are on
-`origin`. Combined and checked on `capability/integrate-graph-crossings`
-at `5ffcc14b` (parents `3191b2da`, `f042f71e`), **not on main**. The 44
-paths exclusive to either side match that parent exactly. The shared
-`src/exact.rs` registers both modules; this file retains both status and
-matrix entries. No change to either operator, owner decisions, tolerances,
+**Capability · integrated oblique openings and rational graph crossings · 2026-12-22** —
+The owner approved PRs #282–#286 for `main` with merge commits, starting
+at `a2f08a99`. The [oblique opening](capabilities/vertex-exit.md) and
+[rational graph crossing](capabilities/graph-crossings.md) operators are
+unchanged from their respective branches. The combined Rust code and tests
+are those checked at `5ffcc14b` (parents `3191b2da`, `f042f71e`); only this
+status record changed afterwards. No change to owner decisions, tolerances,
 tracked geometry, field qualifications or host support.
 
-- Review order: [#282](https://github.com/jeffwitz/SolidCraftTrivariate/pull/282)
-  side → [#283](https://github.com/jeffwitz/SolidCraftTrivariate/pull/283)
-  edge → [#284](https://github.com/jeffwitz/SolidCraftTrivariate/pull/284)
-  vertex → [#285](https://github.com/jeffwitz/SolidCraftTrivariate/pull/285)
-  first-hit diagram → [#286](https://github.com/jeffwitz/SolidCraftTrivariate/pull/286)
-  graph integration. A disposable merge rehearsal starting at `a2f08a99`
-  reproduced each reviewed tree. Await owner clearance before merging.
-  Preserve ancestry with merge commits; retarget each dependent PR to
-  `main` only after its predecessor lands. Do not merge into a feature base.
+- [#282](https://github.com/jeffwitz/SolidCraftTrivariate/pull/282) side
+  (`4e2a815f`), [#283](https://github.com/jeffwitz/SolidCraftTrivariate/pull/283)
+  edge (`f17f6c49`), [#284](https://github.com/jeffwitz/SolidCraftTrivariate/pull/284)
+  vertex (`ca343d88`) and [#285](https://github.com/jeffwitz/SolidCraftTrivariate/pull/285)
+  first-hit diagram (`b79dca45`) each reproduced the reviewed tree on `main`.
+  [#286](https://github.com/jeffwitz/SolidCraftTrivariate/pull/286) brings in
+  the independent graph work by ancestry. The only paths shared by both
+  series are `src/exact.rs` (module declarations) and this status record.
 - `EDGE_GENERALITY_BASE=a2f08a99 make check-edge-generality`, `make check`,
   `make check-docs-status` and `make check-published-geometry` passed on
   `5ffcc14b`. 67 fresh gallery builds, one historical publication, 301

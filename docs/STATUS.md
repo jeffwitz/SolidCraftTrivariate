@@ -36,8 +36,16 @@ On `ef664bfc`, 33 active tests passed in `polygon_round_lofts`,
 `polygon_lofts`, `ruled_lofts` (exclude `cohort`), `nurbs_profile_lineage_v2`
 and `native_nurbs_body_views`. This includes the mixed generator, transformed
 copies and STEP readback. The independent contour checks are engineering
-tests, not new coverage measurements. T3 on the separate example repair
-does not qualify these lofts.
+tests, not new coverage measurements. On the same clean revision,
+`make check VALIDATION_NO_CACHE=1` and `make check-published-geometry`
+passed (67 gallery rebuilds, 301 downloads, 51 parity checks and 255/255
+recipe replays). `make check-edge-generality` passed against `fdc88db1`.
+The separate `make check-full` run on the terminal example repair
+`aa0e8316` passed the four initial campaigns, compiled past the old
+`E0603` stop and was running integration tests at this checkpoint.
+It is neither a completed T3 result nor qualification of these lofts.
+No hybrid work started. The next performance step is to test reusing
+exact face extractions without weakening the interface checks.
 
 **Open owner decision:** [sealed voids](blockers/2026-12-22-station-shells.md).
 L5 failed its 100% gate (78/80). OCCT verified one valid solid but counted

@@ -1,5 +1,9 @@
 # Project status
 
+**Capability · [through wall identity](capabilities/through-wall-identity.md) · 2026-12-22.** Two regressions reproduced on `03063c08`: an unrelated edit could claim a cached wall, and a renamed curve could inherit an existing sweep rim. Check all through pieces and protect the source set on local or rim edits. The typed circle edit replays later operations atomically. No new schema or host binding. No owner decision.
+
+**Validation update.** `make check-full` on `aa0e8316` ended with a failure in `edge_treatment_complex::audited_native_operand_replays_two_independent_treatments`, reproduced separately on `03063c08`. The second selection was refused. This supersedes the earlier in-progress notice; no full pass.
+
 **Capability · exact [moving cylinder contacts](capabilities/crossing-curved-rail-contact.md) · 2026-12-22.** Recovered the two synchronized cutter
 rails from `a5c5b722` using shared Rust polynomial operations. Positive
 weights, order, regular height and the left cylinder branch are certified

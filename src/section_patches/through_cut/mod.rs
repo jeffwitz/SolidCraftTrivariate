@@ -88,10 +88,27 @@ pub struct ThroughCutEdit {
     pub split: Option<SlabSplit>,
 }
 
+impl ThroughCut {
+    pub(super) fn validate_source(&self) -> Result<()> {
+        for id in [&self.contour, &self.operation_id, &self.entity] {
+            crate::face_profile_lineage::validate_identity(id)?;
+        }
+        Ok(())
+    }
+}
+
 /// Cut a circular through hole inside one untreated parent.
 pub fn through_cut(body: &NurbsBody, cut: &ThroughCut) -> Result<ThroughCutEdit> {
     if !cut.radius.is_positive() {
         return Err("through_cut_radius");
+    }
+    cut.validate_source()?;
+    let wall = format!("feature/{}/wall", cut.contour);
+    if body.boundary_regions.iter().any(|face| {
+        face.feature == wall
+            || face.lineage.field("operation_id").and_then(Json::text) == Ok(&cut.operation_id)
+    }) {
+        return Err("duplicate_through_cut_source");
     }
     let (index, inside) = locate(body, cut)?;
     let (isolated, index, split) = match super::native_cap::untreated_breaks(&body.parents[index]) {

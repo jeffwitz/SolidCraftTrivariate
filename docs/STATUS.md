@@ -1,11 +1,25 @@
 # Project status
 
+**Capability · local consolidation candidate · 2026-12-22 · not qualified.**
+`main` remains at `12040f93`. [Review order and checks](reviews/2026-12-22-consolidation/README.md).
+The inventory, PH repair, local validation, sweep storage, affine STEP traces,
+moving through openings, smooth sections and two implementation reductions
+are stacked for validation only. The cost study below is separate. The
+engineering comparison on the storage and rail changes preserves 69 models
+and 46 atomic refusals, including status and diagnostic bytes. No legacy
+route has been retired. No change to U0, D4, tolerances or solver policy.
+
+**Hold:** `bcfce3e6` remains a failed T3. The separate `4b5ab790` run is
+not a qualification of this revision. Require fresh T2, publication and
+full T3 on the exact candidate before integration by PR. Remaining work:
+U0 migration evidence, general moving contours outside the admitted loft
+class and the [oblique pocket decision](blockers/2026-12-22-oblique-pocket-admission.md).
+
 **Capability · consolidation regression gates · 2026-12-22.**
 [Replay and scope](reviews/2026-12-22-consolidation/README.md).
 Eight focused checks added to T1; no changes to any study, campaign,
 tolerance, expected refusal or desktop. Keep the candidate off `main`
 until a complete green T3 on the intended integration revision.
-
 
 **Capability · shared bore sectors · 2026-12-22.**
 [One rail generator](capabilities/guarded-bore-sectors.md) replaces the
@@ -13,7 +27,6 @@ parallel angular constructions for the full prism, layers and shoulders;
 square guards share the arc, and three builders share axial restriction.
 Retain fixed and primitive gauges, source identities and independent audits.
 No route retirement, domain extension or new decision. Integration on hold.
-
 
 **Capability · shared integer storage · 2026-12-22.**
 [Nine callers](capabilities/whole-net-storage.md) now use the same Rust
@@ -24,14 +37,12 @@ or change of admissibility. Final T3 still required before integration.
 [Decision requested: historical oblique pocket](blockers/2026-12-22-oblique-pocket-admission.md).
 The depth-only refusal and parameter-free route are unchanged.
 
-
 **Capability · smooth section boundary · 2026-12-22.**
 [Regular core and ring](capabilities/regular-sections.md) for a smooth
 material disk. The single nonuniform closed rational source from the
 inventory now retains its wall identity through a station extrusion.
 Strict Jacobian and distortion checks unchanged. No legacy dispatch or
 solver change. No owner decision; final T3 and merge hold still apply.
-
 
 **Capability · moving through openings · 2026-12-22.**
 [Ruled lofts](capabilities/ruled-lofts.md) with ordered, independently
@@ -40,14 +51,12 @@ partition over all heights. No branching, changing corner count, blind
 termination or solver admission. Failure to preserve correspondence on
 edit refuses. No decision or merge; full T3 required on the whole stack.
 
-
 **Capability · affine rational STEP rails · 2026-12-22.**
 [Exact coefficient identity](capabilities/native-nurbs-volumes.md) in the
 split-edge exporter only. A cubic gauge of a unit cube reproduced the
 control reversal refusal independently of lofts. True reversals still
 refuse. No persistent geometry change, new tolerance or owner decision.
 Full T3 on the candidate remains a precondition for integration.
-
 
 **Capability · subdivision-aware station encoding · 2026-12-22.**
 [Common grid over complete legs](capabilities/path-sweeps.md) on the
@@ -57,6 +66,11 @@ and certified spatial condition. Exact short control unchanged. No new
 format, approximation budget or solver admission. Full T3 still required
 on a candidate including this change; no merge or owner decision.
 
+**Claim · paired interface costs · 2026-12-22.**
+[Report and raw rows](results/local-interface-cost.md) under the protocol
+frozen at `440c03c0`: both held-out construction and structure CPU pairs
+improved, with byte-identical bodies. No general latency or edit claim.
+No change to the original study, retirement gates, T3 or the merge hold.
 
 **Capability · local exact interface validation · 2026-12-22.**
 [One extraction per participating parent](capabilities/local-interface-extraction.md)
@@ -65,7 +79,6 @@ The focused parent interface and native view suites pass including seeded
 changes under the same IDs. No timing claim. This stack needs its own T3;
 the separate full run on `4b5ab790` covers only the PH change and inventory.
 No merge or owner decision.
-
 
 **Capability · compact ruled collars · 2026-12-22 · integration on hold.**
 [Exact residual coordinates](capabilities/compact-ruled-collars.md) on

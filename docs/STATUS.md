@@ -1,6 +1,22 @@
 # Project status
 
-**Claim · station campaign · 2026-12-22** — [Frozen draws and gates](plans/2026-12-22-general-sweeps.md) on `claim/general-sweeps` from `a2f08a99`; [owner scope](decisions/2026-12-22-station-solids.md). Development probes are not reserved evidence. No new builder or measurement yet; next L1. No merge or outstanding owner request.
+**Capability · station section checkpoint · 2026-12-22 — paused by owner.**
+The opt-in [L1 section planner](capabilities/regular-sections.md) is local
+on `capability/regular-sections` at `7ca1c786`, from the [protocol](plans/2026-12-22-general-sweeps.md)
+commit `0e36b1ad` ([owner scope](decisions/2026-12-22-station-solids.md)).
+This is a recovery point, not the L1 freeze. Four development tests passed
+on this tree (`CARGO_PROFILE_ITER_OPT_LEVEL=0 CARGO_PROFILE_ITER_DEBUG_ASSERTIONS=false CARGO_INCREMENTAL=1 cargo test --profile iter --locked --offline --test regular_sections -- --nocapture`);
+the cohort was ignored. No reserved draws, qualification claim, integration
+run or L2–L5 implementation. Resume only after owner confirmation.
+
+The private pre-continuation archive was restored into a fresh bare repo;
+`git fsck --full` and byte checks passed for all 237 non-ignored changed
+paths across 60 worktrees. No integration into `main` (`a2f08a99`).
+The oblique stack ends at `capability/first-hit-diagram` (`3191b2da`) and
+includes side, edge and vertex exits. `capability/locality-plan` (`f193e634`)
+is separate. Neither is included in this station branch. `capability/graph-crossings`
+(`f042f71e`) was already on origin. Confirm what to publish without merging;
+never publish the private worktree snapshots as project branches.
 
 **Capability · Rust orthogonal crossings · 2026-12-21** — On
 `capability/orthogonal-crossings` over `77dc4b8b`, the [library test](capabilities/orthogonal-crossings.md)

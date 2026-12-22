@@ -1,5 +1,10 @@
 # General edge path: resumption guide
 
+**2026-12-22 · paused opt-in station work.** Local checkpoint `7ca1c786` on
+`capability/regular-sections` is not a replacement of the ring planner or
+a frozen measurement. See [the status entry](../STATUS.md) before resuming;
+the separate oblique stack and prior worktrees were archived, not merged.
+
 Kind: Capability (planning). **Single entry point** for resuming the mission
 "general path for fillets and chamfers" (owner brief of 2026-12-04, lots
 G0-G4, then P3). Read this file after `docs/STATUS.md`, then only the

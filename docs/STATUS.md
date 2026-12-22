@@ -1,12 +1,14 @@
 # Project status
 
 **Claim · prospective station shell and material checks · 2026-12-22** —
-[Follow-up protocol](plans/2026-12-22-station-shells.md) on `aa0e8316`
-with no kernel change. Freeze at the first commit adding that document.
-One fresh 80-recipe draw, plus 12 fixed controls. Predict shells from the
-product topology, check signed volumes, material on both sides and all
-native integration nodes. Do not rerun or rescore the old study. Review
-the prospective rule separately from exchange policy for other solids.
+[Results and retained STEP](results/station-shells.md) · [protocol](plans/2026-12-22-station-shells.md).
+Both gates passed on `a8c28716` (80/80 new; 12/12 fixed). Sole draw
+complete; do not repeat. Of 80 requested edits, 68 were accepted and
+12 refused atomically. Shell counts, signed volumes, cavity correspondence
+and two-sided probes concern the original revisions. No qualification
+of arbitrary sections, edits, mechanical fields or host exchange policy.
+Historical L5 remains failed. The owner can separately decide whether to
+adopt the product rule for other audits. No kernel changes.
 
 **Capability · terminal-chart replay · 2026-12-22** — The separate
 [terminal example](capabilities/terminal-charts.md) now uses the public

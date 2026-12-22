@@ -74,5 +74,37 @@
   {
     "target": "edge_treatment_complex",
     "test": "audited_native_operand_replays_two_independent_treatments"
+  },
+  {
+    "target": "step_rational_straight",
+    "test": "affine_step_rails::a_true_reversal_with_interior_controls_is_not_an_affine_gauge"
+  },
+  {
+    "target": "perforated_lofts",
+    "test": "persist_step_edit_and_refuse"
+  },
+  {
+    "target": "perforated_lofts",
+    "test": "transient_collision_and_blind_cut"
+  },
+  {
+    "target": "regular_sections",
+    "test": "smooth_section::natural_seam_survives_station_reopen_and_step"
+  },
+  {
+    "target": "regular_sections",
+    "test": "smooth_section::malformed_seam_is_not_a_smooth_rim"
+  },
+  {
+    "target": "interval_bores",
+    "test": "ring_orientation_regression_keeps_exact_radial_seams"
+  },
+  {
+    "target": "counterbores_audit",
+    "test": "rejects_missing_and_altered_controls"
+  },
+  {
+    "target": "sketch_bore_chart",
+    "test": "invalid_domains_and_ids_are_refused_and_i32_extremes_remain_representable"
   }
 ]

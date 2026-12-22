@@ -1,5 +1,12 @@
 # Project status
 
+**Capability · consolidation regression gates · 2026-12-22.**
+[Replay and scope](reviews/2026-12-22-consolidation/README.md).
+Eight focused checks added to T1; no changes to any study, campaign,
+tolerance, expected refusal or desktop. Keep the candidate off `main`
+until a complete green T3 on the intended integration revision.
+
+
 **Capability · shared bore sectors · 2026-12-22.**
 [One rail generator](capabilities/guarded-bore-sectors.md) replaces the
 parallel angular constructions for the full prism, layers and shoulders;

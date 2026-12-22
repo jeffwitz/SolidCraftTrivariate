@@ -1,5 +1,14 @@
 # General edge path: resumption guide
 
+**2026-12-22 · local consolidation, not yet integrated.** The
+[regression index](../reviews/2026-12-22-consolidation/README.md) lists
+the individual tips and exact commands. The PH repair is `4b5ab790`.
+STEP boundary sewing also accepts exactly affine rational curves via
+`2fb4ab7d`, retaining the true-reversal refusal. Neither changes D4, the
+geometric domain of the templates or admission for analysis. The initial
+T3 on `4b5ab790` does not cover subsequent work. Keep `main` on hold until
+full qualification on the actual integration revision, including PH replay.
+
 **2026-12-22 · PH focused repair.** [Common radial substitution](../capabilities/compact-ruled-collars.md)
 passes the original exact 1/8 mm chamfer and fillet, volume and STEP oracle.
 The full-suite failure below is historical; the replacement T3 is not yet qualified.

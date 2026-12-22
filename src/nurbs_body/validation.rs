@@ -1,6 +1,7 @@
 //! Exact coverage of parent sides by semantic and interface rectangles.
 
 use super::*;
+use crate::nurbs_interface::{Traces, DEFAULT_INTERFACE_CELL_BUDGET};
 use std::{
     cmp::Ordering,
     collections::{BTreeMap, BTreeSet},
@@ -76,7 +77,7 @@ impl NurbsBody {
         if self.parents.is_empty() {
             return Err("empty NURBS body");
         }
-        let mut ids = BTreeSet::new();
+        let mut traces = BTreeMap::new();
         let mut report = BodyStructure {
             parents: self.parents.len(),
             spans: 0,
@@ -85,7 +86,10 @@ impl NurbsBody {
         };
         for parent in &self.parents {
             parent.validate().map_err(|_| "invalid NURBS parent")?;
-            if !ids.insert(parent.id.as_str()) {
+            if traces
+                .insert(parent.id.as_str(), Traces::new(parent))
+                .is_some()
+            {
                 return Err("duplicate NURBS parent identity");
             }
             report.controls += parent.controls.len();
@@ -99,6 +103,7 @@ impl NurbsBody {
                 })
                 .product::<usize>();
         }
+        let lookup = |id: &str| traces.get(id).ok_or("unknown NURBS parent");
         let mut sides: BTreeMap<(&str, usize, bool), Vec<&BoundaryRegion>> = BTreeMap::new();
         for face in &self.boundary_regions {
             if face.feature.is_empty() {
@@ -113,17 +118,17 @@ impl NurbsBody {
             {
                 return Err("reserved key in design-region metadata");
             }
-            self.parent(&face.region.parent_id)?;
+            lookup(&face.region.parent_id)?;
             sides
                 .entry((&face.region.parent_id, face.region.axis, face.region.upper))
                 .or_default()
                 .push(&face.region);
         }
         for link in &self.interfaces {
-            let first = self.parent(&link.first.parent_id)?;
-            let second = self.parent(&link.second.parent_id)?;
+            let first = lookup(&link.first.parent_id)?;
+            let second = lookup(&link.second.parent_id)?;
             let certificate = link
-                .compare(first, second)
+                .compare_traces(first, second, DEFAULT_INTERFACE_CELL_BUDGET)
                 .map_err(|_| "NURBS interface mismatch")?;
             report.compared_interface_cells += certificate.compared_cells;
             for region in [&link.first, &link.second] {

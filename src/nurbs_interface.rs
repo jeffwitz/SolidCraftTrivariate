@@ -5,7 +5,7 @@
 //! knots and identities are never modified. Trace equality does not prove
 //! volume injectivity, material coverage or opposition of the two interiors.
 
-use std::collections::BTreeMap;
+use std::{cell::OnceCell, collections::BTreeMap};
 
 use num_rational::BigRational as Q;
 use num_traits::{One, ToPrimitive, Zero};
@@ -16,7 +16,7 @@ use crate::{
         bezier, projective::rational_tensor_equal, spline::SplineError, spline_tensor::map_axis,
     },
     incidence::Orientation,
-    nurbs_volume::NurbsVolume,
+    nurbs_volume::{BezierCellView, NurbsVolume},
 };
 
 pub const DEFAULT_INTERFACE_CELL_BUDGET: usize = 4_096;
@@ -239,11 +239,37 @@ struct FacePiece {
     controls: Vec<[Q; 4]>,
 }
 
+/// One immutable parent, one validation. No cache key can outlive the
+/// borrow, and even a periodic interface can reuse its own extraction.
+pub(crate) struct Traces<'a> {
+    parent: &'a NurbsVolume,
+    cells: OnceCell<Result<Vec<BezierCellView>>>,
+}
+impl<'a> Traces<'a> {
+    pub(crate) fn new(parent: &'a NurbsVolume) -> Self {
+        Self {
+            parent,
+            cells: OnceCell::new(),
+        }
+    }
+    fn cells(&self) -> Result<&[BezierCellView]> {
+        self.cells
+            .get_or_init(|| {
+                self.parent
+                    .extract_bezier()
+                    .map_err(|e| InterfaceError::Extraction(format!("{e:?}")))
+            })
+            .as_deref()
+            .map_err(Clone::clone)
+    }
+}
+
 fn face_pieces(
-    parent: &NurbsVolume,
+    traces: &Traces<'_>,
     region: &BoundaryRegion,
     orientation: Orientation,
 ) -> Result<Vec<FacePiece>> {
+    let parent = traces.parent;
     let tangents = tangent_axes(region.axis);
     let end = if region.upper {
         parent.shape[region.axis]
@@ -251,9 +277,7 @@ fn face_pieces(
         parent.degrees[region.axis]
     };
     let boundary = parent.knots[region.axis][end];
-    let views = parent
-        .extract_bezier()
-        .map_err(|e| InterfaceError::Extraction(format!("{e:?}")))?;
+    let views = traces.cells()?;
     let mut pieces = Vec::new();
     for view in views {
         if view.domain[region.axis][usize::from(region.upper)] != boundary {
@@ -305,14 +329,34 @@ fn face_pieces(
     Ok(pieces)
 }
 
-fn covering_piece<'a>(pieces: &'a [FacePiece], domain: &[[Q; 2]; 2]) -> Result<&'a FacePiece> {
-    let mut matching = pieces.iter().filter(|piece| {
-        (0..2).all(|a| piece.domain[a][0] <= domain[a][0] && piece.domain[a][1] >= domain[a][1])
-    });
-    match (matching.next(), matching.next()) {
-        (Some(piece), None) => Ok(piece),
-        _ => Err(InterfaceError::MissingOrAmbiguousCoverage),
+// The common grid contains every interior cut. Assign entire grid cells,
+// never their centres; the first/last interval may clip a source span.
+fn coverage<'a>(
+    pieces: &'a [FacePiece],
+    grid: &[Vec<Q>; 2],
+    count: usize,
+) -> Result<Vec<&'a FacePiece>> {
+    let mut index = vec![None; count];
+    let width = grid[1].len() - 1;
+    for piece in pieces {
+        let cells = |i: usize| {
+            let [lo, hi] = &piece.domain[i];
+            grid[i].partition_point(|x| x < lo)
+                ..grid[i].partition_point(|x| x <= hi).saturating_sub(1)
+        };
+        let cols = cells(1);
+        for i in cells(0) {
+            for j in cols.clone() {
+                if index[i * width + j].replace(piece).is_some() {
+                    return Err(InterfaceError::MissingOrAmbiguousCoverage);
+                }
+            }
+        }
     }
+    index
+        .into_iter()
+        .map(|p| p.ok_or(InterfaceError::MissingOrAmbiguousCoverage))
+        .collect()
 }
 
 fn restricted_controls(
@@ -320,6 +364,9 @@ fn restricted_controls(
     domain: &[[Q; 2]; 2],
     degree: [usize; 2],
 ) -> Result<Vec<[Q; 4]>> {
+    if piece.degree == degree && &piece.domain == domain {
+        return Ok(piece.controls.clone());
+    }
     let mut shape = [piece.degree[0] + 1, piece.degree[1] + 1, 1];
     let mut controls = piece.controls.clone();
     for axis in 0..2 {
@@ -358,6 +405,16 @@ impl VolumeInterface {
         second: &NurbsVolume,
         max_cells: usize,
     ) -> Result<InterfaceCertificate> {
+        self.compare_traces(&Traces::new(first), &Traces::new(second), max_cells)
+    }
+
+    pub(crate) fn compare_traces(
+        &self,
+        a: &Traces<'_>,
+        b: &Traces<'_>,
+        max_cells: usize,
+    ) -> Result<InterfaceCertificate> {
+        let (first, second) = (a.parent, b.parent);
         self.first.validate(first)?;
         self.second.validate(second)?;
         let first_axes = tangent_axes(self.first.axis);
@@ -376,17 +433,21 @@ impl VolumeInterface {
                 budget: max_cells,
             });
         }
-        let a = face_pieces(first, &self.first, IDENTITY)?;
-        let b = face_pieces(second, &self.second, self.orientation)?;
+        let a = face_pieces(a, &self.first, IDENTITY)?;
+        let b = face_pieces(b, &self.second, self.orientation)?;
         let grid: [Vec<_>; 2] = std::array::from_fn(|axis| common[axis].keys().cloned().collect());
-        for u in grid[0].windows(2) {
-            for v in grid[1].windows(2) {
+        let first = coverage(&a, &grid, count)?;
+        let second = coverage(&b, &grid, count)?;
+        for (i, u) in grid[0].windows(2).enumerate() {
+            for (j, v) in grid[1].windows(2).enumerate() {
+                let k = i * (grid[1].len() - 1) + j;
                 let domain = [[u[0].clone(), u[1].clone()], [v[0].clone(), v[1].clone()]];
-                let left = restricted_controls(covering_piece(&a, &domain)?, &domain, degree)?;
-                let right = restricted_controls(covering_piece(&b, &domain)?, &domain, degree)?;
+                let left = restricted_controls(first[k], &domain, degree)?;
+                let right = restricted_controls(second[k], &domain, degree)?;
                 let degrees = [degree[0], degree[1], 0];
-                if !rational_tensor_equal(degrees, &left, degrees, &right)
-                    .map_err(|e| InterfaceError::Comparison(e.into()))?
+                if left != right
+                    && !rational_tensor_equal(degrees, &left, degrees, &right)
+                        .map_err(|e| InterfaceError::Comparison(e.into()))?
                 {
                     return Err(InterfaceError::TraceMismatch {
                         domain: encoded_domain(&domain)?,

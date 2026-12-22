@@ -1,5 +1,14 @@
 # Project status
 
+**Capability · local exact interface validation · 2026-12-22.**
+[One extraction per participating parent](capabilities/local-interface-extraction.md)
+plus full-cell indexing of the common grid, tree based on `4b5ab790`.
+The focused parent interface and native view suites pass including seeded
+changes under the same IDs. No timing claim. This stack needs its own T3;
+the separate full run on `4b5ab790` covers only the PH change and inventory.
+No merge or owner decision.
+
+
 **Capability · compact ruled collars · 2026-12-22 · integration on hold.**
 [Exact residual coordinates](capabilities/compact-ruled-collars.md) on
 `capability/compact-ruled-collars` preserve the two rails and operation

@@ -1,5 +1,13 @@
 # Project status
 
+**Capability · ordered oblique pockets · 22 December 2026.** The owner
+approved the parametric [replacement](capabilities/oblique-pockets.md).
+The first depth now admits the former 8 mm refusal under general crossing,
+stock and certification checks. The old 7 mm model remains byte-identical;
+the independent STEP volume difference is 16 mm³. Neither a generic Boolean
+nor a solver admission. No production comparison with a reference recipe.
+Two study selectors remain separate. Earlier checkpoints are historical.
+
 **Capability · retained station grids · 22 December 2026.** The owner
 approved both pending options. [Straight extrusion edits](capabilities/station-recipes.md#retained-axial-spans)
 retain the old subdivision with a fresh quality proof, explicit replay and
@@ -7,8 +15,8 @@ unchanged identity checks. The disk and plate and 50 seeded edits plus
 transformed copies pass. All ten offline edits reopened and restored their
 revisions, with 121 wall pieces, STEP moments and the 142 previously blocked
 closed spans checked independently. [Earlier refusals](blockers/2026-12-22-station-axial-replay.md)
-remain historical. The [oblique replacement](blockers/2026-12-22-oblique-pocket-admission.md)
-is a separate change. No U0 retirement or solver admission.
+remain historical. The [oblique decision](decisions/2026-12-22-ordered-oblique-pockets.md)
+is separate. No U0 retirement or solver admission.
 
 The preflight at `6e86204a` passed but its queued T3 was superseded **before
 launch**. `4b5ab790` passed the isolated and in-suite PH regression but is not
@@ -138,6 +146,8 @@ before a complete green T3 on the intended candidate.
 | Check | Evidence | Still open |
 |---|---|---|
 | T3 `bcfce3e6` | **Failed**, exit 2 at 16:22 CET. [PH collar #28](blockers/2026-12-22-closed-collar-t3.md) also failed alone, during ruled net encoding on the chamfer. | Repair with unchanged oracle; later suites unverified. No full pass. |
+| [Ordered oblique pockets](capabilities/oblique-pockets.md) | Input-driven ordered blind cuts, rigid placement, shared exterior handles, profile lineage, closed-span validity, STEP. | Strict overlapping equal-width graph arrangement only; no smooth oval, through exit or mechanical claim. |
+| [Retained station grid](capabilities/station-recipes.md#retained-axial-spans) | Keep a straight extrusion's axial count across a certified dimensional edit and reproduce from the recipe alone. | No retention without fresh quality, identity and coverage checks; no repartition or retirement. |
 | Rust inventory `12040f93` | Offline `cargo check --locked --offline --lib --bins --tests --message-format=json` passed. 49 family tags in 24 dispatch modules. Four external JSON inputs to the normal library. | Account for the fixture-gated oblique pocket and study selectors. No U0 class cleared for removal. |
 | Station witnesses `bcfce3e6` | Nine direct through-section definitions replayed with STEP output. A supported legacy smooth circle is refused by L1; a blind negative stays refused. A separate 12-hole near-44° path reproduced the second storage overflow. | Keep these distinct from PH. Interface reuse, representation bounds and moving holes remain open. No new coverage or timing claim. |
 

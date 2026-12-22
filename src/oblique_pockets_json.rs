@@ -2,29 +2,20 @@
 use crate::{
     bracket_audit::BracketCertificate,
     bracket_json::{design, encode_blocks, topology},
-    incidence::enumerate_faces,
-    json::{object, parse, Json},
-    oblique_pockets::build_oblique_blind_pockets,
-    spatial_certificate::{certify_spatial, CertificateBudget},
+    json::{object, Json},
+    oblique_pockets::certify_oblique_pockets,
 };
 
 pub(crate) const FAMILY: &str = "oblique_blind_pockets_v1";
 pub(crate) const METHOD: &str = "certified_oblique_blind_pockets";
-const FIXTURE: &str = include_str!("../tests/references/oblique_blind_pockets.recipe.json");
 
 pub(crate) fn build(recipe: &Json) -> Result<Json, &'static str> {
-    if recipe != &parse(FIXTURE)? {
-        return Err("oblique pocket profiles or sweep parameters outside the qualified fixture");
-    }
-    let blocks = build_oblique_blind_pockets()?;
-    let incidence = enumerate_faces(&blocks)?;
-    let mut lower = f64::INFINITY;
-    for block in &blocks {
-        let bound = certify_spatial(block.degrees, &block.controls, CertificateBudget::default())
-            .determinant_lower_bound_mm3
-            .ok_or("oblique pocket chart lacks a strict Jacobian certificate")?;
-        lower = lower.min(bound);
-    }
+    let certified = certify_oblique_pockets(recipe)?;
+    let blocks = certified.blocks;
+    let incidence = certified.incidence;
+    let lower = certified.determinant_lower_bound_mm3;
+    // Keep v1's persisted piece handles. Source bindings are derived and
+    // audited from the complete saved recipe, never a second authority.
     let design_faces = incidence
         .exterior
         .iter()

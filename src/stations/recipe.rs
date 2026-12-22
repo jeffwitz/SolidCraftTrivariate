@@ -2,19 +2,14 @@
 //! No law inference and no conversion through binary floating point.
 use super::*;
 use crate::{
-    curved_skeleton::decimal,
     json::{object, Json},
-    nurbs_body::codec::{array, number, parse_ratio, ratio, text},
-    nurbs_volume::rational,
+    nurbs_body::codec::{array, exact_scalar, number, ratio, text},
     section_patches::regular_section,
 };
 
 pub(crate) const SCHEMA: &str = "station_solid_v1";
 fn scalar(j: &Json) -> Result<Q> {
-    Ok(match j {
-        Json::Array(_) => rational(parse_ratio(j)?),
-        _ => decimal(j)?,
-    })
+    Ok(exact_scalar(j)?)
 }
 fn tuple<T, const N: usize>(j: &Json, parse: impl Fn(&Json) -> Result<T>) -> Result<[T; N]> {
     j.items()?
@@ -27,7 +22,7 @@ fn tuple<T, const N: usize>(j: &Json, parse: impl Fn(&Json) -> Result<T>) -> Res
 fn point(j: &Json) -> Result<Point3> {
     tuple(j, scalar)
 }
-fn frame(j: &Json) -> Result<Frame> {
+pub(crate) fn frame(j: &Json) -> Result<Frame> {
     if j == &Json::Null {
         return Ok(Frame::default());
     }

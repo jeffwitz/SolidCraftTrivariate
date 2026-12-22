@@ -1,6 +1,11 @@
 # Blocker: admission of the historical oblique blind pocket experiment
 
-**Capability · 2026-12-22 · owner decision required.** No new constructor,
+**Resolved by [owner approval of option 1](../decisions/2026-12-22-ordered-oblique-pockets.md).**
+The evidence and alternatives below describe the tree through `4d10de7f`.
+The [new contract](../capabilities/oblique-pockets.md) replaces this gate;
+it does not rescore the historical control or change the two study selectors.
+
+**Capability · 2026-12-22 · historical decision request.** No new constructor,
 new accepted recipe or relaxation of the refusal is proposed in this change.
 
 ## Evidence and obstruction

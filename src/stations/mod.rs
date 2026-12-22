@@ -44,7 +44,7 @@ impl Default for Frame {
     }
 }
 impl Frame {
-    fn validate(&self) -> Result<()> {
+    pub(crate) fn validate(&self) -> Result<()> {
         let [x, y, z] = &self.axes;
         if self.axes.iter().any(|e| !dot3_q(e, e).is_one()) || cross3_q(x, y) != *z {
             return Err("station frame is not right-handed orthonormal".into());

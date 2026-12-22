@@ -1,4 +1,4 @@
-//! Exact closed-cell bounds for straight, mitered and adjacent-face sweeps.
+//! Exact closed-cell bounds for straight, mitered and oblique sweeps.
 use super::{
     bezier::{self, Q},
     planar::{cross2, dot, Point},
@@ -14,13 +14,18 @@ pub(crate) type Result<T> = std::result::Result<T, &'static str>;
 pub(crate) fn common(net: &[[Q; 3]], a: &Point, b: &Point) -> Result<[Net; 2]> {
     let x = &net[0][2];
     let y = &net[net.len() - 1][2];
-    let inner = if x == y {
+    let inner: Net = if x == y {
         net.iter().map(|h| h.clone().map(|v| v / x)).collect()
     } else {
         bezier::multiply_linear(net, &x.recip(), &y.recip())?
     };
-    let degree = inner.len();
-    let inner = bezier::elevate(&inner, degree)?;
+    paired(&inner, a, b)
+}
+
+/// The two radial endpoints have a common weight function. For exact
+/// projective trace comparisons no unit gauge at the corners is needed.
+pub(crate) fn paired(net: &[[Q; 3]], a: &Point, b: &Point) -> Result<[Net; 2]> {
+    let inner = bezier::elevate(net, net.len())?;
     let outer = aligned_line(&inner, a, b)?;
     Ok([inner, outer])
 }
@@ -162,11 +167,21 @@ pub(crate) fn certify_span(a: &Net, b: &Net, h: &Q, cap: &Q, miter: Option<&Q>) 
     .ok_or("ruled cell orientation or quality not proved")
 }
 
-/// Lift both half-length spans of ((1-t)x, y, s t x). The inverse uses
-/// x = X + Z/s and t = Z/(s x). Bounds on x include both radial ends
-/// because the radial parameter is affine and the weight is positive.
-pub(crate) fn certify_exit(a: &Net, b: &Net, s: &Q, cap: &Q) -> Result<Proof> {
-    if a.len() < 2
+pub(crate) const OBLIQUE_QUALITY: &str = "side exit orientation or quality not proved";
+
+/// The lift ends either at the side or after a constant horizontal
+/// travel. For the latter t=Z/(s travel), X=x-travel t. The inverse
+/// x=X+Z/s is the same; the forward planar columns have no shear.
+pub(crate) fn certify_oblique(
+    a: &Net,
+    b: &Net,
+    s: &Q,
+    cap: &Q,
+    layers: usize,
+    travel: Option<&Q>,
+) -> Result<Proof> {
+    if layers == 0
+        || a.len() < 2
         || a.len() != b.len()
         || s <= &Q::zero()
         || cap < &Q::one()
@@ -176,9 +191,13 @@ pub(crate) fn certify_exit(a: &Net, b: &Net, s: &Q, cap: &Q) -> Result<Proof> {
     {
         return Err("invalid side exit lift");
     }
-    let x = a.iter().chain(b).map(|h| &h[0] / &h[2]);
-    let lo = x.clone().min().ok_or("missing strip")? / Q::from_integer(2.into());
-    let hi = x.max().ok_or("missing strip")? / Q::from_integer(2.into());
+    let n = Q::from_integer(layers.into());
+    let x = a
+        .iter()
+        .chain(b)
+        .map(|h| travel.cloned().unwrap_or_else(|| &h[0] / &h[2]));
+    let lo = x.clone().min().ok_or("missing strip")? / &n;
+    let hi = x.max().ok_or("missing strip")? / &n;
     if lo <= Q::zero() {
         return Err("side exit reaches common edge");
     }
@@ -186,16 +205,25 @@ pub(crate) fn certify_exit(a: &Net, b: &Net, s: &Q, cap: &Q) -> Result<Proof> {
     prove(&columns(a, b)?, &(cap * cap), 8, &|f, d| {
         // Sum squared column lengths for J and squared row lengths for
         // its inverse. Each t-dependent quadratic peaks at an endpoint.
-        let direct = Q::one().max(s2.clone()) * &f + (Q::one() + &s2) * &hi * &hi;
-        let inverse =
-            (Q::one() + s2.recip()) * f / (&d * &d) + Q::one().max(s2.recip()) / (&lo * &lo);
+        let direct = (if travel.is_some() {
+            Q::one()
+        } else {
+            Q::one().max(s2.clone())
+        }) * &f
+            + (Q::one() + &s2) * &hi * &hi;
+        let inverse = (Q::one() + s2.recip()) * f / (&d * &d)
+            + (if travel.is_some() {
+                s2.recip()
+            } else {
+                Q::one().max(s2.recip())
+            }) / (&lo * &lo);
         Proof {
             det_lower: d * s * &lo,
             kappa2_squared_upper: direct * inverse,
             leaves: 1,
         }
     })
-    .ok_or("side exit orientation or quality not proved")
+    .ok_or(OBLIQUE_QUALITY)
 }
 
 /// Multiply a bilinear physical map by a positive bivariate gauge. Match

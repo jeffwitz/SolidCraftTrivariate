@@ -140,16 +140,7 @@ mod refusal;
 #[test]
 fn single_closed_spline() {
     let original = freeform();
-    let mut single = original.clone();
-    let mut c = single.arcs.remove(0);
-    for (i, arc) in single.arcs.drain(..).enumerate() {
-        assert_eq!(c.controls.last(), arc.controls.first());
-        c.controls.extend_from_slice(&arc.controls[1..]);
-        c.knots.pop();
-        c.knots
-            .extend(std::iter::repeat_n(i as i64 + 2, c.degree + 1));
-    }
-    single.arcs.push(c);
+    let single = original.single_spline();
     for p in PLACEMENTS {
         let before = original.build(p).unwrap();
         let after = single.build(p).unwrap();

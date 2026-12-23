@@ -94,3 +94,35 @@ The initial graph-based review patch gave 5,032 parents and 5,260 final
 spans. Only `skew-22` changed body: 8 parents and 20→40 spans became 15
 parents and 16→16 spans; the volume ceiling fell from 45 to 15 while the
 angular ceiling rose from 4 to 11. Both are B. No cost or held-out claim.
+
+## Orthogonal wall extensions
+
+**Capability / additional proposals only.** In the same opt-in search,
+require straight walls parallel to one of the two intrinsic axes and at
+least one reentrant corner of an opening. Test turns relative to the
+signed area of the ring. Do not round a skew edge to the nearest axis.
+For each axis independently, intersect the vertex levels with all material
+boundaries. Consider only consecutive hits. Skip coincident edges and void
+intervals, and keep only material intervals incident to a vertex. Thus a
+wall extension stops at the next obstacle instead of cutting through an
+unrelated corridor at the same coordinate. Install endpoints on the
+original contours, preserving their source labels. Internal lines are not
+selectable walls. Submit the two alternatives after existing proposals;
+no product of both line sets, no rectangular-grid builder and no additional
+closure. A score cannot admit a map: retain all L1, D8 (including its
+existing orthogonal scope), physical and angular gates, same budget and
+ordering, no new tolerance or fallback. Refuse inadmissible inputs and
+exhausted searches without publishing a partial body. Solver deferred.
+
+At `af6e7cdf`, `cargo test --profile iter --locked --offline --test
+section_bridges -- strips::` passed three tests: 50 distinct seeded
+sections with reentrant openings, transformed copies and cyclic shifts,
+a two-opening regression, skew exclusion and atomic refusal on contact.
+On the 20 exposed `ellholes` review examples (not held out), 18 A and
+2 B, including nine recoveries and five C to A transitions. Extensions
+won 16 times. All 20 matched across cyclic shifts and oblique similarities
+(both native nets and search summaries). On the 11 previously accepted
+inputs logical parents went from 80 to 87, spans from 175 to 172. Four of
+the five C to A changes use more spans. Do not conflate this comparison
+with the separate legacy footprint on all 20: 885 parents / 885 spans
+versus 172 / 351 in the new search. No monotonicity or optimality claim.

@@ -10,7 +10,10 @@ type XY = [f64; 2];
 // A quadrilateral between consecutive spokes suggests a distortion from
 // the larger planar singular value squared and the determinant. Penalize
 // angular warnings before stretch, leaving the decision to P1 on real nets.
-fn merit(positions: &[XY], h2: f64) -> Option<(bool, u64)> {
+pub(in crate::section_patches::regular::search) fn merit(
+    positions: &[XY],
+    h2: f64,
+) -> Option<(bool, u64)> {
     let mut peak = 0.0_f64;
     let mut warning = false;
     let n = positions.len();

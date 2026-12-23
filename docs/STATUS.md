@@ -1,6 +1,17 @@
 # Project status
 
 **23 December 2026 · Capability · polygonal search, opt-in.**
+[Rank at physical aspect ratio before world storage](capabilities/section-search.md#physical-ranking-before-storage).
+`20021714` on 500 exposed inputs: 425 A / 75 B, 5,039 parents and 5,236 final
+spans. Including both witnesses, 502/502 preserve the census on a cyclic
+shift and both exact nets and all summary fields under oblique similarity.
+Previously lost alternatives recovered. `9bae3a9b` adds a hard refusal for an
+unstorable winner to the tests. No weakening of D8 or silent re-selection.
+[STEP fix](https://github.com/jeffwitz/SolidCraftTrivariate/pull/315) separate.
+No default change, held-out draws or owner decision pending. Cost, curves,
+P4–P6, U0 and full uncached T3 on the intended integration tree remain open.
+
+**23 December 2026 · Capability · polygonal search, opt-in.**
 [Intrinsic cyclic frame](capabilities/section-search.md#cyclic-polygonal-inputs)
 before generation and D8. At `d2742f02` both targeted tests pass for every
 stock start including the former A/C discrepancy, with transformed copies.

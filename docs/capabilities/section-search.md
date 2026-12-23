@@ -7,8 +7,8 @@ guide. A canonical oriented stock side sets a similarity frame for unseamed
 polygons. Project by dot and cross, divide both coordinates by their common
 integer content and retain the inverse rational affine map. Require a
 nonzero side and primitive planar extent within the existing planner range.
-Generate in this frame, then restore world coordinates and actual height
-for volume decisions. Changing only the serialization start preserves the
+Rank in this frame at the actual physical aspect ratio; restore only the
+selected bodies to world space. Changing only the serialization start preserves the
 search coordinates when oriented wall identities travel with their spans.
 Storage limits apply to all nets. No new recipe, default, plugin or solver.
 
@@ -88,3 +88,49 @@ and of a symmetric square, with rotated openings and transformed copies.
 Require identical complete trials, tie choices, stop status, coarse and final
 bodies. The near-margin case previously changed from A to C. Generated
 controls and independent corpus results are separate from these two tests.
+
+## Physical ranking before storage
+
+For the positive similarity taking the intrinsic section to the input XY,
+let `s² = det(frame) > 0`. Its columns are orthogonal with equal length `s`.
+The intrinsic prism has height one. For a physical height `h`, reduce
+`h² / s² = n/d` to positive integers. Multiply the intrinsic planar Gram
+block (and its oriented area) by `d`, and the squared axial length by `n`.
+This is the physical Gram matrix up to a common positive factor. All grid
+choices and closed-span bounds thus use the physical metric, including for
+oblique axes. The angle test and D8 checks remain in the intrinsic plane.
+No square roots, new tolerances or changes to the trilinear P1 class.
+
+Keep the original local lattice and homogeneous storage limits. Avoid an
+additional conversion of every trial to world `i64` controls. Restore only
+the winner, using the full homogeneous affine map and physical height, then
+validate the actual nets and recheck the final volume ceiling at unit metric
+scale in world coordinates. A mismatch or inability to store either net is
+`Refusal::Persistence`, not a vote for another layout. The direct P1-only
+call still lifts first and checks the physical bodies with unit scale.
+
+### Development checks
+
+* On `20021714`, `section_census P3` over the 500 exposed cases plus the two
+  witnesses: shift each stock cycle once and every hole cycle by a nonzero
+  offset with its directed ids. Require exactly the same adapter output.
+  Separately apply `(3x−4y−71, 4x+3y+29, 5z)` to the original. The independent
+  `scripts/experiments/section_census/motion_audit.py` confirms both networks
+  up to one homogeneous scale per parent and all 19 fields on 502/502.
+  `search.audit` checks wall coverage, moments, grids and spectral bounds;
+  the bridge oracle still finds the same 3,484 development subsets. This
+  does not assert invariance for *all* permutations or arbitrary motions.
+* Recompare individual trial diagnostics for the ten old divergences. The
+  nine single losses in the margin family and both slide losses on the same
+  three-hole cluster retain their original scores after the transformation.
+  This diagnostic is separate from the 19 summary fields. The prior P3
+  failure remains a failure on its original revision.
+* Excluding the two witnesses: 425 A, 75 B, 5,039 parents, 5,183 initial and
+  5,236 final spans. Compared with `5c13cf4e` (before the canonical start and
+  metric changes), the selected network differs only on `skew-32`: a different
+  tied bridge, still A, seven parents and seven spans, both ceilings ten.
+  Never rewrite a saved realization based on a new tie order.
+* `9bae3a9b` adds tests for motion of the full trial vector and an unstorable
+  winning height. `cargo test --profile iter --locked --offline --test
+  regular_sections --test section_bridges --test section_refinement --test
+  section_search`: 29 active passed, one ignored. No held-out result or T3.

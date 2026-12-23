@@ -251,3 +251,128 @@ pub(super) fn plan(face: &faces::Face, edge: usize) -> Result<Choice> {
     }
     best.ok_or(reason)
 }
+
+/// One polygonal search only. The chart proof depends on the complete
+/// ordered and oriented side nets, not on the arrangement's half-edge ids.
+/// Do not key by endpoints alone, or rotate the starting side: a cyclic tie
+/// can change the tensor clocks. The body and its incidence are never cached.
+#[derive(Default)]
+pub(super) struct Cache {
+    faces: BTreeMap<Vec<Vec<H>>, Result<Choice>>,
+    controls: usize,
+}
+
+impl Cache {
+    pub(super) fn plan(&mut self, face: &faces::Face, edge: usize) -> Result<Choice> {
+        let key: Vec<_> = face.sides.iter().map(|(p, _)| p.clone()).collect();
+        let n = key.len();
+        if n != face.cycle.len() {
+            return Err("inconsistent chart boundary");
+        }
+        let mut choice = if let Some(value) = self.faces.get(&key) {
+            value.clone()?
+        } else {
+            // Names 0..n denote boundary slots. Synthetic twins start at
+            // 2*n, so they cannot collide with any of those slots.
+            let mut local = face.clone();
+            local.cycle = (0..n).collect();
+            let value = plan(&local, n);
+            let size = key.iter().map(Vec::len).sum::<usize>()
+                + value.as_ref().map_or(0, |(_, maps)| {
+                    maps.iter()
+                        .flat_map(|m| &m.nets)
+                        .map(|(_, net)| net.len())
+                        .sum()
+                });
+            // Saturation only stops insertion. It must not consume search
+            // slots, change tie order, or reject an otherwise valid layout.
+            if self.controls + size <= crate::exact::spline::MAX_CONTROLS {
+                self.controls += size;
+                self.faces.insert(key, value.clone());
+            }
+            value?
+        };
+        for piece in choice.1.iter_mut().flat_map(|m| &mut m.layout) {
+            piece.origin = if piece.origin < n {
+                face.cycle[piece.origin]
+            } else {
+                // Shift the synthetic twin base by whole edges, preserving
+                // both orientation and all subdivision fractions.
+                2 * edge
+                    + piece
+                        .origin
+                        .checked_sub(2 * n)
+                        .ok_or("invalid local twin")?
+            };
+        }
+        Ok(choice)
+    }
+}
+
+#[cfg(test)]
+mod reuse_tests {
+    use super::*;
+
+    fn polygon(x: i64, cycle: [usize; 3]) -> faces::Face {
+        let points: [P; 3] =
+            [[0, 0], [x, 0], [0, 6]].map(|xy| xy.map(|v| Q::from_integer(v.into())));
+        faces::Face {
+            cycle: cycle.to_vec(),
+            sides: (0..3)
+                .map(|i| (segment(&points[i], &points[(i + 1) % 3]), Origin::Cut))
+                .collect(),
+            probe: [0.; 2],
+        }
+    }
+
+    #[test]
+    fn ordered_nets_distinguish_coincident_endpoints() {
+        let mut cache = Cache::default();
+        let mut face = polygon(8, [0, 2, 4]);
+        cache.plan(&face, 3).unwrap();
+        face.cycle.rotate_left(1);
+        face.sides.rotate_left(1);
+        cache.plan(&face, 3).unwrap();
+        assert_eq!(cache.faces.len(), 2);
+        // Same endpoints, but one side is now a quadratic Bezier arc.
+        let control = [4, 4, 1].map(|v| Q::from_integer(v.into()));
+        face.sides[0].0.insert(1, control);
+        for _ in 0..2 {
+            assert_eq!(
+                format!("{:?}", cache.plan(&face, 3)),
+                format!("{:?}", plan(&face, 3))
+            );
+            assert_eq!(cache.faces.len(), 3);
+        }
+        face.cycle.pop();
+        assert_eq!(
+            cache.plan(&face, 3).unwrap_err(),
+            "inconsistent chart boundary"
+        );
+    }
+
+    #[test]
+    fn reuse_rebinds_every_half_edge_and_fan_twin() {
+        let mut cache = Cache::default();
+        for (face, base, size) in [
+            (polygon(8, [0, 2, 4]), 3, 1),
+            (polygon(8, [7, 9, 3]), 17, 1),
+            (polygon(9, [7, 9, 3]), 17, 2),
+        ] {
+            let actual = cache.plan(&face, base).unwrap();
+            assert_eq!(actual.1.len(), 3);
+            assert_eq!(
+                format!("{actual:?}"),
+                format!("{:?}", plan(&face, base).unwrap())
+            );
+            assert_eq!(cache.faces.len(), size);
+        }
+        cache.controls = crate::exact::spline::MAX_CONTROLS;
+        let next = polygon(12, [15, 3, 18]);
+        assert_eq!(
+            format!("{:?}", cache.plan(&next, 20)),
+            format!("{:?}", plan(&next, 20))
+        );
+        assert_eq!(cache.faces.len(), 2);
+    }
+}

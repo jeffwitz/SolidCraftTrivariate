@@ -55,7 +55,7 @@ impl Realization {
         }
         let (_, reverse) = sections(&sketch).map_err(EditError::Intake)?;
         let job = curved_skeleton::support_job(&sketch).map_err(intake)?;
-        let context = Search::new(
+        let mut context = Search::new(
             &world,
             &sketch,
             basis,

@@ -84,6 +84,7 @@ struct Search<'a> {
     basis: crate::exact::frame::PlanarFrame,
     axial_ratio: Q,
     reverse: &'a [bool],
+    charts: chart::Cache,
     supports: Vec<Support>,
     seen: Vec<ArrangementInput>,
     trials: Vec<Trial>,
@@ -107,6 +108,7 @@ impl<'a> Search<'a> {
             basis,
             sketch,
             reverse,
+            charts: chart::Cache::default(),
             supports,
             capacity_seeds: vec![],
             seen: vec![],
@@ -116,11 +118,13 @@ impl<'a> Search<'a> {
     }
 
     fn evaluate(
-        &self,
+        &mut self,
         input: &ArrangementInput,
         locked: Option<(&[quality::ParentGrid], usize)>,
     ) -> Result<(NurbsBody, RefinedSection), Reject> {
-        let plan = attempt(self.sketch, self.reverse, input).map_err(Reject::Arrangement)?;
+        // A locked replay has just one layout. Rebuild its charts independently.
+        let reuse = locked.is_none().then_some(&mut self.charts);
+        let plan = attempt(self.sketch, self.reverse, input, reuse).map_err(Reject::Arrangement)?;
         let capacity = |b: &NurbsBody| {
             sketch_corner_supports::capacity_controls(
                 &self.supports,

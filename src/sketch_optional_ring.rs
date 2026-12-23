@@ -60,7 +60,12 @@ struct State {
     prev: Option<(usize, usize, usize)>,
 }
 
-fn walk(points: &[Point], required: &[bool], hole: &[Point]) -> Option<Vec<Quad>> {
+fn walk(
+    points: &[Point],
+    required: &[bool],
+    hole: &[Point],
+    score: impl Fn(Quad) -> f64,
+) -> Option<Vec<Quad>> {
     let (m, n) = (points.len(), hole.len());
     if m * n > 4096 || m * m * n > 250_000 {
         return None;
@@ -79,7 +84,7 @@ fn walk(points: &[Point], required: &[bool], hole: &[Point]) -> Option<Vec<Quad>
     for i in 0..m {
         for j in 0..n {
             let mut add = |end: usize, advance: usize, quad: Quad| {
-                let condition = quality(quad);
+                let condition = score(quad);
                 if condition.is_finite() {
                     steps[i * n + j].push(Step {
                         end: end - i,
@@ -154,6 +159,30 @@ fn walk(points: &[Point], required: &[bool], hole: &[Point]) -> Option<Vec<Quad>
     best.map(|(_, _, q)| q)
 }
 
+/// Propose a single independent ring. An adjacent chamber may subsequently
+/// split a side, so its peripheral sites are not required spokes here.
+/// Try the requested band first; if it is empty, the ordinary walk can
+/// still propose a layout. Neither heuristic certifies the resulting map.
+pub(crate) fn chamber(
+    host: &[Point],
+    hole: &[Point],
+    allow: impl Fn(Point) -> bool,
+    preferred: impl Fn([[f64; 2]; 4]) -> Option<f64>,
+) -> Option<Vec<Quad>> {
+    let mut points = Vec::new();
+    let mut required = Vec::new();
+    for (&a, &b) in host.iter().zip(host.iter().cycle().skip(1)) {
+        points.push(a);
+        required.push(true);
+        points.extend(proposals(a, b, hole)?.into_iter().filter(|p| allow(*p)));
+        required.resize(points.len(), false);
+    }
+    walk(&points, &required, hole, |q| {
+        preferred(q.map(xy)).unwrap_or(f64::INFINITY)
+    })
+    .or_else(|| walk(&points, &required, hole, quality))
+}
+
 pub(super) fn rings(
     hosts: &[Vec<Point>],
     holes: &[Vec<Point>],
@@ -185,7 +214,7 @@ pub(super) fn rings(
             points.extend(extra);
             sides.push((edge, a, start..points.len()));
         }
-        let ring = walk(&points, &required, &holes[id])?;
+        let ring = walk(&points, &required, &holes[id], quality)?;
         let used: BTreeSet<_> = ring.iter().flatten().copied().collect();
         for (edge, a, range) in sides {
             traces.entry(edge).or_insert_with(|| {

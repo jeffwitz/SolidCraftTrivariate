@@ -29,7 +29,8 @@ weakening certificates or repartitioning for an analysis target.
 - #319–322 and #325: [locked policies](capabilities/section-replay.md), polygon proposals and [curved P1 bounds](capabilities/section-refinement.md).
   All six proposal labels are checked at compile time. P3 is polygonal. Keep D8 and require full T3 on this batch.
 - CI: [lighter checks for plain notes; no duplicate nightly on the same marked SHA](validation.md); explicit qualification still runs all 18 suites.
-- Next: mixed reentrant and oblique openings, then curved search. No new owner decision needed.
+- [Mixed openings](capabilities/section-bridges.md#reentrant-and-oblique-openings-in-separate-chambers): 19/20 A or B, retain one D8 refusal and a [conforming-view limitation](blockers/2026-12-23-contracting-section-view.md).
+- Next: curved search, then locked hole moves. No default change.
 - The 502 inputs and reviewer examples are development only. No reserved draw,
   host permissions, solver admission or default planner switch.
 

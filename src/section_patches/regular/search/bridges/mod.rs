@@ -6,6 +6,7 @@ use super::*;
 use crate::exact::frame::PlanarFrame;
 use cuts::Cut;
 use num_traits::Signed;
+pub(super) use spokes::merit;
 
 // Search effort is counted, never timed. The independent small-graph
 // comparator enumerates compatible sets before choosing peripheral sites.
@@ -16,6 +17,7 @@ const SMALL_GRAPH: usize = 4;
 pub(super) struct Proposals {
     pub layouts: Vec<Result<ArrangementInput, &'static str>>,
     pub limited: bool,
+    pub mixed: Option<[Result<ArrangementInput, &'static str>; 2]>,
 }
 
 fn polygon(c: &Contour) -> Vec<P> {
@@ -87,16 +89,12 @@ fn chambers(stock: &mut Contour, groups: &[Vec<P>]) -> Option<Vec<Cut>> {
     Some(cuts)
 }
 
-fn layout(
-    original: &[Contour],
-    holes: &[Vec<P>],
-    set: &[&links::Bridge],
-    h2: f64,
-) -> Option<ArrangementInput> {
-    let mut contours = original.to_vec();
-    let clusters = groups(holes, set)?;
-    let mut lines = chambers(&mut contours[0], &clusters)?;
-    let arr = faces::arrangement(&contours[..1], &lines);
+/// Keep the owning group for each chamber. A separator can end on
+/// another separator; it must never leave two openings in the same face.
+fn partition(stock: &mut Contour, clusters: &[Vec<P>]) -> Option<(Vec<Cut>, Vec<(Vec<P>, usize)>)> {
+    let lines = chambers(stock, clusters)?;
+    let arr = faces::arrangement(std::slice::from_ref(stock), &lines);
+    let mut occupied = Vec::new();
     let mut owners = BTreeSet::new();
     for face in faces::faces(&arr) {
         if !arr.is_simple(&face) {
@@ -107,12 +105,28 @@ fn layout(
             .iter()
             .enumerate()
             .filter(|(_, path)| planar::inside(&boundary, &path[0]));
-        let Some((id, path)) = inside.next() else {
+        let Some((id, _)) = inside.next() else {
             continue;
         };
         if inside.next().is_some() || !owners.insert(id) {
             return None;
         }
+        occupied.push((boundary, id));
+    }
+    (owners.len() == clusters.len()).then_some((lines, occupied))
+}
+
+fn layout(
+    original: &[Contour],
+    holes: &[Vec<P>],
+    set: &[&links::Bridge],
+    h2: f64,
+) -> Option<ArrangementInput> {
+    let mut contours = original.to_vec();
+    let clusters = groups(holes, set)?;
+    let (mut lines, occupied) = partition(&mut contours[0], &clusters)?;
+    for (boundary, id) in occupied {
+        let path = &clusters[id];
         let mut inner = path.clone();
         // Split a free wall only when there are fewer sites than stock
         // corners. Preserve its identity; never introduce a point on a bridge.
@@ -138,9 +152,6 @@ fn layout(
             cuts::chords::install(&mut contours[0], &cut.from);
             lines.push(cut);
         }
-    }
-    if owners.len() != clusters.len() {
-        return None;
     }
     // Only partition a shared separator at neighboring spoke endpoints.
     let mut cuts = if clusters.len() > 1 {
@@ -203,7 +214,12 @@ pub fn bridge_inventory(recipe: &Json) -> Result<(Vec<Vec<[String; 2]>>, Stop), 
     ))
 }
 
-pub(super) fn propose(raw: &[Contour], frame: &PlanarFrame, height: &Q) -> Proposals {
+pub(super) fn propose(
+    raw: &[Contour],
+    frame: &PlanarFrame,
+    height: &Q,
+    supports: &[Support],
+) -> Proposals {
     let Graph { holes, links } = graph(raw);
     let (sets, limited) = links::sets(&links, holes.len());
     // Relative height is an invariant under the intrinsic similarity.
@@ -212,5 +228,58 @@ pub(super) fn propose(raw: &[Contour], frame: &PlanarFrame, height: &Q) -> Propo
         .into_iter()
         .map(|set| layout(raw, &holes, &set, h2).ok_or("no compatible chamber and spoke placement"))
         .collect();
-    Proposals { layouts, limited }
+    let mixed = mixed_openings(&holes).then(|| {
+        let pair = mixed_lines(&raw[0], &holes, h2, supports);
+        std::array::from_fn(|axis| {
+            let lines = pair.as_ref().ok_or("no compatible mixed chambers")?;
+            Ok(with_cuts(raw, cuts::split_crossings(&lines[axis])))
+        })
+    });
+    Proposals {
+        layouts,
+        limited,
+        mixed,
+    }
+}
+
+// Keep the purely orthogonal proposal and the bridge inventory unchanged.
+// Never prolong a skew wall by snapping its direction to an axis.
+fn mixed_openings(holes: &[Vec<P>]) -> bool {
+    let (mut recessed, mut oblique) = (false, false);
+    for ring in holes {
+        let orthogonal = cuts::chords::orthogonal(ring);
+        if links::convex(ring) {
+            oblique |= !orthogonal;
+        } else if orthogonal && cuts::chords::reentrant(ring) {
+            recessed = true;
+        } else {
+            return false;
+        }
+    }
+    recessed && oblique
+}
+
+/// Compose two existing cut generators on the same material separators.
+/// No exchanged successors here: each chamber contains one authored hole.
+fn mixed_lines(
+    stock: &Contour,
+    holes: &[Vec<P>],
+    h2: f64,
+    supports: &[Support],
+) -> Option<[Vec<Cut>; 2]> {
+    let (lines, occupied) = partition(&mut stock.clone(), holes)?;
+    let mut pair = [lines.clone(), lines];
+    for (boundary, id) in occupied {
+        let ring = &holes[id];
+        if links::convex(ring) {
+            let spokes = host::chamber(&boundary, ring, h2, supports)?;
+            pair[0].extend_from_slice(&spokes);
+            pair[1].extend(spokes);
+        } else {
+            for (axis, lines) in pair.iter_mut().enumerate() {
+                lines.extend(cuts::chords::chamber(boundary.clone(), ring, axis));
+            }
+        }
+    }
+    Some(pair)
 }

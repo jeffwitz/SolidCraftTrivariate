@@ -6,7 +6,9 @@ for the separate policy work and the [physical certificate](../capabilities/sect
 for curved P1. The #319–322 + #325 batch fixes a missing revision label at the
 intersection of #320 and #322. Check all six sources and retained-grid
 refusals before integration; [full T3](../validation.md) on the combined tree.
-P3 remains polygonal. Preserve D8; mixed openings are the next search gap.
+P3 remains polygonal. [Mixed proposals](../capabilities/section-bridges.md#reentrant-and-oblique-openings-in-separate-chambers)
+recover seven refusals. Preserve D8 and distinguish design STEP from finite
+conforming closure. Next: curved proposals without flattening authored arcs.
 Earlier reports below describe individual branches, not the current gate.
 
 **23 December 2026 · Capability · isolated P3/P4 compatibility check.**

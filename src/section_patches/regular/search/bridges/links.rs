@@ -36,7 +36,7 @@ impl Bridge {
 fn clear(q: &[P; 4], ring: &[P]) -> bool {
     !edges(ring).any(|(a, b)| edges(q).any(|(c, d)| planar::segments_intersect(a, b, c, d)))
 }
-fn convex(p: &[P]) -> bool {
+pub(super) fn convex(p: &[P]) -> bool {
     (0..p.len())
         .all(|i| planar::orient(&p[i], &p[(i + 1) % p.len()], &p[(i + 2) % p.len()]).is_positive())
 }

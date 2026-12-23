@@ -302,7 +302,7 @@ fn plan(recipe: &Json, include_bridges: bool) -> Result<Selected, Refusal> {
     }
     let mut stop = slides(&mut search, &original);
     if include_bridges {
-        let proposed = bridges::propose(&original, &search.basis, &world.height);
+        let proposed = bridges::propose(&original, &search.basis, &world.height, &search.supports);
         if proposed.limited {
             stop = Stop::BudgetReached;
         }
@@ -316,24 +316,36 @@ fn plan(recipe: &Json, include_bridges: bool) -> Result<Selected, Refusal> {
         });
         if let Some(strips) = cuts::chords::extensions(&original) {
             for (axis, lines) in strips.into_iter().enumerate() {
-                let mut contours = original.clone();
-                for line in &lines {
-                    for p in [&line.from, &line.to] {
-                        for c in &mut contours {
-                            cuts::chords::install(c, p);
-                        }
-                    }
-                }
-                let input = ArrangementInput {
-                    contours,
-                    cuts: lines,
-                    designated: BTreeSet::new(),
-                };
-                search.offer(Proposal::Extension, axis, Ok(input));
+                search.offer(Proposal::Extension, axis, Ok(with_cuts(&original, lines)));
+            }
+        } else if let Some(mixed) = proposed.mixed {
+            for (axis, input) in mixed.into_iter().enumerate() {
+                search.offer(Proposal::Extension, axis, input);
             }
         }
     }
     search.finish(stop)
+}
+
+/// Install each contact once on the authored contours, not on the temporary
+/// chamber walls. Lines meeting an internal separator are already noded.
+fn with_cuts(original: &[Contour], cuts: Vec<cuts::Cut>) -> ArrangementInput {
+    let mut contours = original.to_vec();
+    let mut installed = BTreeSet::new();
+    for line in &cuts {
+        for p in [&line.from, &line.to] {
+            if installed.insert(p) {
+                for c in &mut contours {
+                    cuts::chords::install(c, p);
+                }
+            }
+        }
+    }
+    ArrangementInput {
+        contours,
+        cuts,
+        designated: BTreeSet::new(),
+    }
 }
 
 fn slides(search: &mut Search<'_>, original: &[Contour]) -> Stop {

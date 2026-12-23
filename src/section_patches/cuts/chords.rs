@@ -105,38 +105,47 @@ fn intervals(loops: &[Vec<P>], cuts: &[Cut], axis: usize, at: &Q) -> Vec<Cut> {
     out
 }
 
+pub(crate) fn orthogonal(ring: &[P]) -> bool {
+    ring.iter()
+        .zip(ring.iter().cycle().skip(1))
+        .all(|(a, b)| a[0] == b[0] || a[1] == b[1])
+}
+
+pub(crate) fn reentrant(ring: &[P]) -> bool {
+    let area = planar::signed_area(ring);
+    let n = ring.len();
+    ring.iter().enumerate().any(|(i, a)| {
+        planar::orient(a, &ring[(i + 1) % n], &ring[(i + 2) % n]) * &area
+            < Q::from_integer(0.into())
+    })
+}
+
 /// The two one-axis coarsenings of the orthogonal footprint. Extend a
 /// wall only through material up to the next physical hit. In particular
 /// do not split a separate corridor just because it has the same abscissa.
 /// Use this extra proposal for nonconvex openings, not as a second closer.
 pub(crate) fn extensions(contours: &[Contour]) -> Option<[Vec<Cut>; 2]> {
     let loops: Vec<_> = contours.iter().map(polygon).collect();
-    let mut reentrant = false;
-    for (i, ring) in loops.iter().enumerate() {
-        let area = planar::signed_area(ring);
-        let n = ring.len();
-        for (j, a) in ring.iter().enumerate() {
-            let b = &ring[(j + 1) % n];
-            if a[0] != b[0] && a[1] != b[1] {
-                return None;
-            }
-            let c = &ring[(j + 2) % n];
-            let turn = planar::cross2(&planar::sub(b, a), &planar::sub(c, b));
-            reentrant |= i != 0 && turn * &area < Q::from_integer(0.into());
-        }
-    }
-    if !reentrant {
+    if !loops.iter().all(|l| orthogonal(l)) || !loops.iter().skip(1).any(|l| reentrant(l)) {
         return None;
     }
     let sites: BTreeSet<_> = loops.iter().flatten().collect();
-    Some(std::array::from_fn(|axis| {
-        let levels: BTreeSet<_> = sites.iter().map(|p| &p[axis]).collect();
-        levels
-            .into_iter()
-            .flat_map(|at| intervals(&loops, &[], axis, at))
-            .filter(|cut| sites.contains(&cut.from) || sites.contains(&cut.to))
-            .collect()
-    }))
+    Some(std::array::from_fn(|axis| extend(&loops, &sites, axis)))
+}
+
+/// Only actual opening corners act as seeds inside an isolated chamber.
+/// A separator or a T junction is an obstacle, never a new design wall.
+pub(crate) fn chamber(boundary: Vec<P>, ring: &[P], axis: usize) -> Vec<Cut> {
+    extend(&[boundary, ring.to_vec()], &ring.iter().collect(), axis)
+}
+
+fn extend(loops: &[Vec<P>], sites: &BTreeSet<&P>, axis: usize) -> Vec<Cut> {
+    let levels: BTreeSet<_> = sites.iter().map(|p| &p[axis]).collect();
+    levels
+        .into_iter()
+        .flat_map(|at| intervals(loops, &[], axis, at))
+        .filter(|cut| sites.contains(&cut.from) || sites.contains(&cut.to))
+        .collect()
 }
 
 pub(super) fn separate(

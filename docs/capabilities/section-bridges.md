@@ -126,3 +126,56 @@ inputs logical parents went from 80 to 87, spans from 175 to 172. Four of
 the five C to A changes use more spans. Do not conflate this comparison
 with the separate legacy footprint on all 20: 885 parents / 885 spans
 versus 172 / 351 in the new search. No monotonicity or optimality claim.
+
+## Reentrant and oblique openings in separate chambers
+
+**Capability / opt-in, straight polygonal extrusions only.** An oblique
+convex neighbor used to suppress all orthogonal extensions. When there
+is at least one rectilinear reentrant opening and at least one skew
+strictly convex opening, also try the existing P2 material separators,
+one opening per chamber. Every other opening must meet one of these
+predicates. The ordinary all-orthogonal proposal is unchanged.
+
+- In a reentrant chamber extend from real opening corners, in one
+  intrinsic direction at a time, stopping at the first boundary.
+- Around a convex opening require a convex chamber. Reuse the optional
+  ring walk. Collinear contacts on a separator do not require a spoke.
+  Screen optional sites against the existing corner capacity and prefer
+  walks without a predicted angular warning before minimizing ring size.
+  The ordinary score can still propose cuts if no such walk exists.
+- Keep only shared sides; split all contacts on the common separators.
+  Submit two complete proposals, never a Cartesian product of local
+  choices. L1 alone closes the original contours. Only its original
+  walls have design identities. Exact D8 and P1 checks on the actual nets,
+  storage, failure atomicity, search order and tolerances are unchanged.
+  A local ranking is not a map certificate. No new recipe, replay tag,
+  default, solver admission or held-out claim.
+
+`cargo test --profile iter --locked --offline --test section_bridges --
+mixed::` covers 50 seeded sections, motion and cyclic copies, contact,
+skew exclusion, support refusal, STEP and locked axial replay. A separate
+[review witness](../blockers/2026-12-23-contracting-section-view.md) separates
+native validity from finite tensor closure. Neither a blocked proposal nor
+a search budget stop proves that no guarded plan exists.
+
+Development audit on the 20 exposed mixed drawings in the PR 319–325
+review (`jobs.json` SHA-256 `5c60b66b51a53624ec6e47409d09f79b5257a1d4ebd27ed08d5a214e35d71da4`):
+
+| Search | A | B | C | Refused |
+|---|---:|---:|---:|---:|
+| `b3ad5a50` | 9 | 3 | 0 | 8 |
+| With mixed chambers | 14 | 5 | 0 | 1 |
+
+Seven recoveries, including one B. Both extensions of `mixed-n10` fail
+D8; no waiver. Eleven old results are byte-identical. On fresh search
+`mixed-n4` keeps 16 parents, reduces 42 spans to 23, but goes from A to B
+(angular ceiling 6 to 14). A and B have equal priority before span count.
+All twelve previous files still reopen byte-identically.
+
+The 19 new results total 268 parents and 593 spans. Each passed independent
+material and map checks on the original and a rational similarity. Each
+original also passed create, reopen, +1 mm height, reopen and exact return.
+OCCT read back 38/38 design views and 36/38 conforming views (same
+contracting cycle in one original and its copy). Four additional non-reserved
+drawings and their copies all gave B, including a convex pentagon beside
+two recesses. No extrapolation to other families or the reserved set.

@@ -8,7 +8,7 @@
 <a href=#5 id=5 data-nosnippet>5</a>//! knots and identities are never modified. Trace equality does not prove
 <a href=#6 id=6 data-nosnippet>6</a>//! volume injectivity, material coverage or opposition of the two interiors.
 <a href=#7 id=7 data-nosnippet>7</a>
-<a href=#8 id=8 data-nosnippet>8</a></span><span class="kw">use </span>std::collections::BTreeMap;
+<a href=#8 id=8 data-nosnippet>8</a></span><span class="kw">use </span>std::{cell::OnceCell, collections::BTreeMap};
 <a href=#9 id=9 data-nosnippet>9</a>
 <a href=#10 id=10 data-nosnippet>10</a><span class="kw">use </span>num_rational::BigRational <span class="kw">as </span>Q;
 <a href=#11 id=11 data-nosnippet>11</a><span class="kw">use </span>num_traits::{One, ToPrimitive, Zero};
@@ -19,7 +19,7 @@
 <a href=#16 id=16 data-nosnippet>16</a>        bezier, projective::rational_tensor_equal, spline::SplineError, spline_tensor::map_axis,
 <a href=#17 id=17 data-nosnippet>17</a>    },
 <a href=#18 id=18 data-nosnippet>18</a>    incidence::Orientation,
-<a href=#19 id=19 data-nosnippet>19</a>    nurbs_volume::NurbsVolume,
+<a href=#19 id=19 data-nosnippet>19</a>    nurbs_volume::{BezierCellView, NurbsVolume},
 <a href=#20 id=20 data-nosnippet>20</a>};
 <a href=#21 id=21 data-nosnippet>21</a>
 <a href=#22 id=22 data-nosnippet>22</a><span class="kw">pub const </span>DEFAULT_INTERFACE_CELL_BUDGET: usize = <span class="number">4_096</span>;
@@ -242,178 +242,239 @@
 <a href=#239 id=239 data-nosnippet>239</a>    controls: Vec&lt;[Q; <span class="number">4</span>]&gt;,
 <a href=#240 id=240 data-nosnippet>240</a>}
 <a href=#241 id=241 data-nosnippet>241</a>
-<a href=#242 id=242 data-nosnippet>242</a><span class="kw">fn </span>face_pieces(
-<a href=#243 id=243 data-nosnippet>243</a>    parent: <span class="kw-2">&amp;</span>NurbsVolume,
-<a href=#244 id=244 data-nosnippet>244</a>    region: <span class="kw-2">&amp;</span>BoundaryRegion,
-<a href=#245 id=245 data-nosnippet>245</a>    orientation: Orientation,
-<a href=#246 id=246 data-nosnippet>246</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;FacePiece&gt;&gt; {
-<a href=#247 id=247 data-nosnippet>247</a>    <span class="kw">let </span>tangents = tangent_axes(region.axis);
-<a href=#248 id=248 data-nosnippet>248</a>    <span class="kw">let </span>end = <span class="kw">if </span>region.upper {
-<a href=#249 id=249 data-nosnippet>249</a>        parent.shape[region.axis]
-<a href=#250 id=250 data-nosnippet>250</a>    } <span class="kw">else </span>{
-<a href=#251 id=251 data-nosnippet>251</a>        parent.degrees[region.axis]
-<a href=#252 id=252 data-nosnippet>252</a>    };
-<a href=#253 id=253 data-nosnippet>253</a>    <span class="kw">let </span>boundary = parent.knots[region.axis][end];
-<a href=#254 id=254 data-nosnippet>254</a>    <span class="kw">let </span>views = parent
-<a href=#255 id=255 data-nosnippet>255</a>        .extract_bezier()
-<a href=#256 id=256 data-nosnippet>256</a>        .map_err(|e| InterfaceError::Extraction(<span class="macro">format!</span>(<span class="string">"{e:?}"</span>)))<span class="question-mark">?</span>;
-<a href=#257 id=257 data-nosnippet>257</a>    <span class="kw">let </span><span class="kw-2">mut </span>pieces = Vec::new();
-<a href=#258 id=258 data-nosnippet>258</a>    <span class="kw">for </span>view <span class="kw">in </span>views {
-<a href=#259 id=259 data-nosnippet>259</a>        <span class="kw">if </span>view.domain[region.axis][usize::from(region.upper)] != boundary {
-<a href=#260 id=260 data-nosnippet>260</a>            <span class="kw">continue</span>;
-<a href=#261 id=261 data-nosnippet>261</a>        }
-<a href=#262 id=262 data-nosnippet>262</a>        <span class="kw">let </span>degree =
-<a href=#263 id=263 data-nosnippet>263</a>            std::array::from_fn(|a| view.block.degrees[tangents[source_tangent(orientation, a)]]);
-<a href=#264 id=264 data-nosnippet>264</a>        <span class="kw">let </span>domain: [[Q; <span class="number">2</span>]; <span class="number">2</span>] = std::array::from_fn(|a| {
-<a href=#265 id=265 data-nosnippet>265</a>            <span class="kw">let </span>source = source_tangent(orientation, a);
-<a href=#266 id=266 data-nosnippet>266</a>            <span class="kw">let </span>reverse = reversed(orientation, a);
-<a href=#267 id=267 data-nosnippet>267</a>            <span class="kw">let </span><span class="kw-2">mut </span>interval = view.domain[tangents[source]]
-<a href=#268 id=268 data-nosnippet>268</a>                .map(|v| normalized(<span class="kw-2">&amp;</span>q(v), <span class="kw-2">&amp;</span>region.domain[source], reverse));
-<a href=#269 id=269 data-nosnippet>269</a>            <span class="kw">if </span>reverse {
-<a href=#270 id=270 data-nosnippet>270</a>                interval.swap(<span class="number">0</span>, <span class="number">1</span>);
-<a href=#271 id=271 data-nosnippet>271</a>            }
-<a href=#272 id=272 data-nosnippet>272</a>            interval
-<a href=#273 id=273 data-nosnippet>273</a>        });
-<a href=#274 id=274 data-nosnippet>274</a>        <span class="kw">if </span>domain.iter().any(|d| d[<span class="number">0</span>] &gt;= Q::one() || d[<span class="number">1</span>] &lt;= Q::zero()) {
-<a href=#275 id=275 data-nosnippet>275</a>            <span class="kw">continue</span>;
-<a href=#276 id=276 data-nosnippet>276</a>        }
-<a href=#277 id=277 data-nosnippet>277</a>        <span class="kw">let </span><span class="kw-2">mut </span>controls = Vec::new();
-<a href=#278 id=278 data-nosnippet>278</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..=degree[<span class="number">0</span>] {
-<a href=#279 id=279 data-nosnippet>279</a>            <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..=degree[<span class="number">1</span>] {
-<a href=#280 id=280 data-nosnippet>280</a>                <span class="kw">let </span><span class="kw-2">mut </span>at = [<span class="number">0</span>; <span class="number">3</span>];
-<a href=#281 id=281 data-nosnippet>281</a>                at[region.axis] = <span class="kw">if </span>region.upper {
-<a href=#282 id=282 data-nosnippet>282</a>                    view.block.degrees[region.axis]
-<a href=#283 id=283 data-nosnippet>283</a>                } <span class="kw">else </span>{
-<a href=#284 id=284 data-nosnippet>284</a>                    <span class="number">0
-<a href=#285 id=285 data-nosnippet>285</a>                </span>};
-<a href=#286 id=286 data-nosnippet>286</a>                <span class="kw">for </span>(a, value) <span class="kw">in </span>[i, j].into_iter().enumerate() {
-<a href=#287 id=287 data-nosnippet>287</a>                    at[tangents[source_tangent(orientation, a)]] = <span class="kw">if </span>reversed(orientation, a) {
-<a href=#288 id=288 data-nosnippet>288</a>                        degree[a] - value
-<a href=#289 id=289 data-nosnippet>289</a>                    } <span class="kw">else </span>{
-<a href=#290 id=290 data-nosnippet>290</a>                        value
-<a href=#291 id=291 data-nosnippet>291</a>                    };
-<a href=#292 id=292 data-nosnippet>292</a>                }
-<a href=#293 id=293 data-nosnippet>293</a>                <span class="kw">let </span>index = (at[<span class="number">0</span>] * (view.block.degrees[<span class="number">1</span>] + <span class="number">1</span>) + at[<span class="number">1</span>])
-<a href=#294 id=294 data-nosnippet>294</a>                    * (view.block.degrees[<span class="number">2</span>] + <span class="number">1</span>)
-<a href=#295 id=295 data-nosnippet>295</a>                    + at[<span class="number">2</span>];
-<a href=#296 id=296 data-nosnippet>296</a>                controls.push(view.block.controls[index].map(|v| Q::from_integer(v.into())));
-<a href=#297 id=297 data-nosnippet>297</a>            }
-<a href=#298 id=298 data-nosnippet>298</a>        }
-<a href=#299 id=299 data-nosnippet>299</a>        pieces.push(FacePiece {
-<a href=#300 id=300 data-nosnippet>300</a>            degree,
-<a href=#301 id=301 data-nosnippet>301</a>            domain,
-<a href=#302 id=302 data-nosnippet>302</a>            controls,
-<a href=#303 id=303 data-nosnippet>303</a>        });
-<a href=#304 id=304 data-nosnippet>304</a>    }
-<a href=#305 id=305 data-nosnippet>305</a>    <span class="prelude-val">Ok</span>(pieces)
-<a href=#306 id=306 data-nosnippet>306</a>}
-<a href=#307 id=307 data-nosnippet>307</a>
-<a href=#308 id=308 data-nosnippet>308</a><span class="kw">fn </span>covering_piece&lt;<span class="lifetime">'a</span>&gt;(pieces: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[FacePiece], domain: <span class="kw-2">&amp;</span>[[Q; <span class="number">2</span>]; <span class="number">2</span>]) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'a </span>FacePiece&gt; {
-<a href=#309 id=309 data-nosnippet>309</a>    <span class="kw">let </span><span class="kw-2">mut </span>matching = pieces.iter().filter(|piece| {
-<a href=#310 id=310 data-nosnippet>310</a>        (<span class="number">0</span>..<span class="number">2</span>).all(|a| piece.domain[a][<span class="number">0</span>] &lt;= domain[a][<span class="number">0</span>] &amp;&amp; piece.domain[a][<span class="number">1</span>] &gt;= domain[a][<span class="number">1</span>])
-<a href=#311 id=311 data-nosnippet>311</a>    });
-<a href=#312 id=312 data-nosnippet>312</a>    <span class="kw">match </span>(matching.next(), matching.next()) {
-<a href=#313 id=313 data-nosnippet>313</a>        (<span class="prelude-val">Some</span>(piece), <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Ok</span>(piece),
-<a href=#314 id=314 data-nosnippet>314</a>        <span class="kw">_ </span>=&gt; <span class="prelude-val">Err</span>(InterfaceError::MissingOrAmbiguousCoverage),
-<a href=#315 id=315 data-nosnippet>315</a>    }
-<a href=#316 id=316 data-nosnippet>316</a>}
-<a href=#317 id=317 data-nosnippet>317</a>
-<a href=#318 id=318 data-nosnippet>318</a><span class="kw">fn </span>restricted_controls(
-<a href=#319 id=319 data-nosnippet>319</a>    piece: <span class="kw-2">&amp;</span>FacePiece,
-<a href=#320 id=320 data-nosnippet>320</a>    domain: <span class="kw-2">&amp;</span>[[Q; <span class="number">2</span>]; <span class="number">2</span>],
-<a href=#321 id=321 data-nosnippet>321</a>    degree: [usize; <span class="number">2</span>],
-<a href=#322 id=322 data-nosnippet>322</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;[Q; <span class="number">4</span>]&gt;&gt; {
-<a href=#323 id=323 data-nosnippet>323</a>    <span class="kw">let </span><span class="kw-2">mut </span>shape = [piece.degree[<span class="number">0</span>] + <span class="number">1</span>, piece.degree[<span class="number">1</span>] + <span class="number">1</span>, <span class="number">1</span>];
-<a href=#324 id=324 data-nosnippet>324</a>    <span class="kw">let </span><span class="kw-2">mut </span>controls = piece.controls.clone();
-<a href=#325 id=325 data-nosnippet>325</a>    <span class="kw">for </span>axis <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
-<a href=#326 id=326 data-nosnippet>326</a>        <span class="kw">let </span>width = <span class="kw-2">&amp;</span>piece.domain[axis][<span class="number">1</span>] - <span class="kw-2">&amp;</span>piece.domain[axis][<span class="number">0</span>];
-<a href=#327 id=327 data-nosnippet>327</a>        <span class="kw">let </span>[lo, hi] =
-<a href=#328 id=328 data-nosnippet>328</a>            std::array::from_fn(|end| (<span class="kw-2">&amp;</span>domain[axis][end] - <span class="kw-2">&amp;</span>piece.domain[axis][<span class="number">0</span>]) / <span class="kw-2">&amp;</span>width);
-<a href=#329 id=329 data-nosnippet>329</a>        (shape, controls) = map_axis(shape, <span class="kw-2">&amp;</span>controls, axis, |row| {
-<a href=#330 id=330 data-nosnippet>330</a>            <span class="kw">let </span>restricted =
-<a href=#331 id=331 data-nosnippet>331</a>                bezier::restrict(row, <span class="kw-2">&amp;</span>lo, <span class="kw-2">&amp;</span>hi).map_err(|<span class="kw">_</span>| SplineError::OutsideDomain)<span class="question-mark">?</span>;
-<a href=#332 id=332 data-nosnippet>332</a>            bezier::elevate(<span class="kw-2">&amp;</span>restricted, degree[axis]).map_err(|<span class="kw">_</span>| SplineError::DegreeReduction)
-<a href=#333 id=333 data-nosnippet>333</a>        })
-<a href=#334 id=334 data-nosnippet>334</a>        .map_err(|e| InterfaceError::Comparison(<span class="macro">format!</span>(<span class="string">"{e:?}"</span>)))<span class="question-mark">?</span>;
-<a href=#335 id=335 data-nosnippet>335</a>    }
-<a href=#336 id=336 data-nosnippet>336</a>    <span class="prelude-val">Ok</span>(controls)
-<a href=#337 id=337 data-nosnippet>337</a>}
-<a href=#338 id=338 data-nosnippet>338</a>
-<a href=#339 id=339 data-nosnippet>339</a><span class="kw">fn </span>encoded_domain(domain: <span class="kw-2">&amp;</span>[[Q; <span class="number">2</span>]; <span class="number">2</span>]) -&gt; <span class="prelude-ty">Result</span>&lt;[[Ratio; <span class="number">2</span>]; <span class="number">2</span>]&gt; {
-<a href=#340 id=340 data-nosnippet>340</a>    <span class="prelude-val">Ok</span>([
-<a href=#341 id=341 data-nosnippet>341</a>        [ratio(<span class="kw-2">&amp;</span>domain[<span class="number">0</span>][<span class="number">0</span>])<span class="question-mark">?</span>, ratio(<span class="kw-2">&amp;</span>domain[<span class="number">0</span>][<span class="number">1</span>])<span class="question-mark">?</span>],
-<a href=#342 id=342 data-nosnippet>342</a>        [ratio(<span class="kw-2">&amp;</span>domain[<span class="number">1</span>][<span class="number">0</span>])<span class="question-mark">?</span>, ratio(<span class="kw-2">&amp;</span>domain[<span class="number">1</span>][<span class="number">1</span>])<span class="question-mark">?</span>],
-<a href=#343 id=343 data-nosnippet>343</a>    ])
-<a href=#344 id=344 data-nosnippet>344</a>}
-<a href=#345 id=345 data-nosnippet>345</a>
-<a href=#346 id=346 data-nosnippet>346</a><span class="kw">impl </span>VolumeInterface {
-<a href=#347 id=347 data-nosnippet>347</a>    <span class="kw">pub fn </span>compare(
-<a href=#348 id=348 data-nosnippet>348</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
-<a href=#349 id=349 data-nosnippet>349</a>        first: <span class="kw-2">&amp;</span>NurbsVolume,
-<a href=#350 id=350 data-nosnippet>350</a>        second: <span class="kw-2">&amp;</span>NurbsVolume,
-<a href=#351 id=351 data-nosnippet>351</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;InterfaceCertificate&gt; {
-<a href=#352 id=352 data-nosnippet>352</a>        <span class="self">self</span>.compare_with_budget(first, second, DEFAULT_INTERFACE_CELL_BUDGET)
-<a href=#353 id=353 data-nosnippet>353</a>    }
-<a href=#354 id=354 data-nosnippet>354</a>
-<a href=#355 id=355 data-nosnippet>355</a>    <span class="kw">pub fn </span>compare_with_budget(
-<a href=#356 id=356 data-nosnippet>356</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
-<a href=#357 id=357 data-nosnippet>357</a>        first: <span class="kw-2">&amp;</span>NurbsVolume,
-<a href=#358 id=358 data-nosnippet>358</a>        second: <span class="kw-2">&amp;</span>NurbsVolume,
-<a href=#359 id=359 data-nosnippet>359</a>        max_cells: usize,
-<a href=#360 id=360 data-nosnippet>360</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;InterfaceCertificate&gt; {
-<a href=#361 id=361 data-nosnippet>361</a>        <span class="self">self</span>.first.validate(first)<span class="question-mark">?</span>;
-<a href=#362 id=362 data-nosnippet>362</a>        <span class="self">self</span>.second.validate(second)<span class="question-mark">?</span>;
-<a href=#363 id=363 data-nosnippet>363</a>        <span class="kw">let </span>first_axes = tangent_axes(<span class="self">self</span>.first.axis);
-<a href=#364 id=364 data-nosnippet>364</a>        <span class="kw">let </span>second_axes = tangent_axes(<span class="self">self</span>.second.axis);
-<a href=#365 id=365 data-nosnippet>365</a>        <span class="kw">let </span>degree = std::array::from_fn(|a| {
-<a href=#366 id=366 data-nosnippet>366</a>            first.degrees[first_axes[a]]
-<a href=#367 id=367 data-nosnippet>367</a>                .max(second.degrees[second_axes[source_tangent(<span class="self">self</span>.orientation, a)]])
-<a href=#368 id=368 data-nosnippet>368</a>        });
-<a href=#369 id=369 data-nosnippet>369</a>        <span class="kw">let </span>common = common_knots(first, second, <span class="self">self</span>, degree);
-<a href=#370 id=370 data-nosnippet>370</a>        <span class="kw">let </span>count = (common[<span class="number">0</span>].len() - <span class="number">1</span>)
-<a href=#371 id=371 data-nosnippet>371</a>            .checked_mul(common[<span class="number">1</span>].len() - <span class="number">1</span>)
-<a href=#372 id=372 data-nosnippet>372</a>            .ok_or(InterfaceError::ArithmeticOverflow)<span class="question-mark">?</span>;
-<a href=#373 id=373 data-nosnippet>373</a>        <span class="kw">if </span>count &gt; max_cells {
-<a href=#374 id=374 data-nosnippet>374</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(InterfaceError::BudgetExceeded {
-<a href=#375 id=375 data-nosnippet>375</a>                required_cells: count,
-<a href=#376 id=376 data-nosnippet>376</a>                budget: max_cells,
-<a href=#377 id=377 data-nosnippet>377</a>            });
-<a href=#378 id=378 data-nosnippet>378</a>        }
-<a href=#379 id=379 data-nosnippet>379</a>        <span class="kw">let </span>a = face_pieces(first, <span class="kw-2">&amp;</span><span class="self">self</span>.first, IDENTITY)<span class="question-mark">?</span>;
-<a href=#380 id=380 data-nosnippet>380</a>        <span class="kw">let </span>b = face_pieces(second, <span class="kw-2">&amp;</span><span class="self">self</span>.second, <span class="self">self</span>.orientation)<span class="question-mark">?</span>;
-<a href=#381 id=381 data-nosnippet>381</a>        <span class="kw">let </span>grid: [Vec&lt;<span class="kw">_</span>&gt;; <span class="number">2</span>] = std::array::from_fn(|axis| common[axis].keys().cloned().collect());
-<a href=#382 id=382 data-nosnippet>382</a>        <span class="kw">for </span>u <span class="kw">in </span>grid[<span class="number">0</span>].windows(<span class="number">2</span>) {
-<a href=#383 id=383 data-nosnippet>383</a>            <span class="kw">for </span>v <span class="kw">in </span>grid[<span class="number">1</span>].windows(<span class="number">2</span>) {
-<a href=#384 id=384 data-nosnippet>384</a>                <span class="kw">let </span>domain = [[u[<span class="number">0</span>].clone(), u[<span class="number">1</span>].clone()], [v[<span class="number">0</span>].clone(), v[<span class="number">1</span>].clone()]];
-<a href=#385 id=385 data-nosnippet>385</a>                <span class="kw">let </span>left = restricted_controls(covering_piece(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>domain)<span class="question-mark">?</span>, <span class="kw-2">&amp;</span>domain, degree)<span class="question-mark">?</span>;
-<a href=#386 id=386 data-nosnippet>386</a>                <span class="kw">let </span>right = restricted_controls(covering_piece(<span class="kw-2">&amp;</span>b, <span class="kw-2">&amp;</span>domain)<span class="question-mark">?</span>, <span class="kw-2">&amp;</span>domain, degree)<span class="question-mark">?</span>;
-<a href=#387 id=387 data-nosnippet>387</a>                <span class="kw">let </span>degrees = [degree[<span class="number">0</span>], degree[<span class="number">1</span>], <span class="number">0</span>];
-<a href=#388 id=388 data-nosnippet>388</a>                <span class="kw">if </span>!rational_tensor_equal(degrees, <span class="kw-2">&amp;</span>left, degrees, <span class="kw-2">&amp;</span>right)
-<a href=#389 id=389 data-nosnippet>389</a>                    .map_err(|e| InterfaceError::Comparison(e.into()))<span class="question-mark">?
-<a href=#390 id=390 data-nosnippet>390</a>                </span>{
-<a href=#391 id=391 data-nosnippet>391</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(InterfaceError::TraceMismatch {
-<a href=#392 id=392 data-nosnippet>392</a>                        domain: encoded_domain(<span class="kw-2">&amp;</span>domain)<span class="question-mark">?</span>,
-<a href=#393 id=393 data-nosnippet>393</a>                    });
-<a href=#394 id=394 data-nosnippet>394</a>                }
-<a href=#395 id=395 data-nosnippet>395</a>            }
-<a href=#396 id=396 data-nosnippet>396</a>        }
-<a href=#397 id=397 data-nosnippet>397</a>        <span class="kw">let </span>encode = |axis: usize| {
-<a href=#398 id=398 data-nosnippet>398</a>            common[axis]
-<a href=#399 id=399 data-nosnippet>399</a>                .iter()
-<a href=#400 id=400 data-nosnippet>400</a>                .map(|(value, <span class="kw-2">&amp;</span>multiplicity)| {
-<a href=#401 id=401 data-nosnippet>401</a>                    <span class="prelude-val">Ok</span>(CommonKnot {
-<a href=#402 id=402 data-nosnippet>402</a>                        parameter: ratio(value)<span class="question-mark">?</span>,
-<a href=#403 id=403 data-nosnippet>403</a>                        multiplicity,
-<a href=#404 id=404 data-nosnippet>404</a>                    })
-<a href=#405 id=405 data-nosnippet>405</a>                })
-<a href=#406 id=406 data-nosnippet>406</a>                .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()
-<a href=#407 id=407 data-nosnippet>407</a>        };
-<a href=#408 id=408 data-nosnippet>408</a>        <span class="prelude-val">Ok</span>(InterfaceCertificate {
-<a href=#409 id=409 data-nosnippet>409</a>            comparison_degree: degree,
-<a href=#410 id=410 data-nosnippet>410</a>            common_knots: [encode(<span class="number">0</span>)<span class="question-mark">?</span>, encode(<span class="number">1</span>)<span class="question-mark">?</span>],
-<a href=#411 id=411 data-nosnippet>411</a>            compared_cells: count,
-<a href=#412 id=412 data-nosnippet>412</a>            method: <span class="string">"exact homogeneous Bernstein coefficient cross-product identities on oriented affine restrictions of the common elevated knot partition; positive weight coefficients prove nonzero denominators"</span>,
-<a href=#413 id=413 data-nosnippet>413</a>        })
-<a href=#414 id=414 data-nosnippet>414</a>    }
-<a href=#415 id=415 data-nosnippet>415</a>}
+<a href=#242 id=242 data-nosnippet>242</a><span class="doccomment">/// One immutable parent, one validation. No cache key can outlive the
+<a href=#243 id=243 data-nosnippet>243</a>/// borrow, and even a periodic interface can reuse its own extraction.
+<a href=#244 id=244 data-nosnippet>244</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">struct </span>Traces&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#245 id=245 data-nosnippet>245</a>    parent: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>NurbsVolume,
+<a href=#246 id=246 data-nosnippet>246</a>    cells: OnceCell&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;BezierCellView&gt;&gt;&gt;,
+<a href=#247 id=247 data-nosnippet>247</a>}
+<a href=#248 id=248 data-nosnippet>248</a><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>&gt; Traces&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#249 id=249 data-nosnippet>249</a>    <span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>new(parent: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>NurbsVolume) -&gt; <span class="self">Self </span>{
+<a href=#250 id=250 data-nosnippet>250</a>        <span class="self">Self </span>{
+<a href=#251 id=251 data-nosnippet>251</a>            parent,
+<a href=#252 id=252 data-nosnippet>252</a>            cells: OnceCell::new(),
+<a href=#253 id=253 data-nosnippet>253</a>        }
+<a href=#254 id=254 data-nosnippet>254</a>    }
+<a href=#255 id=255 data-nosnippet>255</a>    <span class="kw">fn </span>cells(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="kw-2">&amp;</span>[BezierCellView]&gt; {
+<a href=#256 id=256 data-nosnippet>256</a>        <span class="self">self</span>.cells
+<a href=#257 id=257 data-nosnippet>257</a>            .get_or_init(|| {
+<a href=#258 id=258 data-nosnippet>258</a>                <span class="self">self</span>.parent
+<a href=#259 id=259 data-nosnippet>259</a>                    .extract_bezier()
+<a href=#260 id=260 data-nosnippet>260</a>                    .map_err(|e| InterfaceError::Extraction(<span class="macro">format!</span>(<span class="string">"{e:?}"</span>)))
+<a href=#261 id=261 data-nosnippet>261</a>            })
+<a href=#262 id=262 data-nosnippet>262</a>            .as_deref()
+<a href=#263 id=263 data-nosnippet>263</a>            .map_err(Clone::clone)
+<a href=#264 id=264 data-nosnippet>264</a>    }
+<a href=#265 id=265 data-nosnippet>265</a>}
+<a href=#266 id=266 data-nosnippet>266</a>
+<a href=#267 id=267 data-nosnippet>267</a><span class="kw">fn </span>face_pieces(
+<a href=#268 id=268 data-nosnippet>268</a>    traces: <span class="kw-2">&amp;</span>Traces&lt;<span class="lifetime">'_</span>&gt;,
+<a href=#269 id=269 data-nosnippet>269</a>    region: <span class="kw-2">&amp;</span>BoundaryRegion,
+<a href=#270 id=270 data-nosnippet>270</a>    orientation: Orientation,
+<a href=#271 id=271 data-nosnippet>271</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;FacePiece&gt;&gt; {
+<a href=#272 id=272 data-nosnippet>272</a>    <span class="kw">let </span>parent = traces.parent;
+<a href=#273 id=273 data-nosnippet>273</a>    <span class="kw">let </span>tangents = tangent_axes(region.axis);
+<a href=#274 id=274 data-nosnippet>274</a>    <span class="kw">let </span>end = <span class="kw">if </span>region.upper {
+<a href=#275 id=275 data-nosnippet>275</a>        parent.shape[region.axis]
+<a href=#276 id=276 data-nosnippet>276</a>    } <span class="kw">else </span>{
+<a href=#277 id=277 data-nosnippet>277</a>        parent.degrees[region.axis]
+<a href=#278 id=278 data-nosnippet>278</a>    };
+<a href=#279 id=279 data-nosnippet>279</a>    <span class="kw">let </span>boundary = parent.knots[region.axis][end];
+<a href=#280 id=280 data-nosnippet>280</a>    <span class="kw">let </span>views = traces.cells()<span class="question-mark">?</span>;
+<a href=#281 id=281 data-nosnippet>281</a>    <span class="kw">let </span><span class="kw-2">mut </span>pieces = Vec::new();
+<a href=#282 id=282 data-nosnippet>282</a>    <span class="kw">for </span>view <span class="kw">in </span>views {
+<a href=#283 id=283 data-nosnippet>283</a>        <span class="kw">if </span>view.domain[region.axis][usize::from(region.upper)] != boundary {
+<a href=#284 id=284 data-nosnippet>284</a>            <span class="kw">continue</span>;
+<a href=#285 id=285 data-nosnippet>285</a>        }
+<a href=#286 id=286 data-nosnippet>286</a>        <span class="kw">let </span>degree =
+<a href=#287 id=287 data-nosnippet>287</a>            std::array::from_fn(|a| view.block.degrees[tangents[source_tangent(orientation, a)]]);
+<a href=#288 id=288 data-nosnippet>288</a>        <span class="kw">let </span>domain: [[Q; <span class="number">2</span>]; <span class="number">2</span>] = std::array::from_fn(|a| {
+<a href=#289 id=289 data-nosnippet>289</a>            <span class="kw">let </span>source = source_tangent(orientation, a);
+<a href=#290 id=290 data-nosnippet>290</a>            <span class="kw">let </span>reverse = reversed(orientation, a);
+<a href=#291 id=291 data-nosnippet>291</a>            <span class="kw">let </span><span class="kw-2">mut </span>interval = view.domain[tangents[source]]
+<a href=#292 id=292 data-nosnippet>292</a>                .map(|v| normalized(<span class="kw-2">&amp;</span>q(v), <span class="kw-2">&amp;</span>region.domain[source], reverse));
+<a href=#293 id=293 data-nosnippet>293</a>            <span class="kw">if </span>reverse {
+<a href=#294 id=294 data-nosnippet>294</a>                interval.swap(<span class="number">0</span>, <span class="number">1</span>);
+<a href=#295 id=295 data-nosnippet>295</a>            }
+<a href=#296 id=296 data-nosnippet>296</a>            interval
+<a href=#297 id=297 data-nosnippet>297</a>        });
+<a href=#298 id=298 data-nosnippet>298</a>        <span class="kw">if </span>domain.iter().any(|d| d[<span class="number">0</span>] &gt;= Q::one() || d[<span class="number">1</span>] &lt;= Q::zero()) {
+<a href=#299 id=299 data-nosnippet>299</a>            <span class="kw">continue</span>;
+<a href=#300 id=300 data-nosnippet>300</a>        }
+<a href=#301 id=301 data-nosnippet>301</a>        <span class="kw">let </span><span class="kw-2">mut </span>controls = Vec::new();
+<a href=#302 id=302 data-nosnippet>302</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..=degree[<span class="number">0</span>] {
+<a href=#303 id=303 data-nosnippet>303</a>            <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..=degree[<span class="number">1</span>] {
+<a href=#304 id=304 data-nosnippet>304</a>                <span class="kw">let </span><span class="kw-2">mut </span>at = [<span class="number">0</span>; <span class="number">3</span>];
+<a href=#305 id=305 data-nosnippet>305</a>                at[region.axis] = <span class="kw">if </span>region.upper {
+<a href=#306 id=306 data-nosnippet>306</a>                    view.block.degrees[region.axis]
+<a href=#307 id=307 data-nosnippet>307</a>                } <span class="kw">else </span>{
+<a href=#308 id=308 data-nosnippet>308</a>                    <span class="number">0
+<a href=#309 id=309 data-nosnippet>309</a>                </span>};
+<a href=#310 id=310 data-nosnippet>310</a>                <span class="kw">for </span>(a, value) <span class="kw">in </span>[i, j].into_iter().enumerate() {
+<a href=#311 id=311 data-nosnippet>311</a>                    at[tangents[source_tangent(orientation, a)]] = <span class="kw">if </span>reversed(orientation, a) {
+<a href=#312 id=312 data-nosnippet>312</a>                        degree[a] - value
+<a href=#313 id=313 data-nosnippet>313</a>                    } <span class="kw">else </span>{
+<a href=#314 id=314 data-nosnippet>314</a>                        value
+<a href=#315 id=315 data-nosnippet>315</a>                    };
+<a href=#316 id=316 data-nosnippet>316</a>                }
+<a href=#317 id=317 data-nosnippet>317</a>                <span class="kw">let </span>index = (at[<span class="number">0</span>] * (view.block.degrees[<span class="number">1</span>] + <span class="number">1</span>) + at[<span class="number">1</span>])
+<a href=#318 id=318 data-nosnippet>318</a>                    * (view.block.degrees[<span class="number">2</span>] + <span class="number">1</span>)
+<a href=#319 id=319 data-nosnippet>319</a>                    + at[<span class="number">2</span>];
+<a href=#320 id=320 data-nosnippet>320</a>                controls.push(view.block.controls[index].map(|v| Q::from_integer(v.into())));
+<a href=#321 id=321 data-nosnippet>321</a>            }
+<a href=#322 id=322 data-nosnippet>322</a>        }
+<a href=#323 id=323 data-nosnippet>323</a>        pieces.push(FacePiece {
+<a href=#324 id=324 data-nosnippet>324</a>            degree,
+<a href=#325 id=325 data-nosnippet>325</a>            domain,
+<a href=#326 id=326 data-nosnippet>326</a>            controls,
+<a href=#327 id=327 data-nosnippet>327</a>        });
+<a href=#328 id=328 data-nosnippet>328</a>    }
+<a href=#329 id=329 data-nosnippet>329</a>    <span class="prelude-val">Ok</span>(pieces)
+<a href=#330 id=330 data-nosnippet>330</a>}
+<a href=#331 id=331 data-nosnippet>331</a>
+<a href=#332 id=332 data-nosnippet>332</a><span class="comment">// The common grid contains every interior cut. Assign entire grid cells,
+<a href=#333 id=333 data-nosnippet>333</a>// never their centres; the first/last interval may clip a source span.
+<a href=#334 id=334 data-nosnippet>334</a></span><span class="kw">fn </span>coverage&lt;<span class="lifetime">'a</span>&gt;(
+<a href=#335 id=335 data-nosnippet>335</a>    pieces: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[FacePiece],
+<a href=#336 id=336 data-nosnippet>336</a>    grid: <span class="kw-2">&amp;</span>[Vec&lt;Q&gt;; <span class="number">2</span>],
+<a href=#337 id=337 data-nosnippet>337</a>    count: usize,
+<a href=#338 id=338 data-nosnippet>338</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw-2">&amp;</span><span class="lifetime">'a </span>FacePiece&gt;&gt; {
+<a href=#339 id=339 data-nosnippet>339</a>    <span class="kw">let </span><span class="kw-2">mut </span>index = <span class="macro">vec!</span>[<span class="prelude-val">None</span>; count];
+<a href=#340 id=340 data-nosnippet>340</a>    <span class="kw">let </span>width = grid[<span class="number">1</span>].len() - <span class="number">1</span>;
+<a href=#341 id=341 data-nosnippet>341</a>    <span class="kw">for </span>piece <span class="kw">in </span>pieces {
+<a href=#342 id=342 data-nosnippet>342</a>        <span class="kw">let </span>cells = |i: usize| {
+<a href=#343 id=343 data-nosnippet>343</a>            <span class="kw">let </span>[lo, hi] = <span class="kw-2">&amp;</span>piece.domain[i];
+<a href=#344 id=344 data-nosnippet>344</a>            grid[i].partition_point(|x| x &lt; lo)
+<a href=#345 id=345 data-nosnippet>345</a>                ..grid[i].partition_point(|x| x &lt;= hi).saturating_sub(<span class="number">1</span>)
+<a href=#346 id=346 data-nosnippet>346</a>        };
+<a href=#347 id=347 data-nosnippet>347</a>        <span class="kw">let </span>cols = cells(<span class="number">1</span>);
+<a href=#348 id=348 data-nosnippet>348</a>        <span class="kw">for </span>i <span class="kw">in </span>cells(<span class="number">0</span>) {
+<a href=#349 id=349 data-nosnippet>349</a>            <span class="kw">for </span>j <span class="kw">in </span>cols.clone() {
+<a href=#350 id=350 data-nosnippet>350</a>                <span class="kw">if </span>index[i * width + j].replace(piece).is_some() {
+<a href=#351 id=351 data-nosnippet>351</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(InterfaceError::MissingOrAmbiguousCoverage);
+<a href=#352 id=352 data-nosnippet>352</a>                }
+<a href=#353 id=353 data-nosnippet>353</a>            }
+<a href=#354 id=354 data-nosnippet>354</a>        }
+<a href=#355 id=355 data-nosnippet>355</a>    }
+<a href=#356 id=356 data-nosnippet>356</a>    index
+<a href=#357 id=357 data-nosnippet>357</a>        .into_iter()
+<a href=#358 id=358 data-nosnippet>358</a>        .map(|p| p.ok_or(InterfaceError::MissingOrAmbiguousCoverage))
+<a href=#359 id=359 data-nosnippet>359</a>        .collect()
+<a href=#360 id=360 data-nosnippet>360</a>}
+<a href=#361 id=361 data-nosnippet>361</a>
+<a href=#362 id=362 data-nosnippet>362</a><span class="kw">fn </span>restricted_controls(
+<a href=#363 id=363 data-nosnippet>363</a>    piece: <span class="kw-2">&amp;</span>FacePiece,
+<a href=#364 id=364 data-nosnippet>364</a>    domain: <span class="kw-2">&amp;</span>[[Q; <span class="number">2</span>]; <span class="number">2</span>],
+<a href=#365 id=365 data-nosnippet>365</a>    degree: [usize; <span class="number">2</span>],
+<a href=#366 id=366 data-nosnippet>366</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;[Q; <span class="number">4</span>]&gt;&gt; {
+<a href=#367 id=367 data-nosnippet>367</a>    <span class="kw">if </span>piece.degree == degree &amp;&amp; <span class="kw-2">&amp;</span>piece.domain == domain {
+<a href=#368 id=368 data-nosnippet>368</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(piece.controls.clone());
+<a href=#369 id=369 data-nosnippet>369</a>    }
+<a href=#370 id=370 data-nosnippet>370</a>    <span class="kw">let </span><span class="kw-2">mut </span>shape = [piece.degree[<span class="number">0</span>] + <span class="number">1</span>, piece.degree[<span class="number">1</span>] + <span class="number">1</span>, <span class="number">1</span>];
+<a href=#371 id=371 data-nosnippet>371</a>    <span class="kw">let </span><span class="kw-2">mut </span>controls = piece.controls.clone();
+<a href=#372 id=372 data-nosnippet>372</a>    <span class="kw">for </span>axis <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<a href=#373 id=373 data-nosnippet>373</a>        <span class="kw">let </span>width = <span class="kw-2">&amp;</span>piece.domain[axis][<span class="number">1</span>] - <span class="kw-2">&amp;</span>piece.domain[axis][<span class="number">0</span>];
+<a href=#374 id=374 data-nosnippet>374</a>        <span class="kw">let </span>[lo, hi] =
+<a href=#375 id=375 data-nosnippet>375</a>            std::array::from_fn(|end| (<span class="kw-2">&amp;</span>domain[axis][end] - <span class="kw-2">&amp;</span>piece.domain[axis][<span class="number">0</span>]) / <span class="kw-2">&amp;</span>width);
+<a href=#376 id=376 data-nosnippet>376</a>        (shape, controls) = map_axis(shape, <span class="kw-2">&amp;</span>controls, axis, |row| {
+<a href=#377 id=377 data-nosnippet>377</a>            <span class="kw">let </span>restricted =
+<a href=#378 id=378 data-nosnippet>378</a>                bezier::restrict(row, <span class="kw-2">&amp;</span>lo, <span class="kw-2">&amp;</span>hi).map_err(|<span class="kw">_</span>| SplineError::OutsideDomain)<span class="question-mark">?</span>;
+<a href=#379 id=379 data-nosnippet>379</a>            bezier::elevate(<span class="kw-2">&amp;</span>restricted, degree[axis]).map_err(|<span class="kw">_</span>| SplineError::DegreeReduction)
+<a href=#380 id=380 data-nosnippet>380</a>        })
+<a href=#381 id=381 data-nosnippet>381</a>        .map_err(|e| InterfaceError::Comparison(<span class="macro">format!</span>(<span class="string">"{e:?}"</span>)))<span class="question-mark">?</span>;
+<a href=#382 id=382 data-nosnippet>382</a>    }
+<a href=#383 id=383 data-nosnippet>383</a>    <span class="prelude-val">Ok</span>(controls)
+<a href=#384 id=384 data-nosnippet>384</a>}
+<a href=#385 id=385 data-nosnippet>385</a>
+<a href=#386 id=386 data-nosnippet>386</a><span class="kw">fn </span>encoded_domain(domain: <span class="kw-2">&amp;</span>[[Q; <span class="number">2</span>]; <span class="number">2</span>]) -&gt; <span class="prelude-ty">Result</span>&lt;[[Ratio; <span class="number">2</span>]; <span class="number">2</span>]&gt; {
+<a href=#387 id=387 data-nosnippet>387</a>    <span class="prelude-val">Ok</span>([
+<a href=#388 id=388 data-nosnippet>388</a>        [ratio(<span class="kw-2">&amp;</span>domain[<span class="number">0</span>][<span class="number">0</span>])<span class="question-mark">?</span>, ratio(<span class="kw-2">&amp;</span>domain[<span class="number">0</span>][<span class="number">1</span>])<span class="question-mark">?</span>],
+<a href=#389 id=389 data-nosnippet>389</a>        [ratio(<span class="kw-2">&amp;</span>domain[<span class="number">1</span>][<span class="number">0</span>])<span class="question-mark">?</span>, ratio(<span class="kw-2">&amp;</span>domain[<span class="number">1</span>][<span class="number">1</span>])<span class="question-mark">?</span>],
+<a href=#390 id=390 data-nosnippet>390</a>    ])
+<a href=#391 id=391 data-nosnippet>391</a>}
+<a href=#392 id=392 data-nosnippet>392</a>
+<a href=#393 id=393 data-nosnippet>393</a><span class="kw">impl </span>VolumeInterface {
+<a href=#394 id=394 data-nosnippet>394</a>    <span class="kw">pub fn </span>compare(
+<a href=#395 id=395 data-nosnippet>395</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#396 id=396 data-nosnippet>396</a>        first: <span class="kw-2">&amp;</span>NurbsVolume,
+<a href=#397 id=397 data-nosnippet>397</a>        second: <span class="kw-2">&amp;</span>NurbsVolume,
+<a href=#398 id=398 data-nosnippet>398</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;InterfaceCertificate&gt; {
+<a href=#399 id=399 data-nosnippet>399</a>        <span class="self">self</span>.compare_with_budget(first, second, DEFAULT_INTERFACE_CELL_BUDGET)
+<a href=#400 id=400 data-nosnippet>400</a>    }
+<a href=#401 id=401 data-nosnippet>401</a>
+<a href=#402 id=402 data-nosnippet>402</a>    <span class="kw">pub fn </span>compare_with_budget(
+<a href=#403 id=403 data-nosnippet>403</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#404 id=404 data-nosnippet>404</a>        first: <span class="kw-2">&amp;</span>NurbsVolume,
+<a href=#405 id=405 data-nosnippet>405</a>        second: <span class="kw-2">&amp;</span>NurbsVolume,
+<a href=#406 id=406 data-nosnippet>406</a>        max_cells: usize,
+<a href=#407 id=407 data-nosnippet>407</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;InterfaceCertificate&gt; {
+<a href=#408 id=408 data-nosnippet>408</a>        <span class="self">self</span>.compare_traces(<span class="kw-2">&amp;</span>Traces::new(first), <span class="kw-2">&amp;</span>Traces::new(second), max_cells)
+<a href=#409 id=409 data-nosnippet>409</a>    }
+<a href=#410 id=410 data-nosnippet>410</a>
+<a href=#411 id=411 data-nosnippet>411</a>    <span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>compare_traces(
+<a href=#412 id=412 data-nosnippet>412</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#413 id=413 data-nosnippet>413</a>        a: <span class="kw-2">&amp;</span>Traces&lt;<span class="lifetime">'_</span>&gt;,
+<a href=#414 id=414 data-nosnippet>414</a>        b: <span class="kw-2">&amp;</span>Traces&lt;<span class="lifetime">'_</span>&gt;,
+<a href=#415 id=415 data-nosnippet>415</a>        max_cells: usize,
+<a href=#416 id=416 data-nosnippet>416</a>    ) -&gt; <span class="prelude-ty">Result</span>&lt;InterfaceCertificate&gt; {
+<a href=#417 id=417 data-nosnippet>417</a>        <span class="kw">let </span>(first, second) = (a.parent, b.parent);
+<a href=#418 id=418 data-nosnippet>418</a>        <span class="self">self</span>.first.validate(first)<span class="question-mark">?</span>;
+<a href=#419 id=419 data-nosnippet>419</a>        <span class="self">self</span>.second.validate(second)<span class="question-mark">?</span>;
+<a href=#420 id=420 data-nosnippet>420</a>        <span class="kw">let </span>first_axes = tangent_axes(<span class="self">self</span>.first.axis);
+<a href=#421 id=421 data-nosnippet>421</a>        <span class="kw">let </span>second_axes = tangent_axes(<span class="self">self</span>.second.axis);
+<a href=#422 id=422 data-nosnippet>422</a>        <span class="kw">let </span>degree = std::array::from_fn(|a| {
+<a href=#423 id=423 data-nosnippet>423</a>            first.degrees[first_axes[a]]
+<a href=#424 id=424 data-nosnippet>424</a>                .max(second.degrees[second_axes[source_tangent(<span class="self">self</span>.orientation, a)]])
+<a href=#425 id=425 data-nosnippet>425</a>        });
+<a href=#426 id=426 data-nosnippet>426</a>        <span class="kw">let </span>common = common_knots(first, second, <span class="self">self</span>, degree);
+<a href=#427 id=427 data-nosnippet>427</a>        <span class="kw">let </span>count = (common[<span class="number">0</span>].len() - <span class="number">1</span>)
+<a href=#428 id=428 data-nosnippet>428</a>            .checked_mul(common[<span class="number">1</span>].len() - <span class="number">1</span>)
+<a href=#429 id=429 data-nosnippet>429</a>            .ok_or(InterfaceError::ArithmeticOverflow)<span class="question-mark">?</span>;
+<a href=#430 id=430 data-nosnippet>430</a>        <span class="kw">if </span>count &gt; max_cells {
+<a href=#431 id=431 data-nosnippet>431</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(InterfaceError::BudgetExceeded {
+<a href=#432 id=432 data-nosnippet>432</a>                required_cells: count,
+<a href=#433 id=433 data-nosnippet>433</a>                budget: max_cells,
+<a href=#434 id=434 data-nosnippet>434</a>            });
+<a href=#435 id=435 data-nosnippet>435</a>        }
+<a href=#436 id=436 data-nosnippet>436</a>        <span class="kw">let </span>a = face_pieces(a, <span class="kw-2">&amp;</span><span class="self">self</span>.first, IDENTITY)<span class="question-mark">?</span>;
+<a href=#437 id=437 data-nosnippet>437</a>        <span class="kw">let </span>b = face_pieces(b, <span class="kw-2">&amp;</span><span class="self">self</span>.second, <span class="self">self</span>.orientation)<span class="question-mark">?</span>;
+<a href=#438 id=438 data-nosnippet>438</a>        <span class="kw">let </span>grid: [Vec&lt;<span class="kw">_</span>&gt;; <span class="number">2</span>] = std::array::from_fn(|axis| common[axis].keys().cloned().collect());
+<a href=#439 id=439 data-nosnippet>439</a>        <span class="kw">let </span>first = coverage(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>grid, count)<span class="question-mark">?</span>;
+<a href=#440 id=440 data-nosnippet>440</a>        <span class="kw">let </span>second = coverage(<span class="kw-2">&amp;</span>b, <span class="kw-2">&amp;</span>grid, count)<span class="question-mark">?</span>;
+<a href=#441 id=441 data-nosnippet>441</a>        <span class="kw">for </span>(i, u) <span class="kw">in </span>grid[<span class="number">0</span>].windows(<span class="number">2</span>).enumerate() {
+<a href=#442 id=442 data-nosnippet>442</a>            <span class="kw">for </span>(j, v) <span class="kw">in </span>grid[<span class="number">1</span>].windows(<span class="number">2</span>).enumerate() {
+<a href=#443 id=443 data-nosnippet>443</a>                <span class="kw">let </span>k = i * (grid[<span class="number">1</span>].len() - <span class="number">1</span>) + j;
+<a href=#444 id=444 data-nosnippet>444</a>                <span class="kw">let </span>domain = [[u[<span class="number">0</span>].clone(), u[<span class="number">1</span>].clone()], [v[<span class="number">0</span>].clone(), v[<span class="number">1</span>].clone()]];
+<a href=#445 id=445 data-nosnippet>445</a>                <span class="kw">let </span>left = restricted_controls(first[k], <span class="kw-2">&amp;</span>domain, degree)<span class="question-mark">?</span>;
+<a href=#446 id=446 data-nosnippet>446</a>                <span class="kw">let </span>right = restricted_controls(second[k], <span class="kw-2">&amp;</span>domain, degree)<span class="question-mark">?</span>;
+<a href=#447 id=447 data-nosnippet>447</a>                <span class="kw">let </span>degrees = [degree[<span class="number">0</span>], degree[<span class="number">1</span>], <span class="number">0</span>];
+<a href=#448 id=448 data-nosnippet>448</a>                <span class="kw">if </span>left != right
+<a href=#449 id=449 data-nosnippet>449</a>                    &amp;&amp; !rational_tensor_equal(degrees, <span class="kw-2">&amp;</span>left, degrees, <span class="kw-2">&amp;</span>right)
+<a href=#450 id=450 data-nosnippet>450</a>                        .map_err(|e| InterfaceError::Comparison(e.into()))<span class="question-mark">?
+<a href=#451 id=451 data-nosnippet>451</a>                </span>{
+<a href=#452 id=452 data-nosnippet>452</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(InterfaceError::TraceMismatch {
+<a href=#453 id=453 data-nosnippet>453</a>                        domain: encoded_domain(<span class="kw-2">&amp;</span>domain)<span class="question-mark">?</span>,
+<a href=#454 id=454 data-nosnippet>454</a>                    });
+<a href=#455 id=455 data-nosnippet>455</a>                }
+<a href=#456 id=456 data-nosnippet>456</a>            }
+<a href=#457 id=457 data-nosnippet>457</a>        }
+<a href=#458 id=458 data-nosnippet>458</a>        <span class="kw">let </span>encode = |axis: usize| {
+<a href=#459 id=459 data-nosnippet>459</a>            common[axis]
+<a href=#460 id=460 data-nosnippet>460</a>                .iter()
+<a href=#461 id=461 data-nosnippet>461</a>                .map(|(value, <span class="kw-2">&amp;</span>multiplicity)| {
+<a href=#462 id=462 data-nosnippet>462</a>                    <span class="prelude-val">Ok</span>(CommonKnot {
+<a href=#463 id=463 data-nosnippet>463</a>                        parameter: ratio(value)<span class="question-mark">?</span>,
+<a href=#464 id=464 data-nosnippet>464</a>                        multiplicity,
+<a href=#465 id=465 data-nosnippet>465</a>                    })
+<a href=#466 id=466 data-nosnippet>466</a>                })
+<a href=#467 id=467 data-nosnippet>467</a>                .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()
+<a href=#468 id=468 data-nosnippet>468</a>        };
+<a href=#469 id=469 data-nosnippet>469</a>        <span class="prelude-val">Ok</span>(InterfaceCertificate {
+<a href=#470 id=470 data-nosnippet>470</a>            comparison_degree: degree,
+<a href=#471 id=471 data-nosnippet>471</a>            common_knots: [encode(<span class="number">0</span>)<span class="question-mark">?</span>, encode(<span class="number">1</span>)<span class="question-mark">?</span>],
+<a href=#472 id=472 data-nosnippet>472</a>            compared_cells: count,
+<a href=#473 id=473 data-nosnippet>473</a>            method: <span class="string">"exact homogeneous Bernstein coefficient cross-product identities on oriented affine restrictions of the common elevated knot partition; positive weight coefficients prove nonzero denominators"</span>,
+<a href=#474 id=474 data-nosnippet>474</a>        })
+<a href=#475 id=475 data-nosnippet>475</a>    }
+<a href=#476 id=476 data-nosnippet>476</a>}
 </code></pre></div></section></main></body></html>

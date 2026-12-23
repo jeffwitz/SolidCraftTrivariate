@@ -52,7 +52,7 @@
 <a href=#49 id=49 data-nosnippet>49</a>    u
 <a href=#50 id=50 data-nosnippet>50</a>}
 <a href=#51 id=51 data-nosnippet>51</a>
-<a href=#52 id=52 data-nosnippet>52</a><span class="kw">fn </span>arc(a: <span class="kw-2">&amp;</span>Point, b: <span class="kw-2">&amp;</span>Point) -&gt; <span class="prelude-ty">Result</span>&lt;Net&gt; {
+<a href=#52 id=52 data-nosnippet>52</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>arc(a: <span class="kw-2">&amp;</span>Point, b: <span class="kw-2">&amp;</span>Point) -&gt; <span class="prelude-ty">Result</span>&lt;Net&gt; {
 <a href=#53 id=53 data-nosnippet>53</a>    <span class="kw">let </span>cross = cross2(a, b);
 <a href=#54 id=54 data-nosnippet>54</a>    <span class="kw">if </span>!cross.is_positive() {
 <a href=#55 id=55 data-nosnippet>55</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"unproved minor circular arc"</span>.into());
@@ -188,35 +188,38 @@
 <a href=#185 id=185 data-nosnippet>185</a>    <span class="prelude-val">Ok</span>(out)
 <a href=#186 id=186 data-nosnippet>186</a>}
 <a href=#187 id=187 data-nosnippet>187</a>
-<a href=#188 id=188 data-nosnippet>188</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>charts(outlines: Vec&lt;Outline&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;Chart&gt;&gt; {
-<a href=#189 id=189 data-nosnippet>189</a>    <span class="kw">let </span>ring = outlines
-<a href=#190 id=190 data-nosnippet>190</a>        .iter()
-<a href=#191 id=191 data-nosnippet>191</a>        .find_map(|r| <span class="kw">match </span>r {
-<a href=#192 id=192 data-nosnippet>192</a>            Outline::Linear(rim) =&gt; <span class="prelude-val">Some</span>(rim),
-<a href=#193 id=193 data-nosnippet>193</a>            Outline::Circle(<span class="kw">_</span>) =&gt; <span class="prelude-val">None</span>,
-<a href=#194 id=194 data-nosnippet>194</a>        })
-<a href=#195 id=195 data-nosnippet>195</a>        .ok_or(<span class="string">"missing reference polygon"</span>)<span class="question-mark">?</span>;
-<a href=#196 id=196 data-nosnippet>196</a>    <span class="kw">let </span>c = centre(<span class="kw-2">&amp;</span>ring.points)<span class="question-mark">?</span>;
-<a href=#197 id=197 data-nosnippet>197</a>    <span class="kw">let </span>grid = n(<span class="number">2 </span>* ring.points.len().next_power_of_two() <span class="kw">as </span>i64);
-<a href=#198 id=198 data-nosnippet>198</a>    <span class="kw">let </span>rays = ring
-<a href=#199 id=199 data-nosnippet>199</a>        .points
-<a href=#200 id=200 data-nosnippet>200</a>        .iter()
-<a href=#201 id=201 data-nosnippet>201</a>        .map(|v| direction(sub(v, <span class="kw-2">&amp;</span>c), <span class="kw-2">&amp;</span>grid))
-<a href=#202 id=202 data-nosnippet>202</a>        .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
-<a href=#203 id=203 data-nosnippet>203</a>    <span class="kw">let </span>unit = (<span class="number">0</span>..rays.len())
-<a href=#204 id=204 data-nosnippet>204</a>        .map(|i| arc(<span class="kw-2">&amp;</span>rays[i], <span class="kw-2">&amp;</span>rays[(i + <span class="number">1</span>) % rays.len()]))
-<a href=#205 id=205 data-nosnippet>205</a>        .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
-<a href=#206 id=206 data-nosnippet>206</a>    <span class="kw">let </span>sections = outlines
-<a href=#207 id=207 data-nosnippet>207</a>        .into_iter()
-<a href=#208 id=208 data-nosnippet>208</a>        .map(|l| Section::make(l, <span class="kw-2">&amp;</span>rays))
-<a href=#209 id=209 data-nosnippet>209</a>        .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
-<a href=#210 id=210 data-nosnippet>210</a>    <span class="kw">let </span>(rows, quads) = plan(sections.iter().map(Section::core).collect())<span class="question-mark">?</span>;
-<a href=#211 id=211 data-nosnippet>211</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = wrap(<span class="kw-2">&amp;</span>sections, <span class="kw-2">&amp;</span>rows, <span class="kw-2">&amp;</span>unit)<span class="question-mark">?</span>;
-<a href=#212 id=212 data-nosnippet>212</a>    <span class="kw">for </span>q <span class="kw">in </span>quads {
-<a href=#213 id=213 data-nosnippet>213</a>        <span class="kw">let </span><span class="kw-2">mut </span>map = chart(<span class="kw-2">&amp;</span>rows, q);
-<a href=#214 id=214 data-nosnippet>214</a>        map.edges.clear();
-<a href=#215 id=215 data-nosnippet>215</a>        out.push(map);
-<a href=#216 id=216 data-nosnippet>216</a>    }
-<a href=#217 id=217 data-nosnippet>217</a>    <span class="prelude-val">Ok</span>(out)
-<a href=#218 id=218 data-nosnippet>218</a>}
+<a href=#188 id=188 data-nosnippet>188</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>directions(ring: <span class="kw-2">&amp;</span>Ring, c: <span class="kw-2">&amp;</span>Point) -&gt; Vec&lt;Point&gt; {
+<a href=#189 id=189 data-nosnippet>189</a>    <span class="kw">let </span>grid = n(<span class="number">2 </span>* ring.points.len().next_power_of_two() <span class="kw">as </span>i64);
+<a href=#190 id=190 data-nosnippet>190</a>    ring.points
+<a href=#191 id=191 data-nosnippet>191</a>        .iter()
+<a href=#192 id=192 data-nosnippet>192</a>        .map(|v| direction(sub(v, c), <span class="kw-2">&amp;</span>grid))
+<a href=#193 id=193 data-nosnippet>193</a>        .collect()
+<a href=#194 id=194 data-nosnippet>194</a>}
+<a href=#195 id=195 data-nosnippet>195</a>
+<a href=#196 id=196 data-nosnippet>196</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>charts(outlines: Vec&lt;Outline&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;Chart&gt;&gt; {
+<a href=#197 id=197 data-nosnippet>197</a>    <span class="kw">let </span>ring = outlines
+<a href=#198 id=198 data-nosnippet>198</a>        .iter()
+<a href=#199 id=199 data-nosnippet>199</a>        .find_map(|r| <span class="kw">match </span>r {
+<a href=#200 id=200 data-nosnippet>200</a>            Outline::Linear(rim) =&gt; <span class="prelude-val">Some</span>(rim),
+<a href=#201 id=201 data-nosnippet>201</a>            Outline::Circle(<span class="kw">_</span>) =&gt; <span class="prelude-val">None</span>,
+<a href=#202 id=202 data-nosnippet>202</a>        })
+<a href=#203 id=203 data-nosnippet>203</a>        .ok_or(<span class="string">"missing reference polygon"</span>)<span class="question-mark">?</span>;
+<a href=#204 id=204 data-nosnippet>204</a>    <span class="kw">let </span>c = centre(<span class="kw-2">&amp;</span>ring.points)<span class="question-mark">?</span>;
+<a href=#205 id=205 data-nosnippet>205</a>    <span class="kw">let </span>rays = directions(ring, <span class="kw-2">&amp;</span>c);
+<a href=#206 id=206 data-nosnippet>206</a>    <span class="kw">let </span>unit = (<span class="number">0</span>..rays.len())
+<a href=#207 id=207 data-nosnippet>207</a>        .map(|i| arc(<span class="kw-2">&amp;</span>rays[i], <span class="kw-2">&amp;</span>rays[(i + <span class="number">1</span>) % rays.len()]))
+<a href=#208 id=208 data-nosnippet>208</a>        .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
+<a href=#209 id=209 data-nosnippet>209</a>    <span class="kw">let </span>sections = outlines
+<a href=#210 id=210 data-nosnippet>210</a>        .into_iter()
+<a href=#211 id=211 data-nosnippet>211</a>        .map(|l| Section::make(l, <span class="kw-2">&amp;</span>rays))
+<a href=#212 id=212 data-nosnippet>212</a>        .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
+<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">let </span>(rows, quads) = plan(sections.iter().map(Section::core).collect())<span class="question-mark">?</span>;
+<a href=#214 id=214 data-nosnippet>214</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = wrap(<span class="kw-2">&amp;</span>sections, <span class="kw-2">&amp;</span>rows, <span class="kw-2">&amp;</span>unit)<span class="question-mark">?</span>;
+<a href=#215 id=215 data-nosnippet>215</a>    <span class="kw">for </span>q <span class="kw">in </span>quads {
+<a href=#216 id=216 data-nosnippet>216</a>        <span class="kw">let </span><span class="kw-2">mut </span>map = chart(<span class="kw-2">&amp;</span>rows, q);
+<a href=#217 id=217 data-nosnippet>217</a>        map.edges.clear();
+<a href=#218 id=218 data-nosnippet>218</a>        out.push(map);
+<a href=#219 id=219 data-nosnippet>219</a>    }
+<a href=#220 id=220 data-nosnippet>220</a>    <span class="prelude-val">Ok</span>(out)
+<a href=#221 id=221 data-nosnippet>221</a>}
 </code></pre></div></section></main></body></html>

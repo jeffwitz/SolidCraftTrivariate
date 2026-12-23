@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["audit_oblique_blind_pockets","build_oblique_blind_pockets"]};
+window.SIDEBAR_ITEMS = {"enum":["Source"],"fn":["audit_oblique_blind_pockets","build_oblique_blind_pockets","certify_oblique_pockets"],"struct":["CertifiedPockets"]};

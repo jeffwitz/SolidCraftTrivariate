@@ -476,9 +476,13 @@ target/release/solidcraft-trivariate<span class="w"> </span>export-step<span cla
 solidcraft<span class="w"> </span>pockets.step
 </pre></div>
 </div>
-<p>The qualified constructor checks the complete fixed recipe. Smooth periodic
-profiles with disjoint openings as in the 40 mm reference require an extension
-of this arrangement.</p>
+<p>The Rust constructor reads the stock, ordered profiles, directions and
+blind depths. It accepts a piecewise quadratic lower wall and a rectangular
+second profile of the same width, with shared ends and one strict interior
+crossing throughout the footprint. In this example changing the first depth
+from 7 to 8 mm removes another 16 cubic millimetres. Neither profile is a
+smooth periodic oval. Disjoint openings, exits through stock and crossings
+outside their common depth are not covered by this arrangement.</p>
 </section>
 <section id="native-rendering-checks">
 <h2>Native rendering checks<a class="headerlink" href="#native-rendering-checks" title="Link to this heading"></a></h2>

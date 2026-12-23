@@ -19,18 +19,18 @@ weakening certificates or repartitioning for an analysis target.
 |---|---|---|
 | Material | [Regular sections](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
-| P4 | Locked height edits and experimental revision policy under review | Separate from #323. No stable file format, host undo or general moving holes yet. |
+| P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
 | P5–P6 | Curves, pockets and route retirement remain open | No removal before independent U0 coverage, host and mechanical gates. |
 | Delivery | [Native body and feature decisions](decisions/fixed-owner-decisions.md) | Active STEP or replay changes require full T3. CAD validity is not solver admission. |
 
 ## Current work
 
-- #323 (`ac82c7b8`): #309–318 including active STEP; require uncached T3 on the exact candidate.
-- #319–322, #325: separate review of locked replay, polygon fixes, policy and curved P1 bounds.
-- #324: PR checks and a nine-group T3. The first hosted pilot failed on missing Python
-  dependencies; require a fresh complete pass. No automatic merge or production switch.
-- Keep the 502 and 230 exposed inputs for development. Do not draw the reserved set.
-  Open: 12 external misses at the search budget; retain D8 unless the owner explicitly decides otherwise.
+- #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
+- #319–322 and #325: [locked policies](capabilities/section-replay.md), polygon proposals and [curved P1 bounds](capabilities/section-refinement.md).
+  All six proposal labels are checked at compile time. P3 is polygonal. Keep D8 and require full T3 on this batch.
+- Next: mixed reentrant and oblique openings, then curved search. No new owner decision needed.
+- The 502 inputs and reviewer examples are development only. No reserved draw,
+  host permissions, solver admission or default planner switch.
 
 [Previous status and evidence](archive/status-through-2026-12-23.md) are historical.
 Keep this page short: replace the active line for a batch; put detailed evidence in the owning contract.

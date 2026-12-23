@@ -1,7 +1,8 @@
-//! Sharp closed-unit-span test for the orthogonal extrusion of a bilinear
+//! Closed-unit-span test for orthogonal extrusion. Sharp for a bilinear
 //! map. The trace/determinant test is convex minus affine. So is the upper
 //! norm test; the inverse lies in the convex hull of its corner values
 //! (affine adjugate, positive affine determinant). No grid sampling.
+mod rational;
 use crate::exact::{bezier::Q, planar};
 use num_bigint::BigInt as Z;
 use num_traits::{Signed, Zero};
@@ -35,7 +36,7 @@ impl Gram {
 
 #[derive(Debug)]
 pub(crate) struct Prism {
-    corners: Vec<Gram>,
+    bounds: Vec<Gram>,
     pub points: [planar::Point; 4],
     /// Maximum absolute cotangent. Monotone in angular condition.
     pub skew: Q,
@@ -82,14 +83,14 @@ impl Prism {
         }
         let points = xy.map(|p| p.map(|x| x / Z::from(w)));
         Ok(Self {
-            corners,
+            bounds: corners,
             points,
             skew,
         })
     }
 
     pub fn fits(&self, grid: [usize; 3], k: usize) -> bool {
-        self.corners.iter().all(|c| c.fits(grid, k))
+        self.bounds.iter().all(|c| c.fits(grid, k))
     }
 }
 

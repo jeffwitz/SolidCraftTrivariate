@@ -209,3 +209,36 @@ error below 8.53e-14 mm. These are checks of exports of the **originals**,
 not of all edited documents, not host delivery or general approximation bounds.
 The old P2 study has a different denominator (485 admitted, 17 refused).
 Neither test silently converts a construction refusal into a STEP pass.
+
+## Retaining a selection
+
+A successful result also carries an [in-memory realization](section-replay.md)
+for explicit locked-grid edits. It is not part of the interchange format,
+a permission to migrate existing models or a second layout algorithm.
+
+## Exact origin fallback for oversized lattices
+
+**Capability / polygonal only.** For `plan_section` and `plan_with_bridges`,
+try the full ordered set of side-based frames first. Only if **none** fits
+`choose_scale`, try the same ordered set with a translated origin. For each
+axis, subtract the floor of the midpoint of the extreme primitive integer
+coordinates across all stock and aperture controls, and move the inverse
+frame's origin to the old image of that point. A zero is already in the
+point set. For diameter `d`, any integer translation must have maximum
+absolute coordinate at least `ceil(d / 2)`; the chosen shift attains it.
+The two axes are independent. There is no new axis, coefficient scale,
+rounding of a point, relaxation of 4,096 or retry on a failed layout.
+
+This runs **before** D8, exactly once per intake. Distances, wall identity,
+physical aspect and quality policy are unchanged. Retain the extent refusal
+when no such frame fits; all ordinary atomic proof and storage refusals
+still apply. No new tolerance, curved intake, default or solver admission.
+
+At `a9aeaee9`, `cargo test --profile iter --offline --locked --test
+section_bridges -- lattice::` passed three tests: 50 distinct seeded
+parallelograms needing recentring, cyclic starts and oblique scaled and
+translated copies, an oversized negative and a perforated pentagon. On the
+20 exposed external oblique jobs (23 December review), 16 former successes
+kept the **entire** P3 probe; four previous extent errors became 2 A and 2 B
+(8 A, 12 B total). Independent census audit, cyclic start and transformed
+nets plus summary fields checked on all 20. No held-out or rate claim.

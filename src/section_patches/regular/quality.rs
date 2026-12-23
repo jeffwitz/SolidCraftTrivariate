@@ -14,6 +14,9 @@ use crate::{
     tolerance::{SECTION_ANGLE_NORMAL, SECTION_ANGLE_TARGET, SHARED_MAX_KAPPA as LIMIT},
 };
 use grid::Grid;
+pub(super) fn valid_factor(n: usize) -> bool {
+    grid::FACTORS.contains(&n)
+}
 use num_traits::{One, Signed, Zero};
 use std::collections::BTreeMap;
 
@@ -32,6 +35,12 @@ pub enum Failure {
     Indeterminate(&'static str),
     Storage(NurbsVolumeError),
     Angle {
+        parent: String,
+        span: usize,
+    },
+    /// The refined span did not certify the physical condition limit.
+    /// A failed bound is not a geometric invalidity verdict.
+    UncertifiedVolume {
         parent: String,
         span: usize,
     },
@@ -88,7 +97,7 @@ pub struct RefinedSection {
     pub report: Report,
 }
 
-/// Record only acute *material* corners of the authored polygon. A convex
+/// Record only acute *material* corners of the authored rim. A convex
 /// corner of a hole is reflex in the material. No credit for a generated cut.
 fn authored(sketch: &Sketch) -> Result<Corners, Failure> {
     let mut corners = Corners::new();
@@ -97,9 +106,6 @@ fn authored(sketch: &Sketch) -> Result<Corners, Failure> {
         .enumerate()
     {
         let c = super::super::contour(l);
-        if c.pieces.iter().any(|s| s.controls.len() != 2) {
-            return Err(Failure::Indeterminate("not a polygonal boundary"));
-        }
         let p: Vec<_> = c
             .pieces
             .iter()
@@ -107,8 +113,12 @@ fn authored(sketch: &Sketch) -> Result<Corners, Failure> {
             .collect();
         let ccw = planar::signed_area(&p).is_positive() == (i == 0);
         for (j, point) in p.iter().enumerate() {
-            let a = planar::sub(&p[(j + 1) % p.len()], point);
-            let b = planar::sub(&p[(j + p.len() - 1) % p.len()], point);
+            // Positive weights preserve the endpoint tangent directions.
+            // A smooth junction cannot buy an acute-corner allowance.
+            let next = &c.pieces[j].controls;
+            let prev = &c.pieces[(j + p.len() - 1) % p.len()].controls;
+            let a = planar::sub(&super::super::affine(&next[1]), point);
+            let b = planar::sub(&super::super::affine(&prev[prev.len() - 2]), point);
             let det = planar::cross2(&a, &b);
             let dot = planar::dot(&a, &b);
             if dot.is_positive() && !det.is_zero() && det.is_positive() == ccw {
@@ -136,14 +146,12 @@ fn lift(body: &mut NurbsBody, height: &Q) -> Result<(), Failure> {
 }
 
 fn spans(parent: &NurbsVolume, axial_ratio: &Q) -> Result<Vec<Prism>, Failure> {
-    if parent.degrees != [1; 3] {
-        return Err(Failure::Indeterminate("not a trilinear parent"));
-    }
     parent
         .extract_bezier()?
         .into_iter()
         .map(|c| {
-            Prism::from_controls(&c.block.controls, axial_ratio).map_err(Failure::Indeterminate)
+            Prism::from_span(c.block.degrees, &c.block.controls, axial_ratio)
+                .map_err(Failure::Indeterminate)
         })
         .collect()
 }
@@ -169,9 +177,9 @@ fn insert(parent: &mut NurbsVolume, plan: &ParentGrid, axial: usize) -> Result<(
 }
 
 /// Integer ceiling, with an explicit predicate check at the absolute cap.
-fn ceiling(mut ok: impl FnMut(usize) -> bool) -> Result<usize, Failure> {
+fn ceiling(mut ok: impl FnMut(usize) -> bool) -> Option<usize> {
     if !ok(LIMIT) {
-        return Err(Failure::Indeterminate("final condition failed"));
+        return None;
     }
     let (mut lo, mut hi) = (0, LIMIT);
     while hi - lo > 1 {
@@ -182,10 +190,15 @@ fn ceiling(mut ok: impl FnMut(usize) -> bool) -> Result<usize, Failure> {
             lo = mid;
         }
     }
-    Ok(hi)
+    Some(hi)
 }
 
-fn assess(body: &NurbsBody, grids: &[Grid], corners: &Corners) -> Result<Report, Failure> {
+fn assess(
+    body: &NurbsBody,
+    grids: &[Grid],
+    corners: &Corners,
+    locked: Option<(&[ParentGrid], usize)>,
+) -> Result<Report, Failure> {
     let mut worst = Q::zero();
     let mut free = Q::zero();
     let mut warning = None;
@@ -218,7 +231,22 @@ fn assess(body: &NurbsBody, grids: &[Grid], corners: &Corners) -> Result<Report,
         }
     }
     let before = grids.iter().map(|g| g.cells.len()).sum();
-    let (after, axial, plans) = grid::minimize(grids, before)?;
+    let (after, axial, plans) = match locked {
+        None => grid::minimize(grids, before)?,
+        Some((plans, axial)) => {
+            // Only a sealed realization of this exact normalized section
+            // supplies these counts. Insert checks each interval count;
+            // verify certifies the actual refined result at the new height.
+            if plans.len() != grids.len() {
+                return Err(Failure::Indeterminate("retained parent count mismatch"));
+            }
+            (
+                plans.iter().map(|plan| plan.spans(axial)).sum(),
+                axial,
+                plans.to_vec(),
+            )
+        }
+    };
     let (index, peak_spans) = plans
         .iter()
         .enumerate()
@@ -248,7 +276,8 @@ fn assess(body: &NurbsBody, grids: &[Grid], corners: &Corners) -> Result<Report,
         grids: plans,
         peak_parent,
         peak_spans,
-        angle_ceiling: ceiling(|k| angle_within(&worst, k))?,
+        angle_ceiling: ceiling(|k| angle_within(&worst, k))
+            .ok_or(Failure::Indeterminate("final angle condition failed"))?,
         volume_ceiling: LIMIT,
         design_corners,
         angular_warning: warning,
@@ -259,12 +288,18 @@ pub(super) fn refine(
     mut body: NurbsBody,
     sketch: &Sketch,
     axial_ratio: &Q,
+    locked: Option<(&[ParentGrid], usize)>,
 ) -> Result<(NurbsBody, RefinedSection), Failure> {
     let corners = authored(sketch)?;
     let mut grids = Vec::new();
     for p in &body.parents {
         let cells = spans(p, axial_ratio)?;
-        let [a, b, z] = p.shape.map(|n| n - 1);
+        // Count nonempty intervals, not interior control points. They differ
+        // for elevated degrees and repeated authored knots.
+        let [a, b, z] = p
+            .knots
+            .each_ref()
+            .map(|k| k.windows(2).filter(|w| w[0] != w[1]).count());
         if z != 1 || cells.len() != a * b {
             return Err(Failure::Indeterminate(
                 "expected one initial height interval",
@@ -275,7 +310,7 @@ pub(super) fn refine(
             cells,
         });
     }
-    let mut report = assess(&body, &grids, &corners)?;
+    let mut report = assess(&body, &grids, &corners, locked)?;
     let coarse = body.clone();
     for (p, g) in body.parents.iter_mut().zip(&report.grids) {
         insert(p, g, report.axial)?;
@@ -289,9 +324,14 @@ pub(super) fn refine(
 pub(super) fn verify(body: &NurbsBody, after: usize, axial_ratio: &Q) -> Result<usize, Failure> {
     let mut volume = 1;
     for p in &body.parents {
-        for c in spans(p, axial_ratio)? {
+        for (span, c) in spans(p, axial_ratio)?.iter().enumerate() {
             if !c.fits([1; 3], volume) {
-                volume = volume.max(ceiling(|k| c.fits([1; 3], k))?);
+                let bound =
+                    ceiling(|k| c.fits([1; 3], k)).ok_or_else(|| Failure::UncertifiedVolume {
+                        parent: p.id.clone(),
+                        span,
+                    })?;
+                volume = volume.max(bound);
             }
         }
     }
@@ -314,5 +354,5 @@ pub fn refined_section(recipe: &Json) -> Result<RefinedSection, Failure> {
     let section = super::from_sketch(sketch.clone()).map_err(Failure::Section)?;
     let mut body = section.witness;
     lift(&mut body, &sketch.height)?;
-    refine(body, &sketch, &Q::one()).map(|(_, certified)| certified)
+    refine(body, &sketch, &Q::one(), None).map(|(_, certified)| certified)
 }

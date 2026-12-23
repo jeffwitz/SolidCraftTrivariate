@@ -1,16 +1,74 @@
 # General edge path: resumption guide
 
-**23 December 2026 · Capability · qualification candidate, #309–318.**
-Stage the opt-in planner through `b1c80443`, STEP `e2417a21` and the
-18-suite driver `eb87e29a`. No #319, storage experiment or new cut proposal
-in this tree. Require complete uncached T3 on this exact revision before
-integration. No default dispatch, solver change or reserved campaign.
-The external exploratory review reproduced 150/150 A+B on familiar families
-and 47 A+B / 8 C / 25 misses on 80 other polygons with the current planner.
-Do not treat this as held-out evidence. Keep D8 mandatory: owner decision
-required before any unguarded mode. Open: oblique range, reentrant openings,
-complex multi-hole closures, curves, locked edits and U0 retirement.
-The owner approved policy storage in principle for the separate P4 work.
+**23 December 2026 · Capability · #324 integrated.** The 18 suites passed on
+`46cdcaef`; `77871e1d` has the same tree. Check the [replay contract](../capabilities/section-replay.md)
+for the separate policy work and the [physical certificate](../capabilities/section-refinement.md)
+for curved P1. The #319–322 + #325 batch fixes a missing revision label at the
+intersection of #320 and #322. Check all six sources and retained-grid
+refusals before integration; [full T3](../validation.md) on the combined tree.
+P3 remains polygonal. Preserve D8; mixed openings are the next search gap.
+Earlier reports below describe individual branches, not the current gate.
+
+**23 December 2026 · Capability · isolated P3/P4 compatibility check.**
+[Restart with both proposals](../capabilities/section-replay.md#combined-restart-check-on-the-two-external-families)
+`af176603`: all 40 oblique and reentrant-opening examples matched `1bacd965`
+then passed the +1 mm edit, two process reopens and exact restoration.
+Prototype policy only, not a document grant, format freeze or T3. Separate
+from the ongoing uncached #309–318 qualification on `ac82c7b8` (no #319).
+[Review gap](../blockers/2026-12-23-section-review-search.md): retain D8 unless
+the owner expressly approves a different prospective-reserve policy. No
+new draws, no switch. Curves, individual opening edits, U0 and P5–P6 open.
+
+**23 December 2026 · Capability · isolated P3 review tree.**
+[External examples and remaining gate](../blockers/2026-12-23-section-review-search.md):
+`1bacd965` reproduced both separate proposals. All 150 familiar bodies
+unchanged; other 80: 36 A, 29 B, 3 C, 12 misses. All misses reached the
+search budget; only two had a sampled reserve rejection otherwise passing
+the remaining checks. Keep D8 pending owner review. No held-out draw.
+Not the #309–318 T3 tree, no default switch or independent qualification.
+Next: address curved inputs and review the protected search gaps before
+claiming coverage. Separate revision prototype, host and U0 gates still open.
+
+**23 December 2026 · Capability · P3 on reentrant orthogonal openings.**
+[Local material intervals](../capabilities/section-bridges.md#orthogonal-wall-extensions)
+`af6e7cdf`: two proposals, same L1 closure and admission rules. Three
+targeted tests including 50 generated cases with copies. On 20 exposed
+review jobs: 18 A, 2 B, no misses; nine previous refusals recovered.
+No default change, new exception to D8, held-out draw or mechanical claim.
+Separate from the oblique origin fix and #309–318 T3. Owner approved
+retaining choices in principle; the prototype is on a different branch.
+Curves, complex layouts, P4–P6, U0 and T3 on the final revision remain open.
+
+**23 December 2026 · Capability · polygonal comparison, not default.**
+[Exact origin fallback](../capabilities/section-search.md#exact-origin-fallback-for-oversized-lattices)
+at `a9aeaee9` recovers four external oblique jobs after **all** vertex
+origins miss the existing range. No retry after D8 or quality failure.
+Three tests including 50 generated instances and transformed copies passed.
+The owner approved retaining choices in revision policy in principle; that
+prototype is separate. No D8 waiver, reserved draw or production change.
+Curves, P4 edits, U0 and T3 on this change remain open. Older notes below.
+
+**23 December 2026 · Capability · P4, opt-in revision prototype.**
+[Owner decision](../decisions/2026-12-23-section-realization.md): retain
+choices in the existing compilation policy, never a second body. [Restart
+check](../capabilities/section-replay.md#immutable-revision-prototype) `1caf85ac`:
+52 exposed height edits across processes and exact restorations, plus
+50 generated stocks and transformed copies. No search on read or edit.
+Supersedes the decision request below. Not in #319 or the #309–318 T3.
+Not a frozen format or a host grant. Open: moving one opening, curved
+sections, host undo/publication, U0 and full T3 on an integration revision.
+No further decision needed for this isolated prototype. No reserved draws.
+
+**23 December 2026 · Capability · P4, opt-in and in memory only.**
+[Locked section replay](../capabilities/section-replay.md): preserve cuts,
+identities and knots, verify old and new states, no automatic new layout.
+`60e1884e` with #318: 502 exposed height edits (+1 mm), native readbacks
+and exact restorations; same results as before reuse. No restart support.
+**Owner decision needed:** [keep the realization in the revision policy](../decisions/2026-12-23-section-realization.md)
+or [keep edits session-local](../blockers/2026-12-23-section-restart.md).
+No storage change, host or solver admission, held-out tests or switchover.
+Curves, P5–P6, U0 and full uncached T3 on the integration tree remain open.
+The STEP fix (#315) and T3 runner (#310) have separate bases. Older notes below.
 
 **23 December 2026 · Capability · polygonal search, opt-in.**
 [Local chart reuse](../capabilities/section-search.md#reuse-inside-a-single-search),

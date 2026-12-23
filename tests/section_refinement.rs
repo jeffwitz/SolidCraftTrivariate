@@ -135,13 +135,19 @@ fn budget_overflow_and_uncertified_inputs_refuse_atomically() {
         }
     }
     let stock = rect("stock", 0, 0, 24, 20, None);
-    for job in [
-        sketch(&stock, &[circle("cut", [1, 2], 4, 6)], 6),
-        sketch(&stock, &[rect("hole", 0, 0, 2, 3, Some(3))], 6),
-    ] {
-        let saved = job.to_string();
-        assert!(refined_section(&job).is_err());
-        assert_eq!(job.to_string(), saved);
+    let job = sketch(&stock, &[rect("hole", 0, 0, 2, 3, Some(3))], 6);
+    let saved = job.to_string();
+    assert!(refined_section(&job).is_err());
+    assert_eq!(job.to_string(), saved);
+}
+
+#[test]
+fn displaced_circle_has_real_walls_and_exact_volume() {
+    // Same through opening previously rejected solely by the polygon guard.
+    for (a, b, x, y, s) in [(24, 20, 1, 2, 1), (40, 48, -4, 2, 2)] {
+        let stock = rect("stock", 0, 0, a, b, None);
+        let job = sketch(&stock, &[circle("cut", [x, y], 4 * s, 6 * s)], 6 * s);
+        curved::displaced_opening(&job, [x, y], 4 * s, 6 * s);
     }
 }
 
@@ -168,3 +174,6 @@ fn interval_counts_follow_the_parent_not_its_neighbors() {
         );
     }
 }
+
+#[path = "section_refinement/curved.rs"]
+mod curved;

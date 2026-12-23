@@ -465,3 +465,14 @@ fn an_unstorable_winner_refuses_without_making_a_new_choice() {
         assert_eq!(job, saved);
     }
 }
+
+#[path = "section_bridges/replay.rs"]
+mod replay;
+#[path = "section_bridges/strips.rs"]
+mod strips;
+
+#[path = "section_bridges/lattice.rs"]
+mod lattice;
+
+#[path = "section_bridges/persistence.rs"]
+mod persistence;

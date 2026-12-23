@@ -289,6 +289,17 @@ impl NativeFeature {
             return self.deform_crossing(base, request);
         }
         let mut next = self.clone();
+        if self.is_locked_section() {
+            if row.address != Address::Height {
+                return Err("not a locked section height");
+            }
+            next.edit_locked_section(resized(
+                self.section.base_recipe(),
+                row.address,
+                lengths[0],
+            )?)?;
+            return Ok(next);
+        }
         match row.address {
             Address::Height | Address::Profile(_) => {
                 let base = resized(self.section.base_recipe(), row.address, lengths[0])?;

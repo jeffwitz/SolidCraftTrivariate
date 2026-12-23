@@ -36,7 +36,9 @@ use crate::nurbs_body::NurbsBody;
 
 mod continuation;
 mod design_tree;
+mod locked;
 mod orthogonal;
+use super::search::policy;
 mod station;
 mod wall_lineage;
 use super::native_history::CrossingPolicy;
@@ -321,6 +323,9 @@ impl NativeFeature {
     }
 
     fn edit_state(&self) -> Result<NativeHistory> {
+        if self.is_locked_section() {
+            return Err("replace the complete locked section");
+        }
         if self.station_report().is_some() {
             return Err("replace the complete station definition");
         }
@@ -372,6 +377,9 @@ impl NativeFeature {
 
     /// Reproduce the stored geometry exactly before field-specific mechanical admission.
     pub(crate) fn replayed_analysis_parents(&self) -> Result<NurbsBody> {
+        if self.is_locked_section() {
+            return Err("locked section analysis is deferred");
+        }
         if self.station_report().is_some() {
             return Err("station analysis is deferred");
         }
@@ -872,7 +880,9 @@ impl NativeFeature {
             ("body_digest", Json::String(digest(self.body()))),
             (
                 "context",
-                Json::String(if self.station_report().is_some() {
+                Json::String(if self.is_locked_section() {
+                    policy::CONTEXT.into()
+                } else if self.station_report().is_some() {
                     station::CONTEXT.into()
                 } else if self.section.crossing {
                     orthogonal::CONTEXT.into()
@@ -909,6 +919,20 @@ impl NativeFeature {
         ])?;
         if value.field("schema")?.text()? != FEATURE_SCHEMA {
             return Err("native_feature_unknown_schema");
+        }
+        // An unknown policy version must not enter the legacy replan path.
+        let replay = value.field("section")?.field("replay")?;
+        if value
+            .field("context")?
+            .text()?
+            .starts_with("polygonal-section:")
+            || replay
+                .field("context")
+                .and_then(Json::text)
+                .is_ok_and(|s| s.starts_with("polygonal-section:"))
+            || replay.field("charts").is_ok()
+        {
+            return Self::read_locked(value);
         }
         if value.field("context")?.text()? == station::CONTEXT
             || value
@@ -988,6 +1012,13 @@ impl NativeFeature {
     /// then every native edit with the same fallback rules), for audits of
     /// the stored state.
     pub fn definition_body(&self) -> Result<NurbsBody> {
+        if self.is_locked_section() {
+            return self
+                .locked_token()?
+                .replay(self.section.base_recipe())
+                .map(|v| v.body)
+                .map_err(|_| "locked section replay failed");
+        }
         if self.station_report().is_some() {
             return crate::stations::recipe::compile(self.section.base_recipe())
                 .map(|(body, _)| body)
@@ -1179,6 +1210,12 @@ pub fn is_reference(value: &Json) -> bool {
     value.field("schema").and_then(Json::text) == Ok(REFERENCE_SCHEMA)
 }
 
+fn safe_reference_token(s: &str) -> bool {
+    !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == ':')
+}
+
 pub fn reference_from_json(value: &Json) -> Result<FeatureReference> {
     value.keys(&["schema", "uuid", "revision", "host_feature"])?;
     if !is_reference(value) {
@@ -1186,12 +1223,10 @@ pub fn reference_from_json(value: &Json) -> Result<FeatureReference> {
     }
     let revision = value.field("revision")?.text()?.to_owned();
     let uuid = value.field("uuid")?.text()?.to_owned();
-    let safe = |s: &str| {
-        !s.is_empty()
-            && s.chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == ':')
-    };
-    if !safe(&uuid) || !revision.starts_with("sha256:") || !safe(&revision) {
+    if !safe_reference_token(&uuid)
+        || !revision.starts_with("sha256:")
+        || !safe_reference_token(&revision)
+    {
         return Err("native_feature_invalid_reference");
     }
     Ok(FeatureReference {

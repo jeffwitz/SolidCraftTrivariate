@@ -468,7 +468,7 @@ const CAP_LAYOUTS: [(usize, CornerPlan); 14] = [
     (1, Frame(true)),
 ];
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 struct ArrangementInput {
     contours: Vec<Contour>,
     cuts: Vec<cuts::Cut>,

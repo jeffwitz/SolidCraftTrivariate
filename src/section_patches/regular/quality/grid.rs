@@ -4,7 +4,7 @@ use super::{Failure, ParentGrid};
 use crate::exact::{section_bound::prism::Prism, spline};
 use crate::tolerance::SHARED_MAX_KAPPA as LIMIT;
 
-const FACTORS: [usize; 5] = [1, 2, 4, 8, 16];
+pub(super) const FACTORS: [usize; 5] = [1, 2, 4, 8, 16];
 type Mask = u8;
 const ALL: Mask = (1 << FACTORS.len()) - 1;
 

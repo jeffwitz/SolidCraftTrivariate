@@ -457,6 +457,23 @@ Both compare a **squared** upper bound with 2,500. The bound can exceed
 the actual squared condition number: for an identity matrix this Frobenius
 expression is 9 although the squared spectral condition number is 1.
 
+An orthogonal prism admits a sharper test. Write ``J`` as a planar block
+and an axial step h. Multiply the planar Gram matrix, planar determinant
+and squared axial step by the same fourth power of the positive weight
+polynomial. Call the results G, d and H. To test a condition limit k,
+require positive d and the following three inequalities::
+
+   k trace(G) <= (k² + 1) d
+   k² G - H I is positive semidefinite
+   k² H I - G is positive semidefinite
+
+The first bounds the ratio of the two in-plane singular values. The last
+two compare each with the axial step in both directions. In a common
+Bernstein basis it suffices to check these convex conditions coefficient
+by coefficient, with the mixed term still signed. The bound can be
+conservative. A four-corner test alone is unsafe on a curved span:
+a shear can have zero slope at both ends and a large slope inside.
+
 How to read a certificate
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 

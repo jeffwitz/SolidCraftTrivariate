@@ -1,5 +1,13 @@
 # Project status
 
+**23 December 2026 · Capability · polygonal search, opt-in.**
+[Intrinsic cyclic frame](capabilities/section-search.md#cyclic-polygonal-inputs)
+before generation and D8. At `d2742f02` both targeted tests pass for every
+stock start including the former A/C discrepancy, with transformed copies.
+Keep authored seams, design identity, D8 and rejection policy. Physical
+ranking, STEP and cost are separate reviews. No approval pending, default
+switch or reserved draws. P4–P6, U0 and full uncached T3 on final head open.
+
 **23 December 2026 · Capability · convex proposals for P3 (opt-in).**
 [Extract shared ring sides](capabilities/section-bridges.md#convex-host-cuts),
 `5c13cf4e`: 425 A / 75 B on the 500 exposed inputs. Both previously lost

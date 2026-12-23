@@ -3,12 +3,13 @@
 **Capability, explicit comparison only.** `section_patches::search::plan_section`
 consumes an audited sketch: simple integer polygons and disjoint, strictly
 internal through removals, no curved spans, shift, blind cut, addition or
-guide. The first oriented side sets a similarity frame. Project by dot and
-cross, divide the two coordinates by their common integer content and retain
-the inverse rational affine map. Require a nonzero side and primitive planar
-extent within the existing planner range. Generate in this frame, then restore
-world coordinates and actual height for volume decisions. A transformed
-stock with the same authored ordering has the same search coordinates.
+guide. A canonical oriented stock side sets a similarity frame for unseamed
+polygons. Project by dot and cross, divide both coordinates by their common
+integer content and retain the inverse rational affine map. Require a
+nonzero side and primitive planar extent within the existing planner range.
+Generate in this frame, then restore world coordinates and actual height
+for volume decisions. Changing only the serialization start preserves the
+search coordinates when oriented wall identities travel with their spans.
 Storage limits apply to all nets. No new recipe, default, plugin or solver.
 
 ## Candidates, not constructors
@@ -58,3 +59,32 @@ Separate `Reserve`, explicit P1 violations, cost or grid exhaustion from
 construction or proof errors. Failure to close does not prove that the
 physical sketch is impossible. Do not equate P1 without D8 with this
 stricter admission policy. [Exposed diagnostic](../reviews/2026-12-23-section-search/README.md).
+
+## Cyclic polygonal inputs
+
+For unseamed polygons the first serialized vertex is not a design choice.
+Keep winding, feature order, the directed side identifiers and each span's
+metadata together. Compare outer sides by decreasing squared length. For
+an incoming side, start the stock at its end, using the outgoing side for
+projection. Group by length and skip projections outside the existing
+primitive planner range. Among equally long feasible sides compare the full
+stock cycle, then the opening cycles in operation order, using exact dot
+and cross coordinates relative to the incoming side. Start each comparison
+of an opening at its lexicographically least projected vertex; rotate its
+spans together to a fixed successor for construction. Only ties of the full
+geometric key use the stable incoming wall id. A positive planar similarity
+scales both coordinates by the same positive factor, preserving their order.
+
+This controls both the generators and the D8 analysis before any candidate
+is evaluated. It does not choose whichever frame has the weakest reserve.
+No change to the quarter-side rule, exemption or two capacity checks. Leave
+authored NURBS seams and corner profiles alone. No reversal, relabeling or
+permutation of the design history is promised. No new tolerance or change
+to the original `regular_section` call.
+
+`cargo test --profile iter --locked --offline --test section_bridges`:
+the two cyclic regressions at `d2742f02` exercise every start of a rectangle
+and of a symmetric square, with rotated openings and transformed copies.
+Require identical complete trials, tie choices, stop status, coarse and final
+bodies. The near-margin case previously changed from A to C. Generated
+controls and independent corpus results are separate from these two tests.

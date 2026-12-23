@@ -1,5 +1,17 @@
 # Project status
 
+**23 December 2026 · Capability · qualification candidate, #309–318.**
+Stage the opt-in planner through `b1c80443`, STEP `e2417a21` and the
+18-suite driver `eb87e29a`. No #319, storage experiment or new cut proposal
+in this tree. Require complete uncached T3 on this exact revision before
+integration. No default dispatch, solver change or reserved campaign.
+The external exploratory review reproduced 150/150 A+B on familiar families
+and 47 A+B / 8 C / 25 misses on 80 other polygons with the current planner.
+Do not treat this as held-out evidence. Keep D8 mandatory: owner decision
+required before any unguarded mode. Open: oblique range, reentrant openings,
+complex multi-hole closures, curves, locked edits and U0 retirement.
+The owner approved policy storage in principle for the separate P4 work.
+
 **23 December 2026 · Capability · polygonal search, opt-in.**
 [Local chart reuse](capabilities/section-search.md#reuse-inside-a-single-search),
 `73eb82ea` vs `9bae3a9b`: identical release trials and both nets on all

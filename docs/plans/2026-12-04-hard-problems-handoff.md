@@ -1,6 +1,16 @@
 # General edge path: resumption guide
 
 **23 December 2026 · Capability · polygonal search, opt-in.**
+[Local chart reuse](../capabilities/section-search.md#reuse-inside-a-single-search),
+`73eb82ea` vs `9bae3a9b`: identical release trials and both nets on all
+502 exposed inputs including a cyclic shift. Sum of 11 process-CPU medians
+46.33 → 30.31 s. Not a claim on new inputs or a host-latency measurement.
+[Independent STEP readback](../capabilities/section-search.md#independent-interchange-readback):
+502 original bodies in both views using the separate #315. No policy,
+threshold or dispatch change. P4, curves, P5–P6, U0 and full uncached T3 on
+the integration revision remain open. No storage decision in this change.
+
+**23 December 2026 · Capability · polygonal search, opt-in.**
 [Rank at physical aspect ratio before world storage](../capabilities/section-search.md#physical-ranking-before-storage).
 `20021714` on 500 exposed inputs: 425 A / 75 B, 5,039 parents and 5,236 final
 spans. Including both witnesses, 502/502 preserve the census on a cyclic

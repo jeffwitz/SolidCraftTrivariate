@@ -47,3 +47,14 @@ wall and trial, keep explicit budgets and repeat the independent tests on
 all exposed cases. No third recovery attempt pending the decision. Curved
 sections, realization persistence, blind pockets, U0 and release qualification
 remain separate and open.
+
+## Resolution
+
+**23 December 2026, owner-approved follow-up.** The above failures of P2
+and P3 stand. Instead of adding partial spokes, recover shared sides of
+existing convex ring proposals in the same L1 closure. At `5c13cf4e`, both
+inputs are B with 12 parents and 12 spans, no insertion, angular ceiling 14,
+volume ceilings 18 and 16 respectively. See `guarded_convex_cut_recoveries_preserve_design_walls`
+in `tests/section_bridges.rs`: both still encounter rejected D8 proposals;
+all 13 authored walls survive in the winners under both tested similarities.
+No relaxed reserve, no new closer, no blanket authorization to switch routes.

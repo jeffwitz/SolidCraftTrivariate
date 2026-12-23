@@ -134,3 +134,9 @@ call still lifts first and checks the physical bodies with unit scale.
   winning height. `cargo test --profile iter --locked --offline --test
   regular_sections --test section_bridges --test section_refinement --test
   section_search`: 29 active passed, one ignored. No held-out result or T3.
+
+## Retaining a selection
+
+A successful result also carries an [in-memory realization](section-replay.md)
+for explicit locked-grid edits. It is not part of the interchange format,
+a permission to migrate existing models or a second layout algorithm.

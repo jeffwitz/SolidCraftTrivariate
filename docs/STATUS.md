@@ -1,5 +1,13 @@
 # Project status
 
+**Capability · P2 · 23 December 2026.** [Opt-in polygonal layout search](capabilities/section-search.md)
+retains the L1 candidates and closure. Exact material intervals, intrinsic
+frame, mobile cuts on success and checks of D8 before and after P1. See
+[development comparison](reviews/2026-12-23-section-search/README.md).
+P0/independent T3/P1 drafts 309/310/311. No dispatch, solver or host change.
+No protected draw or integration. Next: P3 whole-wall bridge pairs, then
+P4–P6, U0 and full uncached T3 on the proposed head. No decision pending.
+
 **Capability · P1 · 23 December 2026.** Main is PR 308 (`931df713`).
 P0 and independent T3 suites are in draft PRs 309 and 310. Opt-in
 [dyadic refinement](capabilities/section-refinement.md) on the first L1 plan,

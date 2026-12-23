@@ -38,7 +38,7 @@ mod offset_fit;
 mod orthogonal_crossing;
 mod pocket_rim;
 mod regular;
-pub use regular::{quality, regular_section, RegularSection};
+pub use regular::{quality, regular_section, search, RegularSection};
 pub mod side_exit;
 mod sketch_input;
 mod through_cut;
@@ -468,7 +468,7 @@ const CAP_LAYOUTS: [(usize, CornerPlan); 14] = [
     (1, Frame(true)),
 ];
 
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 struct ArrangementInput {
     contours: Vec<Contour>,
     cuts: Vec<cuts::Cut>,
@@ -530,6 +530,7 @@ fn planned_layout_once(
             arcs,
             dyadic,
             reverse_parity,
+            cuts::Placement::Rays,
         )?
     } else {
         (cuts::conforming_cuts(&mut contours)?, Default::default())

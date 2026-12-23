@@ -4,11 +4,15 @@ use solidcraft_trivariate::{
     interchange,
     json::{object, parse, Json},
     nurbs_body::NurbsBody,
-    section_patches::{native_body_rings, quality, regular_section},
+    section_patches::{native_body_rings, quality, regular_section, search},
 };
 use std::io::{self, BufRead};
 
-fn build(route: &str, input: &Json) -> Result<(NurbsBody, String), String> {
+fn build(
+    route: &str,
+    input: &Json,
+    initial: &mut Option<NurbsBody>,
+) -> Result<(NurbsBody, String), String> {
     match route {
         "legacy" => {
             let model = interchange::build(input)?;
@@ -27,13 +31,41 @@ fn build(route: &str, input: &Json) -> Result<(NurbsBody, String), String> {
             }
             Ok((body, route.into()))
         }
-        "P1" => {
-            let result = quality::refined_section(input).map_err(|e| format!("{e:?}"))?;
+        "P1" | "P2" => {
+            let (result, label) = if route == "P2" {
+                let s = search::plan_section(input).map_err(|e| format!("{e:?}"))?;
+                *initial = Some(s.initial);
+                let win = &s.trials[s.winner];
+                let first = s.trials.iter().find_map(|t| t.result.as_ref().ok());
+                let other = s.trials[s.strict].result.as_ref().unwrap();
+                let stats = format!(
+                    ";{:?};{};{};{};{:?};{:?};{};{};{};{}",
+                    win.source,
+                    win.variant,
+                    s.trials.len(),
+                    s.trials.iter().filter(|t| t.result.is_ok()).count(),
+                    s.stop,
+                    other.level,
+                    other.after,
+                    first.map_or(0, |r| r.after),
+                    s.trials
+                        .iter()
+                        .filter(|t| matches!(t.result, Err(search::Reject::Reserve)))
+                        .count(),
+                    s.strict == s.winner
+                );
+                (s.refined, stats)
+            } else {
+                (
+                    quality::refined_section(input).map_err(|e| format!("{e:?}"))?,
+                    String::new(),
+                )
+            };
             let r = result.report;
             Ok((
                 result.body,
                 format!(
-                    "{:?};{};{};{};{};{};{};{};{}",
+                    "{:?};{};{};{};{};{};{};{};{}{label}",
                     r.level,
                     r.before,
                     r.after,
@@ -55,13 +87,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let route = std::env::args().nth(1).ok_or("expected adapter")?;
     for line in io::stdin().lock().lines() {
         let input = parse(&line?)?;
-        let answer = match build(&route, &input) {
+        let mut initial = None;
+        let answer = match build(&route, &input, &mut initial) {
             Ok((body, method)) => {
                 let saved = body.to_json();
                 let reopened = NurbsBody::from_json(&parse(&saved.to_string())?)?;
                 reopened.validate_interface_orientation()?;
                 assert_eq!(body, reopened, "native round trip");
-                object([("body", saved), ("method", Json::String(method))])
+                if let Some(untouched) = initial {
+                    let coarse = untouched.to_json();
+                    let before = NurbsBody::from_json(&parse(&coarse.to_string())?)?;
+                    before.validate_interface_orientation()?;
+                    assert_eq!(untouched, before);
+                    object([
+                        ("body", saved),
+                        ("method", Json::String(method)),
+                        ("initial", coarse),
+                    ])
+                } else {
+                    object([("body", saved), ("method", Json::String(method))])
+                }
             }
             Err(e) if route != "reopen" => object([("refusal", Json::String(e))]),
             Err(e) => return Err(e.into()),

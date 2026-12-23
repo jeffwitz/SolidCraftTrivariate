@@ -2,6 +2,7 @@
 //! the exact oriented boundary chain before they may enter the native body.
 mod chart;
 pub mod quality;
+pub mod search;
 use super::*;
 use crate::{
     curved_skeleton::{self, Sketch},
@@ -211,7 +212,7 @@ pub fn regular_section(recipe: &Json) -> Result<RegularSection, String> {
     from_sketch(curved_skeleton::separated_section(recipe)?)
 }
 
-fn from_sketch(sketch: Sketch) -> Result<RegularSection, String> {
+fn sections(sketch: &Sketch) -> Result<(Vec<Contour>, Vec<bool>), String> {
     if sketch
         .operations
         .iter()
@@ -233,27 +234,43 @@ fn from_sketch(sketch: Sketch) -> Result<RegularSection, String> {
         reverse.push((area > Q::zero()) != (i == 0));
         original.push(c);
     }
+    Ok((original, reverse))
+}
+
+fn proposals(
+    original: &[Contour],
+    placement: cuts::Placement,
+) -> impl Iterator<Item = Result<ArrangementInput, &'static str>> + '_ {
+    ring_variants()
+        .map(|v| (v, None))
+        .chain(
+            CAP_LAYOUTS
+                .iter()
+                .map(|&(i, c)| (ring_variants().nth(i).unwrap(), Some(c))),
+        )
+        .map(move |((a, b, c, d), phase)| {
+            let mut contours = original.to_vec();
+            let (cuts, designated) = cuts::ring_cuts(&mut contours, a, b, c, d, phase, placement)?;
+            Ok(ArrangementInput {
+                contours,
+                cuts,
+                designated,
+            })
+        })
+}
+
+fn from_sketch(sketch: Sketch) -> Result<RegularSection, String> {
+    let (original, reverse) = sections(&sketch)?;
     let mut seen = vec![];
     let mut refusal = None;
     let mut best: Option<RegularSection> = None;
-    let plans = ring_variants().map(|v| (v, None)).chain(
-        CAP_LAYOUTS
-            .iter()
-            .map(|&(i, c)| (ring_variants().nth(i).unwrap(), Some(c))),
-    );
-    for ((a, b, c, d), phase) in plans {
-        let mut contours = original.clone();
-        let (cuts, designated) = match cuts::ring_cuts(&mut contours, a, b, c, d, phase) {
-            Ok(a) => a,
+    for proposal in proposals(&original, cuts::Placement::Rays) {
+        let input = match proposal {
+            Ok(input) => input,
             Err(e) => {
                 refusal.get_or_insert(e.to_owned());
                 continue;
             }
-        };
-        let input = ArrangementInput {
-            contours,
-            cuts,
-            designated,
         };
         if seen.contains(&input) {
             continue;

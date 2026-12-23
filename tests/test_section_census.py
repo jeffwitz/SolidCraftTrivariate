@@ -82,3 +82,38 @@ class RestrictionIdentity(unittest.TestCase):
                 bad['id'] = 'replaced'
             with self.assertRaises(ValueError):
                 parent(a, bad, 2 if kind == 'layers' else 1)
+
+
+class WallIdentity(unittest.TestCase):
+    def test_exact_identity_and_domain_tampering(self):
+        from scripts.experiments.section_census.search import walls
+        job = recipe([], 7, [(2, 1), (12, 4), (10, 9), (0, 6)])
+        for motion in [(1, 0, 0, 0), (0, 1, -3, 5), (3, 4, 7, 11)]:
+            part = transform(job, *motion)
+            body = prism(part)
+            body['parents'][0]['id'] = 'prism'
+            regions = body['boundary_regions'] = []
+            for i, (axis, upper) in enumerate([(1, False), (0, True), (1, True), (0, False)]):
+                for a, b in ((0, 1), (1, 2)):
+                    regions.append(dict(region=dict(parent='prism', axis=axis, upper=upper,
+                                                    domain=[[[a, 2], [b, 2]], [[0, 1], [1, 1]]]),
+                                        lineage=dict(operation_id='s-op', role='lateral',
+                                                     sketch_entity_id='stock-e'+str(i))))
+            self.assertEqual(walls(part, body), 8)
+            for failure in ('edge', 'operation', 'endpoint', 'duplicate', 'missing', 'cap'):
+                bad = deepcopy(body)
+                pieces = bad['boundary_regions']
+                if failure == 'edge':
+                    pieces[0]['lineage']['sketch_entity_id'] = 'stock-e1'
+                elif failure == 'operation':
+                    pieces[0]['lineage']['operation_id'] = 'neighbor'
+                elif failure == 'endpoint':
+                    pieces[0]['region']['domain'][0][1] = [1, 3]
+                elif failure == 'duplicate':
+                    pieces.append(pieces[0])
+                elif failure == 'cap':
+                    pieces[0]['region']['axis'] = 2
+                else:
+                    pieces.pop()
+                with self.assertRaises(ValueError):
+                    walls(part, bad)

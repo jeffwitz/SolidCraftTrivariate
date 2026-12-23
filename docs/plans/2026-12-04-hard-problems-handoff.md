@@ -1,5 +1,9 @@
 # General edge path: resumption guide
 
+**23 December 2026 · P2.** [Compare L1 closures](../capabilities/section-search.md)
+behind an explicit call. Preserve both D8 checks. A failed search is not an
+invalid sketch. P3 must add cut proposals only. No replacement by default.
+
 **23 December 2026 · P1.** [Exact tensor refinement](../capabilities/section-refinement.md)
 retains through-section parents, domains and design lineage. Independent
 checks use the P0 L1 baseline. Do not equate P1 with a treatment-support

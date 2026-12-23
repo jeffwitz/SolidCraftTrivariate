@@ -87,3 +87,19 @@ pub(crate) fn clip(subject: &[Point], clipper: &[Point]) -> Vec<Point> {
     }
     polygon
 }
+
+/// Exact parity in a simple loop, for a point known not to be on the boundary.
+pub(crate) fn inside(polygon: &[Point], p: &Point) -> bool {
+    let mut crossings = false;
+    for i in 0..polygon.len() {
+        let (a, b) = (&polygon[i], &polygon[(i + 1) % polygon.len()]);
+        if (a[1] > p[1]) != (b[1] > p[1]) {
+            let t = (&p[1] - &a[1]) / (&b[1] - &a[1]);
+            let x = &a[0] + t * (&b[0] - &a[0]);
+            if x > p[0] {
+                crossings = !crossings;
+            }
+        }
+    }
+    crossings
+}

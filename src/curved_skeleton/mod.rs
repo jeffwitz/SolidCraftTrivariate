@@ -21,7 +21,7 @@ use crate::json::Json;
 pub(crate) use cells::coons;
 pub(crate) use cells::integral as integral_controls;
 pub(crate) use input::admits;
-pub(crate) use input::{decimal, parse_section, Loop, Sketch};
+pub(crate) use input::{decimal, parse_section, Loop, Sketch, Span};
 use std::collections::BTreeSet;
 
 /// Check the exact span weights, identities and projective closure of a persisted cutter.
@@ -117,6 +117,23 @@ pub(crate) fn separated_section(recipe: &Json) -> Result<Sketch, &'static str> {
         }
         bisect(&mut sketch, &conflicts)?;
     }
+}
+
+/// The D8 operator consumes exact integer polygons. No rounding, curved
+/// proxy or host fallback inside the polygonal candidate search.
+pub(crate) fn support_job(
+    sketch: &Sketch,
+) -> Result<crate::sketch_layers::SketchLayers, &'static str> {
+    if cells::loops(sketch)
+        .iter()
+        .any(|loop_| cells::is_curved(loop_))
+    {
+        return Err("not an integer polygonal section");
+    }
+    cells::choose_scale(sketch)?;
+    let scale = crate::sketch_corner_supports::SUPPORT_GRID.into();
+    let loops = cells::planner_polygons(sketch, &scale, 1.0)?.ok_or("missing support polygons")?;
+    cells::job(sketch, &loops, &1.into())
 }
 
 pub(crate) struct Section {

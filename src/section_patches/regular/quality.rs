@@ -253,7 +253,10 @@ fn assess(body: &NurbsBody, grids: &[Grid], corners: &Corners) -> Result<Report,
     })
 }
 
-fn refine(mut body: NurbsBody, sketch: &Sketch) -> Result<RefinedSection, Failure> {
+pub(super) fn refine(
+    mut body: NurbsBody,
+    sketch: &Sketch,
+) -> Result<(NurbsBody, RefinedSection), Failure> {
     let corners = authored(sketch)?;
     lift(&mut body, &sketch.height)?;
     let mut grids = Vec::new();
@@ -271,6 +274,7 @@ fn refine(mut body: NurbsBody, sketch: &Sketch) -> Result<RefinedSection, Failur
         });
     }
     let mut report = assess(&body, &grids, &corners)?;
+    let coarse = body.clone();
     let mut volume = 1;
     for (p, g) in body.parents.iter_mut().zip(&report.grids) {
         insert(p, g, report.axial)?;
@@ -289,7 +293,7 @@ fn refine(mut body: NurbsBody, sketch: &Sketch) -> Result<RefinedSection, Failur
     if actual.spans != report.after {
         return Err(Failure::Indeterminate("refinement count mismatch"));
     }
-    Ok(RefinedSection { body, report })
+    Ok((coarse, RefinedSection { body, report }))
 }
 
 /// Refine the L1 candidate without changing dispatch, editing a stored body,
@@ -298,5 +302,5 @@ pub fn refined_section(recipe: &Json) -> Result<RefinedSection, Failure> {
     let sketch =
         curved_skeleton::separated_section(recipe).map_err(|e| Failure::Section(e.into()))?;
     let section = super::from_sketch(sketch.clone()).map_err(Failure::Section)?;
-    refine(section.witness, &sketch)
+    refine(section.witness, &sketch).map(|(_, certified)| certified)
 }

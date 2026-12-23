@@ -1,0 +1,228 @@
+//! Bounded search, single L1 closure and P1 certificate. No recipe dispatch.
+mod frame;
+mod mobile;
+use super::{
+    quality::{self, Failure, Level, RefinedSection, Report},
+    *,
+};
+use crate::sketch_corner_supports::{self, Support};
+
+const SLIDE_BUDGET: usize = 6;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Proposal {
+    Original,
+    Chord,
+    Slide,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Stop {
+    Exhausted,
+    BudgetReached,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Reject {
+    Arrangement(String),
+    Reserve,
+    Map(Failure),
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Trial {
+    pub source: Proposal,
+    pub variant: usize,
+    pub result: Result<Report, Reject>,
+}
+
+#[derive(Debug)]
+pub struct Selected {
+    /// Exact pre-insertion body at the requested height, for restriction audits.
+    pub initial: NurbsBody,
+    pub refined: RefinedSection,
+    pub winner: usize,
+    pub strict: usize,
+    pub trials: Vec<Trial>,
+    pub stop: Stop,
+}
+
+#[derive(Debug)]
+pub enum Refusal {
+    Intake(String),
+    Unsupported(&'static str),
+    NoPlan { trials: Vec<Trial>, stop: Stop },
+}
+
+fn order(r: &Report, strict: bool) -> (u8, usize, usize, usize, usize) {
+    let band = if strict {
+        r.level as u8
+    } else {
+        u8::from(r.level == Level::C)
+    };
+    (
+        band,
+        r.after,
+        r.grids.len(),
+        r.volume_ceiling,
+        r.angle_ceiling,
+    )
+}
+
+struct Search<'a> {
+    sketch: &'a Sketch,
+    world: &'a Sketch,
+    basis: crate::exact::frame::PlanarFrame,
+    reverse: &'a [bool],
+    supports: Vec<Support>,
+    seen: Vec<ArrangementInput>,
+    trials: Vec<Trial>,
+    capacity_seeds: Vec<usize>,
+    winner: Option<(usize, RefinedSection, usize, NurbsBody)>,
+}
+
+impl Search<'_> {
+    fn evaluate(&self, input: &ArrangementInput) -> Result<(NurbsBody, RefinedSection), Reject> {
+        let plan = attempt(self.sketch, self.reverse, input).map_err(Reject::Arrangement)?;
+        let capacity = |b: &NurbsBody| {
+            sketch_corner_supports::capacity_controls(
+                &self.supports,
+                sketch_corner_supports::SUPPORT_GRID,
+                b.parents.iter().flat_map(|p| &p.controls),
+            )
+        };
+        if !capacity(&plan.witness) {
+            return Err(Reject::Reserve);
+        }
+        let mut witness = plan.witness;
+        frame::change(&self.basis, &mut witness, false).map_err(Reject::Map)?;
+        let (initial, section) = quality::refine(witness, self.world).map_err(Reject::Map)?;
+        if section.report.before != section.report.after && !self.supports.is_empty() {
+            let mut final_net = section.body.clone();
+            frame::change(&self.basis, &mut final_net, true).map_err(Reject::Map)?;
+            if !capacity(&final_net) {
+                return Err(Reject::Reserve);
+            }
+        }
+        Ok((initial, section))
+    }
+
+    fn offer(
+        &mut self,
+        source: Proposal,
+        variant: usize,
+        input: Result<ArrangementInput, &'static str>,
+    ) {
+        let index = self.trials.len();
+        let result = match input {
+            Err(e) => Err(Reject::Arrangement(e.into())),
+            Ok(value) => {
+                if self.seen.contains(&value) {
+                    return;
+                }
+                let result = self.evaluate(&value).map(|(initial, section)| {
+                    let r = section.report.clone();
+                    if self
+                        .winner
+                        .as_ref()
+                        .is_none_or(|(_, s, _, _)| order(&r, false) < order(&s.report, false))
+                    {
+                        self.winner = Some((index, section, self.seen.len(), initial));
+                    }
+                    r
+                });
+                if matches!(result, Err(Reject::Reserve)) {
+                    self.capacity_seeds.push(self.seen.len());
+                }
+                self.seen.push(value);
+                result
+            }
+        };
+        self.trials.push(Trial {
+            source,
+            variant,
+            result,
+        });
+    }
+
+    fn finish(self, stop: Stop) -> Result<Selected, Refusal> {
+        let Some((winner, refined, _, initial)) = self.winner else {
+            return Err(Refusal::NoPlan {
+                trials: self.trials,
+                stop,
+            });
+        };
+        let strict = self
+            .trials
+            .iter()
+            .enumerate()
+            .filter_map(|(i, t)| t.result.as_ref().ok().map(|r| (order(r, true), i)))
+            .min()
+            .map(|(_, i)| i)
+            .unwrap_or(winner);
+        Ok(Selected {
+            initial,
+            refined,
+            winner,
+            strict,
+            trials: self.trials,
+            stop,
+        })
+    }
+}
+
+/// Opt-in comparison. The first L1 solution is never displaced by a search
+/// timeout or a slide budget. Like every candidate it must pass D8 and P1.
+pub fn plan_section(recipe: &Json) -> Result<Selected, Refusal> {
+    let world =
+        curved_skeleton::separated_section(recipe).map_err(|e| Refusal::Intake(e.into()))?;
+    let (sketch, basis) = frame::normalized(&world).map_err(Refusal::Unsupported)?;
+    let (original, reverse) = sections(&sketch).map_err(Refusal::Intake)?;
+    let job = curved_skeleton::support_job(&sketch).map_err(Refusal::Unsupported)?;
+    let mut search = Search {
+        world: &world,
+        basis,
+        sketch: &sketch,
+        reverse: &reverse,
+        supports: sketch_corner_supports::supports(&job),
+        capacity_seeds: vec![],
+        seen: vec![],
+        trials: vec![],
+        winner: None,
+    };
+    for (source, mode) in [
+        (Proposal::Original, cuts::Placement::Rays),
+        (Proposal::Chord, cuts::Placement::Chords),
+    ] {
+        for (i, p) in proposals(&original, mode).enumerate() {
+            search.offer(source, i, p);
+        }
+    }
+    // A fixed candidate budget, not a time limit. The regular variants above
+    // always have their own slots. A successful closure still gets slides.
+    // Give each near miss a chance. A failed arrangement cannot starve
+    // the first closed layout that needs more room at a stock corner.
+    let mut seeds: Vec<_> = search.winner.iter().map(|(_, _, i, _)| *i).collect();
+    seeds.extend(search.capacity_seeds.iter().take(2));
+    if seeds.is_empty() {
+        seeds.extend(0..search.seen.len().min(2));
+    }
+    let mut slides = seeds
+        .into_iter()
+        .map(|i| mobile::candidates(&original, &search.seen[i]).into_iter())
+        .collect::<Vec<_>>();
+    let mut count = 0;
+    loop {
+        let before = count;
+        for p in slides.iter_mut().filter_map(Iterator::next) {
+            if count == SLIDE_BUDGET {
+                return search.finish(Stop::BudgetReached);
+            }
+            search.offer(Proposal::Slide, count, Ok(p));
+            count += 1;
+        }
+        if count == before {
+            return search.finish(Stop::Exhausted);
+        }
+    }
+}

@@ -22,8 +22,15 @@ fn quad_json(q: &Quad) -> Json {
     array(q, |p| array(*p, num))
 }
 
-fn candidates(s: &Scene, only: bool) -> (Vec<layout::Bridge>, Vec<Json>) {
+#[derive(Clone, Copy, PartialEq)]
+enum Search {
+    All,
+    Contacts,
+    Nearest,
+}
+fn candidates(s: &Scene, search: Search) -> (Vec<layout::Bridge>, Vec<Json>) {
     let cues = contacts::detect(s);
+    let nearest = contacts::nearest(s);
     let mut rows = Vec::new();
     let mut bridges = Vec::new();
     for (i, a) in s.cuts.iter().enumerate() {
@@ -33,7 +40,10 @@ fn candidates(s: &Scene, only: bool) -> (Vec<layout::Bridge>, Vec<Json>) {
                     let key = [i, u, j, v];
                     let cue = cues.get(&key);
                     let suggested = cue.is_some_and(|c| c.clear);
-                    if only && !suggested {
+                    let closest = nearest.contains(&key);
+                    if search == Search::Contacts && !suggested
+                        || search == Search::Nearest && !closest
+                    {
                         continue;
                     }
                     let (q, status, k) = layout::evaluate(s, key);
@@ -49,6 +59,7 @@ fn candidates(s: &Scene, only: bool) -> (Vec<layout::Bridge>, Vec<Json>) {
                         ("key", array(key, num)),
                         ("cue", text(cue.map_or("none", |c| c.kind))),
                         ("proposed", Json::Bool(suggested)),
+                        ("nearest", Json::Bool(closest)),
                         ("disks", cue.map_or(Json::Null, |c| c.witnesses())),
                         ("status", text(status)),
                         ("ceiling", k.map_or(Json::Null, num)),
@@ -64,10 +75,11 @@ fn run() -> std::result::Result<String, Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
     let path = args.next().ok_or("expected recipe path or -")?;
     let mut mode = "report";
-    let mut only = false;
+    let mut search = Search::All;
     for arg in args {
         match arg.as_str() {
-            "--contacts-only" => only = true,
+            "--contacts-only" if search == Search::All => search = Search::Contacts,
+            "--nearest-only" if search == Search::All => search = Search::Nearest,
             "--native" if mode == "report" => mode = "native",
             "--step" if mode == "report" => mode = "step",
             _ => return Err("unexpected option".into()),
@@ -80,7 +92,7 @@ fn run() -> std::result::Result<String, Box<dyn std::error::Error>> {
         input = std::fs::read_to_string(path)?;
     }
     let s = Scene::parse(&parse(&input)?)?;
-    let (bridges, rows) = candidates(&s, only);
+    let (bridges, rows) = candidates(&s, search);
     let plans = layout::solve(&s, &bridges);
     if mode != "report" {
         let p = plans.first().ok_or("no complete layout in this search")?;
@@ -93,7 +105,14 @@ fn run() -> std::result::Result<String, Box<dyn std::error::Error>> {
     }
     Ok(object([
         ("grid", num(GRID)),
-        ("contact_only", Json::Bool(only)),
+        (
+            "search",
+            text(match search {
+                Search::All => "all",
+                Search::Contacts => "contacts",
+                Search::Nearest => "nearest",
+            }),
+        ),
         ("pairs", Json::Array(rows)),
         ("plans", array(&plans, layout::Plan::json)),
     ])

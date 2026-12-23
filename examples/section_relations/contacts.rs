@@ -177,3 +177,35 @@ pub fn detect(s: &Scene) -> BTreeMap<Key, Cue> {
     }
     out
 }
+
+// Exploratory second list, distinct from the disk hypothesis. For disjoint
+// convex polygons a minimizer is a vertex against a closed side (take an
+// end of a parallel overlap). Keep *all* source sides incident at a tie.
+pub fn nearest(s: &Scene) -> std::collections::BTreeSet<Key> {
+    let mut keys = std::collections::BTreeSet::new();
+    for (i, p) in s.cuts.iter().enumerate() {
+        for (j, q) in s.cuts.iter().enumerate().filter(|(j, _)| *j != i) {
+            for (u, &x) in p.iter().enumerate() {
+                for (v, (a, b)) in edges(q).enumerate() {
+                    let d = sub(b, a);
+                    let n = dot(d, d);
+                    let t = dot(d, sub(x, a)).clamp(0, n);
+                    // e/n = (a+t*d/n)-x. The endpoint tests are exactly
+                    // the two support half-planes of this candidate gap.
+                    let e: [i128; 2] =
+                        std::array::from_fn(|k| i128::from(a[k] - x[k]) * n + i128::from(d[k]) * t);
+                    let project = |w: V| (0..2).map(|k| e[k] * i128::from(w[k])).sum::<i128>();
+                    if p.iter().any(|&y| project(sub(y, x)) > 0)
+                        || q.iter().any(|&y| n * project(sub(y, a)) < t * project(d))
+                    {
+                        continue;
+                    }
+                    for k in [u, (u + p.len() - 1) % p.len()] {
+                        keys.insert(if i < j { [i, k, j, v] } else { [j, v, i, k] });
+                    }
+                }
+            }
+        }
+    }
+    keys
+}

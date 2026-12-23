@@ -48,3 +48,18 @@ The earlier two-triangle plate is a separate named check. Keep negative
 controls, blocked and ambiguous pairs, poor maps and unsuccessful completions.
 No use of reserved studies, comparison of run times or extrapolation to
 new shapes. A generalization claim would need an independent frozen study.
+
+## Exploratory contrast, after the first inspection
+
+Keep the original contact list and comparator intact. A **second**, post-hoc
+question: what if every wall incident at a minimum-distance witness is tried,
+including ties, without requiring the disk to fit? For each ordered vertex
+and opposite closed segment, project and clamp, then require both supporting
+half-planes through the pair normal to their separation. A parallel continuum
+has endpoint witnesses. This generates candidates, not an admission test.
+
+The [offset counterexample](../../tests/counterexamples/nearest_wall_ring.recipe.json)
+was sought outside the development set **to falsify this shortcut**. It is a
+valid section; the negative control is the nearest-only search. Keep it out
+of aggregate counts. No learned threshold, retuning of cases, scientific
+comparison or implied suitability as a pruning rule.

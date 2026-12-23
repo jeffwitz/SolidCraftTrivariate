@@ -192,191 +192,215 @@
 <a href=#189 id=189 data-nosnippet>189</a>    <span class="prelude-val">Ok</span>((bound.max(q), maps))
 <a href=#190 id=190 data-nosnippet>190</a>}
 <a href=#191 id=191 data-nosnippet>191</a>
-<a href=#192 id=192 data-nosnippet>192</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>plan(face: <span class="kw-2">&amp;</span>faces::Face, edge: usize) -&gt; <span class="prelude-ty">Result</span>&lt;Choice&gt; {
-<a href=#193 id=193 data-nosnippet>193</a>    <span class="kw">let </span>parts: Vec&lt;Part&gt; = face
-<a href=#194 id=194 data-nosnippet>194</a>        .sides
-<a href=#195 id=195 data-nosnippet>195</a>        .iter()
-<a href=#196 id=196 data-nosnippet>196</a>        .zip(<span class="kw-2">&amp;</span>face.cycle)
-<a href=#197 id=197 data-nosnippet>197</a>        .map(|((p, <span class="kw">_</span>), h)| (p.clone(), <span class="kw-2">*</span>h, unit()))
-<a href=#198 id=198 data-nosnippet>198</a>        .collect();
-<a href=#199 id=199 data-nosnippet>199</a>    <span class="kw">let </span>corners: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..parts.len())
-<a href=#200 id=200 data-nosnippet>200</a>        .filter(|<span class="kw-2">&amp;</span>i| !coons::smooth_at(<span class="kw-2">&amp;</span>parts, i))
-<a href=#201 id=201 data-nosnippet>201</a>        .collect();
-<a href=#202 id=202 data-nosnippet>202</a>    <span class="kw">let </span>n = corners.len();
-<a href=#203 id=203 data-nosnippet>203</a>    <span class="kw">if </span>n == <span class="number">0 </span>{
-<a href=#204 id=204 data-nosnippet>204</a>        <span class="kw">return </span>smooth(<span class="kw-2">&amp;</span>parts, edge);
-<a href=#205 id=205 data-nosnippet>205</a>    }
-<a href=#206 id=206 data-nosnippet>206</a>    <span class="kw">if </span>n &lt; <span class="number">3 </span>{
-<a href=#207 id=207 data-nosnippet>207</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"fewer than three true corners"</span>);
-<a href=#208 id=208 data-nosnippet>208</a>    }
-<a href=#209 id=209 data-nosnippet>209</a>    <span class="kw">if </span>n &gt; <span class="number">16 </span>{
-<a href=#210 id=210 data-nosnippet>210</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section corner search budget"</span>);
-<a href=#211 id=211 data-nosnippet>211</a>    }
-<a href=#212 id=212 data-nosnippet>212</a>    <span class="kw">let </span><span class="kw-2">mut </span>best: <span class="prelude-ty">Option</span>&lt;Choice&gt; = <span class="prelude-val">None</span>;
-<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">let </span><span class="kw-2">mut </span>reason = <span class="string">"no regular chart"</span>;
-<a href=#214 id=214 data-nosnippet>214</a>    <span class="kw">let </span><span class="kw-2">mut </span>consider = |candidate: <span class="prelude-ty">Result</span>&lt;Choice&gt;| <span class="kw">match </span>candidate {
-<a href=#215 id=215 data-nosnippet>215</a>        <span class="prelude-val">Ok</span>((q, maps)) =&gt; {
-<a href=#216 id=216 data-nosnippet>216</a>            <span class="kw">if </span>best
-<a href=#217 id=217 data-nosnippet>217</a>                .as_ref()
-<a href=#218 id=218 data-nosnippet>218</a>                .is_none_or(|(s, v)| (<span class="kw-2">&amp;</span>q, maps.len()) &lt; (s, v.len()))
-<a href=#219 id=219 data-nosnippet>219</a>            {
-<a href=#220 id=220 data-nosnippet>220</a>                best = <span class="prelude-val">Some</span>((q, maps))
-<a href=#221 id=221 data-nosnippet>221</a>            }
-<a href=#222 id=222 data-nosnippet>222</a>        }
-<a href=#223 id=223 data-nosnippet>223</a>        <span class="prelude-val">Err</span>(e) =&gt; reason = e,
-<a href=#224 id=224 data-nosnippet>224</a>    };
-<a href=#225 id=225 data-nosnippet>225</a>    <span class="kw">for </span>a <span class="kw">in </span><span class="number">0</span>..n {
-<a href=#226 id=226 data-nosnippet>226</a>        <span class="kw">for </span>b <span class="kw">in </span>a + <span class="number">1</span>..n {
-<a href=#227 id=227 data-nosnippet>227</a>            <span class="kw">for </span>c <span class="kw">in </span>b + <span class="number">1</span>..n {
-<a href=#228 id=228 data-nosnippet>228</a>                <span class="kw">for </span>d <span class="kw">in </span>c + <span class="number">1</span>..n {
-<a href=#229 id=229 data-nosnippet>229</a>                    <span class="kw">let </span>indices = [a, b, c, d].map(|i| corners[i]);
-<a href=#230 id=230 data-nosnippet>230</a>                    consider(chart(<span class="kw-2">&amp;</span>parts, indices).map(|(q, p)| (q, <span class="macro">vec!</span>[p])));
-<a href=#231 id=231 data-nosnippet>231</a>                }
-<a href=#232 id=232 data-nosnippet>232</a>            }
-<a href=#233 id=233 data-nosnippet>233</a>        }
-<a href=#234 id=234 data-nosnippet>234</a>    }
-<a href=#235 id=235 data-nosnippet>235</a>    <span class="kw">if </span>n != <span class="number">4
-<a href=#236 id=236 data-nosnippet>236</a>        </span>|| best
-<a href=#237 id=237 data-nosnippet>237</a>            .as_ref()
-<a href=#238 id=238 data-nosnippet>238</a>            .is_none_or(|(q, <span class="kw">_</span>)| q &gt; <span class="kw-2">&amp;</span>section_bound::limit())
-<a href=#239 id=239 data-nosnippet>239</a>    {
-<a href=#240 id=240 data-nosnippet>240</a>        <span class="kw">match </span>fan(<span class="kw-2">&amp;</span>parts, <span class="kw-2">&amp;</span>corners, edge) {
-<a href=#241 id=241 data-nosnippet>241</a>            <span class="prelude-val">Ok</span>((q, maps)) =&gt; {
-<a href=#242 id=242 data-nosnippet>242</a>                <span class="kw">if </span>best
-<a href=#243 id=243 data-nosnippet>243</a>                    .as_ref()
-<a href=#244 id=244 data-nosnippet>244</a>                    .is_none_or(|(s, v)| (<span class="kw-2">&amp;</span>q, maps.len()) &lt; (s, v.len()))
-<a href=#245 id=245 data-nosnippet>245</a>                {
-<a href=#246 id=246 data-nosnippet>246</a>                    best = <span class="prelude-val">Some</span>((q, maps))
-<a href=#247 id=247 data-nosnippet>247</a>                }
-<a href=#248 id=248 data-nosnippet>248</a>            }
-<a href=#249 id=249 data-nosnippet>249</a>            <span class="prelude-val">Err</span>(e) =&gt; reason = e,
-<a href=#250 id=250 data-nosnippet>250</a>        }
-<a href=#251 id=251 data-nosnippet>251</a>    }
-<a href=#252 id=252 data-nosnippet>252</a>    best.ok_or(reason)
-<a href=#253 id=253 data-nosnippet>253</a>}
-<a href=#254 id=254 data-nosnippet>254</a>
-<a href=#255 id=255 data-nosnippet>255</a><span class="doccomment">/// One polygonal search only. The chart proof depends on the complete
-<a href=#256 id=256 data-nosnippet>256</a>/// ordered and oriented side nets, not on the arrangement's half-edge ids.
-<a href=#257 id=257 data-nosnippet>257</a>/// Do not key by endpoints alone, or rotate the starting side: a cyclic tie
-<a href=#258 id=258 data-nosnippet>258</a>/// can change the tensor clocks. The body and its incidence are never cached.
-<a href=#259 id=259 data-nosnippet>259</a></span><span class="attr">#[derive(Default)]
-<a href=#260 id=260 data-nosnippet>260</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">struct </span>Cache {
-<a href=#261 id=261 data-nosnippet>261</a>    faces: BTreeMap&lt;Vec&lt;Vec&lt;H&gt;&gt;, <span class="prelude-ty">Result</span>&lt;Choice&gt;&gt;,
-<a href=#262 id=262 data-nosnippet>262</a>    controls: usize,
-<a href=#263 id=263 data-nosnippet>263</a>}
-<a href=#264 id=264 data-nosnippet>264</a>
-<a href=#265 id=265 data-nosnippet>265</a><span class="kw">impl </span>Cache {
-<a href=#266 id=266 data-nosnippet>266</a>    <span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>plan(<span class="kw-2">&amp;mut </span><span class="self">self</span>, face: <span class="kw-2">&amp;</span>faces::Face, edge: usize) -&gt; <span class="prelude-ty">Result</span>&lt;Choice&gt; {
-<a href=#267 id=267 data-nosnippet>267</a>        <span class="kw">let </span>key: Vec&lt;<span class="kw">_</span>&gt; = face.sides.iter().map(|(p, <span class="kw">_</span>)| p.clone()).collect();
-<a href=#268 id=268 data-nosnippet>268</a>        <span class="kw">let </span>n = key.len();
-<a href=#269 id=269 data-nosnippet>269</a>        <span class="kw">if </span>n != face.cycle.len() {
-<a href=#270 id=270 data-nosnippet>270</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"inconsistent chart boundary"</span>);
-<a href=#271 id=271 data-nosnippet>271</a>        }
-<a href=#272 id=272 data-nosnippet>272</a>        <span class="kw">let </span><span class="kw-2">mut </span>choice = <span class="kw">if let </span><span class="prelude-val">Some</span>(value) = <span class="self">self</span>.faces.get(<span class="kw-2">&amp;</span>key) {
-<a href=#273 id=273 data-nosnippet>273</a>            value.clone()<span class="question-mark">?
-<a href=#274 id=274 data-nosnippet>274</a>        </span>} <span class="kw">else </span>{
-<a href=#275 id=275 data-nosnippet>275</a>            <span class="comment">// Names 0..n denote boundary slots. Synthetic twins start at
-<a href=#276 id=276 data-nosnippet>276</a>            // 2*n, so they cannot collide with any of those slots.
-<a href=#277 id=277 data-nosnippet>277</a>            </span><span class="kw">let </span><span class="kw-2">mut </span>local = face.clone();
-<a href=#278 id=278 data-nosnippet>278</a>            local.cycle = (<span class="number">0</span>..n).collect();
-<a href=#279 id=279 data-nosnippet>279</a>            <span class="kw">let </span>value = plan(<span class="kw-2">&amp;</span>local, n);
-<a href=#280 id=280 data-nosnippet>280</a>            <span class="kw">let </span>size = key.iter().map(Vec::len).sum::&lt;usize&gt;()
-<a href=#281 id=281 data-nosnippet>281</a>                + value.as_ref().map_or(<span class="number">0</span>, |(<span class="kw">_</span>, maps)| {
-<a href=#282 id=282 data-nosnippet>282</a>                    maps.iter()
-<a href=#283 id=283 data-nosnippet>283</a>                        .flat_map(|m| <span class="kw-2">&amp;</span>m.nets)
-<a href=#284 id=284 data-nosnippet>284</a>                        .map(|(<span class="kw">_</span>, net)| net.len())
-<a href=#285 id=285 data-nosnippet>285</a>                        .sum()
-<a href=#286 id=286 data-nosnippet>286</a>                });
-<a href=#287 id=287 data-nosnippet>287</a>            <span class="comment">// Saturation only stops insertion. It must not consume search
-<a href=#288 id=288 data-nosnippet>288</a>            // slots, change tie order, or reject an otherwise valid layout.
-<a href=#289 id=289 data-nosnippet>289</a>            </span><span class="kw">if </span><span class="self">self</span>.controls + size &lt;= <span class="kw">crate</span>::exact::spline::MAX_CONTROLS {
-<a href=#290 id=290 data-nosnippet>290</a>                <span class="self">self</span>.controls += size;
-<a href=#291 id=291 data-nosnippet>291</a>                <span class="self">self</span>.faces.insert(key, value.clone());
-<a href=#292 id=292 data-nosnippet>292</a>            }
-<a href=#293 id=293 data-nosnippet>293</a>            value<span class="question-mark">?
-<a href=#294 id=294 data-nosnippet>294</a>        </span>};
-<a href=#295 id=295 data-nosnippet>295</a>        <span class="kw">for </span>piece <span class="kw">in </span>choice.<span class="number">1</span>.iter_mut().flat_map(|m| <span class="kw-2">&amp;mut </span>m.layout) {
-<a href=#296 id=296 data-nosnippet>296</a>            piece.origin = <span class="kw">if </span>piece.origin &lt; n {
-<a href=#297 id=297 data-nosnippet>297</a>                face.cycle[piece.origin]
-<a href=#298 id=298 data-nosnippet>298</a>            } <span class="kw">else </span>{
-<a href=#299 id=299 data-nosnippet>299</a>                <span class="comment">// Shift the synthetic twin base by whole edges, preserving
-<a href=#300 id=300 data-nosnippet>300</a>                // both orientation and all subdivision fractions.
-<a href=#301 id=301 data-nosnippet>301</a>                </span><span class="number">2 </span>* edge
-<a href=#302 id=302 data-nosnippet>302</a>                    + piece
-<a href=#303 id=303 data-nosnippet>303</a>                        .origin
-<a href=#304 id=304 data-nosnippet>304</a>                        .checked_sub(<span class="number">2 </span>* n)
-<a href=#305 id=305 data-nosnippet>305</a>                        .ok_or(<span class="string">"invalid local twin"</span>)<span class="question-mark">?
-<a href=#306 id=306 data-nosnippet>306</a>            </span>};
-<a href=#307 id=307 data-nosnippet>307</a>        }
-<a href=#308 id=308 data-nosnippet>308</a>        <span class="prelude-val">Ok</span>(choice)
-<a href=#309 id=309 data-nosnippet>309</a>    }
-<a href=#310 id=310 data-nosnippet>310</a>}
-<a href=#311 id=311 data-nosnippet>311</a>
-<a href=#312 id=312 data-nosnippet>312</a><span class="attr">#[cfg(test)]
-<a href=#313 id=313 data-nosnippet>313</a></span><span class="kw">mod </span>reuse_tests {
-<a href=#314 id=314 data-nosnippet>314</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#315 id=315 data-nosnippet>315</a>
-<a href=#316 id=316 data-nosnippet>316</a>    <span class="kw">fn </span>polygon(x: i64, cycle: [usize; <span class="number">3</span>]) -&gt; faces::Face {
-<a href=#317 id=317 data-nosnippet>317</a>        <span class="kw">let </span>points: [P; <span class="number">3</span>] =
-<a href=#318 id=318 data-nosnippet>318</a>            [[<span class="number">0</span>, <span class="number">0</span>], [x, <span class="number">0</span>], [<span class="number">0</span>, <span class="number">6</span>]].map(|xy| xy.map(|v| Q::from_integer(v.into())));
-<a href=#319 id=319 data-nosnippet>319</a>        faces::Face {
-<a href=#320 id=320 data-nosnippet>320</a>            cycle: cycle.to_vec(),
-<a href=#321 id=321 data-nosnippet>321</a>            sides: (<span class="number">0</span>..<span class="number">3</span>)
-<a href=#322 id=322 data-nosnippet>322</a>                .map(|i| (segment(<span class="kw-2">&amp;</span>points[i], <span class="kw-2">&amp;</span>points[(i + <span class="number">1</span>) % <span class="number">3</span>]), Origin::Cut))
-<a href=#323 id=323 data-nosnippet>323</a>                .collect(),
-<a href=#324 id=324 data-nosnippet>324</a>            probe: [<span class="number">0.</span>; <span class="number">2</span>],
-<a href=#325 id=325 data-nosnippet>325</a>        }
-<a href=#326 id=326 data-nosnippet>326</a>    }
-<a href=#327 id=327 data-nosnippet>327</a>
-<a href=#328 id=328 data-nosnippet>328</a>    <span class="attr">#[test]
-<a href=#329 id=329 data-nosnippet>329</a>    </span><span class="kw">fn </span>ordered_nets_distinguish_coincident_endpoints() {
-<a href=#330 id=330 data-nosnippet>330</a>        <span class="kw">let </span><span class="kw-2">mut </span>cache = Cache::default();
-<a href=#331 id=331 data-nosnippet>331</a>        <span class="kw">let </span><span class="kw-2">mut </span>face = polygon(<span class="number">8</span>, [<span class="number">0</span>, <span class="number">2</span>, <span class="number">4</span>]);
-<a href=#332 id=332 data-nosnippet>332</a>        cache.plan(<span class="kw-2">&amp;</span>face, <span class="number">3</span>).unwrap();
-<a href=#333 id=333 data-nosnippet>333</a>        face.cycle.rotate_left(<span class="number">1</span>);
-<a href=#334 id=334 data-nosnippet>334</a>        face.sides.rotate_left(<span class="number">1</span>);
-<a href=#335 id=335 data-nosnippet>335</a>        cache.plan(<span class="kw-2">&amp;</span>face, <span class="number">3</span>).unwrap();
-<a href=#336 id=336 data-nosnippet>336</a>        <span class="macro">assert_eq!</span>(cache.faces.len(), <span class="number">2</span>);
-<a href=#337 id=337 data-nosnippet>337</a>        <span class="comment">// Same endpoints, but one side is now a quadratic Bezier arc.
-<a href=#338 id=338 data-nosnippet>338</a>        </span><span class="kw">let </span>control = [<span class="number">4</span>, <span class="number">4</span>, <span class="number">1</span>].map(|v| Q::from_integer(v.into()));
-<a href=#339 id=339 data-nosnippet>339</a>        face.sides[<span class="number">0</span>].<span class="number">0</span>.insert(<span class="number">1</span>, control);
-<a href=#340 id=340 data-nosnippet>340</a>        <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">2 </span>{
-<a href=#341 id=341 data-nosnippet>341</a>            <span class="macro">assert_eq!</span>(
-<a href=#342 id=342 data-nosnippet>342</a>                <span class="macro">format!</span>(<span class="string">"{:?}"</span>, cache.plan(<span class="kw-2">&amp;</span>face, <span class="number">3</span>)),
-<a href=#343 id=343 data-nosnippet>343</a>                <span class="macro">format!</span>(<span class="string">"{:?}"</span>, plan(<span class="kw-2">&amp;</span>face, <span class="number">3</span>))
-<a href=#344 id=344 data-nosnippet>344</a>            );
-<a href=#345 id=345 data-nosnippet>345</a>            <span class="macro">assert_eq!</span>(cache.faces.len(), <span class="number">3</span>);
-<a href=#346 id=346 data-nosnippet>346</a>        }
-<a href=#347 id=347 data-nosnippet>347</a>        face.cycle.pop();
-<a href=#348 id=348 data-nosnippet>348</a>        <span class="macro">assert_eq!</span>(
-<a href=#349 id=349 data-nosnippet>349</a>            cache.plan(<span class="kw-2">&amp;</span>face, <span class="number">3</span>).unwrap_err(),
-<a href=#350 id=350 data-nosnippet>350</a>            <span class="string">"inconsistent chart boundary"
-<a href=#351 id=351 data-nosnippet>351</a>        </span>);
-<a href=#352 id=352 data-nosnippet>352</a>    }
-<a href=#353 id=353 data-nosnippet>353</a>
-<a href=#354 id=354 data-nosnippet>354</a>    <span class="attr">#[test]
-<a href=#355 id=355 data-nosnippet>355</a>    </span><span class="kw">fn </span>reuse_rebinds_every_half_edge_and_fan_twin() {
-<a href=#356 id=356 data-nosnippet>356</a>        <span class="kw">let </span><span class="kw-2">mut </span>cache = Cache::default();
-<a href=#357 id=357 data-nosnippet>357</a>        <span class="kw">for </span>(face, base, size) <span class="kw">in </span>[
-<a href=#358 id=358 data-nosnippet>358</a>            (polygon(<span class="number">8</span>, [<span class="number">0</span>, <span class="number">2</span>, <span class="number">4</span>]), <span class="number">3</span>, <span class="number">1</span>),
-<a href=#359 id=359 data-nosnippet>359</a>            (polygon(<span class="number">8</span>, [<span class="number">7</span>, <span class="number">9</span>, <span class="number">3</span>]), <span class="number">17</span>, <span class="number">1</span>),
-<a href=#360 id=360 data-nosnippet>360</a>            (polygon(<span class="number">9</span>, [<span class="number">7</span>, <span class="number">9</span>, <span class="number">3</span>]), <span class="number">17</span>, <span class="number">2</span>),
-<a href=#361 id=361 data-nosnippet>361</a>        ] {
-<a href=#362 id=362 data-nosnippet>362</a>            <span class="kw">let </span>actual = cache.plan(<span class="kw-2">&amp;</span>face, base).unwrap();
-<a href=#363 id=363 data-nosnippet>363</a>            <span class="macro">assert_eq!</span>(actual.<span class="number">1</span>.len(), <span class="number">3</span>);
-<a href=#364 id=364 data-nosnippet>364</a>            <span class="macro">assert_eq!</span>(
-<a href=#365 id=365 data-nosnippet>365</a>                <span class="macro">format!</span>(<span class="string">"{actual:?}"</span>),
-<a href=#366 id=366 data-nosnippet>366</a>                <span class="macro">format!</span>(<span class="string">"{:?}"</span>, plan(<span class="kw-2">&amp;</span>face, base).unwrap())
-<a href=#367 id=367 data-nosnippet>367</a>            );
-<a href=#368 id=368 data-nosnippet>368</a>            <span class="macro">assert_eq!</span>(cache.faces.len(), size);
-<a href=#369 id=369 data-nosnippet>369</a>        }
-<a href=#370 id=370 data-nosnippet>370</a>        cache.controls = <span class="kw">crate</span>::exact::spline::MAX_CONTROLS;
-<a href=#371 id=371 data-nosnippet>371</a>        <span class="kw">let </span>next = polygon(<span class="number">12</span>, [<span class="number">15</span>, <span class="number">3</span>, <span class="number">18</span>]);
+<a href=#192 id=192 data-nosnippet>192</a><span class="doccomment">/// A factorization is expressed on the ordered cycle of the actual face,
+<a href=#193 id=193 data-nosnippet>193</a>/// not as a position in the chart search. Its side clocks follow this policy.
+<a href=#194 id=194 data-nosnippet>194</a></span><span class="attr">#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+<a href=#195 id=195 data-nosnippet>195</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">enum </span>Factorization {
+<a href=#196 id=196 data-nosnippet>196</a>    Quad([usize; <span class="number">4</span>]),
+<a href=#197 id=197 data-nosnippet>197</a>    Fan,
+<a href=#198 id=198 data-nosnippet>198</a>    Smooth,
+<a href=#199 id=199 data-nosnippet>199</a>}
+<a href=#200 id=200 data-nosnippet>200</a>
+<a href=#201 id=201 data-nosnippet>201</a><span class="kw">type </span>PlannedChart = (Q, Vec&lt;CoonsPatch&gt;, Factorization);
+<a href=#202 id=202 data-nosnippet>202</a>
+<a href=#203 id=203 data-nosnippet>203</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>plan(face: <span class="kw-2">&amp;</span>faces::Face, edge: usize) -&gt; <span class="prelude-ty">Result</span>&lt;PlannedChart&gt; {
+<a href=#204 id=204 data-nosnippet>204</a>    choose(face, edge, <span class="prelude-val">None</span>)
+<a href=#205 id=205 data-nosnippet>205</a>}
+<a href=#206 id=206 data-nosnippet>206</a>
+<a href=#207 id=207 data-nosnippet>207</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>choose(
+<a href=#208 id=208 data-nosnippet>208</a>    face: <span class="kw-2">&amp;</span>faces::Face,
+<a href=#209 id=209 data-nosnippet>209</a>    edge: usize,
+<a href=#210 id=210 data-nosnippet>210</a>    locked: <span class="prelude-ty">Option</span>&lt;Factorization&gt;,
+<a href=#211 id=211 data-nosnippet>211</a>) -&gt; <span class="prelude-ty">Result</span>&lt;PlannedChart&gt; {
+<a href=#212 id=212 data-nosnippet>212</a>    <span class="kw">use </span>Factorization::<span class="kw-2">*</span>;
+<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">let </span>parts: Vec&lt;Part&gt; = face
+<a href=#214 id=214 data-nosnippet>214</a>        .sides
+<a href=#215 id=215 data-nosnippet>215</a>        .iter()
+<a href=#216 id=216 data-nosnippet>216</a>        .zip(<span class="kw-2">&amp;</span>face.cycle)
+<a href=#217 id=217 data-nosnippet>217</a>        .map(|((p, <span class="kw">_</span>), h)| (p.clone(), <span class="kw-2">*</span>h, unit()))
+<a href=#218 id=218 data-nosnippet>218</a>        .collect();
+<a href=#219 id=219 data-nosnippet>219</a>    <span class="kw">let </span>corners: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..parts.len())
+<a href=#220 id=220 data-nosnippet>220</a>        .filter(|<span class="kw-2">&amp;</span>i| !coons::smooth_at(<span class="kw-2">&amp;</span>parts, i))
+<a href=#221 id=221 data-nosnippet>221</a>        .collect();
+<a href=#222 id=222 data-nosnippet>222</a>    <span class="kw">let </span>n = corners.len();
+<a href=#223 id=223 data-nosnippet>223</a>    <span class="kw">if </span>n == <span class="number">0 </span>&amp;&amp; locked.is_none_or(|f| f == Smooth) {
+<a href=#224 id=224 data-nosnippet>224</a>        <span class="kw">return </span>smooth(<span class="kw-2">&amp;</span>parts, edge).map(|(q, m)| (q, m, Smooth));
+<a href=#225 id=225 data-nosnippet>225</a>    }
+<a href=#226 id=226 data-nosnippet>226</a>    <span class="kw">if </span>n &lt; <span class="number">3 </span>{
+<a href=#227 id=227 data-nosnippet>227</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"fewer than three true corners"</span>);
+<a href=#228 id=228 data-nosnippet>228</a>    }
+<a href=#229 id=229 data-nosnippet>229</a>    <span class="kw">if </span>n &gt; <span class="number">16 </span>{
+<a href=#230 id=230 data-nosnippet>230</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"section corner search budget"</span>);
+<a href=#231 id=231 data-nosnippet>231</a>    }
+<a href=#232 id=232 data-nosnippet>232</a>    <span class="kw">let </span>quad = |indices| chart(<span class="kw-2">&amp;</span>parts, indices).map(|(q, m)| (q, <span class="macro">vec!</span>[m]));
+<a href=#233 id=233 data-nosnippet>233</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(f) = locked {
+<a href=#234 id=234 data-nosnippet>234</a>        <span class="kw">let </span>(q, maps) = <span class="kw">match </span>f {
+<a href=#235 id=235 data-nosnippet>235</a>            Quad(c)
+<a href=#236 id=236 data-nosnippet>236</a>                <span class="kw">if </span>c.windows(<span class="number">2</span>).all(|p| p[<span class="number">0</span>] &lt; p[<span class="number">1</span>]) &amp;&amp; c.iter().all(|i| corners.contains(i)) =&gt;
+<a href=#237 id=237 data-nosnippet>237</a>            {
+<a href=#238 id=238 data-nosnippet>238</a>                quad(c)<span class="question-mark">?
+<a href=#239 id=239 data-nosnippet>239</a>            </span>}
+<a href=#240 id=240 data-nosnippet>240</a>            Fan =&gt; fan(<span class="kw-2">&amp;</span>parts, <span class="kw-2">&amp;</span>corners, edge)<span class="question-mark">?</span>,
+<a href=#241 id=241 data-nosnippet>241</a>            <span class="kw">_ </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid retained chart corners"</span>),
+<a href=#242 id=242 data-nosnippet>242</a>        };
+<a href=#243 id=243 data-nosnippet>243</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>((q, maps, f));
+<a href=#244 id=244 data-nosnippet>244</a>    }
+<a href=#245 id=245 data-nosnippet>245</a>    <span class="kw">let </span><span class="kw-2">mut </span>best: <span class="prelude-ty">Option</span>&lt;PlannedChart&gt; = <span class="prelude-val">None</span>;
+<a href=#246 id=246 data-nosnippet>246</a>    <span class="kw">let </span><span class="kw-2">mut </span>reason = <span class="string">"no regular chart"</span>;
+<a href=#247 id=247 data-nosnippet>247</a>    <span class="kw">let </span><span class="kw-2">mut </span>consider =
+<a href=#248 id=248 data-nosnippet>248</a>        |candidate: <span class="prelude-ty">Result</span>&lt;Choice&gt;, how, best: <span class="kw-2">&amp;mut </span><span class="prelude-ty">Option</span>&lt;PlannedChart&gt;| <span class="kw">match </span>candidate {
+<a href=#249 id=249 data-nosnippet>249</a>            <span class="prelude-val">Ok</span>((q, maps)) =&gt; {
+<a href=#250 id=250 data-nosnippet>250</a>                <span class="kw">if </span>best
+<a href=#251 id=251 data-nosnippet>251</a>                    .as_ref()
+<a href=#252 id=252 data-nosnippet>252</a>                    .is_none_or(|(s, v, <span class="kw">_</span>)| (<span class="kw-2">&amp;</span>q, maps.len()) &lt; (s, v.len()))
+<a href=#253 id=253 data-nosnippet>253</a>                {
+<a href=#254 id=254 data-nosnippet>254</a>                    <span class="kw-2">*</span>best = <span class="prelude-val">Some</span>((q, maps, how))
+<a href=#255 id=255 data-nosnippet>255</a>                }
+<a href=#256 id=256 data-nosnippet>256</a>            }
+<a href=#257 id=257 data-nosnippet>257</a>            <span class="prelude-val">Err</span>(e) =&gt; reason = e,
+<a href=#258 id=258 data-nosnippet>258</a>        };
+<a href=#259 id=259 data-nosnippet>259</a>    <span class="kw">for </span>a <span class="kw">in </span><span class="number">0</span>..n {
+<a href=#260 id=260 data-nosnippet>260</a>        <span class="kw">for </span>b <span class="kw">in </span>a + <span class="number">1</span>..n {
+<a href=#261 id=261 data-nosnippet>261</a>            <span class="kw">for </span>c <span class="kw">in </span>b + <span class="number">1</span>..n {
+<a href=#262 id=262 data-nosnippet>262</a>                <span class="kw">for </span>d <span class="kw">in </span>c + <span class="number">1</span>..n {
+<a href=#263 id=263 data-nosnippet>263</a>                    <span class="kw">let </span>indices = [a, b, c, d].map(|i| corners[i]);
+<a href=#264 id=264 data-nosnippet>264</a>                    consider(quad(indices), Quad(indices), <span class="kw-2">&amp;mut </span>best);
+<a href=#265 id=265 data-nosnippet>265</a>                }
+<a href=#266 id=266 data-nosnippet>266</a>            }
+<a href=#267 id=267 data-nosnippet>267</a>        }
+<a href=#268 id=268 data-nosnippet>268</a>    }
+<a href=#269 id=269 data-nosnippet>269</a>    <span class="kw">if </span>n != <span class="number">4
+<a href=#270 id=270 data-nosnippet>270</a>        </span>|| best
+<a href=#271 id=271 data-nosnippet>271</a>            .as_ref()
+<a href=#272 id=272 data-nosnippet>272</a>            .is_none_or(|(q, <span class="kw">_</span>, <span class="kw">_</span>)| q &gt; <span class="kw-2">&amp;</span>section_bound::limit())
+<a href=#273 id=273 data-nosnippet>273</a>    {
+<a href=#274 id=274 data-nosnippet>274</a>        consider(fan(<span class="kw-2">&amp;</span>parts, <span class="kw-2">&amp;</span>corners, edge), Fan, <span class="kw-2">&amp;mut </span>best);
+<a href=#275 id=275 data-nosnippet>275</a>    }
+<a href=#276 id=276 data-nosnippet>276</a>    best.ok_or(reason)
+<a href=#277 id=277 data-nosnippet>277</a>}
+<a href=#278 id=278 data-nosnippet>278</a>
+<a href=#279 id=279 data-nosnippet>279</a><span class="doccomment">/// One polygonal search only. The chart proof depends on the complete
+<a href=#280 id=280 data-nosnippet>280</a>/// ordered and oriented side nets, not on the arrangement's half-edge ids.
+<a href=#281 id=281 data-nosnippet>281</a>/// Do not key by endpoints alone, or rotate the starting side: a cyclic tie
+<a href=#282 id=282 data-nosnippet>282</a>/// can change the tensor clocks. The body and its incidence are never cached.
+<a href=#283 id=283 data-nosnippet>283</a></span><span class="attr">#[derive(Default)]
+<a href=#284 id=284 data-nosnippet>284</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">struct </span>Cache {
+<a href=#285 id=285 data-nosnippet>285</a>    faces: BTreeMap&lt;Vec&lt;Vec&lt;H&gt;&gt;, <span class="prelude-ty">Result</span>&lt;PlannedChart&gt;&gt;,
+<a href=#286 id=286 data-nosnippet>286</a>    controls: usize,
+<a href=#287 id=287 data-nosnippet>287</a>}
+<a href=#288 id=288 data-nosnippet>288</a>
+<a href=#289 id=289 data-nosnippet>289</a><span class="kw">impl </span>Cache {
+<a href=#290 id=290 data-nosnippet>290</a>    <span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>plan(<span class="kw-2">&amp;mut </span><span class="self">self</span>, face: <span class="kw-2">&amp;</span>faces::Face, edge: usize) -&gt; <span class="prelude-ty">Result</span>&lt;PlannedChart&gt; {
+<a href=#291 id=291 data-nosnippet>291</a>        <span class="kw">let </span>key: Vec&lt;<span class="kw">_</span>&gt; = face.sides.iter().map(|(p, <span class="kw">_</span>)| p.clone()).collect();
+<a href=#292 id=292 data-nosnippet>292</a>        <span class="kw">let </span>n = key.len();
+<a href=#293 id=293 data-nosnippet>293</a>        <span class="kw">if </span>n != face.cycle.len() {
+<a href=#294 id=294 data-nosnippet>294</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"inconsistent chart boundary"</span>);
+<a href=#295 id=295 data-nosnippet>295</a>        }
+<a href=#296 id=296 data-nosnippet>296</a>        <span class="kw">let </span><span class="kw-2">mut </span>choice = <span class="kw">if let </span><span class="prelude-val">Some</span>(value) = <span class="self">self</span>.faces.get(<span class="kw-2">&amp;</span>key) {
+<a href=#297 id=297 data-nosnippet>297</a>            value.clone()<span class="question-mark">?
+<a href=#298 id=298 data-nosnippet>298</a>        </span>} <span class="kw">else </span>{
+<a href=#299 id=299 data-nosnippet>299</a>            <span class="comment">// Names 0..n denote boundary slots. Synthetic twins start at
+<a href=#300 id=300 data-nosnippet>300</a>            // 2*n, so they cannot collide with any of those slots.
+<a href=#301 id=301 data-nosnippet>301</a>            </span><span class="kw">let </span><span class="kw-2">mut </span>local = face.clone();
+<a href=#302 id=302 data-nosnippet>302</a>            local.cycle = (<span class="number">0</span>..n).collect();
+<a href=#303 id=303 data-nosnippet>303</a>            <span class="kw">let </span>value = plan(<span class="kw-2">&amp;</span>local, n);
+<a href=#304 id=304 data-nosnippet>304</a>            <span class="kw">let </span>size = key.iter().map(Vec::len).sum::&lt;usize&gt;()
+<a href=#305 id=305 data-nosnippet>305</a>                + value.as_ref().map_or(<span class="number">0</span>, |(<span class="kw">_</span>, maps, <span class="kw">_</span>)| {
+<a href=#306 id=306 data-nosnippet>306</a>                    maps.iter()
+<a href=#307 id=307 data-nosnippet>307</a>                        .flat_map(|m| <span class="kw-2">&amp;</span>m.nets)
+<a href=#308 id=308 data-nosnippet>308</a>                        .map(|(<span class="kw">_</span>, net)| net.len())
+<a href=#309 id=309 data-nosnippet>309</a>                        .sum()
+<a href=#310 id=310 data-nosnippet>310</a>                });
+<a href=#311 id=311 data-nosnippet>311</a>            <span class="comment">// Saturation only stops insertion. It must not consume search
+<a href=#312 id=312 data-nosnippet>312</a>            // slots, change tie order, or reject an otherwise valid layout.
+<a href=#313 id=313 data-nosnippet>313</a>            </span><span class="kw">if </span><span class="self">self</span>.controls + size &lt;= <span class="kw">crate</span>::exact::spline::MAX_CONTROLS {
+<a href=#314 id=314 data-nosnippet>314</a>                <span class="self">self</span>.controls += size;
+<a href=#315 id=315 data-nosnippet>315</a>                <span class="self">self</span>.faces.insert(key, value.clone());
+<a href=#316 id=316 data-nosnippet>316</a>            }
+<a href=#317 id=317 data-nosnippet>317</a>            value<span class="question-mark">?
+<a href=#318 id=318 data-nosnippet>318</a>        </span>};
+<a href=#319 id=319 data-nosnippet>319</a>        <span class="kw">for </span>piece <span class="kw">in </span>choice.<span class="number">1</span>.iter_mut().flat_map(|m| <span class="kw-2">&amp;mut </span>m.layout) {
+<a href=#320 id=320 data-nosnippet>320</a>            piece.origin = <span class="kw">if </span>piece.origin &lt; n {
+<a href=#321 id=321 data-nosnippet>321</a>                face.cycle[piece.origin]
+<a href=#322 id=322 data-nosnippet>322</a>            } <span class="kw">else </span>{
+<a href=#323 id=323 data-nosnippet>323</a>                <span class="comment">// Shift the synthetic twin base by whole edges, preserving
+<a href=#324 id=324 data-nosnippet>324</a>                // both orientation and all subdivision fractions.
+<a href=#325 id=325 data-nosnippet>325</a>                </span><span class="number">2 </span>* edge
+<a href=#326 id=326 data-nosnippet>326</a>                    + piece
+<a href=#327 id=327 data-nosnippet>327</a>                        .origin
+<a href=#328 id=328 data-nosnippet>328</a>                        .checked_sub(<span class="number">2 </span>* n)
+<a href=#329 id=329 data-nosnippet>329</a>                        .ok_or(<span class="string">"invalid local twin"</span>)<span class="question-mark">?
+<a href=#330 id=330 data-nosnippet>330</a>            </span>};
+<a href=#331 id=331 data-nosnippet>331</a>        }
+<a href=#332 id=332 data-nosnippet>332</a>        <span class="prelude-val">Ok</span>(choice)
+<a href=#333 id=333 data-nosnippet>333</a>    }
+<a href=#334 id=334 data-nosnippet>334</a>}
+<a href=#335 id=335 data-nosnippet>335</a>
+<a href=#336 id=336 data-nosnippet>336</a><span class="attr">#[cfg(test)]
+<a href=#337 id=337 data-nosnippet>337</a></span><span class="kw">mod </span>reuse_tests {
+<a href=#338 id=338 data-nosnippet>338</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#339 id=339 data-nosnippet>339</a>
+<a href=#340 id=340 data-nosnippet>340</a>    <span class="kw">fn </span>polygon(x: i64, cycle: [usize; <span class="number">3</span>]) -&gt; faces::Face {
+<a href=#341 id=341 data-nosnippet>341</a>        <span class="kw">let </span>points: [P; <span class="number">3</span>] =
+<a href=#342 id=342 data-nosnippet>342</a>            [[<span class="number">0</span>, <span class="number">0</span>], [x, <span class="number">0</span>], [<span class="number">0</span>, <span class="number">6</span>]].map(|xy| xy.map(|v| Q::from_integer(v.into())));
+<a href=#343 id=343 data-nosnippet>343</a>        faces::Face {
+<a href=#344 id=344 data-nosnippet>344</a>            cycle: cycle.to_vec(),
+<a href=#345 id=345 data-nosnippet>345</a>            sides: (<span class="number">0</span>..<span class="number">3</span>)
+<a href=#346 id=346 data-nosnippet>346</a>                .map(|i| (segment(<span class="kw-2">&amp;</span>points[i], <span class="kw-2">&amp;</span>points[(i + <span class="number">1</span>) % <span class="number">3</span>]), Origin::Cut))
+<a href=#347 id=347 data-nosnippet>347</a>                .collect(),
+<a href=#348 id=348 data-nosnippet>348</a>            probe: [<span class="number">0.</span>; <span class="number">2</span>],
+<a href=#349 id=349 data-nosnippet>349</a>        }
+<a href=#350 id=350 data-nosnippet>350</a>    }
+<a href=#351 id=351 data-nosnippet>351</a>
+<a href=#352 id=352 data-nosnippet>352</a>    <span class="attr">#[test]
+<a href=#353 id=353 data-nosnippet>353</a>    </span><span class="kw">fn </span>ordered_nets_distinguish_coincident_endpoints() {
+<a href=#354 id=354 data-nosnippet>354</a>        <span class="kw">let </span><span class="kw-2">mut </span>cache = Cache::default();
+<a href=#355 id=355 data-nosnippet>355</a>        <span class="kw">let </span><span class="kw-2">mut </span>face = polygon(<span class="number">8</span>, [<span class="number">0</span>, <span class="number">2</span>, <span class="number">4</span>]);
+<a href=#356 id=356 data-nosnippet>356</a>        cache.plan(<span class="kw-2">&amp;</span>face, <span class="number">3</span>).unwrap();
+<a href=#357 id=357 data-nosnippet>357</a>        face.cycle.rotate_left(<span class="number">1</span>);
+<a href=#358 id=358 data-nosnippet>358</a>        face.sides.rotate_left(<span class="number">1</span>);
+<a href=#359 id=359 data-nosnippet>359</a>        cache.plan(<span class="kw-2">&amp;</span>face, <span class="number">3</span>).unwrap();
+<a href=#360 id=360 data-nosnippet>360</a>        <span class="macro">assert_eq!</span>(cache.faces.len(), <span class="number">2</span>);
+<a href=#361 id=361 data-nosnippet>361</a>        <span class="comment">// Same endpoints, but one side is now a quadratic Bezier arc.
+<a href=#362 id=362 data-nosnippet>362</a>        </span><span class="kw">let </span>control = [<span class="number">4</span>, <span class="number">4</span>, <span class="number">1</span>].map(|v| Q::from_integer(v.into()));
+<a href=#363 id=363 data-nosnippet>363</a>        face.sides[<span class="number">0</span>].<span class="number">0</span>.insert(<span class="number">1</span>, control);
+<a href=#364 id=364 data-nosnippet>364</a>        <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">2 </span>{
+<a href=#365 id=365 data-nosnippet>365</a>            <span class="macro">assert_eq!</span>(
+<a href=#366 id=366 data-nosnippet>366</a>                <span class="macro">format!</span>(<span class="string">"{:?}"</span>, cache.plan(<span class="kw-2">&amp;</span>face, <span class="number">3</span>)),
+<a href=#367 id=367 data-nosnippet>367</a>                <span class="macro">format!</span>(<span class="string">"{:?}"</span>, plan(<span class="kw-2">&amp;</span>face, <span class="number">3</span>))
+<a href=#368 id=368 data-nosnippet>368</a>            );
+<a href=#369 id=369 data-nosnippet>369</a>            <span class="macro">assert_eq!</span>(cache.faces.len(), <span class="number">3</span>);
+<a href=#370 id=370 data-nosnippet>370</a>        }
+<a href=#371 id=371 data-nosnippet>371</a>        face.cycle.pop();
 <a href=#372 id=372 data-nosnippet>372</a>        <span class="macro">assert_eq!</span>(
-<a href=#373 id=373 data-nosnippet>373</a>            <span class="macro">format!</span>(<span class="string">"{:?}"</span>, cache.plan(<span class="kw-2">&amp;</span>next, <span class="number">20</span>)),
-<a href=#374 id=374 data-nosnippet>374</a>            <span class="macro">format!</span>(<span class="string">"{:?}"</span>, plan(<span class="kw-2">&amp;</span>next, <span class="number">20</span>))
-<a href=#375 id=375 data-nosnippet>375</a>        );
-<a href=#376 id=376 data-nosnippet>376</a>        <span class="macro">assert_eq!</span>(cache.faces.len(), <span class="number">2</span>);
-<a href=#377 id=377 data-nosnippet>377</a>    }
-<a href=#378 id=378 data-nosnippet>378</a>}
+<a href=#373 id=373 data-nosnippet>373</a>            cache.plan(<span class="kw-2">&amp;</span>face, <span class="number">3</span>).unwrap_err(),
+<a href=#374 id=374 data-nosnippet>374</a>            <span class="string">"inconsistent chart boundary"
+<a href=#375 id=375 data-nosnippet>375</a>        </span>);
+<a href=#376 id=376 data-nosnippet>376</a>    }
+<a href=#377 id=377 data-nosnippet>377</a>
+<a href=#378 id=378 data-nosnippet>378</a>    <span class="attr">#[test]
+<a href=#379 id=379 data-nosnippet>379</a>    </span><span class="kw">fn </span>reuse_rebinds_every_half_edge_and_fan_twin() {
+<a href=#380 id=380 data-nosnippet>380</a>        <span class="kw">let </span><span class="kw-2">mut </span>cache = Cache::default();
+<a href=#381 id=381 data-nosnippet>381</a>        <span class="kw">for </span>(face, base, size) <span class="kw">in </span>[
+<a href=#382 id=382 data-nosnippet>382</a>            (polygon(<span class="number">8</span>, [<span class="number">0</span>, <span class="number">2</span>, <span class="number">4</span>]), <span class="number">3</span>, <span class="number">1</span>),
+<a href=#383 id=383 data-nosnippet>383</a>            (polygon(<span class="number">8</span>, [<span class="number">7</span>, <span class="number">9</span>, <span class="number">3</span>]), <span class="number">17</span>, <span class="number">1</span>),
+<a href=#384 id=384 data-nosnippet>384</a>            (polygon(<span class="number">9</span>, [<span class="number">7</span>, <span class="number">9</span>, <span class="number">3</span>]), <span class="number">17</span>, <span class="number">2</span>),
+<a href=#385 id=385 data-nosnippet>385</a>        ] {
+<a href=#386 id=386 data-nosnippet>386</a>            <span class="kw">let </span>actual = cache.plan(<span class="kw-2">&amp;</span>face, base).unwrap();
+<a href=#387 id=387 data-nosnippet>387</a>            <span class="macro">assert_eq!</span>(actual.<span class="number">1</span>.len(), <span class="number">3</span>);
+<a href=#388 id=388 data-nosnippet>388</a>            <span class="macro">assert_eq!</span>(
+<a href=#389 id=389 data-nosnippet>389</a>                <span class="macro">format!</span>(<span class="string">"{actual:?}"</span>),
+<a href=#390 id=390 data-nosnippet>390</a>                <span class="macro">format!</span>(<span class="string">"{:?}"</span>, plan(<span class="kw-2">&amp;</span>face, base).unwrap())
+<a href=#391 id=391 data-nosnippet>391</a>            );
+<a href=#392 id=392 data-nosnippet>392</a>            <span class="macro">assert_eq!</span>(cache.faces.len(), size);
+<a href=#393 id=393 data-nosnippet>393</a>        }
+<a href=#394 id=394 data-nosnippet>394</a>        cache.controls = <span class="kw">crate</span>::exact::spline::MAX_CONTROLS;
+<a href=#395 id=395 data-nosnippet>395</a>        <span class="kw">let </span>next = polygon(<span class="number">12</span>, [<span class="number">15</span>, <span class="number">3</span>, <span class="number">18</span>]);
+<a href=#396 id=396 data-nosnippet>396</a>        <span class="macro">assert_eq!</span>(
+<a href=#397 id=397 data-nosnippet>397</a>            <span class="macro">format!</span>(<span class="string">"{:?}"</span>, cache.plan(<span class="kw-2">&amp;</span>next, <span class="number">20</span>)),
+<a href=#398 id=398 data-nosnippet>398</a>            <span class="macro">format!</span>(<span class="string">"{:?}"</span>, plan(<span class="kw-2">&amp;</span>next, <span class="number">20</span>))
+<a href=#399 id=399 data-nosnippet>399</a>        );
+<a href=#400 id=400 data-nosnippet>400</a>        <span class="macro">assert_eq!</span>(cache.faces.len(), <span class="number">2</span>);
+<a href=#401 id=401 data-nosnippet>401</a>    }
+<a href=#402 id=402 data-nosnippet>402</a>}
 </code></pre></div></section></main></body></html>

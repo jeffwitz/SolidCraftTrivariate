@@ -57,61 +57,77 @@
 <a href=#54 id=54 data-nosnippet>54</a>        .map(|[x, y, w]| [x.clone(), y.clone(), Q::zero(), w.clone()])
 <a href=#55 id=55 data-nosnippet>55</a>        .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
 <a href=#56 id=56 data-nosnippet>56</a>    <span class="kw">let </span>h = <span class="kw">super</span>::vector::encode_homogeneous_q(<span class="kw-2">&amp;</span>net)<span class="question-mark">?</span>;
-<a href=#57 id=57 data-nosnippet>57</a>    <span class="kw">let </span>derivative = |axis, k| {
-<a href=#58 id=58 data-nosnippet>58</a>        <span class="kw">let </span>(d, v) = jac::homogeneous_coordinate_derivative_numerator([a, b, <span class="number">0</span>], <span class="kw-2">&amp;</span>h, k, axis)<span class="question-mark">?</span>;
-<a href=#59 id=59 data-nosnippet>59</a>        B::new(d, v)
-<a href=#60 id=60 data-nosnippet>60</a>    };
-<a href=#61 id=61 data-nosnippet>61</a>    <span class="kw">let </span>(x, y, u, v) = (
-<a href=#62 id=62 data-nosnippet>62</a>        derivative(<span class="number">0</span>, <span class="number">0</span>)<span class="question-mark">?</span>,
-<a href=#63 id=63 data-nosnippet>63</a>        derivative(<span class="number">0</span>, <span class="number">1</span>)<span class="question-mark">?</span>,
-<a href=#64 id=64 data-nosnippet>64</a>        derivative(<span class="number">1</span>, <span class="number">0</span>)<span class="question-mark">?</span>,
-<a href=#65 id=65 data-nosnippet>65</a>        derivative(<span class="number">1</span>, <span class="number">1</span>)<span class="question-mark">?</span>,
-<a href=#66 id=66 data-nosnippet>66</a>    );
-<a href=#67 id=67 data-nosnippet>67</a>    <span class="kw">let </span><span class="kw-2">mut </span>det = x.product(<span class="kw-2">&amp;</span>v)<span class="question-mark">?</span>;
-<a href=#68 id=68 data-nosnippet>68</a>    det.add_signed(<span class="kw-2">&amp;</span>y.product(<span class="kw-2">&amp;</span>u)<span class="question-mark">?</span>, -<span class="number">1</span>)<span class="question-mark">?</span>;
-<a href=#69 id=69 data-nosnippet>69</a>    <span class="comment">// Multiply by the constant one represented at the missing degrees.
-<a href=#70 id=70 data-nosnippet>70</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>f = x.product(<span class="kw-2">&amp;</span>x)<span class="question-mark">?</span>;
-<a href=#71 id=71 data-nosnippet>71</a>    f.add_signed(<span class="kw-2">&amp;</span>y.product(<span class="kw-2">&amp;</span>y)<span class="question-mark">?</span>, <span class="number">1</span>)<span class="question-mark">?</span>;
-<a href=#72 id=72 data-nosnippet>72</a>    <span class="kw">let </span><span class="kw-2">mut </span>g = u.product(<span class="kw-2">&amp;</span>u)<span class="question-mark">?</span>;
-<a href=#73 id=73 data-nosnippet>73</a>    g.add_signed(<span class="kw-2">&amp;</span>v.product(<span class="kw-2">&amp;</span>v)<span class="question-mark">?</span>, <span class="number">1</span>)<span class="question-mark">?</span>;
-<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">let </span><span class="kw-2">mut </span>f = f.product(<span class="kw-2">&amp;</span>B::new([<span class="number">2</span>, <span class="number">0</span>, <span class="number">0</span>], <span class="macro">vec!</span>[Q::one(); <span class="number">3</span>])<span class="question-mark">?</span>)<span class="question-mark">?</span>;
-<a href=#75 id=75 data-nosnippet>75</a>    f.add_signed(<span class="kw-2">&amp;</span>g.product(<span class="kw-2">&amp;</span>B::new([<span class="number">0</span>, <span class="number">2</span>, <span class="number">0</span>], <span class="macro">vec!</span>[Q::one(); <span class="number">3</span>])<span class="question-mark">?</span>)<span class="question-mark">?</span>, <span class="number">1</span>)<span class="question-mark">?</span>;
-<a href=#76 id=76 data-nosnippet>76</a>    <span class="kw">let </span>d = det.product(<span class="kw-2">&amp;</span>B::new([<span class="number">1</span>, <span class="number">1</span>, <span class="number">0</span>], <span class="macro">vec!</span>[Q::one(); <span class="number">4</span>])<span class="question-mark">?</span>)<span class="question-mark">?</span>;
-<a href=#77 id=77 data-nosnippet>77</a>    <span class="kw">let </span>net = |p: B| Net::from(([<span class="number">4 </span>* a, <span class="number">4 </span>* b, <span class="number">0</span>], p.values));
-<a href=#78 id=78 data-nosnippet>78</a>    <span class="prelude-val">Ok</span>((net(f), net(d), h))
-<a href=#79 id=79 data-nosnippet>79</a>}
-<a href=#80 id=80 data-nosnippet>80</a>
-<a href=#81 id=81 data-nosnippet>81</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>certify(degrees: [usize; <span class="number">2</span>], points: <span class="kw-2">&amp;</span>[[Q; <span class="number">3</span>]]) -&gt; <span class="prelude-ty">Result</span>&lt;Q&gt; {
-<a href=#82 id=82 data-nosnippet>82</a>    <span class="kw">let </span>(f, d, <span class="kw">_</span>) = forms(degrees, points)<span class="question-mark">?</span>;
-<a href=#83 id=83 data-nosnippet>83</a>    bound(<span class="kw-2">&amp;</span>f, <span class="kw-2">&amp;</span>d, <span class="number">12</span>, <span class="kw-2">&amp;mut </span><span class="number">256</span>)
-<a href=#84 id=84 data-nosnippet>84</a>}
-<a href=#85 id=85 data-nosnippet>85</a>
-<a href=#86 id=86 data-nosnippet>86</a><span class="doccomment">/// On a section span, f=||W²J||², d=det(W²J). The spectral norm
-<a href=#87 id=87 data-nosnippet>87</a>/// squared and the inverse spectral norm squared are bounded by
-<a href=#88 id=88 data-nosnippet>88</a>/// f/W⁴ and (f/d)(W⁴/d), respectively. Keep the original clock.
-<a href=#89 id=89 data-nosnippet>89</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>sizes([a, b]: [usize; <span class="number">2</span>], points: <span class="kw-2">&amp;</span>[[Q; <span class="number">3</span>]]) -&gt; <span class="prelude-ty">Result</span>&lt;[Q; <span class="number">2</span>]&gt; {
-<a href=#90 id=90 data-nosnippet>90</a>    <span class="kw">let </span>(f, d, h) = forms([a, b], points)<span class="question-mark">?</span>;
-<a href=#91 id=91 data-nosnippet>91</a>    <span class="kw">let </span>w = B::new(
-<a href=#92 id=92 data-nosnippet>92</a>        [a, b, <span class="number">0</span>],
-<a href=#93 id=93 data-nosnippet>93</a>        h.iter().map(|p| Q::from_integer(p[<span class="number">3</span>].into())).collect(),
-<a href=#94 id=94 data-nosnippet>94</a>    )<span class="question-mark">?</span>;
-<a href=#95 id=95 data-nosnippet>95</a>    <span class="kw">let </span>w2 = w.product(<span class="kw-2">&amp;</span>w)<span class="question-mark">?</span>;
-<a href=#96 id=96 data-nosnippet>96</a>    <span class="kw">let </span>w4 = Net::from(([<span class="number">4 </span>* a, <span class="number">4 </span>* b, <span class="number">0</span>], w2.product(<span class="kw-2">&amp;</span>w2)<span class="question-mark">?</span>.values));
-<a href=#97 id=97 data-nosnippet>97</a>    <span class="kw">fn </span>visit(f: <span class="kw-2">&amp;</span>Net, d: <span class="kw-2">&amp;</span>Net, w: <span class="kw-2">&amp;</span>Net, depth: usize, fuel: <span class="kw-2">&amp;mut </span>usize) -&gt; <span class="prelude-ty">Result</span>&lt;[Q; <span class="number">2</span>]&gt; {
-<a href=#98 id=98 data-nosnippet>98</a>        <span class="kw">if let </span>(<span class="prelude-val">Some</span>(k), <span class="prelude-val">Some</span>(r), <span class="prelude-val">Some</span>(m)) = (ratio(f, d), ratio(w, d), ratio(f, w)) {
-<a href=#99 id=99 data-nosnippet>99</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>([m, k * r]);
-<a href=#100 id=100 data-nosnippet>100</a>        }
-<a href=#101 id=101 data-nosnippet>101</a>        <span class="kw">if </span>depth == <span class="number">0 </span>|| <span class="kw-2">*</span>fuel == <span class="number">0 </span>{
-<a href=#102 id=102 data-nosnippet>102</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"unresolved derivative enclosure"</span>);
-<a href=#103 id=103 data-nosnippet>103</a>        }
-<a href=#104 id=104 data-nosnippet>104</a>        <span class="kw-2">*</span>fuel -= <span class="number">1</span>;
-<a href=#105 id=105 data-nosnippet>105</a>        <span class="kw">let </span>(f0, f1) = f.half(depth % <span class="number">2</span>)<span class="question-mark">?</span>;
-<a href=#106 id=106 data-nosnippet>106</a>        <span class="kw">let </span>(d0, d1) = d.half(depth % <span class="number">2</span>)<span class="question-mark">?</span>;
-<a href=#107 id=107 data-nosnippet>107</a>        <span class="kw">let </span>(w0, w1) = w.half(depth % <span class="number">2</span>)<span class="question-mark">?</span>;
-<a href=#108 id=108 data-nosnippet>108</a>        <span class="kw">let </span>[a, b] = visit(<span class="kw-2">&amp;</span>f0, <span class="kw-2">&amp;</span>d0, <span class="kw-2">&amp;</span>w0, depth - <span class="number">1</span>, fuel)<span class="question-mark">?</span>;
-<a href=#109 id=109 data-nosnippet>109</a>        <span class="kw">let </span>[c, e] = visit(<span class="kw-2">&amp;</span>f1, <span class="kw-2">&amp;</span>d1, <span class="kw-2">&amp;</span>w1, depth - <span class="number">1</span>, fuel)<span class="question-mark">?</span>;
-<a href=#110 id=110 data-nosnippet>110</a>        <span class="prelude-val">Ok</span>([a.max(c), b.max(e)])
-<a href=#111 id=111 data-nosnippet>111</a>    }
-<a href=#112 id=112 data-nosnippet>112</a>    visit(<span class="kw-2">&amp;</span>f, <span class="kw-2">&amp;</span>d, <span class="kw-2">&amp;</span>w4, <span class="number">12</span>, <span class="kw-2">&amp;mut </span><span class="number">256</span>)
-<a href=#113 id=113 data-nosnippet>113</a>}
+<a href=#57 id=57 data-nosnippet>57</a>    <span class="kw">let </span>xy = columns([a, b], <span class="kw-2">&amp;</span>h)<span class="question-mark">?</span>;
+<a href=#58 id=58 data-nosnippet>58</a>    <span class="kw">let </span>[<span class="kw-2">mut </span>f, g, d] = metrics(<span class="kw-2">&amp;</span>xy)<span class="question-mark">?</span>;
+<a href=#59 id=59 data-nosnippet>59</a>    f.add_signed(<span class="kw-2">&amp;</span>g, <span class="number">1</span>)<span class="question-mark">?</span>;
+<a href=#60 id=60 data-nosnippet>60</a>    <span class="kw">let </span>net = |p: B| Net::from(([<span class="number">4 </span>* a, <span class="number">4 </span>* b, <span class="number">0</span>], p.values));
+<a href=#61 id=61 data-nosnippet>61</a>    <span class="prelude-val">Ok</span>((net(f), net(d), h))
+<a href=#62 id=62 data-nosnippet>62</a>}
+<a href=#63 id=63 data-nosnippet>63</a>
+<a href=#64 id=64 data-nosnippet>64</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>certify(degrees: [usize; <span class="number">2</span>], points: <span class="kw-2">&amp;</span>[[Q; <span class="number">3</span>]]) -&gt; <span class="prelude-ty">Result</span>&lt;Q&gt; {
+<a href=#65 id=65 data-nosnippet>65</a>    <span class="kw">let </span>(f, d, <span class="kw">_</span>) = forms(degrees, points)<span class="question-mark">?</span>;
+<a href=#66 id=66 data-nosnippet>66</a>    bound(<span class="kw-2">&amp;</span>f, <span class="kw-2">&amp;</span>d, <span class="number">12</span>, <span class="kw-2">&amp;mut </span><span class="number">256</span>)
+<a href=#67 id=67 data-nosnippet>67</a>}
+<a href=#68 id=68 data-nosnippet>68</a>
+<a href=#69 id=69 data-nosnippet>69</a><span class="doccomment">/// On a section span, f=||W²J||², d=det(W²J). The spectral norm
+<a href=#70 id=70 data-nosnippet>70</a>/// squared and the inverse spectral norm squared are bounded by
+<a href=#71 id=71 data-nosnippet>71</a>/// f/W⁴ and (f/d)(W⁴/d), respectively. Keep the original clock.
+<a href=#72 id=72 data-nosnippet>72</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>sizes([a, b]: [usize; <span class="number">2</span>], points: <span class="kw-2">&amp;</span>[[Q; <span class="number">3</span>]]) -&gt; <span class="prelude-ty">Result</span>&lt;[Q; <span class="number">2</span>]&gt; {
+<a href=#73 id=73 data-nosnippet>73</a>    <span class="kw">let </span>(f, d, h) = forms([a, b], points)<span class="question-mark">?</span>;
+<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">let </span>w4 = weight_fourth([a, b], <span class="kw-2">&amp;</span>h)<span class="question-mark">?</span>;
+<a href=#75 id=75 data-nosnippet>75</a>    <span class="kw">fn </span>visit(f: <span class="kw-2">&amp;</span>Net, d: <span class="kw-2">&amp;</span>Net, w: <span class="kw-2">&amp;</span>Net, depth: usize, fuel: <span class="kw-2">&amp;mut </span>usize) -&gt; <span class="prelude-ty">Result</span>&lt;[Q; <span class="number">2</span>]&gt; {
+<a href=#76 id=76 data-nosnippet>76</a>        <span class="kw">if let </span>(<span class="prelude-val">Some</span>(k), <span class="prelude-val">Some</span>(r), <span class="prelude-val">Some</span>(m)) = (ratio(f, d), ratio(w, d), ratio(f, w)) {
+<a href=#77 id=77 data-nosnippet>77</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>([m, k * r]);
+<a href=#78 id=78 data-nosnippet>78</a>        }
+<a href=#79 id=79 data-nosnippet>79</a>        <span class="kw">if </span>depth == <span class="number">0 </span>|| <span class="kw-2">*</span>fuel == <span class="number">0 </span>{
+<a href=#80 id=80 data-nosnippet>80</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"unresolved derivative enclosure"</span>);
+<a href=#81 id=81 data-nosnippet>81</a>        }
+<a href=#82 id=82 data-nosnippet>82</a>        <span class="kw-2">*</span>fuel -= <span class="number">1</span>;
+<a href=#83 id=83 data-nosnippet>83</a>        <span class="kw">let </span>(f0, f1) = f.half(depth % <span class="number">2</span>)<span class="question-mark">?</span>;
+<a href=#84 id=84 data-nosnippet>84</a>        <span class="kw">let </span>(d0, d1) = d.half(depth % <span class="number">2</span>)<span class="question-mark">?</span>;
+<a href=#85 id=85 data-nosnippet>85</a>        <span class="kw">let </span>(w0, w1) = w.half(depth % <span class="number">2</span>)<span class="question-mark">?</span>;
+<a href=#86 id=86 data-nosnippet>86</a>        <span class="kw">let </span>[a, b] = visit(<span class="kw-2">&amp;</span>f0, <span class="kw-2">&amp;</span>d0, <span class="kw-2">&amp;</span>w0, depth - <span class="number">1</span>, fuel)<span class="question-mark">?</span>;
+<a href=#87 id=87 data-nosnippet>87</a>        <span class="kw">let </span>[c, e] = visit(<span class="kw-2">&amp;</span>f1, <span class="kw-2">&amp;</span>d1, <span class="kw-2">&amp;</span>w1, depth - <span class="number">1</span>, fuel)<span class="question-mark">?</span>;
+<a href=#88 id=88 data-nosnippet>88</a>        <span class="prelude-val">Ok</span>([a.max(c), b.max(e)])
+<a href=#89 id=89 data-nosnippet>89</a>    }
+<a href=#90 id=90 data-nosnippet>90</a>    visit(<span class="kw-2">&amp;</span>f, <span class="kw-2">&amp;</span>d, <span class="kw-2">&amp;</span>w4, <span class="number">12</span>, <span class="kw-2">&amp;mut </span><span class="number">256</span>)
+<a href=#91 id=91 data-nosnippet>91</a>}
+<a href=#92 id=92 data-nosnippet>92</a>
+<a href=#93 id=93 data-nosnippet>93</a><span class="doccomment">/// Both L1 and the extrusion test use the *same* W²-scaled planar columns.
+<a href=#94 id=94 data-nosnippet>94</a></span><span class="kw">fn </span>columns([a, b]: [usize; <span class="number">2</span>], h: <span class="kw-2">&amp;</span>[[i64; <span class="number">4</span>]]) -&gt; <span class="prelude-ty">Result</span>&lt;[B; <span class="number">4</span>]&gt; {
+<a href=#95 id=95 data-nosnippet>95</a>    <span class="kw">let </span>derivative = |axis, k| {
+<a href=#96 id=96 data-nosnippet>96</a>        <span class="kw">let </span>(d, v) = jac::homogeneous_coordinate_derivative_numerator([a, b, <span class="number">0</span>], h, k, axis)<span class="question-mark">?</span>;
+<a href=#97 id=97 data-nosnippet>97</a>        B::new(d, v)
+<a href=#98 id=98 data-nosnippet>98</a>    };
+<a href=#99 id=99 data-nosnippet>99</a>    <span class="prelude-val">Ok</span>([
+<a href=#100 id=100 data-nosnippet>100</a>        derivative(<span class="number">0</span>, <span class="number">0</span>)<span class="question-mark">?</span>,
+<a href=#101 id=101 data-nosnippet>101</a>        derivative(<span class="number">0</span>, <span class="number">1</span>)<span class="question-mark">?</span>,
+<a href=#102 id=102 data-nosnippet>102</a>        derivative(<span class="number">1</span>, <span class="number">0</span>)<span class="question-mark">?</span>,
+<a href=#103 id=103 data-nosnippet>103</a>        derivative(<span class="number">1</span>, <span class="number">1</span>)<span class="question-mark">?</span>,
+<a href=#104 id=104 data-nosnippet>104</a>    ])
+<a href=#105 id=105 data-nosnippet>105</a>}
+<a href=#106 id=106 data-nosnippet>106</a>
+<a href=#107 id=107 data-nosnippet>107</a><span class="doccomment">/// Squared lengths and signed area in one common Bernstein basis.
+<a href=#108 id=108 data-nosnippet>108</a></span><span class="kw">fn </span>metrics([x, y, u, v]: <span class="kw-2">&amp;</span>[B; <span class="number">4</span>]) -&gt; <span class="prelude-ty">Result</span>&lt;[B; <span class="number">3</span>]&gt; {
+<a href=#109 id=109 data-nosnippet>109</a>    <span class="kw">let </span><span class="kw-2">mut </span>det = x.product(v)<span class="question-mark">?</span>;
+<a href=#110 id=110 data-nosnippet>110</a>    det.add_signed(<span class="kw-2">&amp;</span>y.product(u)<span class="question-mark">?</span>, -<span class="number">1</span>)<span class="question-mark">?</span>;
+<a href=#111 id=111 data-nosnippet>111</a>    <span class="comment">// Multiply by the constant one represented at the missing degrees.
+<a href=#112 id=112 data-nosnippet>112</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>f = x.product(x)<span class="question-mark">?</span>;
+<a href=#113 id=113 data-nosnippet>113</a>    f.add_signed(<span class="kw-2">&amp;</span>y.product(y)<span class="question-mark">?</span>, <span class="number">1</span>)<span class="question-mark">?</span>;
+<a href=#114 id=114 data-nosnippet>114</a>    <span class="kw">let </span><span class="kw-2">mut </span>g = u.product(u)<span class="question-mark">?</span>;
+<a href=#115 id=115 data-nosnippet>115</a>    g.add_signed(<span class="kw-2">&amp;</span>v.product(v)<span class="question-mark">?</span>, <span class="number">1</span>)<span class="question-mark">?</span>;
+<a href=#116 id=116 data-nosnippet>116</a>    <span class="prelude-val">Ok</span>([
+<a href=#117 id=117 data-nosnippet>117</a>        f.product(<span class="kw-2">&amp;</span>B::new([<span class="number">2</span>, <span class="number">0</span>, <span class="number">0</span>], <span class="macro">vec!</span>[Q::one(); <span class="number">3</span>])<span class="question-mark">?</span>)<span class="question-mark">?</span>,
+<a href=#118 id=118 data-nosnippet>118</a>        g.product(<span class="kw-2">&amp;</span>B::new([<span class="number">0</span>, <span class="number">2</span>, <span class="number">0</span>], <span class="macro">vec!</span>[Q::one(); <span class="number">3</span>])<span class="question-mark">?</span>)<span class="question-mark">?</span>,
+<a href=#119 id=119 data-nosnippet>119</a>        det.product(<span class="kw-2">&amp;</span>B::new([<span class="number">1</span>, <span class="number">1</span>, <span class="number">0</span>], <span class="macro">vec!</span>[Q::one(); <span class="number">4</span>])<span class="question-mark">?</span>)<span class="question-mark">?</span>,
+<a href=#120 id=120 data-nosnippet>120</a>    ])
+<a href=#121 id=121 data-nosnippet>121</a>}
+<a href=#122 id=122 data-nosnippet>122</a><span class="kw">fn </span>weight_fourth([a, b]: [usize; <span class="number">2</span>], h: <span class="kw-2">&amp;</span>[[i64; <span class="number">4</span>]]) -&gt; <span class="prelude-ty">Result</span>&lt;Net&gt; {
+<a href=#123 id=123 data-nosnippet>123</a>    <span class="kw">let </span>w = B::new(
+<a href=#124 id=124 data-nosnippet>124</a>        [a, b, <span class="number">0</span>],
+<a href=#125 id=125 data-nosnippet>125</a>        h.iter().map(|p| Q::from_integer(p[<span class="number">3</span>].into())).collect(),
+<a href=#126 id=126 data-nosnippet>126</a>    )<span class="question-mark">?</span>;
+<a href=#127 id=127 data-nosnippet>127</a>    <span class="kw">let </span>w2 = w.product(<span class="kw-2">&amp;</span>w)<span class="question-mark">?</span>;
+<a href=#128 id=128 data-nosnippet>128</a>    <span class="prelude-val">Ok</span>(Net::from(([<span class="number">4 </span>* a, <span class="number">4 </span>* b, <span class="number">0</span>], w2.product(<span class="kw-2">&amp;</span>w2)<span class="question-mark">?</span>.values)))
+<a href=#129 id=129 data-nosnippet>129</a>}
 </code></pre></div></section></main></body></html>

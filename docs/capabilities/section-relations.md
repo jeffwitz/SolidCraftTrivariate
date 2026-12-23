@@ -84,3 +84,36 @@ of a whole stock edge and combines the peak histograms of successive edges.
 Only compare counts **within** a policy. Do not combine search spaces or
 replace the original breakdown. Site motion can improve feasibility without
 adding cells; the witness is one of possibly many integer-score ties.
+
+## Reproduction
+
+Run in an isolated worktree with a private Cargo target. The two output
+subdirectories must not exist. The short check omits `--all` and does not
+feed `movable.py`. Both programs require Python 3 with assertions enabled.
+
+```sh
+export CARGO_TARGET_DIR="$PWD/target"
+cargo build --profile iter --locked --offline --example section_relations
+bin="$CARGO_TARGET_DIR/iter/examples/section_relations"
+lab=scripts/experiments/section_relations
+out=$(mktemp -d "$HOME/solidcraft-artifacts/section-relations-XXXXXX")
+python3 -B "$lab/verify.py" "$bin" "$out/uniform" --all
+python3 -B "$lab/movable.py" "$bin" "$out/uniform" "$out/motion"
+case=tests/counterexamples/nearest_wall_ring.recipe.json
+"$bin" "$case" --nearest-only
+"$bin" "$case" --native > "$out/body.json"
+"$bin" "$case" --step > "$out/section.step"
+```
+
+The first argument is a path or `-` for stdin. Select at most one wall
+list (`--contacts-only`, `--nearest-only`; default all pairs), one stock
+policy (`--slide`, `--redistribute`; default uniform), and one output
+(`--native`, `--step`; default diagnostic JSON). The executable does not
+switch policies silently. `movable.py` applies the explicit sequence on
+misses. `pairs[].key` and `plans[].bridges` are zero-based cut and side
+indices `[i, u, j, v]`. Wall labels are `wall/<loop id>/<side index>`.
+A report stores cell coordinates as integer multiples of `1/grid` mm;
+disk witness coordinates are rational strings in mm. One selected witness
+per feasible bridge set, with total placements and ties on the best integer
+ceiling. Neither the report nor its switches are a saved job format.
+See [observations, independent checks and limits](../reviews/2026-12-23-section-relations/README.md).

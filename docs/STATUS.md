@@ -1,5 +1,17 @@
 # Project status
 
+**Capability · local section relations PoC · 23 December 2026.** Isolated
+from the compact planner on PR 308 base `931df713`. [Offline contract](capabilities/section-relations.md)
+and [review](reviews/2026-12-23-section-relations/README.md). `72ddaf03`
+reproduced the 242/500 uniform closures, then closed 128 and 49 further
+cases by moving and redistributing stock junctions. 419 native bodies
+reopened, 81 misses kept. Development only, not a Claim or T3. Both local
+pruning rules have [counterexamples](blockers/2026-12-23-section-local-pruning.md).
+Next: retain alternative pairs; investigate cluster misses and local groups
+before considering reuse. No owner decision for the PoC, no production or
+admission change. The separate compact-corner mechanical replay gate and
+full qualification remain open. Older checkpoints below are historical.
+
 **Capability · host regions and support replay · 23 December 2026.** The
 T3 on `24595ecf` passed the concurrent disk controls, then failed the
 ordinary wall-identity check. [Preserve design regions](reviews/2026-12-22-consolidation/README.md#design-regions-and-mechanical-replay)
@@ -2496,6 +2508,7 @@ their narrower admitted classes and qualification limits recorded above.
 
 | Geometry or adapter | Evidence and limits | Active contract |
 |---|---|---|
+| Section contact relations (offline example only) | Bridges, cyclic strip, movable stock sites. Comparison against a finite search; not a production route or solver gate. | [Diagnostic](capabilities/section-relations.md) |
 | Terminal-chart replay (example) | Single-span exact map classification; only a proven outer terminal pole may collapse. No solver admission. | [Terminal charts](capabilities/terminal-charts.md) |
 | Regular section (opt-in) | Through-only loops, true corners and local quadrilateral fans. Exact partial interfaces; planar quality separate. | [L1](capabilities/regular-sections.md) |
 | Rigid stations (opt-in) | One parent per chart for lines and off-axis quarter turns, no axis core. | [L2](capabilities/station-operator.md) |

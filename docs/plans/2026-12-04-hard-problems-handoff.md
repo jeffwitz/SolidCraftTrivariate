@@ -1,5 +1,12 @@
 # General edge path: resumption guide
 
+**23 December 2026 · offline section experiment.** On the isolated PR 308
+base `931df713`, [contact proposals and movable stock junctions](../reviews/2026-12-23-section-relations/README.md)
+were checked at `72ddaf03`. Keep alternatives: nearest-only fails even with
+all tested junction sites. The prototype is not a support planner and does
+not qualify treatment preparation, D4/D8, protected edits or the separate
+compact-corner revision. No change to production paths or T3 references.
+
 **23 December 2026 · integration follow-up.** The PH regression passed,
 but `4b5ab790` and `b4dca836` failed multiblock certification, `c6083157`
 failed concurrent STEP readback and `24595ecf` failed host region identity.

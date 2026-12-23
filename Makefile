@@ -104,7 +104,7 @@ t3-rational:
 t3-synchronized:
 	cargo test --locked --offline --release --test perforated_section seeded_synchronized_sweeps -- --exact --ignored
 t3-rust:
-	cargo test --locked --offline --no-fail-fast
+	T3_CHECKED_PROFILE=1 cargo test --locked --offline --profile checked --no-fail-fast
 t3-python:
 	python3 -m unittest discover -s tests -v
 

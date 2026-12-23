@@ -20,12 +20,26 @@ class QualificationSuites(unittest.TestCase):
     def test_expanded_gate(self):
         # Snapshot of 931df713's 89 leaf commands, in order. Never drop one
         # to get a pass. Review additions against the previous plan explicitly.
+        order = (
+            't3-vertical', 't3-spline', 't3-generality', 't3-rational', 't3-synchronized',
+            'check-edge-generality', 't3-rust', 't3-python', 'demo', 'check-design-brep',
+            'check-embedded-edges', 'check-published-geometry', 't3-cylinder',
+            'check-crossed-bending', 'check-inherited-corpus', 'check-local-thb',
+            'check-continuity-followup', 'check-curved-pocket-fields',
+        )
+        self.assertCountEqual(driver.SUITES, order)
+        self.assertEqual(driver.SUITES[:3], ('check-edge-generality', 't3-rust', 't3-python'))
         lines = []
-        for name in driver.SUITES:
+        for name in order:
             out = subprocess.check_output([*driver.command(name), '-n'], cwd=ROOT, text=True)
-            lines.extend(out.splitlines())
-        self.assertIn('cargo test --locked --offline --no-fail-fast', lines)
-        lines = [line.replace(' --no-fail-fast', '') for line in lines]
+            if name == 't3-rust':
+                # Normalize precisely one reviewed change before comparing
+                # to the old plan. No other flag, filter or command can move.
+                self.assertEqual(out.splitlines(), ['T3_CHECKED_PROFILE=1 cargo test '
+                                 '--locked --offline --profile checked --no-fail-fast'])
+                lines.append('cargo test --locked --offline')
+            else:
+                lines.extend(out.splitlines())
         signature = hashlib.sha256(('\n'.join(lines)+'\n').encode()).hexdigest()
         self.assertEqual(len(lines), 89)
         self.assertEqual(signature, '8db543788a9c88aa3cf7409b40d0bf3e2cdb3082352c8c1bbb750760de0b8ab1')

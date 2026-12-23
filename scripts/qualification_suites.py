@@ -9,12 +9,13 @@ import time
 
 from validation_state import repo_root, source_state
 
-# Preserve ordering: generated files under build/ and target/ are shared.
+# Start with routine failures. Keep dependent campaigns together.
 # Direct callers of check-cylinder-iga still run its axial prerequisite.
 # Here it is included once, via check-published-geometry, as before.
 SUITES = (
+    'check-edge-generality', 't3-rust', 't3-python',
     't3-vertical', 't3-spline', 't3-generality', 't3-rational', 't3-synchronized',
-    'check-edge-generality', 't3-rust', 't3-python', 'demo', 'check-design-brep',
+    'demo', 'check-design-brep',
     'check-embedded-edges', 'check-published-geometry', 't3-cylinder',
     'check-crossed-bending', 'check-inherited-corpus', 'check-local-thb',
     'check-continuity-followup', 'check-curved-pocket-fields',

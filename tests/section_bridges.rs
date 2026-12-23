@@ -465,3 +465,6 @@ fn an_unstorable_winner_refuses_without_making_a_new_choice() {
         assert_eq!(job, saved);
     }
 }
+
+#[path = "section_bridges/replay.rs"]
+mod replay;

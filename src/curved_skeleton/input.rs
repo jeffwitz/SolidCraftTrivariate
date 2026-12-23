@@ -14,13 +14,13 @@ const MAX_ENTITY_DEGREE: usize = 5;
 const MAX_LOOP_SPANS: usize = 64;
 
 /// Source parameter interval of a span on its entity, oriented with the span.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct SourceRef {
     pub span_index: usize,
     pub interval: [Q; 2],
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Span {
     pub entity_id: String,
     /// `None` for straight polygon edges given by integer vertices.
@@ -34,13 +34,13 @@ pub(crate) struct Span {
     pub corner_profile: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Loop {
     pub recipe_id: String,
     pub spans: Vec<Span>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Operation {
     pub operation_id: String,
     pub add: bool,
@@ -48,7 +48,7 @@ pub(crate) struct Operation {
     pub contour: Loop,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Sketch {
     pub base_operation_id: String,
     pub outer: Loop,

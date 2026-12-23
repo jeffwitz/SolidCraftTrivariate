@@ -1,5 +1,14 @@
 # General edge path: resumption guide
 
+**23 December 2026 · Capability · polygonal comparison, not default.**
+[Exact origin fallback](../capabilities/section-search.md#exact-origin-fallback-for-oversized-lattices)
+at `a9aeaee9` recovers four external oblique jobs after **all** vertex
+origins miss the existing range. No retry after D8 or quality failure.
+Three tests including 50 generated instances and transformed copies passed.
+The owner approved retaining choices in revision policy in principle; that
+prototype is separate. No D8 waiver, reserved draw or production change.
+Curves, P4 edits, U0 and T3 on this change remain open. Older notes below.
+
 **23 December 2026 · Capability · P4, opt-in and in memory only.**
 [Locked section replay](../capabilities/section-replay.md): preserve cuts,
 identities and knots, verify old and new states, no automatic new layout.

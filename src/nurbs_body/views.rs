@@ -182,7 +182,7 @@ fn close_grid(body: &NurbsBody, budget: usize) -> Result<Grid> {
 fn extract<T>(
     body: &NurbsBody,
     grid: Grid,
-    make: impl Fn(&BezierCellView, [[Q; 2]; 3], [usize; 3]) -> Result<T>,
+    mut make: impl FnMut(&BezierCellView, [[Q; 2]; 3], [usize; 3]) -> Result<T>,
 ) -> Result<Vec<T>> {
     let mut cells = Vec::new();
     for (source, coordinates) in body.parents.iter().zip(grid) {
@@ -244,8 +244,25 @@ fn restrict_view(
     domain: [[Q; 2]; 3],
     index: [usize; 3],
 ) -> Result<BezierCellView> {
+    restrict_in_frame(source, domain, index, [0; 3])
+}
+
+fn restrict_in_frame(
+    source: &BezierCellView,
+    domain: [[Q; 2]; 3],
+    index: [usize; 3],
+    origin: [i64; 3],
+) -> Result<BezierCellView> {
     let stored_domain = stored_domain(&domain)?;
-    let net = restricted_controls(source, &domain)?;
+    let mut net = restricted_controls(source, &domain)?;
+    if origin != [0; 3] {
+        for p in &mut net {
+            for a in 0..3 {
+                let shift = &p[3] * num_bigint::BigInt::from(origin[a]);
+                p[a] -= shift;
+            }
+        }
+    }
     let controls = encode_homogeneous_q(&net)
         .map_err(|e| format!("temporary cell coefficient encoding: {e}"))?;
     Ok(BezierCellView {
@@ -485,7 +502,10 @@ fn face_json(
 }
 
 fn raw_view(body: &NurbsBody, budget: usize) -> Result<Json> {
-    let cells = body.exact_conforming_cells(budget)?;
+    cell_view(body, body.exact_conforming_cells(budget)?)
+}
+
+fn cell_view(body: &NurbsBody, cells: Vec<BezierCellView>) -> Result<Json> {
     let blocks = cells
         .iter()
         .map(|cell| cell.block.clone())
@@ -742,8 +762,31 @@ impl NurbsBody {
 
     /// Exact stored boundary in world coordinates; parents remain byte-identical.
     pub fn export_step(&self) -> Result<String> {
-        let view = raw_view(self, DEFAULT_CELL_BUDGET)?;
-        crate::step_boundary::write_shell_in_frame(checked_shell(&view)?, false, 0)
+        use crate::exact::vector::{IntegralOrigins, NET_OVERFLOW};
+        let (cells, origin) = match self.exact_conforming_cells(DEFAULT_CELL_BUDGET) {
+            Ok(cells) => (cells, [0; 3]),
+            Err(e)
+                if e.strip_prefix("temporary cell coefficient encoding: ")
+                    == Some(NET_OVERFLOW) =>
+            {
+                // No parent edit or change of shell: only the temporary
+                // coefficient frame changes. Intersect all constraints before
+                // narrowing any shifted net. Keep the same grid and budget.
+                let grid = close_grid(self, DEFAULT_CELL_BUDGET)?;
+                let mut possible = IntegralOrigins::new();
+                extract(self, grid.clone(), |source, domain, _| {
+                    possible
+                        .include(&restricted_controls(source, &domain)?)
+                        .map_err(|_| e.clone())
+                })?;
+                let origin = possible.center();
+                let cells = extract(self, grid, |s, d, i| restrict_in_frame(s, d, i, origin))?;
+                (cells, origin)
+            }
+            Err(e) => return Err(e),
+        };
+        let view = cell_view(self, cells)?;
+        crate::step_boundary::write_local_shell(checked_shell(&view)?, origin)
             .map_err(|e| format!("temporary parent STEP export: {e}"))
     }
 }

@@ -47,6 +47,7 @@ fn exchange_timestamp() -> Result<String, &'static str> {
 struct Writer {
     shared: Option<std::collections::BTreeMap<[u64; 3], usize>>,
     origin_z_mm: i64,
+    local_origin: [i64; 3],
     next: usize,
     data: String,
 }
@@ -66,9 +67,17 @@ fn number(value: f64) -> String {
         format!("{value:.16E}")
     }
 }
-fn point4(h: [i128; 4]) -> Result<[f64; 3], &'static str> {
+fn point4(mut h: [i128; 4], origin: [i64; 3]) -> Result<[f64; 3], &'static str> {
     if h[3] <= 0 {
         return Err("invalid_boundary_weight");
+    }
+    // Undo the temporary homogeneous translation before any binary64
+    // conversion. All vertices, curve poles and surface poles use this path.
+    for i in 0..3 {
+        h[i] = i128::from(origin[i])
+            .checked_mul(h[3])
+            .and_then(|d| h[i].checked_add(d))
+            .ok_or("boundary_coordinate_out_of_range")?;
     }
     let p = [
         h[0] as f64 / h[3] as f64,
@@ -130,14 +139,8 @@ fn curve_entity(
     let mut poles = Vec::new();
     let mut weights = Vec::new();
     for p in controls {
-        poles.push(cartesian(
-            w,
-            [
-                p[0] as f64 / p[3] as f64,
-                p[1] as f64 / p[3] as f64,
-                p[2] as f64 / p[3] as f64,
-            ],
-        ));
+        let xyz = point4(p.map(i128::from), w.local_origin)?;
+        poles.push(cartesian(w, xyz));
         weights.push(number(if unit_weights {
             1.
         } else {
@@ -194,17 +197,8 @@ fn surface_entity(
         let mut poles = Vec::new();
         let mut weights = Vec::new();
         for (v, p) in row.iter().enumerate() {
-            poles.push(format!(
-                "#{}",
-                cartesian(
-                    w,
-                    [
-                        p[0] as f64 / p[3] as f64,
-                        p[1] as f64 / p[3] as f64,
-                        p[2] as f64 / p[3] as f64
-                    ]
-                )
-            ));
+            let xyz = point4(p.map(i128::from), w.local_origin)?;
+            poles.push(format!("#{}", cartesian(w, xyz)));
             weights.push(number(gauge.weight(u, v, p[3])));
         }
         rows.push(format!("({})", poles.join(",")));
@@ -282,8 +276,18 @@ pub(crate) fn write_presentation(
     origin_z_mm: i64,
     planes: &std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
 ) -> Result<String, &'static str> {
-    write_edges(shell, compact, origin_z_mm, planes, &[], false)
+    write_edges(shell, compact, origin_z_mm, planes, &[], false, [0; 3])
 }
+
+/// A temporary conforming shell, without analytic compaction or grouped
+/// carriers. The integer frame belongs to the exchange view alone.
+pub(crate) fn write_local_shell(
+    shell: BoundaryShell,
+    origin: [i64; 3],
+) -> Result<String, &'static str> {
+    write_edges(&shell, false, 0, &Default::default(), &[], false, origin)
+}
+
 fn write_edges(
     shell: &BoundaryShell,
     compact: bool,
@@ -291,16 +295,18 @@ fn write_edges(
     planes: &std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
     degrees: &[Option<usize>],
     share_points: bool,
+    local_origin: [i64; 3],
 ) -> Result<String, &'static str> {
     let mut w = Writer {
         shared: share_points.then(std::collections::BTreeMap::new),
         origin_z_mm,
+        local_origin,
         next: 11,
         data: String::new(),
     };
     let mut vertex_entities = Vec::new();
     for &h in &shell.vertices {
-        let p = cartesian(&mut w, point4(h)?);
+        let p = cartesian(&mut w, point4(h, local_origin)?);
         vertex_entities.push(w.entity(format!("VERTEX_POINT('',#{p})")));
     }
     let mut edge_refs = Vec::new();
@@ -379,7 +385,10 @@ fn write_edges(
                 let inner = w.entity(format!("FACE_BOUND('',#{wire},.T.)"));
                 write!(bounds, ",#{inner}").unwrap();
             }
-            let origin = cartesian(&mut w, point4(face.controls[0].map(i128::from))?);
+            let origin = cartesian(
+                &mut w,
+                point4(face.controls[0].map(i128::from), local_origin)?,
+            );
             let mut n = [0.; 3];
             n[axis] = if positive { 1. } else { -1. };
             let mut r = [0.; 3];

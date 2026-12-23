@@ -35,15 +35,17 @@ pub(crate) fn cross3_q(
     })
 }
 
-/// Encode a rational homogeneous net with one common positive integer gauge.
-/// The net is normalized as a whole; individual control weights are preserved.
-pub(crate) fn encode_homogeneous_q(
-    controls: &[[num_rational::BigRational; 4]],
-) -> Result<Vec<[i64; 4]>, &'static str> {
-    use num_bigint::BigInt;
-    use num_integer::Integer;
-    use num_traits::{One, ToPrimitive, Zero};
+use num_bigint::BigInt;
+use num_integer::Integer;
+use num_traits::{One, ToPrimitive, Zero};
 
+pub(crate) const NET_OVERFLOW: &str = "rational homogeneous net exceeds i64";
+
+/// Unique primitive net with positive weights. An integral translation is
+/// unimodular in homogeneous space and preserves this gauge exactly.
+fn primitive_net(
+    controls: &[[num_rational::BigRational; 4]],
+) -> Result<Vec<[BigInt; 4]>, &'static str> {
     if controls.is_empty() || controls.iter().any(|point| point[3] <= Zero::zero()) {
         return Err("rational homogeneous net has no positive weight");
     }
@@ -63,18 +65,63 @@ pub(crate) fn encode_homogeneous_q(
         .iter()
         .flatten()
         .fold(BigInt::zero(), |g, n| g.gcd(n));
-    integers
+    Ok(integers
+        .into_iter()
+        .map(|p| p.map(|x| x / &divisor))
+        .collect())
+}
+
+/// Encode a rational homogeneous net with one common positive integer gauge.
+/// The net is normalized as a whole; individual control weights are preserved.
+pub(crate) fn encode_homogeneous_q(
+    controls: &[[num_rational::BigRational; 4]],
+) -> Result<Vec<[i64; 4]>, &'static str> {
+    primitive_net(controls)?
         .iter()
-        .map(|point| {
-            let mut out = [0_i64; 4];
-            for axis in 0..4 {
-                out[axis] = (&point[axis] / &divisor)
-                    .to_i64()
-                    .ok_or("rational homogeneous net exceeds i64")?;
+        .map(|p| {
+            let mut out = [0; 4];
+            for (x, n) in out.iter_mut().zip(p) {
+                *x = n.to_i64().ok_or(NET_OVERFLOW)?;
             }
             Ok(out)
         })
         .collect()
+}
+
+/// All integral origins representable in i64 and shared by every supplied
+/// primitive net. Positive w gives ceil((x-MAX)/w) <= o <= floor((x-MIN)/w).
+pub(crate) struct IntegralOrigins([[i64; 2]; 3]);
+
+impl IntegralOrigins {
+    pub(crate) fn new() -> Self {
+        Self([[i64::MIN, i64::MAX]; 3])
+    }
+
+    pub(crate) fn include(
+        &mut self,
+        controls: &[[num_rational::BigRational; 4]],
+    ) -> Result<(), &'static str> {
+        for p in primitive_net(controls)? {
+            let w = &p[3];
+            if w.to_i64().is_none() {
+                return Err(NET_OVERFLOW);
+            }
+            for ([lo, hi], x) in self.0.iter_mut().zip(&p) {
+                let a = (x - i64::MAX).div_ceil(w);
+                let b = (x - i64::MIN).div_floor(w);
+                *lo = a.max((*lo).into()).to_i64().ok_or(NET_OVERFLOW)?;
+                *hi = b.min((*hi).into()).to_i64().ok_or(NET_OVERFLOW)?;
+                if *lo > *hi {
+                    return Err(NET_OVERFLOW);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn center(&self) -> [i64; 3] {
+        self.0.map(|[a, b]| a.midpoint(b))
+    }
 }
 
 /// Simplify one weighted component in the current gauge. Spend at most

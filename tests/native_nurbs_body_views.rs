@@ -492,6 +492,7 @@ fn a_genuine_final_cell_coefficient_overflow_still_refuses_atomically() {
         "{error}"
     );
     assert!(error.contains("exceeds i64"), "{error}");
+    assert!(native.export_step().unwrap_err().contains("exceeds i64"));
     assert_eq!(native.to_json().to_string(), before);
 }
 
@@ -861,6 +862,106 @@ fn shared_extraction_is_local_to_one_validation() {
                 b.validate_structure().unwrap().compared_interface_cells,
                 expected
             );
+        }
+    }
+}
+
+// A boundary-only seam forces a large, odd homogeneous denominator in
+// both descendants. Exact geometry has four planar sides and two caps.
+fn remote_box(start: [i64; 3], width: i64, axis: usize, denominator: i128) -> NurbsBody {
+    let (parent, _) = box_parent("translated", start, [width; 3], axis, IDENTITY);
+    let mut native = body(vec![parent], vec![]);
+    let index = native
+        .boundary_regions
+        .iter()
+        .position(|f| f.region.axis == axis && !f.region.upper)
+        .unwrap();
+    let mut second = native.boundary_regions[index].clone();
+    let [a, b] = second.region.domain[0];
+    let seam = rq(q(a) + (q(b) - q(a)) * q(r(denominator / 2, denominator)));
+    second.region.domain[0][0] = seam;
+    native.boundary_regions[index].region.domain[0][1] = seam;
+    native.boundary_regions.push(second);
+    native
+}
+
+#[test]
+fn exact_common_step_origin_is_not_a_persistent_body_translation() {
+    let mut state = 0xfe48108f;
+    for _ in 0..50 {
+        let t: [i64; 3] = std::array::from_fn(|i| {
+            (20_000 + (next(&mut state) % 10_000) as i64) * if i % 2 == 0 { 1 } else { -1 }
+        });
+        let axis = next(&mut state) as usize % 3;
+        let d = 1_000_000_000_000_001 + 2 * i128::from(next(&mut state) % 100_000);
+        for (start, width, normal) in [
+            (t, 1, axis),
+            (
+                [-2 * t[1] + 13, 2 * t[2] - 27, -2 * t[0] + 71],
+                2,
+                (axis + 2) % 3,
+            ),
+        ] {
+            let native = remote_box(start, width, normal, d);
+            let before = native.to_json();
+            // Legacy world-grid representation is *still* unrepresentable.
+            assert!(native
+                .conforming_view()
+                .unwrap_err()
+                .contains("exceeds i64"));
+            let step = native.export_step().unwrap();
+            assert_eq!(native.to_json(), before);
+            assert_eq!(step.matches("CLOSED_SHELL").count(), 1);
+            assert_eq!(step.matches("ADVANCED_FACE(").count(), 10);
+            // STEP also emits the representation origin, not a pole.
+            let placement = step
+                .lines()
+                .find_map(|s| {
+                    s.split_once("AXIS2_PLACEMENT_3D('',")
+                        .map(|(_, x)| x.split(',').next().unwrap())
+                })
+                .unwrap();
+            let mut frames = 0;
+            let mut corners = std::collections::BTreeSet::new();
+            for (id, pole) in step
+                .lines()
+                .filter_map(|s| s.split_once(" = CARTESIAN_POINT('',("))
+            {
+                let xyz: Vec<_> = pole
+                    .split_once(')')
+                    .unwrap()
+                    .0
+                    .split(',')
+                    .map(|x| x.parse::<f64>().unwrap())
+                    .collect();
+                assert_eq!(xyz.len(), 3);
+                if id == placement {
+                    assert_eq!(xyz, [0.; 3]);
+                    frames += 1;
+                    continue;
+                }
+                // The old shell has an independent gauge per edge, corner
+                // and face; a corner may keep the full cell denominator or
+                // be reduced to weight 1. Check both gauges without epsilon.
+                let mut site = [0; 3];
+                for i in 0..3 {
+                    let x = i128::from(start[i]);
+                    let y = x + i128::from(width);
+                    let meet = x * d + i128::from(width) * (d / 2);
+                    let unit = |v: i128| v as f64 / d as f64;
+                    site[i] = if xyz[i] == x as f64 || xyz[i] == unit(x * d) {
+                        0
+                    } else if xyz[i] == y as f64 || xyz[i] == unit(y * d) {
+                        2
+                    } else {
+                        assert_eq!(xyz[i], unit(meet));
+                        1
+                    };
+                }
+                corners.insert(site);
+            }
+            assert_eq!(frames, 1);
+            assert_eq!(corners.len(), 12);
         }
     }
 }

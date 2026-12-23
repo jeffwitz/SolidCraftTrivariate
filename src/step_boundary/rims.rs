@@ -159,10 +159,10 @@ pub(crate) fn write(mut shell: BoundaryShell, mut planes: Planes) -> Result<Stri
     }
     // Keep previously importable documents byte-compatible.
     const HOST_COMMAND_BYTES: usize = 1024 * 1024;
-    let text = write_edges(&shell, false, 0, &planes, &degrees, false)?;
+    let text = write_edges(&shell, false, 0, &planes, &degrees, false, [0; 3])?;
     if text.len() < HOST_COMMAND_BYTES {
         return Ok(text);
     }
     drop(text);
-    write_edges(&shell, false, 0, &planes, &degrees, true)
+    write_edges(&shell, false, 0, &planes, &degrees, true, [0; 3])
 }

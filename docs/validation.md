@@ -21,9 +21,27 @@ claims that every machine meets them.
 | T2 | `make check-integration` | T1 plus replacement and atomicity workflows; use plugin tests when the adapter changed | < 3 min |
 | T3 | `make check-full` | Full seeded corpora, long transaction sequences, published geometry, historical replay, STEP and mechanical campaigns | No routine limit |
 
-`make check` remains available as a compatibility alias for T2. Run T3 at a
-capability or scientific milestone, or when requested. The edge-generality
-workflow is manual. Documentation and license checks can run automatically.
+`make check` remains a compatibility alias for T2. The standalone
+edge-generality workflow stays manual. The [kernel workflow](../.github/workflows/kernel-validation.yml)
+runs T2 on PRs and full T3 on a schedule or by explicit dispatch.
+
+## Integration gates
+
+- An isolated, opt-in capability with **no** effect on an existing user path
+  can integrate after review, T2 and tests for the changed modules, including
+  permanent counterexamples. A passing PR is not a qualified release.
+- Require fresh full T3 on the intended integration tree before a default or
+  production change (including active STEP, replay or shared semantics),
+  a stored-format change, a removal, a change to the qualification gate or
+  a qualification milestone. Review the full delta, including dependencies;
+  use the stricter gate for mixed or uncertain batches. No automatic merging.
+- Run a short independent probe on new, non-reserved shapes per geometry
+  batch. Do the full exposed comparisons, STEP and edit report once on the
+  combined candidate, not on each intermediate PR. Rerun affected checks if
+  that candidate changes. Never consume a reserved draw as a smoke test.
+- After a red nightly run, prioritize repair or a reviewed revert on main
+  before more features. Deliver only from a green, identified revision.
+  A nightly tag is neither a release nor proof of a scientific claim.
 
 T0–T2 use a few deterministic cases selected for mathematical diversity:
 convex and re-entrant geometry, rational and non-rational frames, reversed
@@ -42,7 +60,9 @@ SolidCraft adapter, or run `make check-integration-plugin` directly.
 - `cargo test --profile iter ...` uses `[profile.iter]` (release
   optimization, incremental compilation, 256 codegen units): a test rebuilds
   in about 11 s after a source edit instead of about 2 min 30 s in release.
-  Tiers T2 and T3 keep the release profile.
+  T2 and long release campaigns keep their profiles. Broad T3 Rust
+  discovery uses `checked` (opt-level 2, debug assertions and checked
+  overflow). A test in that process checks both guarantees at runtime.
 - Use a Cargo target directory private to each worktree and do not edit
   sources while a test command of that worktree is running. The routine
   Make targets respect an explicit `CARGO_DEV_TARGET_DIR` first, then
@@ -204,20 +224,31 @@ smaller test scope than the historical exhaustive campaigns.
 
 ## Independent T3 verdicts
 
-Run `make check-full VALIDATION_NO_CACHE=1` from a clean checkout for
-integration. The outer validation receipt still covers the **whole** run.
-The [suite driver](../scripts/qualification_suites.py) preserves the 89
-leaf commands from PR 308, in order, as 18 serial suites. It adds only
-`--no-fail-fast` to the broad Cargo discovery step. This also separates
-Python discovery from a Rust failure. No concurrency: prerequisites and
-files under `build/` and `target/` are shared. Dependent commands inside a
-suite still stop on failure. The common axial audit runs once as before.
+Locally run `make check-full VALIDATION_NO_CACHE=1` from a clean checkout.
+The [driver](../scripts/qualification_suites.py) runs 18 serial suites,
+starting with generality, ordinary Rust and Python tests. It retains the
+89 leaf commands of PR 308, except for the explicit checked profile and
+`--no-fail-fast` on broad Rust discovery. A regression checks the entire
+expanded list against its original signature after just those changes and
+the documented reordering. With a shared local checkout, do not parallelize
+campaigns that write in `build/` or `target/`. Each fresh run creates
+`build/t3/<run>/summary.json` and one log per suite. Failures are retained;
+a change of source or commit stops the run. There is no partial pass.
 
-Each fresh run creates `build/t3/<run>/summary.json` and one log per suite.
-An ordinary failure is retained, later suites run, and the aggregate fails.
-A source change (including a different HEAD on the same tree) aborts the
-run. Interrupted, incomplete and dirty runs cannot qualify. Per-suite logs
-are diagnostic, not credits to mix across attempts. There is no resume or
-choice of a smaller T3. The driver's tests simulate failures and compare
-the expanded command list to the pre-split baseline, not to an abbreviated
-manifest. They do not execute T3 themselves.
+The hosted job uses nine [private groups](../scripts/qualification_matrix.py),
+not concurrent writers in one checkout. Published geometry and its dependent
+cylinder audit stay together. The Python runner builds the required native
+helpers first. Independent failures do not cancel the other groups. Inspect
+per-suite seconds in the job summary and logs in `t3-<attempt>-<group>`.
+A full pass requires all 18 successful results and matching log hashes on one
+clean commit, base, plan and run attempt. Rerun **all** jobs, not failed jobs
+alone. The aggregate verdict is `verdict-<attempt>/verdict.json`.
+
+- Nightly at 01:17 UTC on main: compare to the preceding qualified ancestor
+  (initial baseline `931df713`). Only a successful scheduled run on main may
+  create `qualified/<full SHA>`; never move a tag or resolve a newer HEAD.
+- Manual `Kernel validation`: select the candidate and supply the strict
+  ancestor preceding its delta as `base_ref`. This does not create tags.
+- Both triggers require the workflow to be present on the default branch.
+  The PR job has read-only permissions. Driver tests and PR checks are **not**
+  a hosted T3. Existing campaigns, solver gates and reserved draws are unchanged.

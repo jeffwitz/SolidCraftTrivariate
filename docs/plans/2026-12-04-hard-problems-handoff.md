@@ -224,7 +224,7 @@ refusal, not permission to propagate. No change to crossed-opening CAD.
 - For a crossed sweep inspect [terminal column admission](../capabilities/transverse-profile-cut.md#end-treatment-above-a-crossing)
   before changing cap construction. Height need not occupy axis 1, and
   several height spans may share the same parent.
-- For current coverage, see the [native edge follow-up](../STATUS.md#native-edge-follow-up-on-343fa54d).
+- For current coverage, see the [native edge follow-up](../archive/status-through-2026-12-23.md#native-edge-follow-up-on-343fa54d).
   The limits and next steps below refer to the recorded revisions of the
   prepared edge path. The section planner has its own [cap contract](2026-12-06-embedded-cap-contract.md).
 - At the start of the ring-cap migration, the local review of `bb52166`

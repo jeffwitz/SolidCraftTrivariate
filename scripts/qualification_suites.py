@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 
-from validation_state import repo_root, source_state
+from validation_state import file_hash, repo_root, source_state
 
 # Start with routine failures. Keep dependent campaigns together.
 # Direct callers of check-cylinder-iga still run its axial prerequisite.
@@ -37,7 +37,9 @@ def execute(root: Path, folder: Path, suite: str) -> int:
             return p.wait()
 
 
-def qualify(root: Path, folder: Path) -> int:
+def qualify(root: Path, folder: Path, *, part=None) -> int:
+    # Only the complete local invocation or the matrix collector can pass T3.
+    suites = SUITES if part is None else part['suites']
     start = source_state(root)
     if start['dirty']:
         print('T3 requires a clean checkout', file=sys.stderr)
@@ -45,7 +47,9 @@ def qualify(root: Path, folder: Path) -> int:
     folder.mkdir(parents=True, exist_ok=False)
     print(f"T3 {start['head_commit']} at {folder}", flush=True)
     results = {}
-    verdict = dict(source=start, suites=SUITES, results=results, status='incomplete')
+    verdict = dict(source=start, suites=suites, results=results, status='incomplete')
+    if part is not None:
+        verdict['part'] = part
 
     def record():
         temp = folder / 'summary.tmp'
@@ -53,11 +57,12 @@ def qualify(root: Path, folder: Path) -> int:
         temp.replace(folder / 'summary.json')
 
     record()
-    for name in SUITES:
+    for name in suites:
         print(f'\n[T3 start] {name}', flush=True)
         begin = time.monotonic()
         code = execute(root, folder, name)
-        results[name] = dict(exit=code, seconds=time.monotonic()-begin)
+        results[name] = dict(exit=code, seconds=time.monotonic()-begin,
+                             log_sha256=file_hash(folder / f'{name}.log'))
         print(f'[T3 exit {code}] {name}', flush=True)
         if source_state(root) != start:
             verdict['status'] = 'source changed'
@@ -66,9 +71,9 @@ def qualify(root: Path, folder: Path) -> int:
             return 2
         record()
     failed = [name for name, result in results.items() if result['exit'] != 0]
-    complete = tuple(results) == SUITES and bool(results)
+    complete = tuple(results) == tuple(suites) and bool(results)
     passed = complete and not failed
-    verdict['status'] = 'pass' if passed else 'fail'
+    verdict['status'] = ('part passed' if part else 'pass') if passed else 'fail'
     record()
     print(f"[T3 {verdict['status']}] {len(results)} suites, failed: {failed}; {folder}")
     return 0 if passed else 1

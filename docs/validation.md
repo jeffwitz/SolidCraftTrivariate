@@ -23,7 +23,13 @@ claims that every machine meets them.
 
 `make check` remains a compatibility alias for T2. The standalone
 edge-generality workflow stays manual. The [kernel workflow](../.github/workflows/kernel-validation.yml)
-runs T2 on PRs and full T3 on a schedule or by explicit dispatch.
+runs T2 on code PRs and full T3 on a schedule or by explicit dispatch.
+Only plain, non-executable Markdown notes directly in `docs/capabilities/`,
+`docs/blockers/`, `docs/plans/` or `docs/STATUS.md` take the lighter PR check.
+It retains the policy and driver tests. The merge tree is compared to the base,
+including deletions and both sides of renames. The packaged simulation manual,
+fixtures under `docs/`, code, configuration or any mixed delta still run T2
+and targeted regressions.
 
 ## Integration gates
 
@@ -257,6 +263,9 @@ alone. The aggregate verdict is `verdict-<attempt>/verdict.json`.
 - Nightly at 01:17 UTC on main: compare to the preceding qualified ancestor
   (initial baseline `931df713`). Only a successful scheduled run on main may
   create `qualified/<full SHA>`; never move a tag or resolve a newer HEAD.
+  A schedule at exactly that SHA skips the matrix if the same lightweight
+  tag already points there. A mismatched tag fails planning. This is not a
+  new pass and never skips an explicitly dispatched qualification.
 - Manual `Kernel validation`: select the candidate and supply the strict
   ancestor preceding its delta as `base_ref`. This does not create tags.
 - Scheduling requires the workflow on the default branch.

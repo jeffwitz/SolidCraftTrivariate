@@ -38,6 +38,12 @@ pub enum Failure {
         parent: String,
         span: usize,
     },
+    /// The refined span did not certify the physical condition limit.
+    /// A failed bound is not a geometric invalidity verdict.
+    UncertifiedVolume {
+        parent: String,
+        span: usize,
+    },
     SearchBudget,
     NoDyadicGrid,
     Cost {
@@ -171,9 +177,9 @@ fn insert(parent: &mut NurbsVolume, plan: &ParentGrid, axial: usize) -> Result<(
 }
 
 /// Integer ceiling, with an explicit predicate check at the absolute cap.
-fn ceiling(mut ok: impl FnMut(usize) -> bool) -> Result<usize, Failure> {
+fn ceiling(mut ok: impl FnMut(usize) -> bool) -> Option<usize> {
     if !ok(LIMIT) {
-        return Err(Failure::Indeterminate("final condition failed"));
+        return None;
     }
     let (mut lo, mut hi) = (0, LIMIT);
     while hi - lo > 1 {
@@ -184,7 +190,7 @@ fn ceiling(mut ok: impl FnMut(usize) -> bool) -> Result<usize, Failure> {
             lo = mid;
         }
     }
-    Ok(hi)
+    Some(hi)
 }
 
 fn assess(
@@ -270,7 +276,8 @@ fn assess(
         grids: plans,
         peak_parent,
         peak_spans,
-        angle_ceiling: ceiling(|k| angle_within(&worst, k))?,
+        angle_ceiling: ceiling(|k| angle_within(&worst, k))
+            .ok_or(Failure::Indeterminate("final angle condition failed"))?,
         volume_ceiling: LIMIT,
         design_corners,
         angular_warning: warning,
@@ -317,9 +324,14 @@ pub(super) fn refine(
 pub(super) fn verify(body: &NurbsBody, after: usize, axial_ratio: &Q) -> Result<usize, Failure> {
     let mut volume = 1;
     for p in &body.parents {
-        for c in spans(p, axial_ratio)? {
+        for (span, c) in spans(p, axial_ratio)?.iter().enumerate() {
             if !c.fits([1; 3], volume) {
-                volume = volume.max(ceiling(|k| c.fits([1; 3], k))?);
+                let bound =
+                    ceiling(|k| c.fits([1; 3], k)).ok_or_else(|| Failure::UncertifiedVolume {
+                        parent: p.id.clone(),
+                        span,
+                    })?;
+                volume = volume.max(bound);
             }
         }
     }

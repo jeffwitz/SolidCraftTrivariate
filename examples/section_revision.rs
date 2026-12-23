@@ -17,7 +17,13 @@ fn run(mode: &str, input: &Json) -> Result<NativeFeature, &'static str> {
     }
     match mode {
         "reopen" => (),
-        "edit" => feature.edit_locked_section(input.field("design")?.clone())?,
+        "edit" => {
+            let before = feature.revision();
+            if let Err(reason) = feature.edit_locked_section(input.field("design")?.clone()) {
+                assert_eq!(feature.revision(), before, "refusal changed the revision");
+                return Err(reason);
+            }
+        }
         _ => return Err("expected create, reopen or edit"),
     }
     Ok(feature)

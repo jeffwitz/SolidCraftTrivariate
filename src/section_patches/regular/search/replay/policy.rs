@@ -132,30 +132,35 @@ fn chart(j: &Json) -> Checked<Factorization> {
     }
 }
 
-const SOURCES: [(Proposal, &str); 6] = [
-    (Proposal::Original, "rays"),
-    (Proposal::Chord, "chord"),
-    (Proposal::Slide, "slide"),
-    (Proposal::Bridge, "bridge"),
-    (Proposal::Host, "host"),
-    (Proposal::Extension, "extension"),
-];
-const LEVELS: [(Level, &str); 3] = [(Level::A, "A"), (Level::B, "B"), (Level::C, "C")];
-fn get<T: Copy>(choices: &[(T, &str)], j: &Json) -> Checked<T> {
-    let name = j.text()?;
-    choices
-        .iter()
-        .find(|(_, s)| *s == name)
-        .map(|p| p.0)
-        .ok_or(BAD)
+// A new variant must not compile until it has a wire spelling. Derive
+// the inverse from the same match arms and reject duplicate spellings.
+macro_rules! policy_labels {
+    ($kind:ident { $($variant:ident => $name:literal),+ $(,)? }) => {
+        #[deny(unreachable_patterns)]
+        impl $kind {
+            fn policy_label(self) -> Json {
+                text(match self { $(Self::$variant => $name,)+ })
+            }
+            fn from_policy_label(value: &Json) -> Checked<Self> {
+                match value.text()? {
+                    $($name => Ok(Self::$variant),)+
+                    _ => Err(BAD),
+                }
+            }
+        }
+    };
 }
-fn label<T: PartialEq>(choices: &[(T, &str)], key: T) -> Checked<Json> {
-    choices
-        .iter()
-        .find(|p| p.0 == key)
-        .map(|p| text(p.1))
-        .ok_or(BAD)
-}
+
+policy_labels!(Proposal {
+    Original => "rays",
+    Chord => "chord",
+    Slide => "slide",
+    Bridge => "bridge",
+    Host => "host",
+    Extension => "extension",
+});
+policy_labels!(Level { A => "A", B => "B", C => "C" });
+
 fn identity(design: &Json) -> Json {
     text(crate::digest::sha256_hex(design.to_string().as_bytes()))
 }
@@ -190,8 +195,8 @@ impl Realization {
         Ok(object([
             ("context", text(CONTEXT)),
             ("definition", identity(design)),
-            ("source", label(&SOURCES, self.source)?),
-            ("grade", label(&LEVELS, self.level)?),
+            ("source", self.source.policy_label()),
+            ("grade", self.level.policy_label()),
             ("anchor", text(&self.sketch.outer.spans[0].entity_id)),
             ("walls", arrangement::walls(self)?),
             ("cuts", Json::Array(cuts)),
@@ -232,8 +237,8 @@ impl Realization {
         {
             return Err(BAD);
         }
-        let source = get(&SOURCES, record.field("source")?)?;
-        let level = get(&LEVELS, record.field("grade")?)?;
+        let source = Proposal::from_policy_label(record.field("source")?)?;
+        let level = Level::from_policy_label(record.field("grade")?)?;
         let axial = factor(record.field("axial")?)?;
         let grids = factors(record.field("parents")?, axial)?;
         let charts = bounded(record.field("charts")?)?

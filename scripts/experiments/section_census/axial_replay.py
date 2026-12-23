@@ -44,13 +44,21 @@ def canonical(body):
     return data
 
 
+def first_failure(expected):
+    """Find the first actual violating tensor span, independently of Rust."""
+    for parent in expected['parents']:
+        for span, (quad, _, z, top) in enumerate(measure.intervals(parent)):
+            if any(not measure.bounds(g, 50)[2] for g in measure.gram(quad, top-z)):
+                return {'refusal': f"edit: volume condition at {parent['id']} span {span}"}
+    raise ValueError('no retained-grid violation')
+
+
 def check(job, old, output):
     search.audit(job, old)
     new, expected = raised(job, old['body'])
     proof = measure.measure(new, expected)
     if proof['volume'] > 50:
-        require(output == {'refusal': 'edit: Proof(Map(Indeterminate("final condition failed")))'},
-                'expected a retained-grid proof refusal')
+        require(output == first_failure(expected), 'wrong retained-grid refusal or location')
         return 'refusal', 0
     require(output.get('initial') == old['body'], 'unexpected starting layout')
     require(canonical(expected) == canonical(output['body']), 'modified partition or identity')

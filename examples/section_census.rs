@@ -18,7 +18,13 @@ fn replay(input: &Json, initial: &mut Option<NurbsBody>) -> Result<(NurbsBody, S
     assert_eq!(current, plan.refined.body);
     let edit = handle.edit(old, &current, new);
     assert_eq!(current.to_json(), saved);
-    let edited = edit.map_err(|e| format!("edit: {e:?}"))?;
+    let edited = edit.map_err(|e| match e {
+        search::EditError::Proof(search::Reject::Map(quality::Failure::UncertifiedVolume {
+            parent,
+            span,
+        })) => format!("edit: volume condition at {parent} span {span}"),
+        _ => format!("edit: {e:?}"),
+    })?;
     let back = handle
         .edit(new, &edited.body, old)
         .map_err(|e| format!("restore: {e:?}"))?;

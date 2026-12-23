@@ -93,20 +93,50 @@ fn restart_preserves_the_nonoptimal_grid_and_undo_redo() {
 }
 
 #[test]
-fn bridges_and_hosts_reopen_with_their_own_wall_identities() {
+fn every_proposal_reopens_with_its_own_wall_identities() {
     let stock = vec![[0, 0], [144, 0], [144, 96], [0, 96]];
     let holes = [
         vec![[20, 24], [54, 16], [43, 47]],
         vec![[92, 17], [123, 16], [103, 43]],
         vec![[52, 78], [70, 51], [88, 74]],
     ];
+    let notch = vec![
+        [0, 0],
+        [144, 0],
+        [144, 96],
+        [86, 96],
+        [86, 47],
+        [58, 47],
+        [58, 96],
+        [0, 96],
+    ];
+    let pair = [
+        vec![[17, 47], [43, 47], [43, 79], [17, 79]],
+        vec![[101, 50], [127, 50], [127, 82], [101, 82]],
+    ];
+    let chord = [
+        vec![[76, 85], [58, 85], [58, 78], [69, 78], [69, 61], [76, 61]],
+        vec![[7, 45], [7, 23], [12, 23], [12, 40], [19, 40], [19, 45]],
+    ];
+    let extension = [vec![
+        [110, 37],
+        [126, 37],
+        [126, 42],
+        [115, 42],
+        [115, 57],
+        [110, 57],
+    ]];
     for motion in [ID, [3, 4, 5, -11, 53]] {
         for (old, source) in [
+            (recipe(&stock, &[], 23, motion), "rays"),
+            (recipe(&notch, &pair, 19, motion), "slide"),
+            (recipe(&stock, &chord, 27, motion), "chord"),
+            (recipe(&stock, &extension, 26, motion), "extension"),
             (recipe(&stock, &holes, 23, motion), "host"),
             (witness(PLATE, motion), "bridge"),
         ] {
             let saved = NativeFeature::compile_locked_section("perforated".into(), old.clone())
-                .unwrap()
+                .unwrap_or_else(|e| panic!("{source}: {e}"))
                 .to_json();
             assert_eq!(policy(&saved).field("source").unwrap().text(), Ok(source));
             assert_eq!(saved.field("section").unwrap().field("base").unwrap(), &old);
@@ -258,7 +288,10 @@ pub(super) fn check_generated(
     next.edit_locked_section(edited.clone()).unwrap();
     let mut after = load(&next);
     assert_eq!(after.body(), b);
-    assert!(after.edit_locked_section(excessive).is_err());
+    assert_eq!(
+        after.edit_locked_section(excessive),
+        Err("locked section edit refused: retained grid cannot certify the volume condition limit")
+    );
     assert_eq!(after.revision(), next.revision());
     after.edit_locked_section(old.clone()).unwrap();
     assert_eq!(after.revision(), first.revision());

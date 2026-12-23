@@ -164,6 +164,21 @@ class SectionMotion(unittest.TestCase):
 
 
 class SectionReplay(unittest.TestCase):
+    def test_retained_volume_failure_locates_the_first_violating_span(self):
+        from scripts.experiments.section_census.axial_replay import first_failure
+        for motion, scale in [((1, 0, 0, 0), 1), ((0, 1, -3, 5), 1), ((3, 4, 7, 11), 5)]:
+            job = transform(recipe([], 50, [(0, 0), (2, 0), (2, 2), (0, 2)]), *motion)
+            body = prism(job)
+            p = body['parents'][0]
+            p['id'] = 'split'
+            p['shape'][2] = 3
+            p['knots'] = [*p['knots'][:2], [[0, 1], [0, 1], [1, 2], [1, 1], [1, 1]]]
+            p['controls'] = [[x, y, z*scale, w]
+                             for x, y, _, w in p['controls'][::2] for z in (0, 100, 201)]
+            self.assertEqual(first_failure(body), {'refusal': 'edit: volume condition at split span 1'})
+            with self.assertRaises(ValueError):
+                first_failure(prism(job))
+
     def test_raise_by_one_and_reject_false_gauges_or_lineage(self):
         from scripts.experiments.section_census.axial_replay import canonical, raised
         from scripts.experiments.section_census.cases import box

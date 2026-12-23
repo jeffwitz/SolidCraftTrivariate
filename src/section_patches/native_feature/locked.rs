@@ -1,7 +1,30 @@
 //! A through-section policy lives only inside the complete feature revision.
 //! Its native geometry, including the saved incidence, must be reproducible.
 use super::*;
-use crate::section_patches::search::{self, policy, Realization};
+use crate::section_patches::{
+    quality::Failure,
+    search::{self, policy, EditError, Realization, Reject},
+};
+
+fn edit_refusal(error: EditError) -> &'static str {
+    match error {
+        EditError::Intake(_) => "locked section edit refused: unsupported definition",
+        EditError::ChangedSection => "locked section edit refused: normalized section changed",
+        EditError::StaleBody => "locked section edit refused: current body does not match policy",
+        EditError::Correspondence => "locked section edit refused: grade or correspondence changed",
+        EditError::Proof(Reject::Reserve) => "locked section edit refused: corner reserve lost",
+        EditError::Proof(Reject::Arrangement(_)) => {
+            "locked section edit refused: retained cuts failed"
+        }
+        EditError::Proof(Reject::Map(Failure::UncertifiedVolume { .. })) => {
+            "locked section edit refused: retained grid cannot certify the volume condition limit"
+        }
+        EditError::Proof(Reject::Map(Failure::Storage(_))) => {
+            "locked section edit refused: retained grid cannot be stored"
+        }
+        EditError::Proof(Reject::Map(_)) => "locked section edit refused: map proof failed",
+    }
+}
 
 impl NativeFeature {
     /// Explicit new construction only. Never called by an edit or a reader.
@@ -89,7 +112,7 @@ impl NativeFeature {
         policy::check_design(&design)?;
         let new = token
             .edit(self.section.base_recipe(), self.body(), &design)
-            .map_err(|_| "locked section edit refused")?;
+            .map_err(edit_refusal)?;
         *self = Self::retain_section(self.uuid.clone(), design, &token, new.body)?;
         Ok(())
     }

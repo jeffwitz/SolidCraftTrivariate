@@ -3,7 +3,10 @@
 **23 December 2026 · Capability · #324 integrated.** The 18 suites passed on
 `46cdcaef`; `77871e1d` has the same tree. Check the [replay contract](../capabilities/section-replay.md)
 for the separate policy work and the [physical certificate](../capabilities/section-refinement.md)
-for curved P1. P3 is polygonal. Preserve D8 and require T3 before the reader changes.
+for curved P1. The #319–322 + #325 batch fixes a missing revision label at the
+intersection of #320 and #322. Check all six sources and retained-grid
+refusals before integration; [full T3](../validation.md) on the combined tree.
+P3 remains polygonal. Preserve D8; mixed openings are the next search gap.
 Earlier reports below describe individual branches, not the current gate.
 
 **23 December 2026 · Capability · isolated P3/P4 compatibility check.**

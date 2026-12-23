@@ -71,12 +71,13 @@ fn fifty_retained_axial_partitions_and_copies() {
             assert_eq!(token.edit(&short, &next.body, &old).unwrap(), s.refined);
             let limit = token.edit(&old, body, &job(100 * x)).unwrap();
             assert_eq!(limit.report.volume_ceiling, 50);
-            assert!(matches!(
+            assert_eq!(
                 token.edit(&old, body, &job(100 * x + 1)),
-                Err(EditError::Proof(Reject::Map(Failure::Indeterminate(
-                    "final condition failed"
-                ))))
-            ));
+                Err(EditError::Proof(Reject::Map(Failure::UncertifiedVolume {
+                    parent: body.parents[0].id.clone(),
+                    span: 0,
+                })))
+            );
             if shapes.len() == 1 {
                 // The two edited definitions both have a fresh plan, but
                 // neither may change the retained grid during this edit.

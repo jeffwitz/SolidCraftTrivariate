@@ -149,6 +149,23 @@ editable wall, alternate body, or geometric substitute is saved.
   No changes to host permissions, dimensional fallback, solver admission
   or the default constructor. An internal cut remains unselectable.
 
+### Proposal compatibility (#319–322 and #325)
+
+The published #322 table omitted #320's `Extension`, unlike the private
+combined check below. Keep the existing spellings (`rays`, `chord`, `slide`,
+`bridge`, `host`, `extension`); generate both directions from one exhaustive
+match per enum. Missing variants and duplicate spellings are compile errors;
+unknown input still fails. `section_bridges` exercises each actual winner,
+its transformed copy, reopening and exact restoration. A proposal label is
+not a geometric witness: always verify the arrangement and body.
+
+If the retained grid cannot certify the physical limit, the in-memory error
+identifies the first parent and zero-based tensor span. The feature reports
+a retained-grid condition refusal, distinct from a stale body or a changed
+section. The independent axial oracle recomputes the offending span from
+the edited homogeneous net. No new search, threshold or automatic change
+of layer count. P1's curved certificate does not extend the polygonal reader.
+
 ### Development checks at `1caf85ac`
 
 `cargo test --profile iter --locked --offline --test section_bridges

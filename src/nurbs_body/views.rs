@@ -596,10 +596,54 @@ impl NurbsBody {
         Ok((checked_shell(&view)?, view))
     }
 
+    // A fitted crossing carries two independent pocket operations on
+    // incident full faces of one parent. One of the walls occupies a
+    // local axial end; in an ordinary layered section both are lateral.
+    // Partial interfaces or an inserted knot alone are not authorization
+    // to merge distinct design regions (even of the same sketch entity).
+    fn has_crossed_walls(&self) -> bool {
+        let mut walls = BTreeMap::new();
+        for face in &self.boundary_regions {
+            let field = |key| face.lineage.field(key).and_then(Json::text).ok();
+            let (Some("pocket_wall"), Some(op), Some(edge)) = (
+                field("role"),
+                field("operation_id"),
+                field("sketch_entity_id"),
+            ) else {
+                continue;
+            };
+            if op.is_empty() || edge.is_empty() {
+                continue;
+            }
+            let r = &face.region;
+            let Some(full) = self
+                .parent(&r.parent_id)
+                .ok()
+                .and_then(|p| BoundaryRegion::whole(p, r.axis, r.upper).ok())
+            else {
+                continue;
+            };
+            if r.domain != full.domain {
+                continue;
+            }
+            let sides = walls.entry(&r.parent_id).or_insert_with(Vec::new);
+            let axial = r.axis == 2;
+            if sides
+                .iter()
+                .any(|&(end, owner)| end != axial && owner != op)
+            {
+                return true;
+            }
+            sides.push((axial, op));
+        }
+        false
+    }
+
     // Keep the existing transport on whole-face sections. Their stored
     // presentation is also their selection/identity contract.
     fn has_fitted_sides(&self) -> bool {
         self.embedded_edges.is_empty()
+            && self.has_crossed_walls()
             && self.interfaces.iter().any(|link| {
                 [&link.first, &link.second].into_iter().any(|side| {
                     self.parent(&side.parent_id)

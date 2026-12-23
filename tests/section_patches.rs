@@ -4153,3 +4153,73 @@ mod oblique_cap;
 
 #[path = "regressions/curve_cap.rs"]
 mod curve_cap;
+
+// A nonconforming capped section already has partial interfaces. Neither
+// polynomial refinement nor a shared source line makes it a fitted crossing.
+#[test]
+fn ordinary_wall_regions_survive_fifty_refinements_and_similarities() {
+    use solidcraft_trivariate::constraint_system::Ratio;
+    let mut seed = 0x54f3_68d2_u64;
+    for i in 0..50 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let shift = [
+            (seed >> 40) as i64 % 315 - 157,
+            (seed >> 24) as i64 % 81 - 40,
+        ];
+        for (turn, scale, translation) in
+            [(0, 1, [0, 0]), (1 + i % 3, 2 + (seed % 4) as i64, shift)]
+        {
+            // Generate the complete solid at scale so both the pocket
+            // intervals and the stock height follow the sketch.
+            let holes = moved(
+                &corpus::recipe(&corpus::Spec {
+                    id: "wall-regions".into(),
+                    outline: corpus::Outline::Rectangle,
+                    unit: scale,
+                    height: 8 * scale,
+                    holes: vec![corpus::Hole::Square, corpus::Hole::Square],
+                    pocket: None,
+                }),
+                turn,
+                1,
+                translation,
+            );
+            let ops = holes.field("operations").unwrap().items().unwrap();
+            let name = |j: usize| ops[j].field("id").unwrap().text().unwrap();
+            let mut body = section_patches::native_body_capped(
+                &holes,
+                &[
+                    cap(name(0), true, "fillet", scale.into(), 1),
+                    cap(name(1), true, "chamfer", (2 * scale).into(), 1),
+                ],
+            )
+            .unwrap();
+            let expected: Vec<_> = body
+                .boundary_regions
+                .iter()
+                .enumerate()
+                .filter_map(|(j, r)| (r.region.axis != 2).then_some(j))
+                .collect();
+            let k = (seed >> 32) as usize % body.parents.len();
+            let knot = Ratio::new(1 + i128::from(i), 53).unwrap();
+            body.parents[k] = body.parents[k].insert_knot(2, knot, 1).unwrap();
+            body.validate_structure().unwrap();
+            let saved = body.to_json();
+            let visible = body.split_edge_face_regions().unwrap();
+            let walls: Vec<_> = visible
+                .iter()
+                .copied()
+                .filter(|&j| body.boundary_regions[j].region.axis != 2)
+                .collect();
+            assert_eq!(walls, expected);
+            assert_eq!(
+                body.export_step_split_edges()
+                    .unwrap()
+                    .matches("ADVANCED_FACE")
+                    .count(),
+                visible.len()
+            );
+            assert_eq!(body.to_json(), saved);
+        }
+    }
+}

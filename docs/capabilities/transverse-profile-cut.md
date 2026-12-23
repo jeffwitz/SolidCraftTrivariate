@@ -192,6 +192,22 @@ The geometric acceptance criterion is the separate whole-interval bound above.
 
 ## Selection across fitting knots
 
+**Crossing evidence (23 December 2026).** Partial interfaces and a
+polynomial multispan direction are not sufficient: both also occur in
+ordinary capped sections after knot insertion. Require two complete
+incident parent faces with `pocket_wall` lineage, nonempty operation and
+sketch entity identities, and distinct operations. One face is a local
+section end (axis 2), the other a lateral wall. These are tensor axes,
+not world directions. Missing evidence, including only lateral walls,
+keeps the ordinary split-edge path with one face per wall region in
+region order. Planar caps still merge by feature. This is a conservative
+presentation gate, not evidence that any particular pair may merge:
+the existing ownership and exact seam checks below still apply. The
+geometry, regularity classification, tolerances and solver gates do not
+change. Exercise `ordinary_wall_regions_survive_fifty_refinements_and_similarities`
+in `section_patches` and `seeded_synchronized_sweeps` (ignored, explicit)
+in `perforated_section` for both sides of the distinction.
+
 Plugin 0.6.14 rebuilds the display from the unchanged parent nets. This
 path requires partial interfaces, polynomial multispan geometry and no
 embedded fold. It groups connected coplanar portions by ownership and

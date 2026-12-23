@@ -14,7 +14,7 @@ use crate::{
     tolerance::{SECTION_ANGLE_NORMAL, SECTION_ANGLE_TARGET, SHARED_MAX_KAPPA as LIMIT},
 };
 use grid::Grid;
-use num_traits::{Signed, Zero};
+use num_traits::{One, Signed, Zero};
 use std::collections::BTreeMap;
 
 type Corners = BTreeMap<planar::Point, Q>;
@@ -135,14 +135,16 @@ fn lift(body: &mut NurbsBody, height: &Q) -> Result<(), Failure> {
     Ok(())
 }
 
-fn spans(parent: &NurbsVolume) -> Result<Vec<Prism>, Failure> {
+fn spans(parent: &NurbsVolume, axial_ratio: &Q) -> Result<Vec<Prism>, Failure> {
     if parent.degrees != [1; 3] {
         return Err(Failure::Indeterminate("not a trilinear parent"));
     }
     parent
         .extract_bezier()?
         .into_iter()
-        .map(|c| Prism::from_controls(&c.block.controls).map_err(Failure::Indeterminate))
+        .map(|c| {
+            Prism::from_controls(&c.block.controls, axial_ratio).map_err(Failure::Indeterminate)
+        })
         .collect()
 }
 
@@ -256,12 +258,12 @@ fn assess(body: &NurbsBody, grids: &[Grid], corners: &Corners) -> Result<Report,
 pub(super) fn refine(
     mut body: NurbsBody,
     sketch: &Sketch,
+    axial_ratio: &Q,
 ) -> Result<(NurbsBody, RefinedSection), Failure> {
     let corners = authored(sketch)?;
-    lift(&mut body, &sketch.height)?;
     let mut grids = Vec::new();
     for p in &body.parents {
-        let cells = spans(p)?;
+        let cells = spans(p, axial_ratio)?;
         let [a, b, z] = p.shape.map(|n| n - 1);
         if z != 1 || cells.len() != a * b {
             return Err(Failure::Indeterminate(
@@ -275,25 +277,33 @@ pub(super) fn refine(
     }
     let mut report = assess(&body, &grids, &corners)?;
     let coarse = body.clone();
-    let mut volume = 1;
     for (p, g) in body.parents.iter_mut().zip(&report.grids) {
         insert(p, g, report.axial)?;
-        for c in spans(p)? {
+    }
+    report.volume_ceiling = verify(&body, report.after, axial_ratio)?;
+    Ok((coarse, RefinedSection { body, report }))
+}
+
+/// Re-audit the tensor result, not a per-cell prediction. Also used in
+/// world coordinates once the planner has chosen a storable winner.
+pub(super) fn verify(body: &NurbsBody, after: usize, axial_ratio: &Q) -> Result<usize, Failure> {
+    let mut volume = 1;
+    for p in &body.parents {
+        for c in spans(p, axial_ratio)? {
             if !c.fits([1; 3], volume) {
                 volume = volume.max(ceiling(|k| c.fits([1; 3], k))?);
             }
         }
     }
-    report.volume_ceiling = volume;
     let actual = body
         .validate_structure()
         .map_err(|e| Failure::Audit(e.into()))?;
     body.validate_interface_orientation()
         .map_err(|e| Failure::Audit(e.into()))?;
-    if actual.spans != report.after {
+    if actual.spans != after {
         return Err(Failure::Indeterminate("refinement count mismatch"));
     }
-    Ok((coarse, RefinedSection { body, report }))
+    Ok(volume)
 }
 
 /// Refine the L1 candidate without changing dispatch, editing a stored body,
@@ -302,5 +312,7 @@ pub fn refined_section(recipe: &Json) -> Result<RefinedSection, Failure> {
     let sketch =
         curved_skeleton::separated_section(recipe).map_err(|e| Failure::Section(e.into()))?;
     let section = super::from_sketch(sketch.clone()).map_err(Failure::Section)?;
-    refine(section.witness, &sketch).map(|(_, certified)| certified)
+    let mut body = section.witness;
+    lift(&mut body, &sketch.height)?;
+    refine(body, &sketch, &Q::one()).map(|(_, certified)| certified)
 }

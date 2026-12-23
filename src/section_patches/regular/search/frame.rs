@@ -136,25 +136,25 @@ fn project(mut local: Sketch) -> Result<(Sketch, PlanarFrame), &'static str> {
     Ok((local, frame))
 }
 
-/// The unit prism and the refined body have the same material XY frame.
-/// Change only XY and preserve all weights, parameters, and identities.
-pub(super) fn change(frame: &PlanarFrame, b: &mut NurbsBody, local: bool) -> Result<(), Failure> {
-    for p in &mut b.parents {
-        let mut net = Vec::with_capacity(p.controls.len());
-        for h in &p.controls {
-            let [u, v, z, w] = h.map(|i| Q::from_integer(i.into()));
-            let (x, y) = (u / &w, v / &w);
-            let [x, y] = if local {
-                frame
-                    .coordinates(&[x, y, Q::zero()])
-                    .map_err(Failure::Indeterminate)?
-            } else {
-                let [a, b, _] = frame.point(&[x, y]);
-                [a, b]
-            };
-            net.push([x * &w, y * &w, z, w]);
-        }
-        *p = p.replace_controls_exact(&net)?;
+/// Encode only the selected pre- and post-insertion nets in world space.
+/// Apply the complete linear map in homogeneous coordinates before storage.
+pub(super) fn restore(
+    frame: &PlanarFrame,
+    height: &Q,
+    body: &mut NurbsBody,
+) -> Result<(), Failure> {
+    for parent in &mut body.parents {
+        let net = parent
+            .controls
+            .iter()
+            .map(|h| {
+                let [u, v, z, w] = h.map(|i| Q::from_integer(i.into()));
+                let xy =
+                    |i: usize| &frame.first[i] * &u + &frame.second[i] * &v + &frame.origin[i] * &w;
+                [xy(0), xy(1), height * z, w]
+            })
+            .collect::<Vec<_>>();
+        *parent = parent.replace_controls_exact(&net)?;
     }
     Ok(())
 }

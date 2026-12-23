@@ -42,8 +42,11 @@ pub(crate) struct Prism {
 }
 
 impl Prism {
-    pub fn from_controls(c: &[[i64; 4]]) -> Result<Self, &'static str> {
-        if c.len() != 8 || c[0][3] <= 0 {
+    /// `axial_ratio` is squared physical Z scale divided by squared XY
+    /// scale. Multiply the entire Gram matrix by its denominator. No
+    /// square root is needed even for an oblique primitive lattice.
+    pub fn from_controls(c: &[[i64; 4]], axial_ratio: &Q) -> Result<Self, &'static str> {
+        if c.len() != 8 || c[0][3] <= 0 || !axial_ratio.is_positive() {
             return Err("expected a trilinear span");
         }
         let (w, low, high) = (c[0][3], c[0][2], c[1][2]);
@@ -68,12 +71,13 @@ impl Prism {
             }
             let dot = planar::dot(&a, &b).abs().to_integer();
             skew = skew.max(Q::new(dot.clone(), det.clone()));
+            let planar_scale = axial_ratio.denom();
             corners.push(Gram {
-                a: planar::dot(&a, &a).to_integer(),
-                b: planar::dot(&b, &b).to_integer(),
-                dot,
-                det,
-                axial: (Z::from(high) - low).pow(2),
+                a: planar::dot(&a, &a).to_integer() * planar_scale,
+                b: planar::dot(&b, &b).to_integer() * planar_scale,
+                dot: dot * planar_scale,
+                det: det * planar_scale,
+                axial: (Z::from(high) - low).pow(2) * axial_ratio.numer(),
             });
         }
         let points = xy.map(|p| p.map(|x| x / Z::from(w)));

@@ -56,6 +56,7 @@ pub struct Selected {
 pub enum Refusal {
     Intake(String),
     Unsupported(&'static str),
+    Persistence(Failure),
     NoPlan { trials: Vec<Trial>, stop: Stop },
 }
 
@@ -78,6 +79,7 @@ struct Search<'a> {
     sketch: &'a Sketch,
     world: &'a Sketch,
     basis: crate::exact::frame::PlanarFrame,
+    axial_ratio: Q,
     reverse: &'a [bool],
     supports: Vec<Support>,
     seen: Vec<ArrangementInput>,
@@ -99,15 +101,14 @@ impl Search<'_> {
         if !capacity(&plan.witness) {
             return Err(Reject::Reserve);
         }
-        let mut witness = plan.witness;
-        frame::change(&self.basis, &mut witness, false).map_err(Reject::Map)?;
-        let (initial, section) = quality::refine(witness, self.world).map_err(Reject::Map)?;
-        if section.report.before != section.report.after && !self.supports.is_empty() {
-            let mut final_net = section.body.clone();
-            frame::change(&self.basis, &mut final_net, true).map_err(Reject::Map)?;
-            if !capacity(&final_net) {
-                return Err(Reject::Reserve);
-            }
+        let (initial, mut section) =
+            quality::refine(plan.witness, self.sketch, &self.axial_ratio).map_err(Reject::Map)?;
+        if section.report.before != section.report.after && !capacity(&section.body) {
+            return Err(Reject::Reserve);
+        }
+        for point in &mut section.report.design_corners {
+            let [x, y, _] = self.basis.point(point);
+            *point = [x, y];
         }
         Ok((initial, section))
     }
@@ -151,12 +152,33 @@ impl Search<'_> {
     }
 
     fn finish(self, stop: Stop) -> Result<Selected, Refusal> {
-        let Some((winner, refined, _, initial)) = self.winner else {
+        let Some((winner, mut refined, _, mut initial)) = self.winner else {
             return Err(Refusal::NoPlan {
                 trials: self.trials,
                 stop,
             });
         };
+        // A storage failure is not a geometric vote against a candidate.
+        // Never silently switch to a different arrangement on overflow.
+        frame::restore(&self.basis, &self.world.height, &mut initial)
+            .map_err(Refusal::Persistence)?;
+        if refined.report.before == refined.report.after {
+            refined.body = initial.clone();
+        } else {
+            initial
+                .validate_structure()
+                .and_then(|_| initial.validate_interface_orientation())
+                .map_err(|e| Refusal::Persistence(Failure::Audit(e.into())))?;
+            frame::restore(&self.basis, &self.world.height, &mut refined.body)
+                .map_err(Refusal::Persistence)?;
+        }
+        let measured = quality::verify(&refined.body, refined.report.after, &Q::one())
+            .map_err(Refusal::Persistence)?;
+        if measured != refined.report.volume_ceiling {
+            return Err(Refusal::Persistence(Failure::Indeterminate(
+                "world and local certificates disagree",
+            )));
+        }
         let strict = self
             .trials
             .iter()
@@ -196,6 +218,9 @@ fn plan(recipe: &Json, include_bridges: bool) -> Result<Selected, Refusal> {
     let job = curved_skeleton::support_job(&sketch).map_err(Refusal::Unsupported)?;
     let mut search = Search {
         world: &world,
+        // `normalized` maps XY by a positive similarity. Its signed
+        // area factor equals squared length scale, also for oblique axes.
+        axial_ratio: &world.height * &world.height / &basis.normal()[2],
         basis,
         sketch: &sketch,
         reverse: &reverse,

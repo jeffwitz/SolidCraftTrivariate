@@ -1,6 +1,8 @@
 //! Opt-in station sections. Float arrangement candidates must reconstruct
 //! the exact oriented boundary chain before they may enter the native body.
 mod chart;
+pub mod quality;
+pub mod search;
 use super::*;
 use crate::{
     curved_skeleton::{self, Sketch},
@@ -185,13 +187,18 @@ fn attempt(
     sketch: &Sketch,
     reverse: &[bool],
     input: &ArrangementInput,
+    mut reuse: Option<&mut chart::Cache>,
 ) -> Result<RegularSection, String> {
     let arr = faces::arrangement(&input.contours, &input.cuts);
     let mut score = Q::zero();
     let mut maps = vec![];
     let mut edge = arr.edges.len();
     for (i, face) in material(&arr, reverse)?.iter().enumerate() {
-        let (q, charts) = chart::plan(face, edge).map_err(|why| format!("face {i}: {why}"))?;
+        let (q, charts) = match reuse.as_deref_mut() {
+            Some(cache) => cache.plan(face, edge),
+            None => chart::plan(face, edge),
+        }
+        .map_err(|why| format!("face {i}: {why}"))?;
         score = score.max(q);
         // Up to one spoke, one core chord and one fan ray per side.
         edge += 3 * face.sides.len();
@@ -207,7 +214,10 @@ fn attempt(
 /// Construct a strict, simple planar section; report distortion separately.
 /// No fallback to a singular chart, a polygonal boundary or another engine.
 pub fn regular_section(recipe: &Json) -> Result<RegularSection, String> {
-    let sketch = curved_skeleton::separated_section(recipe)?;
+    from_sketch(curved_skeleton::separated_section(recipe)?)
+}
+
+fn sections(sketch: &Sketch) -> Result<(Vec<Contour>, Vec<bool>), String> {
     if sketch
         .operations
         .iter()
@@ -229,32 +239,48 @@ pub fn regular_section(recipe: &Json) -> Result<RegularSection, String> {
         reverse.push((area > Q::zero()) != (i == 0));
         original.push(c);
     }
+    Ok((original, reverse))
+}
+
+fn proposals(
+    original: &[Contour],
+    placement: cuts::Placement,
+) -> impl Iterator<Item = Result<ArrangementInput, &'static str>> + '_ {
+    ring_variants()
+        .map(|v| (v, None))
+        .chain(
+            CAP_LAYOUTS
+                .iter()
+                .map(|&(i, c)| (ring_variants().nth(i).unwrap(), Some(c))),
+        )
+        .map(move |((a, b, c, d), phase)| {
+            let mut contours = original.to_vec();
+            let (cuts, designated) = cuts::ring_cuts(&mut contours, a, b, c, d, phase, placement)?;
+            Ok(ArrangementInput {
+                contours,
+                cuts,
+                designated,
+            })
+        })
+}
+
+fn from_sketch(sketch: Sketch) -> Result<RegularSection, String> {
+    let (original, reverse) = sections(&sketch)?;
     let mut seen = vec![];
     let mut refusal = None;
     let mut best: Option<RegularSection> = None;
-    let plans = ring_variants().map(|v| (v, None)).chain(
-        CAP_LAYOUTS
-            .iter()
-            .map(|&(i, c)| (ring_variants().nth(i).unwrap(), Some(c))),
-    );
-    for ((a, b, c, d), phase) in plans {
-        let mut contours = original.clone();
-        let (cuts, designated) = match cuts::ring_cuts(&mut contours, a, b, c, d, phase) {
-            Ok(a) => a,
+    for proposal in proposals(&original, cuts::Placement::Rays) {
+        let input = match proposal {
+            Ok(input) => input,
             Err(e) => {
                 refusal.get_or_insert(e.to_owned());
                 continue;
             }
         };
-        let input = ArrangementInput {
-            contours,
-            cuts,
-            designated,
-        };
         if seen.contains(&input) {
             continue;
         }
-        match attempt(&sketch, &reverse, &input) {
+        match attempt(&sketch, &reverse, &input, None) {
             Ok(s) if s.within_limit() => return Ok(s),
             Ok(s) => {
                 if best.as_ref().is_none_or(|b| s.ratio_bound < b.ratio_bound) {

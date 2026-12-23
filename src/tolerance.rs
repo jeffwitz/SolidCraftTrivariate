@@ -12,6 +12,10 @@ pub const QUANTUM: RationalMeasure = RationalMeasure {
 /// Maximum spectral condition number of a closed shared unit span.
 pub const SHARED_MAX_KAPPA: usize = 50;
 
+/// Angular quality bands for straight sections; the hard cap is unchanged.
+pub const SECTION_ANGLE_TARGET: usize = 10;
+pub const SECTION_ANGLE_NORMAL: usize = 20;
+
 /// Maximum ratio of speeds along a regular section side.
 pub const SECTION_SPEED_RATIO: usize = 4;
 

@@ -74,6 +74,35 @@ pub(super) fn visit_lookahead(job: &SketchLayers, mut consider: impl FnMut(Arran
     )
 }
 
+fn polygons(job: &SketchLayers) -> Option<(Vec<Point>, Vec<Vec<Point>>)> {
+    Some((
+        ccw(&job.outer)?,
+        job.cuts
+            .iter()
+            .map(|(l, _)| ccw(l))
+            .collect::<Option<_>>()?,
+    ))
+}
+
+/// Geometry proposals only. Do not construct a legacy arrangement, replace
+/// operation history or accept a blind footprint as a through section.
+pub(crate) fn through_rings(job: &SketchLayers, submit: impl FnMut(Vec<Quad>)) {
+    if job.force_triangulation
+        || !job.guides.is_empty()
+        || job.cuts.is_empty()
+        || job
+            .operations
+            .as_ref()
+            .is_some_and(|ops| ops.iter().any(|&add| add))
+        || job.cuts.iter().any(|(_, z)| *z != [0, job.height])
+    {
+        return;
+    }
+    if let Some((stock, holes)) = polygons(job) {
+        visit_rings(&stock, &holes, host_candidates, submit);
+    }
+}
+
 fn visit_with(
     job: &SketchLayers,
     host_candidates: HostPlanner,
@@ -86,13 +115,7 @@ fn visit_with(
     {
         return;
     }
-    let Some(stock) = ccw(&job.outer) else { return };
-    let Some(mut holes) = job
-        .cuts
-        .iter()
-        .map(|(l, _)| ccw(l))
-        .collect::<Option<Vec<_>>>()
-    else {
+    let Some((stock, mut holes)) = polygons(job) else {
         return;
     };
     let mut caps = Vec::new();
@@ -137,27 +160,35 @@ fn visit_with(
         let Some(quads) = cap(hole) else { return };
         caps.extend(quads.into_iter().map(|q| (q, FaceClass::Void)));
     }
-    for hosts in host_candidates(&stock, &holes) {
-        let mut submit = |rings: Vec<Quad>| {
-            let mut cells: Vec<_> = rings
-                .into_iter()
-                .map(|q| (q, FaceClass::Material))
-                .collect();
-            cells.extend_from_slice(&caps);
-            if let Ok(graph) = crate::sketch_radial::graph(job, cells, "convex_ring") {
-                consider(graph)
-            }
-        };
-        if let Some(rings) = plan_convex_rings(&hosts, &holes) {
+    visit_rings(&stock, &holes, host_candidates, |rings| {
+        let mut cells: Vec<_> = rings
+            .into_iter()
+            .map(|q| (q, FaceClass::Material))
+            .collect();
+        cells.extend_from_slice(&caps);
+        if let Ok(graph) = crate::sketch_radial::graph(job, cells, "convex_ring") {
+            consider(graph)
+        }
+    });
+}
+
+fn visit_rings(
+    stock: &[Point],
+    holes: &[Vec<Point>],
+    candidates: HostPlanner,
+    mut submit: impl FnMut(Vec<Quad>),
+) {
+    for hosts in candidates(stock, holes) {
+        if let Some(rings) = plan_convex_rings(&hosts, holes) {
             submit(rings)
         }
         let mut order: Vec<_> = (0..holes.len()).collect();
-        if let Some(rings) = crate::sketch_optional_ring::rings(&hosts, &holes, &order) {
+        if let Some(rings) = crate::sketch_optional_ring::rings(&hosts, holes, &order) {
             submit(rings)
         }
         if order.len() > 1 {
             order.reverse();
-            if let Some(rings) = crate::sketch_optional_ring::rings(&hosts, &holes, &order) {
+            if let Some(rings) = crate::sketch_optional_ring::rings(&hosts, holes, &order) {
                 submit(rings)
             }
         }

@@ -90,12 +90,39 @@ check-full:
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-full -- make --no-print-directory -j1 check-full-run
 
 check-full-run:
+	python3 scripts/qualification_suites.py
+
+.PHONY: t3-vertical t3-spline t3-generality t3-rational t3-synchronized t3-rust t3-python t3-cylinder
+t3-vertical:
 	cargo test --locked --offline --release --test embedded_edge_operations vertical_edge_operation_sweep_full -- --exact --ignored
+t3-spline:
 	cargo test --locked --offline --release --test spline_stock_edge_sweep spline_stock_edge_sweep_ -- --ignored --test-threads=1
+t3-generality:
 	cargo test --locked --offline --release --test edge_generality_sweep edge_generality_sweep_full -- --exact --ignored --nocapture
+t3-rational:
 	cargo test --locked --offline --release --test rational_through_stock variable_weight_apertures_cover_fifty_generated_profiles -- --exact --ignored
+t3-synchronized:
 	cargo test --locked --offline --release --test perforated_section seeded_synchronized_sweeps -- --exact --ignored
-	$(MAKE) --no-print-directory -j1 check-edge-generality test demo check-design-brep check-embedded-edges check-published-geometry check-cylinder-iga check-crossed-bending check-inherited-corpus check-local-thb check-continuity-followup check-curved-pocket-fields
+t3-rust:
+	T3_CHECKED_PROFILE=1 cargo test --locked --offline --profile checked --no-fail-fast
+# Resolve helpers before importing test modules; several classes are gated
+# on the presence of these executables in the worktree's release directory.
+.PHONY: t3-python-tools
+t3-python-tools:
+	cargo build --locked --offline --release --target-dir target --bins --example compiled_sweep --example physical-grid-cells --example solve_polynomial_native --example native_mechanics_witness --example fieldcraft_variant
+
+# The protected crossing imports the linked assembly only after building
+# both revisions. Check it before that work, not after a full replay.
+.PHONY: t3-python-imports
+T3_SCRIPT_DIR := $(CURDIR)/scripts
+T3_EXPERIMENTS := $(T3_SCRIPT_DIR)/experiments
+T3_PYTHON_DIRS := $(T3_EXPERIMENTS)/recipe_field:$(T3_EXPERIMENTS)/recipe_hex:$(T3_SCRIPT_DIR):$(T3_SCRIPT_DIR)/headless_plugin:$(T3_EXPERIMENTS):$(CURDIR)/tests:$(CURDIR)
+t3-python t3-python-imports: private export PYTHONPATH := $(T3_PYTHON_DIRS)$(if $(PYTHONPATH),:$(PYTHONPATH))
+t3-python-imports:
+	python3 -c 'from assembly_store import store; from elastic import assemble; from maps import affine_control, transforms; from space import Mesh, Space; from cross_connectivity import compare'
+
+t3-python: t3-python-tools
+	python3 -m unittest discover -s tests -v
 
 check-integration-plugin: check-native-plugin-policy
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-plugin -- cargo test --locked --offline --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest-path plugins/solidcraft-trivariate/Cargo.toml
@@ -112,6 +139,9 @@ profile-tests:
 
 .PHONY: check-cylinder-iga
 check-cylinder-iga: check-axial-knot-reduction
+	$(MAKE) --no-print-directory -j1 t3-cylinder
+
+t3-cylinder:
 	python3 tests/references/cylinder_torsion.py
 	python3 tests/references/tall_cylinder_iga.py --check
 	python3 tests/references/axial_knot_torsion.py --check

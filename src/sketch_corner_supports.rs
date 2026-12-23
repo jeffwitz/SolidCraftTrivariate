@@ -16,6 +16,10 @@
 use crate::sketch_arrangement::{Role, Segment};
 use crate::sketch_layers::SketchLayers;
 
+/// Multiplying the integer lattice by the common dyadic denominator
+/// keeps *all* candidate midpoints representable on the doubled grid.
+pub(crate) const SUPPORT_GRID: i64 = 32;
+
 /// Candidate support sizes, as fractions of each incident edge, largest
 /// first; at most half an edge, the disjointness check keeps the supports at
 /// both ends of an edge apart.
@@ -358,18 +362,28 @@ pub(crate) fn capacity_admissible(
     supports: &[Support],
     blocks: &[crate::bracket::BracketBlock],
 ) -> bool {
+    capacity_controls(supports, 1, blocks.iter().flat_map(|b| &b.controls))
+}
+
+/// Apply the same control and rail test to native and block candidates.
+pub(crate) fn capacity_controls<'a>(
+    supports: &[Support],
+    scale: i64,
+    controls: impl Iterator<Item = &'a [i64; 4]>,
+) -> bool {
+    if supports.is_empty() {
+        return true;
+    }
     use num_bigint::BigInt;
     use num_traits::Zero;
     // Doubled-grid points as homogeneous integers (2 hx, 2 hy, w), w > 0.
     // Arbitrary precision: products of i64 controls and grid coordinates do
     // not fit a fixed-size integer in general.
-    let points: Vec<[BigInt; 3]> = blocks
-        .iter()
-        .flat_map(|b| b.controls.iter())
+    let points: Vec<[BigInt; 3]> = controls
         .map(|h| {
             [
-                BigInt::from(2) * h[0],
-                BigInt::from(2) * h[1],
+                BigInt::from(2 * scale) * h[0],
+                BigInt::from(2 * scale) * h[1],
                 BigInt::from(h[3]),
             ]
         })

@@ -1,6 +1,7 @@
 //! Planar spectral condition on closed, local unit spans. For N=W²J,
 //! |N|_F² / det N = kappa + 1/kappa. All polynomials retain the original
 //! span clock, including on the leaves of the Bernstein proof.
+pub(crate) mod prism;
 use super::{
     bezier::Q,
     sweep::Result,

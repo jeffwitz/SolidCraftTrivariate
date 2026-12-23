@@ -12,6 +12,7 @@
 use super::input::{Sketch, Span};
 use crate::bracket::BracketBlock;
 use crate::exact::bezier::{elevate, evaluate, restrict, Q};
+use crate::exact::planar::inside;
 use crate::incidence::BlockSide;
 use crate::sketch_layers::{PlannerStrategy, SketchLayers, SketchLineageInput, SketchLoop};
 use num_bigint::BigInt;
@@ -427,20 +428,6 @@ fn levels(planned: &[BracketBlock], k: &BigInt) -> Vec<Q> {
         .flat_map(|b| b.controls.iter().map(|h| q_int(h[2]) / q_int(h[3]) / &kq))
         .collect();
     set.into_iter().collect()
-}
-
-fn inside(polygon: &[[Q; 2]], p: &[Q; 2]) -> bool {
-    let mut crossings = false;
-    for i in 0..polygon.len() {
-        let (a, b) = (&polygon[i], &polygon[(i + 1) % polygon.len()]);
-        if (a[1] > p[1]) != (b[1] > p[1]) {
-            let t = (&p[1] - &a[1]) / (&b[1] - &a[1]);
-            if &a[0] + t * (&b[0] - &a[0]) > p[0] {
-                crossings = !crossings;
-            }
-        }
-    }
-    crossings
 }
 
 /// Operations whose loops contain loop `l` (exact endpoint polygons), in

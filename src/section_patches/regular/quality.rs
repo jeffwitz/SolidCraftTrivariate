@@ -1,0 +1,318 @@
+//! Opt-in P1: preserve a proved regular section, lift at design height,
+//! then refine existing parents only. Never fall back to another builder.
+mod grid;
+use crate::{
+    curved_skeleton::{self, Sketch},
+    exact::{
+        bezier::Q,
+        planar,
+        section_bound::prism::{angle_within, Prism},
+    },
+    json::Json,
+    nurbs_body::NurbsBody,
+    nurbs_volume::{rational, stored_ratio, NurbsVolume, NurbsVolumeError},
+    tolerance::{SECTION_ANGLE_NORMAL, SECTION_ANGLE_TARGET, SHARED_MAX_KAPPA as LIMIT},
+};
+use grid::Grid;
+use num_traits::{One, Signed, Zero};
+use std::collections::BTreeMap;
+
+type Corners = BTreeMap<planar::Point, Q>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Level {
+    A,
+    B,
+    C,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Failure {
+    Section(String),
+    Indeterminate(&'static str),
+    Storage(NurbsVolumeError),
+    Angle {
+        parent: String,
+        span: usize,
+    },
+    SearchBudget,
+    NoDyadicGrid,
+    Cost {
+        before: usize,
+        minimum: usize,
+        peak: String,
+        peak_spans: usize,
+    },
+    Audit(String),
+}
+
+impl From<NurbsVolumeError> for Failure {
+    fn from(e: NurbsVolumeError) -> Self {
+        Self::Storage(e)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParentGrid {
+    pub u: Vec<usize>,
+    pub v: Vec<usize>,
+}
+
+impl ParentGrid {
+    pub fn spans(&self, axial: usize) -> usize {
+        self.u.iter().sum::<usize>() * self.v.iter().sum::<usize>() * axial
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Report {
+    pub level: Level,
+    pub before: usize,
+    pub after: usize,
+    pub axial: usize,
+    /// Aligned with the existing ordered, named parents.
+    pub grids: Vec<ParentGrid>,
+    pub peak_parent: String,
+    pub peak_spans: usize,
+    pub angle_ceiling: usize,
+    pub volume_ceiling: usize,
+    /// All angular ceilings above are raw, even at these material corners.
+    pub design_corners: Vec<planar::Point>,
+    /// Parent and original span index responsible for an angular C warning.
+    pub angular_warning: Option<(String, usize)>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RefinedSection {
+    pub body: NurbsBody,
+    pub report: Report,
+}
+
+/// Record only acute *material* corners of the authored polygon. A convex
+/// corner of a hole is reflex in the material. No credit for a generated cut.
+fn authored(sketch: &Sketch) -> Result<Corners, Failure> {
+    let mut corners = Corners::new();
+    for (i, l) in std::iter::once(&sketch.outer)
+        .chain(sketch.operations.iter().map(|op| &op.contour))
+        .enumerate()
+    {
+        let c = super::super::contour(l);
+        if c.pieces.iter().any(|s| s.controls.len() != 2) {
+            return Err(Failure::Indeterminate("not a polygonal boundary"));
+        }
+        let p: Vec<_> = c
+            .pieces
+            .iter()
+            .map(|s| super::super::affine(&s.controls[0]))
+            .collect();
+        let ccw = planar::signed_area(&p).is_positive() == (i == 0);
+        for (j, point) in p.iter().enumerate() {
+            let a = planar::sub(&p[(j + 1) % p.len()], point);
+            let b = planar::sub(&p[(j + p.len() - 1) % p.len()], point);
+            let det = planar::cross2(&a, &b);
+            let dot = planar::dot(&a, &b);
+            if dot.is_positive() && !det.is_zero() && det.is_positive() == ccw {
+                corners.insert(point.clone(), dot / det.abs());
+            }
+        }
+    }
+    Ok(corners)
+}
+
+fn lift(body: &mut NurbsBody, height: &Q) -> Result<(), Failure> {
+    for p in &mut body.parents {
+        let net = p
+            .controls
+            .iter()
+            .map(|c| {
+                let mut r = c.map(|x| Q::from_integer(x.into()));
+                r[2] *= height;
+                r
+            })
+            .collect::<Vec<_>>();
+        *p = p.replace_controls_exact(&net)?;
+    }
+    Ok(())
+}
+
+fn spans(parent: &NurbsVolume, axial_ratio: &Q) -> Result<Vec<Prism>, Failure> {
+    if parent.degrees != [1; 3] {
+        return Err(Failure::Indeterminate("not a trilinear parent"));
+    }
+    parent
+        .extract_bezier()?
+        .into_iter()
+        .map(|c| {
+            Prism::from_controls(&c.block.controls, axial_ratio).map_err(Failure::Indeterminate)
+        })
+        .collect()
+}
+
+fn insert(parent: &mut NurbsVolume, plan: &ParentGrid, axial: usize) -> Result<(), Failure> {
+    for (axis, factors) in [plan.u.as_slice(), &plan.v, &[axial]]
+        .into_iter()
+        .enumerate()
+    {
+        let knots: Vec<_> = parent.knots[axis].iter().copied().map(rational).collect();
+        let intervals = knots.windows(2).filter(|w| w[0] < w[1]);
+        if intervals.clone().count() != factors.len() {
+            return Err(Failure::Indeterminate("knot grid mismatch"));
+        }
+        for (w, &factor) in intervals.zip(factors) {
+            for i in 1..factor {
+                let t = &w[0] + (&w[1] - &w[0]) * Q::new(i.into(), factor.into());
+                *parent = parent.insert_knot(axis, stored_ratio(t)?, 1)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Integer ceiling, with an explicit predicate check at the absolute cap.
+fn ceiling(mut ok: impl FnMut(usize) -> bool) -> Result<usize, Failure> {
+    if !ok(LIMIT) {
+        return Err(Failure::Indeterminate("final condition failed"));
+    }
+    let (mut lo, mut hi) = (0, LIMIT);
+    while hi - lo > 1 {
+        let mid = (lo + hi) / 2;
+        if ok(mid) {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    Ok(hi)
+}
+
+fn assess(body: &NurbsBody, grids: &[Grid], corners: &Corners) -> Result<Report, Failure> {
+    let mut worst = Q::zero();
+    let mut free = Q::zero();
+    let mut warning = None;
+    let mut design_corners = Vec::new();
+    for (p, g) in body.parents.iter().zip(grids) {
+        for (span, c) in g.cells.iter().enumerate() {
+            if !angle_within(&c.skew, LIMIT) {
+                return Err(Failure::Angle {
+                    parent: p.id.clone(),
+                    span,
+                });
+            }
+            worst = worst.max(c.skew.clone());
+            if !angle_within(&c.skew, SECTION_ANGLE_TARGET) {
+                if let Some(point) = c
+                    .points
+                    .iter()
+                    .find(|pt| corners.get(*pt).is_some_and(|s| s >= &c.skew))
+                {
+                    design_corners.push(point.clone());
+                    continue;
+                }
+            }
+            if c.skew > free {
+                free = c.skew.clone();
+                if !angle_within(&free, SECTION_ANGLE_NORMAL) {
+                    warning = Some((p.id.clone(), span));
+                }
+            }
+        }
+    }
+    let before = grids.iter().map(|g| g.cells.len()).sum();
+    let (after, axial, plans) = grid::minimize(grids, before)?;
+    let (index, peak_spans) = plans
+        .iter()
+        .enumerate()
+        .map(|(i, g)| (i, g.spans(axial)))
+        .max_by_key(|&(_, n)| n)
+        .ok_or(Failure::Indeterminate("empty section"))?;
+    let peak_parent = body.parents[index].id.clone();
+    let level = if before == after && angle_within(&free, SECTION_ANGLE_TARGET) {
+        Level::A
+    } else if after <= 4 * before && warning.is_none() {
+        Level::B
+    } else if after <= 16 * before {
+        Level::C
+    } else {
+        return Err(Failure::Cost {
+            before,
+            minimum: after,
+            peak: peak_parent,
+            peak_spans,
+        });
+    };
+    Ok(Report {
+        level,
+        before,
+        after,
+        axial,
+        grids: plans,
+        peak_parent,
+        peak_spans,
+        angle_ceiling: ceiling(|k| angle_within(&worst, k))?,
+        volume_ceiling: LIMIT,
+        design_corners,
+        angular_warning: warning,
+    })
+}
+
+pub(super) fn refine(
+    mut body: NurbsBody,
+    sketch: &Sketch,
+    axial_ratio: &Q,
+) -> Result<(NurbsBody, RefinedSection), Failure> {
+    let corners = authored(sketch)?;
+    let mut grids = Vec::new();
+    for p in &body.parents {
+        let cells = spans(p, axial_ratio)?;
+        let [a, b, z] = p.shape.map(|n| n - 1);
+        if z != 1 || cells.len() != a * b {
+            return Err(Failure::Indeterminate(
+                "expected one initial height interval",
+            ));
+        }
+        grids.push(Grid {
+            shape: [a, b],
+            cells,
+        });
+    }
+    let mut report = assess(&body, &grids, &corners)?;
+    let coarse = body.clone();
+    for (p, g) in body.parents.iter_mut().zip(&report.grids) {
+        insert(p, g, report.axial)?;
+    }
+    report.volume_ceiling = verify(&body, report.after, axial_ratio)?;
+    Ok((coarse, RefinedSection { body, report }))
+}
+
+/// Re-audit the tensor result, not a per-cell prediction. Also used in
+/// world coordinates once the planner has chosen a storable winner.
+pub(super) fn verify(body: &NurbsBody, after: usize, axial_ratio: &Q) -> Result<usize, Failure> {
+    let mut volume = 1;
+    for p in &body.parents {
+        for c in spans(p, axial_ratio)? {
+            if !c.fits([1; 3], volume) {
+                volume = volume.max(ceiling(|k| c.fits([1; 3], k))?);
+            }
+        }
+    }
+    let actual = body
+        .validate_structure()
+        .map_err(|e| Failure::Audit(e.into()))?;
+    body.validate_interface_orientation()
+        .map_err(|e| Failure::Audit(e.into()))?;
+    if actual.spans != after {
+        return Err(Failure::Indeterminate("refinement count mismatch"));
+    }
+    Ok(volume)
+}
+
+/// Refine the L1 candidate without changing dispatch, editing a stored body,
+/// accepting analysis, or making a claim about alternative arrangements.
+pub fn refined_section(recipe: &Json) -> Result<RefinedSection, Failure> {
+    let sketch =
+        curved_skeleton::separated_section(recipe).map_err(|e| Failure::Section(e.into()))?;
+    let section = super::from_sketch(sketch.clone()).map_err(Failure::Section)?;
+    let mut body = section.witness;
+    lift(&mut body, &sketch.height)?;
+    refine(body, &sketch, &Q::one()).map(|(_, certified)| certified)
+}

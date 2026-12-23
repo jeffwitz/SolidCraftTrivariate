@@ -87,3 +87,42 @@ pub(crate) fn clip(subject: &[Point], clipper: &[Point]) -> Vec<Point> {
     }
     polygon
 }
+
+/// Exact parity in a simple loop, for a point known not to be on the boundary.
+pub(crate) fn inside(polygon: &[Point], p: &Point) -> bool {
+    let mut crossings = false;
+    for i in 0..polygon.len() {
+        let (a, b) = (&polygon[i], &polygon[(i + 1) % polygon.len()]);
+        if (a[1] > p[1]) != (b[1] > p[1]) {
+            let t = (&p[1] - &a[1]) / (&b[1] - &a[1]);
+            let x = &a[0] + t * (&b[0] - &a[0]);
+            if x > p[0] {
+                crossings = !crossings;
+            }
+        }
+    }
+    crossings
+}
+
+/// Minimum squared distance between two closed segments, including ties at
+/// a shared endpoint. For disjoint segments at least one foot is an endpoint.
+pub(crate) fn gap_squared(a: &Point, b: &Point, c: &Point, d: &Point) -> Q {
+    if segments_intersect(a, b, c, d) {
+        return Q::zero();
+    }
+    let distance = |x: &Point, y: &Point, p: &Point| {
+        let e = sub(y, x);
+        let n = dot(&e, &e);
+        let delta = if n.is_zero() {
+            sub(p, x)
+        } else {
+            let t = dot(&sub(p, x), &e).max(Q::zero()).min(n.clone()) / n;
+            sub(p, &lerp(x, y, &t))
+        };
+        dot(&delta, &delta)
+    };
+    distance(a, b, c)
+        .min(distance(a, b, d))
+        .min(distance(c, d, a))
+        .min(distance(c, d, b))
+}

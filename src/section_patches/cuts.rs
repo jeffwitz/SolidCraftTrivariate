@@ -9,9 +9,11 @@
 //! straight piece the intersection is rational, on a curved piece the cut
 //! ends at the point of a nearby simple rational parameter.
 
+pub(crate) mod chords;
 use super::geometry::*;
 use super::{Contour, CornerPlan};
 use crate::exact::bezier::Q;
+use crate::exact::planar::{cross2 as cross, dot, sub};
 use num_traits::{One, Zero};
 
 /// A straight cut between two exact points of the arrangement.
@@ -379,32 +381,28 @@ pub(crate) fn conforming_cuts(contours: &mut [Contour]) -> Result<Vec<Cut>, &'st
     Ok(split_crossings(&raw))
 }
 
-fn cross(a: &P, b: &P) -> Q {
-    &a[0] * &b[1] - &a[1] * &b[0]
-}
-
 /// Split straight cuts at their mutual crossings and at the endpoints of
 /// collinear overlaps; keep each resulting segment once.
-fn split_crossings(raw: &[Cut]) -> Vec<Cut> {
+pub(crate) fn split_crossings(raw: &[Cut]) -> Vec<Cut> {
     let mut out: Vec<Cut> = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
     for (i, a) in raw.iter().enumerate() {
-        let da: P = [&a.to[0] - &a.from[0], &a.to[1] - &a.from[1]];
+        let da = sub(&a.to, &a.from);
         let mut params = vec![Q::zero(), Q::one()];
         for (j, b) in raw.iter().enumerate() {
             if i == j {
                 continue;
             }
-            let db: P = [&b.to[0] - &b.from[0], &b.to[1] - &b.from[1]];
-            let ab: P = [&b.from[0] - &a.from[0], &b.from[1] - &a.from[1]];
+            let db = sub(&b.to, &b.from);
+            let ab = sub(&b.from, &a.from);
             let den = cross(&da, &db);
             if den.is_zero() {
                 if !cross(&da, &ab).is_zero() {
                     continue; // parallel, distinct lines
                 }
-                let len2 = &da[0] * &da[0] + &da[1] * &da[1];
+                let len2 = dot(&da, &da);
                 for p in [&b.from, &b.to] {
-                    let t = ((&p[0] - &a.from[0]) * &da[0] + (&p[1] - &a.from[1]) * &da[1]) / &len2;
+                    let t = dot(&sub(p, &a.from), &da) / &len2;
                     if t > Q::zero() && t < Q::one() {
                         params.push(t);
                     }
@@ -453,10 +451,11 @@ fn bounds(contour: &Contour) -> [[f64; 2]; 2] {
 /// between their extents (recursively, like a k-d tree): each line is cast
 /// from an exact dyadic seed point both ways to the first contour or
 /// earlier cut, so every final face contains at most one hole.
-fn separate(
+pub(crate) fn separate(
     contours: &mut [Contour],
     cuts: &mut Vec<Cut>,
     group: Vec<usize>,
+    placement: Placement,
 ) -> Result<(), &'static str> {
     if group.len() < 2 {
         return Ok(());
@@ -499,18 +498,28 @@ fn separate(
     };
     let half = Q::new(1.into(), 2.into());
     let at = (&lo + &hi) * &half;
+    if placement == Placement::Chords {
+        chords::separate(contours, cuts, axis, &at, [&left, &right])
+            .ok_or("section_patches_no_material_separator")?;
+    } else {
+        cast_separator(contours, cuts, axis, at, &boxes)?;
+    }
+    separate(contours, cuts, left, placement)?;
+    separate(contours, cuts, right, placement)
+}
+
+/// The protected L1 proposal and curved contours keep the ray construction.
+fn cast_separator(
+    contours: &mut [Contour],
+    cuts: &mut Vec<Cut>,
+    axis: usize,
+    at: Q,
+    boxes: &[[[Q; 2]; 2]],
+) -> Result<(), &'static str> {
     let other = 1 - axis;
     let span: [Q; 2] = [
-        group
-            .iter()
-            .map(|&c| exact_bounds(c)[other][0].clone())
-            .min()
-            .unwrap(),
-        group
-            .iter()
-            .map(|&c| exact_bounds(c)[other][1].clone())
-            .max()
-            .unwrap(),
+        boxes.iter().map(|b| b[other][0].clone()).min().unwrap(),
+        boxes.iter().map(|b| b[other][1].clone()).max().unwrap(),
     ];
     // Candidate seeds along the line, middle first; the first one inside
     // the material whose two rays both end on a contour or an earlier cut.
@@ -566,8 +575,7 @@ fn separate(
     if !placed {
         return Err("section_patches_separation_refused");
     }
-    separate(contours, cuts, left)?;
-    separate(contours, cuts, right)
+    Ok(())
 }
 
 /// Rounded corners of holes: curved pieces between two straight pieces, or
@@ -670,7 +678,7 @@ fn place_reentrant_cut(
 
 // The normalized sum needs only a rational ratio of lengths.
 fn bisector(u: &P, v: &P) -> Option<P> {
-    let sq = |d: &P| &d[0] * &d[0] + &d[1] * &d[1];
+    let sq = |d: &P| dot(d, d);
     let b = sq(v);
     if b.is_zero() {
         return None;
@@ -687,6 +695,7 @@ fn framed_ring(
     contours: &mut [Contour],
     mirror: bool,
     junctions: bool,
+    placement: Placement,
 ) -> Result<(Vec<Cut>, std::collections::BTreeSet<P>), &'static str> {
     let [a, b] = contours
         .iter()
@@ -725,7 +734,8 @@ fn framed_ring(
         }
     };
     transform(contours, false);
-    let (mut cuts, designated) = ring_cuts(contours, false, junctions, false, false, None)?;
+    let (mut cuts, designated) =
+        ring_cuts(contours, false, junctions, false, false, None, placement)?;
     transform(contours, true);
     let undo = |p: &P| map(&p[0], &p[1], true);
     for c in &mut cuts {
@@ -733,6 +743,12 @@ fn framed_ring(
         c.to = undo(&c.to);
     }
     Ok((cuts, designated.iter().map(undo).collect()))
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Placement {
+    Rays,
+    Chords,
 }
 
 /// Ring cuts: holes separated first, then four cuts per face with a hole,
@@ -752,9 +768,10 @@ pub(crate) fn ring_cuts(
     reversed_arcs: bool,
     dyadic: bool,
     reverse_parity: Option<CornerPlan>,
+    placement: Placement,
 ) -> Result<(Vec<Cut>, std::collections::BTreeSet<P>), &'static str> {
     if let Some(CornerPlan::Frame(mirror)) = reverse_parity {
-        return framed_ring(contours, mirror, junctions);
+        return framed_ring(contours, mirror, junctions, placement);
     }
     // With no hole, casting outward from a hole duplicates an earlier
     // layout. Use that attempt to keep a curved quadrilateral intact.
@@ -786,7 +803,7 @@ pub(crate) fn ring_cuts(
     }
     for (index, (o, u, v)) in corners.into_iter().enumerate() {
         let back: P = [-v[0].clone(), -v[1].clone()];
-        let cross = |a: &P, b: &P| &a[0] * &b[1] - &a[1] * &b[0];
+
         let reached = cuts.iter().any(|c: &Cut| {
             let other = if c.from == o {
                 &c.to
@@ -832,7 +849,12 @@ pub(crate) fn ring_cuts(
     // chords below).
     split_convex_arcs(contours);
     let (rounded, contacts) = split_rounded_hole_corners(contours);
-    separate(contours, &mut cuts, (1..contours.len()).collect())?;
+    separate(
+        contours,
+        &mut cuts,
+        (1..contours.len()).collect(),
+        placement,
+    )?;
     let arrangement = super::faces::arrangement(contours, &cuts);
     let faces = super::faces::faces(&arrangement);
     let polylines: Vec<Vec<[f64; 2]>> = contours

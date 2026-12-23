@@ -12,13 +12,23 @@ num-integer = "0.1"
 num-rational = "0.4"
 num-traits = "0.2"
 
-# Fast iteration builds (development loop only). Validation tiers T0-T3 keep
-# the release profile. Same opt-level as release, incremental compilation and
+# Fast iteration builds (development loop only). Same optimization
+# level as release, incremental compilation and
 # many codegen units: shorter rebuilds after a local change.
 [profile.iter]
 inherits = "release"
 incremental = true
 codegen-units = 256
+
+# Ordinary T3 tests: optimize the arithmetic, not away its checks. The
+# published campaigns still use their original profiles and commands.
+[profile.checked]
+inherits = "dev"
+opt-level = 2
+debug = 0
+debug-assertions = true
+overflow-checks = true
+incremental = false
 
 [[example]]
 name = "physical-grid-cells"

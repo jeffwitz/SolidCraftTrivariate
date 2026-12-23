@@ -1,0 +1,188 @@
+name: Kernel validation
+
+on:
+  pull_request:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+    inputs:
+      base_ref:
+        description: Strict ancestor before the changes under qualification
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# Cancel superseded PR checks only. An ongoing T3 must finish independently.
+concurrency:
+  group: kernel-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  VALIDATION_NO_CACHE: '1'
+
+jobs:
+  integration:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check the qualification driver and production delta
+        env:
+          EDGE_GENERALITY_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 -m unittest tests.test_qualification_suites tests.test_qualification_matrix
+          make check-edge-generality
+      - name: Prepare locked builds
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component rustfmt
+          rustup override set 1.99.1
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path plugins/solidcraft-trivariate/Cargo.toml
+      - name: T2 including the host adapter when changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ! git diff --quiet "$BASE" HEAD -- plugins/solidcraft-trivariate; then
+            export CHECK_PLUGIN=1
+          fi
+          make check-integration
+      - name: Native boundary, STEP and section regressions
+        run: |
+          cargo test --release --locked --offline --no-fail-fast \
+            --test native_nurbs_body_views --test step_rational_straight \
+            --test section_refinement --test section_search --test section_bridges
+
+  plan:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    outputs:
+      groups: ${{ steps.plan.outputs.groups }}
+      base: ${{ steps.plan.outputs.base }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pin the production delta and enumerate all groups
+        id: plan
+        env:
+          BASE_REF: ${{ inputs.base_ref }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            # Compare against a previous green ancestor, initially the qualified PR 308 tree.
+            BASE_REF=$(git describe --first-parent --tags --match 'qualified/*' --abbrev=0 HEAD^ || echo 931df71369c9d6462344a8c73a8e4bbf6e8b2639)
+          fi
+          test -n "$BASE_REF"
+          base=$(git rev-parse --verify --end-of-options "${BASE_REF}^{commit}")
+          test "$base" != "$GITHUB_SHA"
+          git merge-base --is-ancestor "$base" HEAD
+          python3 -m unittest tests.test_qualification_suites tests.test_qualification_matrix
+          groups=$(python3 scripts/qualification_matrix.py plan)
+          echo "groups=$groups" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+
+  suites:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.plan.outputs.groups) }}
+    env:
+      EDGE_GENERALITY_BASE: ${{ needs.plan.outputs.base }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The production delta and published polygon compiler need history.
+          fetch-depth: ${{ (matrix.group == 'rust' || matrix.group == 'inherited') && '0' || '1' }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare a private build
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal
+          rustup override set 1.99.1
+          cargo fetch --locked
+          rustc --version
+      - name: Install scientific oracles
+        if: contains(fromJSON('["geometry","inherited","fields","python"]'), matrix.group)
+        run: python3 -m pip install numpy scipy sympy
+      - name: Install and verify Python discovery dependencies
+        if: matrix.group == 'python'
+        run: |
+          python3 -m pip install gmpy2 scikit-fem vtk networkx cryptography
+          # Check lazy imports and clean solver subprocesses before compiling.
+          env -u PYTHONPATH python3 -c 'import gmpy2, networkx, numpy, scipy, skfem, sympy, vtk; from cryptography.hazmat.primitives.asymmetric import ed25519'
+          make t3-python-imports
+      - name: Build the independent STEP reader
+        if: matrix.group == 'rust' || matrix.group == 'python'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libocct-data-exchange-dev
+          bash scripts/ci_step_reader.sh
+      - name: Run the assigned suites
+        env:
+          GROUP: ${{ matrix.group }}
+        run: python3 scripts/qualification_matrix.py run "$GROUP"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: t3-${{ github.run_attempt }}-${{ matrix.group }}
+          path: build/matrix/
+          if-no-files-found: error
+          retention-days: 14
+
+  verify:
+    needs: [plan, suites]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: t3-${{ github.run_attempt }}-*
+          path: build/matrix
+          merge-multiple: true
+      - name: Require 18 successes with complete logs on one commit and attempt
+        env:
+          EDGE_GENERALITY_BASE: ${{ needs.plan.outputs.base }}
+        run: python3 scripts/qualification_matrix.py collect
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verdict-${{ github.run_attempt }}
+          path: build/verdict.json
+          if-no-files-found: error
+          retention-days: 90
+
+  mark:
+    needs: verify
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      # No checkout, artifacts or repository code in this privileged job.
+      - name: Mark only the tested SHA, never replace an existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ref="tags/qualified/$GITHUB_SHA"
+          if existing=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/$ref" --jq .object.sha 2>/dev/null); then
+            test "$existing" = "$GITHUB_SHA"
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/$ref" -f sha="$GITHUB_SHA"
+          fi

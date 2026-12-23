@@ -16,19 +16,7 @@ use num_traits::{Signed, Zero};
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
 
-type P = [Q; 2];
-
-fn sub(a: &P, b: &P) -> P {
-    [&a[0] - &b[0], &a[1] - &b[1]]
-}
-
-fn turn(a: &P, b: &P) -> Q {
-    &a[0] * &b[1] - &a[1] * &b[0]
-}
-
-fn dot(a: &P, b: &P) -> Q {
-    &a[0] * &b[0] + &a[1] * &b[1]
-}
+use crate::exact::planar::{cross2 as turn, dot, inside, sub, Point as P};
 
 fn upper_half(v: &P) -> bool {
     v[1].is_positive() || (v[1].is_zero() && v[0].is_positive())
@@ -226,21 +214,6 @@ fn joint(first: &[P], second: &[P]) -> bool {
     let mut generators: Vec<P> = first[..first.len() - 1].iter().map(|q| sub(p, q)).collect();
     generators.extend(second[1..].iter().map(|r| sub(r, p)));
     open_half_plane(generators)
-}
-
-fn inside(polygon: &[P], p: &P) -> bool {
-    let mut crossings = false;
-    for i in 0..polygon.len() {
-        let (a, b) = (&polygon[i], &polygon[(i + 1) % polygon.len()]);
-        if (a[1] > p[1]) != (b[1] > p[1]) {
-            let t = (&p[1] - &a[1]) / (&b[1] - &a[1]);
-            let x = &a[0] + t * (&b[0] - &a[0]);
-            if x > p[0] {
-                crossings = !crossings;
-            }
-        }
-    }
-    crossings
 }
 
 /// A positive-weight rational span is injective when its control

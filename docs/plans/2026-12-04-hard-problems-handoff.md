@@ -1,5 +1,98 @@
 # General edge path: resumption guide
 
+**23 December 2026 · Capability · qualification candidate, #309–318.**
+Stage the opt-in planner through `b1c80443`, STEP `e2417a21` and the
+18-suite driver `eb87e29a`. No #319, storage experiment or new cut proposal
+in this tree. Require complete uncached T3 on this exact revision before
+integration. No default dispatch, solver change or reserved campaign.
+The external exploratory review reproduced 150/150 A+B on familiar families
+and 47 A+B / 8 C / 25 misses on 80 other polygons with the current planner.
+Do not treat this as held-out evidence. Keep D8 mandatory: owner decision
+required before any unguarded mode. Open: oblique range, reentrant openings,
+complex multi-hole closures, curves, locked edits and U0 retirement.
+The owner approved policy storage in principle for the separate P4 work.
+
+**23 December 2026 · Capability · polygonal search, opt-in.**
+[Local chart reuse](../capabilities/section-search.md#reuse-inside-a-single-search),
+`73eb82ea` vs `9bae3a9b`: identical release trials and both nets on all
+502 exposed inputs including a cyclic shift. Sum of 11 process-CPU medians
+46.33 → 30.31 s. Not a claim on new inputs or a host-latency measurement.
+[Independent STEP readback](../capabilities/section-search.md#independent-interchange-readback):
+502 original bodies in both views using the separate #315. No policy,
+threshold or dispatch change. P4, curves, P5–P6, U0 and full uncached T3 on
+the integration revision remain open. No storage decision in this change.
+
+**23 December 2026 · Capability · polygonal search, opt-in.**
+[Rank at physical aspect ratio before world storage](../capabilities/section-search.md#physical-ranking-before-storage).
+`20021714` on 500 exposed inputs: 425 A / 75 B, 5,039 parents and 5,236 final
+spans. Including both witnesses, 502/502 preserve the census on a cyclic
+shift and both exact nets and all summary fields under oblique similarity.
+Previously lost alternatives recovered. `9bae3a9b` adds a hard refusal for an
+unstorable winner to the tests. No weakening of D8 or silent re-selection.
+[STEP fix](https://github.com/jeffwitz/SolidCraftTrivariate/pull/315) separate.
+No default change, held-out draws or owner decision pending. Cost, curves,
+P4–P6, U0 and full uncached T3 on the intended integration tree remain open.
+
+**23 December 2026 · Capability · polygonal search, opt-in.**
+[Intrinsic cyclic frame](../capabilities/section-search.md#cyclic-polygonal-inputs)
+before generation and D8. At `d2742f02` both targeted tests pass for every
+stock start including the former A/C discrepancy, with transformed copies.
+Keep authored seams, design identity, D8 and rejection policy. Physical
+ranking, STEP and cost are separate reviews. No approval pending, default
+switch or reserved draws. P4–P6, U0 and full uncached T3 on final head open.
+
+**23 December 2026 · Capability · convex proposals for P3 (opt-in).**
+[Extract shared ring sides](../capabilities/section-bridges.md#convex-host-cuts),
+`5c13cf4e`: 425 A / 75 B on the 500 exposed inputs. Both previously lost
+layouts close with D8 and 12 unrefined spans. [Decision resolved](../blockers/2026-12-23-guarded-spokes.md#resolution):
+reuse proposals only, no unguarded fallback and no additional closer.
+First-vertex dependence, transformed candidate storage and the older P2
+STEP overflow remain separate checks. No change to dispatch, reserved
+inputs, solver or host. P4–P6, U0 and full uncached T3 on final head open.
+
+**23 December 2026 · Capability · P3 polygonal slice, opt-in.** Main `931df713`.
+Drafts #309–312: census, independent T3 suites, tensor refinement and D8 search.
+[Whole-wall cuts](../capabilities/section-bridges.md) `e5fa42a8`: [development](../reviews/2026-12-23-section-bridges/README.md)
+413 A / 82 B / 3 C / 2 misses. Same 500 selected bodies under motion including
+witnesses, but 11 alternatives overflow (strict diagnostic red). Both STEP
+views pass on P3, not the old P2 conforming view. No change of dispatch.
+[Two losses vs P1](../blockers/2026-12-23-guarded-spokes.md): retain D8; ask owner
+before a third approach using partial spokes and residual multi-sided faces.
+Curves, P4–P6, U0, reserved validation and full uncached T3 on final head open.
+
+**23 December 2026 · P2 draft #312 (`0ce18e09`).** [Development only](../reviews/2026-12-23-section-search/README.md):
+338 A, 130 B, 15 C, 17 misses. Six U cases fixed; retain 16 losses vs P1.
+Do not switch dispatch. `cluster-48` fails temporary conforming STEP storage
+(484/485); independent design faces 485/485. Track this separately from P3.
+No integration or held-out evidence; P4–P6, U0 and full T3 remain open.
+
+**23 December 2026 · P2.** [Compare L1 closures](../capabilities/section-search.md)
+behind an explicit call. Preserve both D8 checks. A failed search is not an
+invalid sketch. P3 must add cut proposals only. No replacement by default.
+
+**23 December 2026 · P1.** [Exact tensor refinement](../capabilities/section-refinement.md)
+retains through-section parents, domains and design lineage. Independent
+checks use the P0 L1 baseline. Do not equate P1 with a treatment-support
+plan or solver admission. Next P2, then P3, replay and U0.
+
+**23 December 2026 · offline section census.** [P0 baseline](../reviews/2026-12-23-section-census/README.md)
+compares four routes at the authored height, not the unit height of the L1
+witness. Preserve the three D4 boundary cases. No qualification, treatment,
+support, saved-body or solver change. T3 split before P1.
+
+**23 December 2026 · Capability · temporary STEP representation.**
+[Common integer origin](../capabilities/step-local-origin.md), independent
+of the section search. `5281264a`: 15 view tests; all 485 exposed admitted
+P2 exports match the independent readback set except timestamps, including
+`cluster-48`. Keep the 17 construction misses and the intrinsic weight
+refusal. No change of persistent geometry, analysis, host or tolerance.
+No pending decision. Main `931df713`; no integration before full T3 on the
+intended tree. The section drafts and U0 remain separate gates.
+
+**23 December 2026 · T3 reporting.** See [independent suites](../validation.md#independent-t3-verdicts).
+Require an uncached complete run on one clean revision. No gate removed;
+per-suite results cannot be combined across revisions.
+
 **23 December 2026 · integration follow-up.** The PH regression passed,
 but `4b5ab790` and `b4dca836` failed multiblock certification, `c6083157`
 failed concurrent STEP readback and `24595ecf` failed host region identity.
@@ -131,7 +224,7 @@ refusal, not permission to propagate. No change to crossed-opening CAD.
 - For a crossed sweep inspect [terminal column admission](../capabilities/transverse-profile-cut.md#end-treatment-above-a-crossing)
   before changing cap construction. Height need not occupy axis 1, and
   several height spans may share the same parent.
-- For current coverage, see the [native edge follow-up](../STATUS.md#native-edge-follow-up-on-343fa54d).
+- For current coverage, see the [native edge follow-up](../archive/status-through-2026-12-23.md#native-edge-follow-up-on-343fa54d).
   The limits and next steps below refer to the recorded revisions of the
   prepared edge path. The section planner has its own [cap contract](2026-12-06-embedded-cap-contract.md).
 - At the start of the ring-cap migration, the local review of `bb52166`

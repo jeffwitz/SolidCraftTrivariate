@@ -40,7 +40,7 @@ pub(crate) fn rational(value: Ratio) -> Q {
     Q::new(value.numerator().into(), value.denominator().into())
 }
 
-fn stored_ratio(value: Q) -> Result<Ratio> {
+pub(crate) fn stored_ratio(value: Q) -> Result<Ratio> {
     Ratio::new(
         value
             .numer()

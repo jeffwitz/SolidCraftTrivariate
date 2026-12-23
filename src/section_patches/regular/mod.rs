@@ -17,6 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct RegularSection {
     witness: NurbsBody,
     ratio_bound: Q,
+    charts: Vec<chart::Factorization>,
 }
 impl RegularSection {
     /// The unit-height witness carries the certified planar nets and partial interfaces.
@@ -188,17 +189,24 @@ fn attempt(
     reverse: &[bool],
     input: &ArrangementInput,
     mut reuse: Option<&mut chart::Cache>,
+    retained: Option<&[chart::Factorization]>,
 ) -> Result<RegularSection, String> {
     let arr = faces::arrangement(&input.contours, &input.cuts);
     let mut score = Q::zero();
     let mut maps = vec![];
     let mut edge = arr.edges.len();
-    for (i, face) in material(&arr, reverse)?.iter().enumerate() {
-        let (q, charts) = match reuse.as_deref_mut() {
+    let faces = material(&arr, reverse)?;
+    if retained.is_some_and(|v| v.len() != faces.len()) {
+        return Err("retained face count mismatch".into());
+    }
+    let mut choices = vec![];
+    for (i, face) in faces.iter().enumerate() {
+        let (q, charts, how) = match reuse.as_deref_mut() {
             Some(cache) => cache.plan(face, edge),
-            None => chart::plan(face, edge),
+            None => chart::choose(face, edge, retained.map(|v| v[i])),
         }
         .map_err(|why| format!("face {i}: {why}"))?;
+        choices.push(how);
         score = score.max(q);
         // Up to one spoke, one core chord and one fan ray per side.
         edge += 3 * face.sides.len();
@@ -208,6 +216,7 @@ fn attempt(
     Ok(RegularSection {
         witness,
         ratio_bound: score,
+        charts: choices,
     })
 }
 
@@ -280,7 +289,7 @@ fn from_sketch(sketch: Sketch) -> Result<RegularSection, String> {
         if seen.contains(&input) {
             continue;
         }
-        match attempt(&sketch, &reverse, &input, None) {
+        match attempt(&sketch, &reverse, &input, None, None) {
             Ok(s) if s.within_limit() => return Ok(s),
             Ok(s) => {
                 if best.as_ref().is_none_or(|b| s.ratio_bound < b.ratio_bound) {

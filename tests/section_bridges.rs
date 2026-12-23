@@ -473,3 +473,6 @@ mod strips;
 
 #[path = "section_bridges/lattice.rs"]
 mod lattice;
+
+#[path = "section_bridges/persistence.rs"]
+mod persistence;

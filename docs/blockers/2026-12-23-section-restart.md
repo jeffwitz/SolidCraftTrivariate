@@ -2,6 +2,15 @@
 
 **23 December 2026 · Capability · P4, no dispatch change.**
 
+**Storage decision resolved, not a host clearance.** The owner approved
+[retention in compilation policy](../decisions/2026-12-23-section-realization.md).
+The [kernel prototype](../capabilities/section-replay.md#immutable-revision-prototype)
+checks restart against the unchanged native body and original design in
+`1caf85ac`. No published format freeze or inferred upgrade. Host selection,
+publication and undo/redo of actual documents are still open.
+
+## Original request (superseded)
+
 The approved axial station count does not describe polygonal cuts. The
 session-local handle in [locked replay](../capabilities/section-replay.md)
 retains the actual junctions and grid, rechecks the input body against the

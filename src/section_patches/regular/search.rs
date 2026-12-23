@@ -10,6 +10,7 @@ use super::{
     *,
 };
 use crate::sketch_corner_supports::{self, Support};
+pub(crate) use replay::policy;
 pub use replay::{EditError, Realization};
 
 const SLIDE_BUDGET: usize = 6;
@@ -90,7 +91,13 @@ struct Search<'a> {
     seen: Vec<ArrangementInput>,
     trials: Vec<Trial>,
     capacity_seeds: Vec<usize>,
-    winner: Option<(usize, RefinedSection, usize, NurbsBody)>,
+    winner: Option<(
+        usize,
+        RefinedSection,
+        usize,
+        NurbsBody,
+        Vec<chart::Factorization>,
+    )>,
 }
 
 impl<'a> Search<'a> {
@@ -121,11 +128,18 @@ impl<'a> Search<'a> {
     fn evaluate(
         &mut self,
         input: &ArrangementInput,
-        locked: Option<(&[quality::ParentGrid], usize)>,
-    ) -> Result<(NurbsBody, RefinedSection), Reject> {
+        locked: Option<&Realization>,
+    ) -> Result<(NurbsBody, RefinedSection, Vec<chart::Factorization>), Reject> {
         // A locked replay has just one layout. Rebuild its charts independently.
         let reuse = locked.is_none().then_some(&mut self.charts);
-        let plan = attempt(self.sketch, self.reverse, input, reuse).map_err(Reject::Arrangement)?;
+        let plan = attempt(
+            self.sketch,
+            self.reverse,
+            input,
+            reuse,
+            locked.map(|r| r.charts.as_slice()),
+        )
+        .map_err(Reject::Arrangement)?;
         let capacity = |b: &NurbsBody| {
             sketch_corner_supports::capacity_controls(
                 &self.supports,
@@ -136,9 +150,13 @@ impl<'a> Search<'a> {
         if !capacity(&plan.witness) {
             return Err(Reject::Reserve);
         }
-        let (initial, mut section) =
-            quality::refine(plan.witness, self.sketch, &self.axial_ratio, locked)
-                .map_err(Reject::Map)?;
+        let (initial, mut section) = quality::refine(
+            plan.witness,
+            self.sketch,
+            &self.axial_ratio,
+            locked.map(|r| (r.grids.as_slice(), r.axial)),
+        )
+        .map_err(Reject::Map)?;
         if section.report.before != section.report.after && !capacity(&section.body) {
             return Err(Reject::Reserve);
         }
@@ -146,7 +164,7 @@ impl<'a> Search<'a> {
             let [x, y, _] = self.basis.point(point);
             *point = [x, y];
         }
-        Ok((initial, section))
+        Ok((initial, section, plan.charts))
     }
 
     fn offer(
@@ -162,17 +180,17 @@ impl<'a> Search<'a> {
                 if self.seen.contains(&value) {
                     return;
                 }
-                let result = self.evaluate(&value, None).map(|(initial, section)| {
-                    let r = section.report.clone();
-                    if self
-                        .winner
-                        .as_ref()
-                        .is_none_or(|(_, s, _, _)| order(&r, false) < order(&s.report, false))
-                    {
-                        self.winner = Some((index, section, self.seen.len(), initial));
-                    }
-                    r
-                });
+                let result = self
+                    .evaluate(&value, None)
+                    .map(|(initial, section, charts)| {
+                        let r = section.report.clone();
+                        if self.winner.as_ref().is_none_or(|(_, s, _, _, _)| {
+                            order(&r, false) < order(&s.report, false)
+                        }) {
+                            self.winner = Some((index, section, self.seen.len(), initial, charts));
+                        }
+                        r
+                    });
                 if matches!(result, Err(Reject::Reserve)) {
                     self.capacity_seeds.push(self.seen.len());
                 }
@@ -214,7 +232,7 @@ impl<'a> Search<'a> {
     }
 
     fn finish(mut self, stop: Stop) -> Result<Selected, Refusal> {
-        let Some((winner, mut refined, layout, mut initial)) = self.winner.take() else {
+        let Some((winner, mut refined, layout, mut initial, charts)) = self.winner.take() else {
             return Err(Refusal::NoPlan {
                 trials: self.trials,
                 stop,
@@ -227,6 +245,7 @@ impl<'a> Search<'a> {
             self.seen.swap_remove(layout),
             self.trials[winner].source,
             &refined.report,
+            charts,
         );
         let strict = self
             .trials
@@ -322,7 +341,7 @@ fn slides(search: &mut Search<'_>, original: &[Contour]) -> Stop {
     // always have their own slots. A successful closure still gets slides.
     // Give each near miss a chance. A failed arrangement cannot starve
     // the first closed layout that needs more room at a stock corner.
-    let mut seeds: Vec<_> = search.winner.iter().map(|(_, _, i, _)| *i).collect();
+    let mut seeds: Vec<_> = search.winner.iter().map(|(_, _, i, _, _)| *i).collect();
     seeds.extend(search.capacity_seeds.iter().take(2));
     if seeds.is_empty() {
         seeds.extend(0..search.seen.len().min(2));

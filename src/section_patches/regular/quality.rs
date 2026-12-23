@@ -14,6 +14,9 @@ use crate::{
     tolerance::{SECTION_ANGLE_NORMAL, SECTION_ANGLE_TARGET, SHARED_MAX_KAPPA as LIMIT},
 };
 use grid::Grid;
+pub(super) fn valid_factor(n: usize) -> bool {
+    grid::FACTORS.contains(&n)
+}
 use num_traits::{One, Signed, Zero};
 use std::collections::BTreeMap;
 

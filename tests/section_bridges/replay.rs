@@ -6,7 +6,7 @@ use solidcraft_trivariate::section_patches::{
     search::{EditError, Reject},
 };
 
-fn scale_z(a: &NurbsBody, b: &NurbsBody, from: i64, to: i64) {
+pub(super) fn scale_z(a: &NurbsBody, b: &NurbsBody, from: i64, to: i64) {
     assert_eq!(a.boundary_regions, b.boundary_regions);
     assert_eq!(a.interfaces, b.interfaces);
     assert_eq!(a.embedded_edges, b.embedded_edges);
@@ -59,6 +59,7 @@ fn fifty_retained_axial_partitions_and_copies() {
             reindex(&mut short, 1, false);
             let next = token.edit(&old, body, &short).unwrap();
             scale_z(body, &next.body, z, 40 * x);
+            super::persistence::check_generated(&old, &short, job(100 * x + 1), body, &next.body);
             assert_eq!(
                 (
                     next.report.level,

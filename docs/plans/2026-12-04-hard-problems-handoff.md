@@ -29,6 +29,17 @@ The owner approved retaining choices in revision policy in principle; that
 prototype is separate. No D8 waiver, reserved draw or production change.
 Curves, P4 edits, U0 and T3 on this change remain open. Older notes below.
 
+**23 December 2026 · Capability · P4, opt-in revision prototype.**
+[Owner decision](../decisions/2026-12-23-section-realization.md): retain
+choices in the existing compilation policy, never a second body. [Restart
+check](../capabilities/section-replay.md#immutable-revision-prototype) `1caf85ac`:
+52 exposed height edits across processes and exact restorations, plus
+50 generated stocks and transformed copies. No search on read or edit.
+Supersedes the decision request below. Not in #319 or the #309–318 T3.
+Not a frozen format or a host grant. Open: moving one opening, curved
+sections, host undo/publication, U0 and full T3 on an integration revision.
+No further decision needed for this isolated prototype. No reserved draws.
+
 **23 December 2026 · Capability · P4, opt-in and in memory only.**
 [Locked section replay](../capabilities/section-replay.md): preserve cuts,
 identities and knots, verify old and new states, no automatic new layout.

@@ -111,6 +111,16 @@ t3-rust:
 t3-python-tools:
 	cargo build --locked --offline --release --target-dir target --bins --example compiled_sweep --example physical-grid-cells --example solve_polynomial_native --example native_mechanics_witness --example fieldcraft_variant
 
+# The protected crossing imports the linked assembly only after building
+# both revisions. Check it before that work, not after a full replay.
+.PHONY: t3-python-imports
+T3_SCRIPT_DIR := $(CURDIR)/scripts
+T3_EXPERIMENTS := $(T3_SCRIPT_DIR)/experiments
+T3_PYTHON_DIRS := $(T3_EXPERIMENTS)/recipe_field:$(T3_EXPERIMENTS)/recipe_hex:$(T3_SCRIPT_DIR):$(T3_SCRIPT_DIR)/headless_plugin:$(T3_EXPERIMENTS):$(CURDIR)/tests:$(CURDIR)
+t3-python t3-python-imports: private export PYTHONPATH := $(T3_PYTHON_DIRS)$(if $(PYTHONPATH),:$(PYTHONPATH))
+t3-python-imports:
+	python3 -c 'from assembly_store import store; from elastic import assemble; from maps import affine_control, transforms; from space import Mesh, Space; from cross_connectivity import compare'
+
 t3-python: t3-python-tools
 	python3 -m unittest discover -s tests -v
 

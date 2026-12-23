@@ -236,7 +236,9 @@ native helpers in the private worktree before unittest discovers them.
 Otherwise a clean checkout silently skips their tests. The plan regression
 checks the extra build separately. Use an environment with the [workflow's
 Python dependencies](../.github/workflows/kernel-validation.yml) available
-**without** `PYTHONPATH`: solver subprocesses intentionally clear it. Run
+**without** `PYTHONPATH`: solver subprocesses intentionally clear it. Only
+the test process gets the [linked oracle paths](capabilities/linked-thb.md#integration-checks).
+Check the late assembly imports with `make t3-python-imports`. Run
 `unittest discover -s tests` before filtering by test ID so the test modules
 are resolved as in T3. With a shared local checkout, do not parallelize
 campaigns that write in `build/` or `target/`. Each fresh run creates

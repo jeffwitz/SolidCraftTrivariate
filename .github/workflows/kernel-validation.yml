@@ -126,6 +126,7 @@ jobs:
           python3 -m pip install gmpy2 scikit-fem vtk networkx cryptography
           # Check lazy imports and clean solver subprocesses before compiling.
           env -u PYTHONPATH python3 -c 'import gmpy2, networkx, numpy, scipy, skfem, sympy, vtk; from cryptography.hazmat.primitives.asymmetric import ed25519'
+          make t3-python-imports
       - name: Build the independent STEP reader
         if: matrix.group == 'rust' || matrix.group == 'python'
         run: |

@@ -5,5 +5,5 @@ This archive contains the project overview, geometry galleries and the compiled 
 Extract the archive, then run: python3 LANCER-LE-SITE.py
 The launcher serves this directory on a free 127.0.0.1 port and opens the project overview. Use Ctrl+C to stop it.
 
-Build revision: 5a905a0057eccb09ac43114be16d9fd4bab222cf
+Build revision: 0d2f3c8c3b7721c985478a6ed1e0daaf86399252
 Build and validation instructions: docs/site/README.md in the source repository.

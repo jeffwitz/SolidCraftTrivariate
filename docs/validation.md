@@ -234,7 +234,11 @@ documented reordering. Both local and hosted `t3-python` add the same
 one-time preparation step (`make t3-python-tools`): build the CLI and five
 native helpers in the private worktree before unittest discovers them.
 Otherwise a clean checkout silently skips their tests. The plan regression
-checks the extra build separately. With a shared local checkout, do not parallelize
+checks the extra build separately. Use an environment with the [workflow's
+Python dependencies](../.github/workflows/kernel-validation.yml) available
+**without** `PYTHONPATH`: solver subprocesses intentionally clear it. Run
+`unittest discover -s tests` before filtering by test ID so the test modules
+are resolved as in T3. With a shared local checkout, do not parallelize
 campaigns that write in `build/` or `target/`. Each fresh run creates
 `build/t3/<run>/summary.json` and one log per suite. Failures are retained;
 a change of source or commit stops the run. There is no partial pass.

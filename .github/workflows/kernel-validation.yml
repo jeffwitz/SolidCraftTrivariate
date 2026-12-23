@@ -120,15 +120,18 @@ jobs:
       - name: Install scientific oracles
         if: contains(fromJSON('["geometry","inherited","fields","python"]'), matrix.group)
         run: python3 -m pip install numpy scipy sympy
+      - name: Install and verify Python discovery dependencies
+        if: matrix.group == 'python'
+        run: |
+          python3 -m pip install gmpy2 scikit-fem vtk networkx cryptography
+          # Check lazy imports and clean solver subprocesses before compiling.
+          env -u PYTHONPATH python3 -c 'import gmpy2, networkx, numpy, scipy, skfem, sympy, vtk; from cryptography.hazmat.primitives.asymmetric import ed25519'
       - name: Build the independent STEP reader
         if: matrix.group == 'rust' || matrix.group == 'python'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libocct-data-exchange-dev
           bash scripts/ci_step_reader.sh
-      - name: Install additional Python test dependencies
-        if: matrix.group == 'python'
-        run: python3 -m pip install gmpy2 scikit-fem vtk
       - name: Run the assigned suites
         env:
           GROUP: ${{ matrix.group }}

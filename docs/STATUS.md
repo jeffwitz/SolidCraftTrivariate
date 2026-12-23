@@ -26,9 +26,9 @@ weakening certificates or repartitioning for an analysis target.
 ## Current work
 
 - #323 (`ac82c7b8`): #309–318 including active STEP; require uncached T3 on the exact candidate.
-- #319–322: separate review of locked replay, opening cuts, oblique range and revision policy.
-- Validation: checked Rust first, T2 on PRs and a nine-group nightly matrix.
-  Local driver tests are not a hosted T3. No default, acceptance threshold or scientific protocol change.
+- #319–322, #325: separate review of locked replay, polygon fixes, policy and curved P1 bounds.
+- #324: PR checks and a nine-group T3. The first hosted pilot failed on missing Python
+  dependencies; require a fresh complete pass. No automatic merge or production switch.
 - Keep the 502 and 230 exposed inputs for development. Do not draw the reserved set.
   Open: 12 external misses at the search budget; retain D8 unless the owner explicitly decides otherwise.
 

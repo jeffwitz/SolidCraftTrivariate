@@ -187,13 +187,18 @@ fn attempt(
     sketch: &Sketch,
     reverse: &[bool],
     input: &ArrangementInput,
+    mut reuse: Option<&mut chart::Cache>,
 ) -> Result<RegularSection, String> {
     let arr = faces::arrangement(&input.contours, &input.cuts);
     let mut score = Q::zero();
     let mut maps = vec![];
     let mut edge = arr.edges.len();
     for (i, face) in material(&arr, reverse)?.iter().enumerate() {
-        let (q, charts) = chart::plan(face, edge).map_err(|why| format!("face {i}: {why}"))?;
+        let (q, charts) = match reuse.as_deref_mut() {
+            Some(cache) => cache.plan(face, edge),
+            None => chart::plan(face, edge),
+        }
+        .map_err(|why| format!("face {i}: {why}"))?;
         score = score.max(q);
         // Up to one spoke, one core chord and one fan ray per side.
         edge += 3 * face.sides.len();
@@ -275,7 +280,7 @@ fn from_sketch(sketch: Sketch) -> Result<RegularSection, String> {
         if seen.contains(&input) {
             continue;
         }
-        match attempt(&sketch, &reverse, &input) {
+        match attempt(&sketch, &reverse, &input, None) {
             Ok(s) if s.within_limit() => return Ok(s),
             Ok(s) => {
                 if best.as_ref().is_none_or(|b| s.ratio_bound < b.ratio_bound) {

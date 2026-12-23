@@ -81,6 +81,7 @@ struct Search<'a> {
     basis: crate::exact::frame::PlanarFrame,
     axial_ratio: Q,
     reverse: &'a [bool],
+    charts: chart::Cache,
     supports: Vec<Support>,
     seen: Vec<ArrangementInput>,
     trials: Vec<Trial>,
@@ -89,8 +90,12 @@ struct Search<'a> {
 }
 
 impl Search<'_> {
-    fn evaluate(&self, input: &ArrangementInput) -> Result<(NurbsBody, RefinedSection), Reject> {
-        let plan = attempt(self.sketch, self.reverse, input).map_err(Reject::Arrangement)?;
+    fn evaluate(
+        &mut self,
+        input: &ArrangementInput,
+    ) -> Result<(NurbsBody, RefinedSection), Reject> {
+        let plan = attempt(self.sketch, self.reverse, input, Some(&mut self.charts))
+            .map_err(Reject::Arrangement)?;
         let capacity = |b: &NurbsBody| {
             sketch_corner_supports::capacity_controls(
                 &self.supports,
@@ -224,6 +229,7 @@ fn plan(recipe: &Json, include_bridges: bool) -> Result<Selected, Refusal> {
         basis,
         sketch: &sketch,
         reverse: &reverse,
+        charts: chart::Cache::default(),
         supports: sketch_corner_supports::supports(&job),
         capacity_seeds: vec![],
         seen: vec![],

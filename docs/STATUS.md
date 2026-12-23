@@ -1,5 +1,16 @@
 # Project status
 
+**Capability · independent STEP reads · 23 December 2026.** The T3 runs on
+`4b5ab790` and `b4dca836` both reached and failed the two multiblock checks.
+`c6083157` passed them, but its T3 stopped at concurrent disk readback.
+[Isolate every reader input](reviews/2026-12-22-consolidation/README.md#parallel-step-readback);
+no geometry, reader, oracle or protocol change. The two owner decisions below
+stand. Use [PR 308](https://github.com/jeffwitz/SolidCraftTrivariate/pull/308)
+for the exact reviewed head, fresh uncached T3 receipt and merge outcome;
+only the complete qualified tree is eligible. No earlier pass substitutes
+for that gate. Next after integration: U0 host, mechanics and regeneration
+checks before any route retirement. Older checkpoints are historical.
+
 **Capability · integration gate · 22 December 2026.** The combined T3
 on `b4dca836` failed in two multiblock checks, after the PH regression
 and repeated cuts passed. The [collapse proof correction](reviews/2026-12-22-consolidation/README.md#multiblock-audit)

@@ -191,3 +191,22 @@ Before restarting the full gate, `cargo test --locked --offline --lib
 edge_request_preflight --no-fail-fast` (test profile settings above) passed
 526 active library cases, 10 multiblock cases, one point collapse and 21
 preflight cases. The final gate remains the complete run on the new head.
+
+## Parallel STEP readback
+
+The earlier PH-only T3 on `4b5ab790` also failed the two multiblock tests
+at the same assertion. On `c6083157` the complete multiblock target passed,
+but T3 stopped in `regular_sections` at `disk_step_from_the_original_block_route`
+(OCCT exit 2). The block and station tests shared a process-only STEP
+filename. Both passed serially with that same executable. Delaying the
+first external reader until a second write reproduced a moment mismatch:
+the input of volume 6.28318530718 mm³ was replaced by a translated solid
+of volume 56.54866776462 mm³. Neither run counts as qualification.
+
+Use a new exclusive file per reader invocation, not serialization, retries
+of geometry failures or a change to the comparison. The concurrent regression
+waits for both writes before reading either payload. The same overlap with
+the actual OCCT executable gives six distinct inputs and six correct sets of
+moments. Reproduce in a fresh `STATION_OUT` with `STATION_OCCT` set and
+`cargo test --locked --offline --test regular_sections -- --test-threads=2
+smooth_section::`. The full gate still requires the unfiltered command above.

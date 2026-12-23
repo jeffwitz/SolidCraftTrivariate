@@ -163,6 +163,23 @@ fn malformed_seam_is_not_a_smooth_rim() {
 }
 
 #[test]
+fn concurrent_readers_keep_their_own_step_inputs() {
+    let dir = &std::env::temp_dir();
+    // Delay both reads until both writes have finished. A process-only
+    // path would deterministically lose one input, regardless of scheduling.
+    let files = std::thread::scope(|scope| {
+        ["block", "station"]
+            .map(|payload| scope.spawn(move || stage_step(dir, payload).unwrap()))
+            .map(|worker| worker.join().unwrap())
+    });
+    assert_ne!(files[0], files[1]);
+    for (path, expected) in files.into_iter().zip(["block", "station"]) {
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), expected);
+        std::fs::remove_file(path).unwrap();
+    }
+}
+
+#[test]
 fn disk_step_from_the_original_block_route() {
     use solidcraft_trivariate::{interchange, step_boundary};
     for (s, [cx, cy], turn, knot) in [

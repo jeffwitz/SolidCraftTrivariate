@@ -178,10 +178,30 @@ pub fn revolution(p: &Profile) -> f64 {
 pub fn compare(a: [f64; 4], b: [f64; 4]) -> bool {
     a.into_iter().zip(b).all(|(x, y)| close(x, y))
 }
+// Two tests in one process can have independent readers in flight. Keep
+// each input intact, including after a failure, even in a reused directory.
+pub fn stage_step(dir: &std::path::Path, step: &str) -> std::io::Result<std::path::PathBuf> {
+    use std::{
+        io::{ErrorKind, Write},
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    loop {
+        let sequence = NEXT.fetch_add(1, Ordering::Relaxed);
+        let path = dir.join(format!("check-{}-{sequence}.step", std::process::id()));
+        match std::fs::File::create_new(&path) {
+            Ok(mut file) => {
+                file.write_all(step.as_bytes())?;
+                return Ok(path);
+            }
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+}
 pub fn readback(step: &str) -> Result<[f64; 4], String> {
     let dir = std::env::var("STATION_OUT").map_err(|_| "need STATION_OUT")?;
-    let file = format!("{dir}/check-{}.step", std::process::id());
-    std::fs::write(&file, step).map_err(|e| e.to_string())?;
+    let file = stage_step(dir.as_ref(), step).map_err(|e| e.to_string())?;
     let out = std::process::Command::new(std::env::var("STATION_OCCT").map_err(|_| "need OCCT")?)
         .arg(file)
         .output()

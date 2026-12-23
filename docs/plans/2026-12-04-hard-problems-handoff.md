@@ -1,5 +1,15 @@
 # General edge path: resumption guide
 
+**23 December 2026 · Capability · P3 on reentrant orthogonal openings.**
+[Local material intervals](../capabilities/section-bridges.md#orthogonal-wall-extensions)
+`af6e7cdf`: two proposals, same L1 closure and admission rules. Three
+targeted tests including 50 generated cases with copies. On 20 exposed
+review jobs: 18 A, 2 B, no misses; nine previous refusals recovered.
+No default change, new exception to D8, held-out draw or mechanical claim.
+Separate from the oblique origin fix and #309–318 T3. Owner approved
+retaining choices in principle; the prototype is on a different branch.
+Curves, complex layouts, P4–P6, U0 and T3 on the final revision remain open.
+
 **23 December 2026 · Capability · P4, opt-in and in memory only.**
 [Locked section replay](../capabilities/section-replay.md): preserve cuts,
 identities and knots, verify old and new states, no automatic new layout.

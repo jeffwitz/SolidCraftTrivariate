@@ -76,10 +76,13 @@ fn run() -> std::result::Result<String, Box<dyn std::error::Error>> {
     let path = args.next().ok_or("expected recipe path or -")?;
     let mut mode = "report";
     let mut search = Search::All;
+    let mut rail = layout::Rail::Uniform;
     for arg in args {
         match arg.as_str() {
             "--contacts-only" if search == Search::All => search = Search::Contacts,
             "--nearest-only" if search == Search::All => search = Search::Nearest,
+            "--slide" if rail == layout::Rail::Uniform => rail = layout::Rail::Slide,
+            "--redistribute" if rail == layout::Rail::Uniform => rail = layout::Rail::Redistribute,
             "--native" if mode == "report" => mode = "native",
             "--step" if mode == "report" => mode = "step",
             _ => return Err("unexpected option".into()),
@@ -93,7 +96,7 @@ fn run() -> std::result::Result<String, Box<dyn std::error::Error>> {
     }
     let s = Scene::parse(&parse(&input)?)?;
     let (bridges, rows) = candidates(&s, search);
-    let plans = layout::solve(&s, &bridges);
+    let plans = layout::solve(&s, &bridges, rail);
     if mode != "report" {
         let p = plans.first().ok_or("no complete layout in this search")?;
         let body = native::reopen(&s, &p.cells)?;

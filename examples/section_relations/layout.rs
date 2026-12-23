@@ -3,6 +3,13 @@
 use super::*;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[derive(Clone, Copy, PartialEq)]
+pub enum Rail {
+    Uniform,
+    Slide,
+    Redistribute,
+}
+
 #[derive(Clone, Copy)]
 pub struct Bridge {
     pub key: Key,
@@ -38,8 +45,8 @@ pub fn evaluate(s: &Scene, [i, u, j, v]: Key) -> (Quad, &'static str, Option<usi
 pub struct Plan {
     pub keys: Vec<Key>,
     pub proposed: bool,
-    pub count: usize,
-    pub best_count: usize,
+    pub count: u64,
+    pub best_count: u64,
     pub bound: usize,
     pub cells: Vec<Quad>,
     pub middle: bool,
@@ -47,6 +54,17 @@ pub struct Plan {
 impl Plan {
     pub fn score(&self) -> (usize, usize) {
         (self.cells.len(), self.bound)
+    }
+    fn record(&mut self, cells: &[Quad], bound: usize, count: u64) {
+        self.count += count;
+        if self.cells.is_empty() || bound < self.bound {
+            self.cells = cells.to_vec();
+            self.bound = bound;
+            self.best_count = 0;
+        }
+        if bound == self.bound {
+            self.best_count += count;
+        }
     }
     pub fn json(&self) -> Json {
         object([
@@ -117,15 +135,7 @@ impl Strip<'_> {
             if left != 0 {
                 return;
             }
-            self.plan.count += 1;
-            if self.plan.cells.is_empty() || bound < self.plan.bound {
-                self.plan.cells.clone_from(&self.cells);
-                self.plan.bound = bound;
-                self.plan.best_count = 0;
-            }
-            if bound == self.plan.bound {
-                self.plan.best_count += 1
-            }
+            self.plan.record(&self.cells, bound, 1);
             return;
         }
         let (a, b) = (stock[side], stock[(side + 1) % stock.len()]);
@@ -160,7 +170,64 @@ impl Strip<'_> {
     }
 }
 
-fn complete(s: &Scene, chosen: &[Bridge]) -> Option<Plan> {
+// Separate exploratory policies. One layer per inner edge. Prefixes with
+// identical stock side, site, interval count and running peak have the
+// same continuations. Keep one witness and the full multiplicity. For up
+// to 8 stock sides and 16 ring sites, even 16 * C(72, 8) fits in u64.
+impl Strip<'_> {
+    fn slide(&mut self, start: usize, bound: usize, policy: Rail) {
+        let stock = &self.s.stock;
+        let n = self.ring.len();
+        let mut layer = BTreeMap::from([((0, 0, 0, bound), (1u64, self.cells.clone()))]);
+        for step in 0..n {
+            let mut successors = BTreeMap::new();
+            let (a, b) = (
+                self.ring[(start + step) % n],
+                self.ring[(start + step + 1) % n],
+            );
+            for ((side, t, used, peak), (count, cells)) in layer {
+                let (p, q) = (stock[side], stock[(side + 1) % stock.len()]);
+                let pos = |r: i64| std::array::from_fn(|k| p[k] + (q[k] - p[k]) * r / GRID);
+                for end in (t + 1)..=GRID {
+                    let corner = end == GRID;
+                    if !corner && (end < 2 || end > GRID - 2 || used == 3) {
+                        continue;
+                    }
+                    let next = side + usize::from(corner);
+                    let left = n - step - 1;
+                    if stock.len() - next > left || (next == stock.len() && left > 0) {
+                        continue;
+                    }
+                    let q = [pos(t), pos(end), b, a];
+                    let Some(k) = quality(&q, self.s.height) else {
+                        continue;
+                    };
+                    let parts = if corner || policy == Rail::Redistribute {
+                        0
+                    } else {
+                        used + 1
+                    };
+                    let state = (next, end % GRID, parts, peak.max(k));
+                    let entry = successors.entry(state).or_insert_with(|| {
+                        let mut witness = cells.clone();
+                        witness.push(q);
+                        (0u64, witness)
+                    });
+                    entry.0 += count;
+                }
+            }
+            if successors.is_empty() {
+                return;
+            }
+            layer = successors;
+        }
+        for ((_, _, _, peak), (count, cells)) in layer {
+            self.plan.record(&cells, peak, count)
+        }
+    }
+}
+
+fn complete(s: &Scene, chosen: &[Bridge], rail: Rail) -> Option<Plan> {
     let (ring, centre) = cycles(s, chosen)?;
     let mut bound = chosen.iter().map(|b| b.k).max()?;
     let mut cells = chosen.iter().map(|b| b.quad).collect::<Vec<_>>();
@@ -184,7 +251,10 @@ fn complete(s: &Scene, chosen: &[Bridge]) -> Option<Plan> {
         plan,
     };
     for start in 0..ring.len() {
-        search.walk(0, start, ring.len(), bound)
+        match rail {
+            Rail::Uniform => search.walk(0, start, ring.len(), bound),
+            _ => search.slide(start, bound, rail),
+        }
     }
     (search.plan.count > 0).then_some(search.plan)
 }
@@ -202,10 +272,10 @@ fn connected(n: usize, chosen: &[Bridge]) -> bool {
     seen.len() == n
 }
 
-fn search(s: &Scene, rest: &[Bridge], chosen: &mut Vec<Bridge>, out: &mut Vec<Plan>) {
+fn search(s: &Scene, rest: &[Bridge], chosen: &mut Vec<Bridge>, out: &mut Vec<Plan>, rail: Rail) {
     let h = s.cuts.len();
     if chosen.len() >= h - 1 && connected(h, chosen) {
-        if let Some(plan) = complete(s, chosen) {
+        if let Some(plan) = complete(s, chosen, rail) {
             out.push(plan);
         }
     }
@@ -224,14 +294,14 @@ fn search(s: &Scene, rest: &[Bridge], chosen: &mut Vec<Bridge>, out: &mut Vec<Pl
             continue;
         }
         chosen.push(*b);
-        search(s, &rest[m + 1..], chosen, out);
+        search(s, &rest[m + 1..], chosen, out, rail);
         chosen.pop();
     }
 }
 
-pub fn solve(s: &Scene, bridges: &[Bridge]) -> Vec<Plan> {
+pub fn solve(s: &Scene, bridges: &[Bridge], rail: Rail) -> Vec<Plan> {
     let mut out = Vec::new();
-    search(s, bridges, &mut vec![], &mut out);
+    search(s, bridges, &mut vec![], &mut out, rail);
     out.sort_by_key(|p| p.score());
     out
 }

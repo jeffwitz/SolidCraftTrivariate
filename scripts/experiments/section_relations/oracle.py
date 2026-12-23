@@ -150,11 +150,10 @@ def rings(outer, rim, h, bound):
                 yield worst
 
 
-def layouts(job, status):
+def templates(job, status):
     outer, *cuts = coords(job)
     h, n = 12*job['height_mm'], len(cuts)
     possible = [k for k in status if status[k][0] == 'eligible']
-    summary = {}
     for size in (n-1, n):
         for keys in combinations(possible, size):
             if len({k[::2] for k in keys}) != size:
@@ -174,8 +173,63 @@ def layouts(job, status):
                 if len(q) != 4 or not ceiling(q, h):
                     continue
                 bars.append(q)
-            scores = list(rings(outer, rim, h, max(ceiling(q, h) for q in bars)))
-            if scores:
-                summary[frozenset(keys)] = (len(scores), min(scores), scores.count(min(scores)),
-                                            len(bars)+len(rim), bool(middle))
+            yield frozenset(keys), rim, max(ceiling(q, h) for q in bars), len(bars)+len(rim), bool(middle)
+
+
+def layouts(job, status, rail=None):
+    outer = coords(job)[0]
+    h = 12*job['height_mm']
+    summary = {}
+    for graph, rim, bound, size, middle in templates(job, status):
+        if rail:
+            scores = movable(outer, rim, h, bound, 4 if rail == '--slide' else 10)
+        else:
+            scores = Counter(rings(outer, rim, h, bound))
+        if scores:
+            summary[graph] = sum(scores.values()), min(scores), scores[min(scores)], size, middle
     return summary
+
+
+def movable(outer, rim, h, bound, max_segments):
+    # Independent check: enumerate subsets for one *whole* stock edge,
+    # then concatenate edge histograms by maximum score.
+    n = len(rim)
+    stock = edges(outer)
+    inner = edges(rim)*2
+
+    @lru_cache(None)
+    def histogram(side, start, count):
+        p, q = stock[side]
+        points = [tuple((a*(12-i)+b*i)//12 for a, b in zip(p, q)) for i in range(13)]
+        freq = Counter()
+        for subset in combinations(range(2, 11), count-1):
+            prev, k = 0, 0
+            for t, (a, b) in zip((*subset, 12), inner[start:]):
+                c = ceiling((points[prev], points[t], b, a), h)
+                if c is None:
+                    break
+                k, prev = max(c, k), t
+            else:
+                freq[k] += 1
+        return freq
+
+    @lru_cache(None)
+    def join(side, start, left):
+        if side == len(stock):
+            return {bound: 1} if left == 0 else {}
+        after = len(stock)-side-1
+        freq = Counter()
+        for length in range(max(1, left-max_segments*after), min(left-after, max_segments)+1):
+            first = histogram(side, start, length)
+            if not first:
+                continue
+            rest = join(side+1, (start+length) % n, left-length)
+            for i, a in first.items():
+                for j, b in rest.items():
+                    freq[max(i, j)] += a*b
+        return freq
+
+    total = Counter()
+    for start in range(n):
+        total.update(join(0, start, n))
+    return total

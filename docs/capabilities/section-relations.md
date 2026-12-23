@@ -63,3 +63,24 @@ was sought outside the development set **to falsify this shortcut**. It is a
 valid section; the negative control is the nearest-only search. Keep it out
 of aggregate counts. No learned threshold, retuning of cases, scientific
 comparison or implied suitability as a pruning rule.
+
+## Post-hoc diagnostic: can the same passages be closed by moving stock sites?
+
+Keep the original uniform experiment and its failures. On **misses only**,
+with the same input and full bridge enumeration, try interior sites at
+`2/12, 3/12, ..., 10/12` on each stock edge independently, still with at
+most four intervals per edge (`--slide`). This includes the original splits.
+On remaining misses, allow all ordered subsets of those same sites, without
+the per-edge count constraint (`--redistribute`). The ring length stays the
+number of joint contour edges. This is a new **diagnostic**, not a change to
+an existing body or to the default and not a test of the host's edit policy.
+A stock site stays at least 1/6 of its edge from a corner; this is not an
+edge-treatment test. Keep all other checks. No extra sample, no claim.
+
+The Rust search coalesces partial placements after each ring edge by the
+current boundary location, consumed intervals where limited and integer
+peak, counting multiplicities. The offline oracle instead enumerates subsets
+of a whole stock edge and combines the peak histograms of successive edges.
+Only compare counts **within** a policy. Do not combine search spaces or
+replace the original breakdown. Site motion can improve feasibility without
+adding cells; the witness is one of possibly many integer-score ties.

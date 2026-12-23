@@ -132,7 +132,7 @@ def check_native(job, plan, body, walls):
     assert not exterior and not internal
 
 
-def similarities(binary, job, data):
+def similarities(binary, job, data, *options):
     for a, b, x, y in COPIES:
         transformed = cases.transform(job, a, b, x, y)
         target = deepcopy(data)
@@ -144,24 +144,25 @@ def similarities(binary, job, data):
                 for point in disk:
                     u, v = map(F, point)
                     point[:] = [str(a*u-b*v+x), str(b*u+a*v+y)]
-        assert probe(binary, transformed) == target, (a, b, x, y)
+        assert probe(binary, transformed, *options) == target, (a, b, x, y)
 
 
-def check(binary, job, dest):
-    all_ = probe(binary, job)
+def check(binary, job, dest, rail=None):
+    options = [rail] if rail else []
+    all_ = probe(binary, job, *options)
     status = check_local(job, all_)
     plans, rows = all_['plans'], all_['pairs']
     scores = [(len(p['cells']), p['ceiling']) for p in plans]
     assert scores == sorted(scores)
     summary = {frozenset(map(tuple, p['bridges'])): (p['placements'], p['ceiling'], p['ties'],
                 len(p['cells']), p['centre']) for p in plans}
-    assert len(summary) == len(plans) and summary == ref.layouts(job, status)
+    assert len(summary) == len(plans) and summary == ref.layouts(job, status, rail)
     marks = {tuple(r['key']) for r in rows if r['proposed']}
     wall_sets = [check_plan(job, p, marks) for p in plans]
     stats = Counter(inputs=1, pairs=len(rows), eligible=sum(x['status']=='eligible' for x in rows),
                     complete=bool(plans), sets=len(plans), placements=sum(p['placements'] for p in plans))
     for name, flag in [('contacts', 'proposed'), ('nearest', 'nearest')]:
-        result = probe(binary, job, '--'+name+'-only')
+        result = probe(binary, job, *options, '--'+name+'-only')
         assert result['pairs'] == [x for x in rows if x[flag]]
         selected = {tuple(x['key']) for x in result['pairs']}
         expect = [p for p in plans if set(map(tuple, p['bridges'])) <= selected]
@@ -170,13 +171,13 @@ def check(binary, job, dest):
         stats[name+'_local'] = sum(x['status']=='eligible' for x in result['pairs'])
         stats[name+'_closed'] = int(bool(expect))
         stats[name+'_best'] = int(bool(expect) and (len(expect[0]['cells']), expect[0]['ceiling']) == scores[0])
-    similarities(binary, job, all_)
+    similarities(binary, job, all_, *options)
     if plans:
-        body = probe(binary, job, '--native')
+        body = probe(binary, job, *options, '--native')
         check_native(job, plans[0], body, wall_sets[0])
         dest.with_suffix('.native.json').write_text(json.dumps(body))
     else:
-        probe(binary, job, '--native', refuse=True)
+        probe(binary, job, *options, '--native', refuse=True)
     dest.with_suffix('.json').write_text(json.dumps(dict(job=job, data=all_, stats=stats)))
     return stats
 

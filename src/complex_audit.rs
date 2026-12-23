@@ -117,8 +117,10 @@ pub fn audit_complex(
                 .iter()
                 .filter(|face| face.side.block == block.id)
                 .collect::<Vec<_>>();
+            // A known boundary zero only precludes a strict closed-cube
+            // certificate. Keep the independent quotient proof whenever
+            // incidence declares a collapse, even for a recognized strip.
             let collapsed_certificate = match collapsed_faces.as_slice() {
-                _ if proved_singular => None,
                 [face] => Some(match &face.image {
                     CollapsedFaceImage::Curve { direction, .. } => certify_with_collapsed_face(
                         block.degrees,
@@ -437,6 +439,62 @@ mod tests {
 
         let native = complex_model(&blocks, &audit.incidence, &faces);
         assert!(audit_native_model(&native).is_ok());
+    }
+
+    #[test]
+    fn ruled_strips_keep_their_incidence_quotient_without_analysis_admission() {
+        use crate::spatial_certificate::CollapsedMapRegularity;
+
+        // The determinant is s^3 * a * b * h * (1-v), regardless of
+        // the position of the apex or the cyclic world-axis permutation.
+        for n in 1_i64..=50 {
+            let (a, b, h) = (n + 1, n % 7 + 1, n % 11 + 1);
+            for s in [1, 2 + n % 3] {
+                let mut controls = Vec::new();
+                for u in 0..=1 {
+                    for v in 0..=1 {
+                        for w in 0..=1 {
+                            let x = a * u * (1 - v) + (n - 25) * v;
+                            let (y, z) = (b * v, h * w);
+                            controls.push(if s == 1 {
+                                [x, y, z, 1]
+                            } else {
+                                [s * y - 7, s * z + 3, s * x + n, 1]
+                            });
+                        }
+                    }
+                }
+                let blocks = [BracketBlock {
+                    id: "strip".into(),
+                    degrees: [1, 1, 1],
+                    controls,
+                }];
+                let audit = audit_complex(&blocks, &source_faces(&blocks)).unwrap();
+                let block = &audit.blocks[0];
+                let strip = block.curved_band_certificate.as_ref().unwrap();
+                assert_eq!(strip.kind, CurvedPieceKind::RuledStrip);
+                assert!(strip.collapsed_face.is_some());
+                assert_eq!(block.collapsed_face_count, 1);
+                let proof = block.collapsed_certificate.as_ref().unwrap();
+                assert_eq!(
+                    proof.geometric_validity,
+                    CollapsedGeometryStatus::LocalOrientationValid
+                );
+                assert_eq!(
+                    proof.map_regularity,
+                    CollapsedMapRegularity::StrictAwayFromFace {
+                        face_axis: 1,
+                        upper: true,
+                        collapse_axis: 0,
+                        vanishing_order: 1,
+                    }
+                );
+                let lower = proof.quotient_jacobian_lower_bound.unwrap();
+                assert!(lower > 0.0 && lower <= (s.pow(3) * a * b * h) as f64);
+                assert_eq!(block.status, CertificateStatus::Indeterminate);
+                assert!(require_analysis_regularity(&audit).is_err());
+            }
+        }
     }
 
     #[test]

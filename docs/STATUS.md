@@ -1,5 +1,206 @@
 # Project status
 
+**Capability · host regions and support replay · 23 December 2026.** The
+T3 on `24595ecf` passed the concurrent disk controls, then failed the
+ordinary wall-identity check. [Preserve design regions](reviews/2026-12-22-consolidation/README.md#design-regions-and-mechanical-replay)
+across inserted knots (`47c3b924`); T3 also runs the 50 synchronized
+crossings explicitly. Run the native solver test in a child with explicit
+imports (`554664fb`). Check [fresh and published supports](../tests/references/support-census/README.md)
+separately, without changing historical data, thresholds or solver admission.
+Use [PR 308](https://github.com/jeffwitz/SolidCraftTrivariate/pull/308) for
+the aggregate head, uncached T3 receipt and integration outcome. Only its
+complete qualified tree may enter `main`. No pending owner decision on
+these repairs. Next: U0 host, mechanics and regeneration checks before any
+retirement. All earlier integration checkpoints below are historical.
+
+**Capability · independent STEP reads · 23 December 2026.** The T3 runs on
+`4b5ab790` and `b4dca836` both reached and failed the two multiblock checks.
+`c6083157` passed them, but its T3 stopped at concurrent disk readback.
+[Isolate every reader input](reviews/2026-12-22-consolidation/README.md#parallel-step-readback);
+no geometry, reader, oracle or protocol change. The two owner decisions below
+stand. Use [PR 308](https://github.com/jeffwitz/SolidCraftTrivariate/pull/308)
+for the exact reviewed head, fresh uncached T3 receipt and merge outcome;
+only the complete qualified tree is eligible. No earlier pass substitutes
+for that gate. Next after integration: U0 host, mechanics and regeneration
+checks before any route retirement. Older checkpoints are historical.
+
+**Capability · integration gate · 22 December 2026.** The combined T3
+on `b4dca836` failed in two multiblock checks, after the PH regression
+and repeated cuts passed. The [collapse proof correction](reviews/2026-12-22-consolidation/README.md#multiblock-audit)
+retains both kinds of evidence. No promotion to regular maps or analysis
+admission. Both owner approvals below still apply. The corrected PR head
+requires its own complete T3. Use [PR 308](https://github.com/jeffwitz/SolidCraftTrivariate/pull/308)
+for the final revision, qualified tree, receipt and integration outcome.
+
+**Capability · approved consolidation · integration gate, 22 December 2026.**
+The owner approved both proposed changes and integration after validation.
+`4d10de7f` covers [axial retention](capabilities/station-recipes.md#retained-axial-spans)
+and `9829f3d6` covers [ordered oblique pockets](capabilities/oblique-pockets.md).
+The second control passed 50 generated designs plus copies, six independent
+STEP moment checks, source checks and refusal controls. No pending decision
+on those two items. No host undo/redo, solver admission or retirement claim.
+
+Use the [integration record](reviews/2026-12-22-consolidation/README.md#approved-integration)
+and the PR for the exact revision and receipts. Require a clean, complete
+uncached T3 on the proposed head before merging; no prior gate, including
+the PH-only run, qualifies it. Older timestamps and decision requests below
+are historical. Next: host, mechanics and regeneration-cost qualification
+before any retirement. No new geometric extension in this gate.
+
+**Capability · ordered oblique pockets · 22 December 2026.** The owner
+approved the parametric [replacement](capabilities/oblique-pockets.md).
+The first depth now admits the former 8 mm refusal under general crossing,
+stock and certification checks. The old 7 mm model remains byte-identical;
+the independent STEP volume difference is 16 mm³. Neither a generic Boolean
+nor a solver admission. No production comparison with a reference recipe.
+Two study selectors remain separate. Earlier checkpoints are historical.
+
+**Capability · retained station grids · 22 December 2026.** The owner
+approved both pending options. [Straight extrusion edits](capabilities/station-recipes.md#retained-axial-spans)
+retain the old subdivision with a fresh quality proof, explicit replay and
+unchanged identity checks. The disk and plate and 50 seeded edits plus
+transformed copies pass. All ten offline edits reopened and restored their
+revisions, with 121 wall pieces, STEP moments and the 142 previously blocked
+closed spans checked independently. [Earlier refusals](blockers/2026-12-22-station-axial-replay.md)
+remain historical. The [oblique decision](decisions/2026-12-22-ordered-oblique-pockets.md)
+is separate. No U0 retirement or solver admission.
+
+The preflight at `6e86204a` passed but its queued T3 was superseded **before
+launch**. `4b5ab790` passed the isolated and in-suite PH regression but is not
+the integration revision. Keep `main` at `12040f93` until the new aggregate
+candidate passes a complete uncached T3 and PR review. The previous failure
+on `bcfce3e6` remains recorded. Older checkpoints below are historical.
+
+**Capability · through-section recovery controls · 2026-12-22 · integration on hold.**
+[Replay and limitations](reviews/2026-12-22-consolidation/README.md#through-section-recovery-check).
+On `6d5a5a5a`, independent readback and input moments passed for the ten
+historical through sections on both native routes. The separate wall oracle
+checked 409 pieces and detected 54 provenance mutations. The blind control
+was refused atomically with different diagnostics. No default dispatch
+change. Host edits, undo/redo, mechanics and prospective cost remain U0
+requirements, not results of these checks.
+
+On `e796ab1c`, T2 and publication passed (255 recipes, 52 parity checks,
+67 fresh builds and 301 downloads). This was **before** the STEP gauge and
+is not reusable for its successor. Preserve `12040f93` on `main` and rerun
+all gates, including T3, on the intended integration revision. The only
+new decision requested in this series is the [oblique pocket contract](blockers/2026-12-22-oblique-pocket-admission.md).
+
+**Capability · ruled STEP gauge · 2026-12-22 · not qualified.**
+[Conditioning of independent STEP carriers](capabilities/ruled-step-gauge.md)
+above `e796ab1c`. The historical block-route disk now passes OCCT including
+three transformed controls, without a change of stored model or engine.
+Only single-span linear directions and independent segments with extremely
+separated rail weights qualify. No owner decision, tolerance or analysis
+change. Repeat T2, publication and full T3 on the amended candidate.
+
+**Capability · local consolidation candidate · 2026-12-22 · not qualified.**
+`main` remains at `12040f93`. [Review order and checks](reviews/2026-12-22-consolidation/README.md).
+The inventory, PH repair, local validation, sweep storage, affine STEP traces,
+moving through openings, smooth sections and two implementation reductions
+are stacked for validation only. The cost study below is separate. The
+engineering comparison on the storage and rail changes preserves 69 models
+and 46 atomic refusals, including status and diagnostic bytes. No legacy
+route has been retired. No change to U0, D4, tolerances or solver policy.
+
+**Hold:** `bcfce3e6` remains a failed T3. The separate `4b5ab790` run is
+not a qualification of this revision. Require fresh T2, publication and
+full T3 on the exact candidate before integration by PR. Remaining work:
+U0 migration evidence, general moving contours outside the admitted loft
+class and the [oblique pocket decision](blockers/2026-12-22-oblique-pocket-admission.md).
+
+**Capability · consolidation regression gates · 2026-12-22.**
+[Replay and scope](reviews/2026-12-22-consolidation/README.md).
+Eight focused checks added to T1; no changes to any study, campaign,
+tolerance, expected refusal or desktop. Keep the candidate off `main`
+until a complete green T3 on the intended integration revision.
+
+**Capability · shared bore sectors · 2026-12-22.**
+[One rail generator](capabilities/guarded-bore-sectors.md) replaces the
+parallel angular constructions for the full prism, layers and shoulders;
+square guards share the arc, and three builders share axial restriction.
+Retain fixed and primitive gauges, source identities and independent audits.
+No route retirement, domain extension or new decision. Integration on hold.
+
+**Capability · shared integer storage · 2026-12-22.**
+[Nine callers](capabilities/whole-net-storage.md) now use the same Rust
+whole-net reduction and checked narrowing. Fixed gauges and independent
+oracles stay separate. No geometry, schema, tolerance, route retirement
+or change of admissibility. Final T3 still required before integration.
+
+[Decision requested: historical oblique pocket](blockers/2026-12-22-oblique-pocket-admission.md).
+The depth-only refusal and parameter-free route are unchanged.
+
+**Capability · smooth section boundary · 2026-12-22.**
+[Regular core and ring](capabilities/regular-sections.md) for a smooth
+material disk. The single nonuniform closed rational source from the
+inventory now retains its wall identity through a station extrusion.
+Strict Jacobian and distortion checks unchanged. No legacy dispatch or
+solver change. No owner decision; final T3 and merge hold still apply.
+
+**Capability · moving through openings · 2026-12-22.**
+[Ruled lofts](capabilities/ruled-lofts.md) with ordered, independently
+moving polygonal and circular through cuts. Require a common regular
+partition over all heights. No branching, changing corner count, blind
+termination or solver admission. Failure to preserve correspondence on
+edit refuses. No decision or merge; full T3 required on the whole stack.
+
+**Capability · affine rational STEP rails · 2026-12-22.**
+[Exact coefficient identity](capabilities/native-nurbs-volumes.md) in the
+split-edge exporter only. A cubic gauge of a unit cube reproduced the
+control reversal refusal independently of lofts. True reversals still
+refuse. No persistent geometry change, new tolerance or owner decision.
+Full T3 on the candidate remains a precondition for integration.
+
+**Capability · subdivision-aware station encoding · 2026-12-22.**
+[Common grid over complete legs](capabilities/path-sweeps.md) on the
+station stack. The independent two-bend, twelve-opening reproduction now
+compiles with the original prescribed rotation, bounded transport error
+and certified spatial condition. Exact short control unchanged. No new
+format, approximation budget or solver admission. Full T3 still required
+on a candidate including this change; no merge or owner decision.
+
+**Claim · paired interface costs · 2026-12-22.**
+[Report and raw rows](results/local-interface-cost.md) under the protocol
+frozen at `440c03c0`: both held-out construction and structure CPU pairs
+improved, with byte-identical bodies. No general latency or edit claim.
+No change to the original study, retirement gates, T3 or the merge hold.
+
+**Capability · local exact interface validation · 2026-12-22.**
+[One extraction per participating parent](capabilities/local-interface-extraction.md)
+plus full-cell indexing of the common grid, tree based on `4b5ab790`.
+The focused parent interface and native view suites pass including seeded
+changes under the same IDs. No timing claim. This stack needs its own T3;
+the separate full run on `4b5ab790` covers only the PH change and inventory.
+No merge or owner decision.
+
+**Capability · compact ruled collars · 2026-12-22 · integration on hold.**
+[Exact residual coordinates](capabilities/compact-ruled-collars.md) on
+`capability/compact-ruled-collars` preserve the two rails and operation
+history without changing the storage format. The original issue #28 PH
+regression now passes both treatments, volume, STEP and replay. The seeded
+clock and refusal tests exercise the storage boundary separately. The
+failed `bcfce3e6` T3 below remains a failure. Require fresh full validation
+on any proposed integration tree. No owner decision requested.
+
+
+**Capability · construction inventory · 2026-12-22 · integration on hold.**
+[Route map, input index and replay commands](reviews/2026-12-22-construction-routes/README.md)
+on `capability/construction-route-inventory` from `12040f93`. No retirement,
+engine change, merge, tolerance or scientific result change. Do not integrate
+before a complete green T3 on the intended candidate.
+
+| Check | Evidence | Still open |
+|---|---|---|
+| T3 `bcfce3e6` | **Failed**, exit 2 at 16:22 CET. [PH collar #28](blockers/2026-12-22-closed-collar-t3.md) also failed alone, during ruled net encoding on the chamfer. | Repair with unchanged oracle; later suites unverified. No full pass. |
+| [Ordered oblique pockets](capabilities/oblique-pockets.md) | Input-driven ordered blind cuts, rigid placement, shared exterior handles, profile lineage, closed-span validity, STEP. | Strict overlapping equal-width graph arrangement only; no smooth oval, through exit or mechanical claim. |
+| [Retained station grid](capabilities/station-recipes.md#retained-axial-spans) | Keep a straight extrusion's axial count across a certified dimensional edit and reproduce from the recipe alone. | No retention without fresh quality, identity and coverage checks; no repartition or retirement. |
+| Rust inventory `12040f93` | Offline `cargo check --locked --offline --lib --bins --tests --message-format=json` passed. 49 family tags in 24 dispatch modules. Four external JSON inputs to the normal library. | Account for the fixture-gated oblique pocket and study selectors. No U0 class cleared for removal. |
+| Station witnesses `bcfce3e6` | Nine direct through-section definitions replayed with STEP output. A supported legacy smooth circle is refused by L1; a blind negative stays refused. A separate 12-hole near-44° path reproduced the second storage overflow. | Keep these distinct from PH. Interface reuse, representation bounds and moving holes remain open. No new coverage or timing claim. |
+
+No owner input needed for the inventory. The original two-bend recipe would
+allow an exact comparison with the independent witness.
+
 **Capability · selective recovery · 2026-12-22.** See the [archived studies
 and reproduction commands](reviews/2026-12-22-topic-integration/recovery.md).
 No change to the owner decisions, tolerances, schemas or solver admission.
@@ -22,11 +223,8 @@ passed on `bcfce3e6` (52 parity checks, 187 expected successes and 68
 intentional refusals). Merge trees #300–304 matched their reviewed tips;
 `2d60bf43` has that same tested tree. Eight short cases are now part of
 `make check-fast`. The protected crossing passed the separate OCCT and mechanical replay.
-T3 restarted from the beginning on `bcfce3e6` in an isolated worktree;
-no full pass is recorded. Local logs: `~/solidcraft-artifacts/recovered-capabilities/`
-(`t3.log`, `t3.exit` on completion). Next: check the final exit code and
-investigate any failure before claiming exhaustive validation. No owner
-input is needed for this recovery.
+The isolated `bcfce3e6` T3 subsequently failed on the PH collar; see the
+[final exit and narrow reproduction](blockers/2026-12-22-closed-collar-t3.md).
 
 **Capability · station integration and publication · 2026-12-22** — The
 owner approved #293–#297 for `main`. The repair (`4d88abb8`), prospective

@@ -398,3 +398,6 @@ fn cli_atomic_and_replay() {
     );
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[path = "regressions/retained_station.rs"]
+mod retained;

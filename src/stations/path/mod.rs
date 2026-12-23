@@ -21,6 +21,8 @@ pub enum Step {
     },
 }
 
+const NET_OVERFLOW: &str = "rational homogeneous net exceeds i64";
+
 fn rotation(f: &Frame, normal: &[Q; 2], r: &Q, t: &Q) -> Vec<Station> {
     let inward: Point3 = from_fn(|i| &normal[0] * &f.axes[0][i] + &normal[1] * &f.axes[1][i]);
     // Bernstein controls of (1-u², 2u, 1+u²), u = t * station.
@@ -127,7 +129,7 @@ pub fn sweep(
     }
     separate::prove(section, frame, &parts, closed)?;
     match store::lift(section, &parts, closed) {
-        Err(e) if !closed && parts.len() > 1 && e == "rational homogeneous net exceeds i64" => {
+        Err(e) if !closed && parts.len() > 1 && e == NET_OVERFLOW => {
             rounded::compile(section, frame, parts)
         }
         r => r,

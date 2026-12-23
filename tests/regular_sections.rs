@@ -141,3 +141,6 @@ fn partial_wall_and_clock_survive_the_round_trip() {
         );
     }
 }
+
+#[path = "regressions/smooth_section.rs"]
+mod smooth_section;

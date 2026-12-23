@@ -1,6 +1,8 @@
 //! Last resort for an exact chain that cannot be encoded. Never round a
 //! volume net or use the ideal motion to qualify the rounded Jacobian.
 use super::*;
+mod lattice;
+mod perturb;
 use crate::exact::{polynomial as p, regular};
 use crate::tolerance::APPROX;
 
@@ -77,39 +79,71 @@ pub(super) fn compile(
     let limit = Q::new(APPROX.numerator.into(), APPROX.denominator.into()) / n(100);
     // One binary lattice in a continuous gauge. The error is from the exact
     // requested world-space path, not from an already rounded pose.
-    let grid = n(1 << 28);
     let mut gauge = Q::one();
-    let mut error = Q::zero();
-    let mut last = None;
     for part in &mut parts {
         for u in part.columns.iter_mut().flatten() {
             *u *= &gauge
         }
         gauge = part.columns.last().unwrap()[11].clone();
-        let mut stored = vec![];
-        for (i, c) in part.columns.iter().enumerate() {
-            if i == 0 {
-                if let Some(h) = last.take() {
-                    stored.push(h);
-                    continue;
-                }
-            }
-            stored.push(from_fn(|k| (&c[k] * &grid).round() / &grid));
+    }
+    let grid = n(1 << 28);
+    let common = parts
+        .iter()
+        .map(|p| {
+            p.columns
+                .iter()
+                .map(|c| from_fn(|k| (&c[k] * &grid).round() / &grid))
+                .collect()
+        })
+        .collect();
+    let mut transported = false;
+    let mut solid = match assemble(section, frame, &parts, common, &rect, &limit) {
+        Err(e) if e == super::NET_OVERFLOW => {
+            let fitted = lattice::fit(section, &parts)?;
+            transported = perturb::qualified(section, &parts, &fitted, &rect);
+            assemble(section, frame, &parts, fitted, &rect, &limit)?
         }
-        last = stored.last().cloned();
-        if !stored.iter().all(|m| m[11].is_positive()) {
+        r => r?,
+    };
+    if transported {
+        solid.quality = Quality::Certified;
+    } else {
+        certify(&mut solid)?;
+    }
+    Ok(solid)
+}
+
+fn assemble(
+    section: &RegularSection,
+    frame: &Frame,
+    exact: &[Segment],
+    stored: Vec<Vec<Station>>,
+    rect: &[[Q; 2]; 2],
+    limit: &Q,
+) -> Result<Solid> {
+    let mut error = Q::zero();
+    let mut parts = Vec::new();
+    for (part, columns) in exact.iter().zip(stored) {
+        if !columns.iter().all(|m| m[11].is_positive()) {
             return Err("nonpositive rounded station weight".into());
         }
-        error = error.max(bound(&part.columns, &stored, &rect));
-        if error > limit {
+        error = error.max(bound(&part.columns, &columns, rect));
+        if &error > limit {
             return Err("rounded path exceeds transport budget".into());
         }
-        planes(&stored, &rect)?;
-        part.columns = stored;
+        planes(&columns, rect)?;
+        parts.push(Segment {
+            columns,
+            speed: part.speed.clone(),
+        });
     }
     separate::prove(section, frame, &parts, false)?;
     let mut solid = store::lift(section, &parts, false)?;
     solid.matrix_error_mm = error;
+    Ok(solid)
+}
+
+fn certify(solid: &mut Solid) -> Result<()> {
     solid.quality = Quality::Certified;
     for p in &solid.body.parents {
         for cell in p
@@ -125,9 +159,12 @@ pub(super) fn compile(
             .is_err()
             {
                 solid.quality = Quality::Indeterminate;
-                return Ok(solid);
+                return Ok(());
             }
         }
     }
-    Ok(solid)
+    Ok(())
 }
+
+#[cfg(test)]
+mod lattice_tests;

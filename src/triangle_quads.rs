@@ -1,12 +1,6 @@
 //! Exact conversion of a quadratic rational triangle to three biquadratic
 //! tensor patches. Each corner owns the quadrilateral from its two incident
 //! edge midpoints to the barycenter in the reference triangle.
-fn gcd(mut a: i128, mut b: i128) -> i128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a.abs()
-}
 const CONTROL: [[usize; 3]; 3] = [[0, 3, 5], [3, 1, 4], [5, 4, 2]];
 
 /// Triangle coefficients in A,B,C,AB,BC,CA order. Planar homogeneous triples
@@ -47,13 +41,8 @@ pub fn quadrangulate(controls: [[i64; 3]; 6]) -> Result<[[[i64; 3]; 9]; 3], &'st
         }
         // Per coefficient the multiplier sum is 144, well inside i128 even
         // for an extremal i64 input. One common reduction preserves the map.
-        let common = net.iter().flatten().copied().fold(0, gcd);
-        for (dst, point) in patch.iter_mut().zip(net) {
-            for (out, x) in dst.iter_mut().zip(point) {
-                *out = i64::try_from(x / common)
-                    .map_err(|_| "quadratic triangle restriction exceeds i64")?;
-            }
-        }
+        const RANGE: &str = "quadratic triangle restriction exceeds i64";
+        patch.copy_from_slice(&crate::exact::homogeneous_i64(&net, RANGE, [RANGE; 3])?);
     }
     Ok(patches)
 }

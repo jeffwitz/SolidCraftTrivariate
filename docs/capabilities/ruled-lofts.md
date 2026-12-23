@@ -135,3 +135,51 @@ the boundary using Green's theorem and classify interior quadrature points
 by ray bisection on the moving outline. Set `STATION_OCCT` and
 `STATION_OUT` for independent STEP readback. These are engineering tests,
 not an extension or a replay of any frozen campaign.
+
+## Independently moving through openings in a polygon
+
+Correspond by operation order and the authored seam of each unshifted
+polygon, with a fixed corner count *per loop*. A hole may instead remain
+one full rational circle at every level. Require distinct wall identities
+between loops, through removals and matching contour kinds; no merging,
+birth, disappearance, blind end or ambiguous wall. Existing single collars,
+stationary slots and compatible affine transfers keep their own rules.
+
+* For one round bore, require visibility of each exterior edge from the
+  moving centre over each closed height interval. The first section fixes
+  ordered minor arcs as above. Match their denominators on the exterior
+  straight edges. Radius, centre and corners move independently and linearly.
+* For a strictly convex quadrilateral stock and several quadrilateral or
+  circular openings first try a sequence of separating chords. Choose
+  constant barycentric coordinates on opposite source edges, independently
+  for the two endpoints, so both new boundaries move linearly in height.
+  Prove each slot contains its assigned polygon (the full bounding square
+  for a circle) by strict interval turns, and all other openings are on
+  the opposite side. Pair the four cyclic polygon edges only if all four
+  quadrilaterals have four strictly positive turns throughout, or use the
+  exact round collar. The separator is internal, and both parts of a split
+  exterior edge retain its wall identity. This is a bounded search, not
+  proof that an unsuccessful layout cannot exist.
+* Otherwise put a straight square around each circle (half-side three halves
+  of the current radius), filling the intervening collar with exact arcs.
+  Prove simplicity and separation of the moving polygon boundaries including
+  these squares, in both vertex-to-edge directions, over the whole motion.
+  Join the outer circuit to each clockwise opening with a doubled bridge.
+  Search for a common dissection into strictly convex quadrilaterals; one
+  midpoint can fix parity, or two can add corners on the outer loop. The
+  bridge and cage faces
+  are unlabelled, paired internal interfaces, never new design surfaces.
+* In every slice the internal oriented traces cancel. The positive maps
+  count the winding of the simple outer polygon minus the openings. The
+  only nonzero multiplicity is one in material. Increasing height separates
+  slices. Check incidence, orientation and strict stored 3D span Jacobians;
+  condition is a separate certificate and analysis remains deferred.
+  Missing separation, exhausted search or failed exact storage refuses;
+  a feasible dissection is not guaranteed. No tolerance or format change.
+
+`cargo test --profile iter --locked --offline --test perforated_lofts`
+exercises the trapezoid and distorted hexagon, an independently moving
+polygonal bore, three levels, two seeded sets of 50 motions with similarity
+copies, parity classification and an independent quadratic area integral,
+source labels, replay, STEP, edit and transient collision refusals. Use
+`STATION_OCCT` and `STATION_OUT` for independent STEP readback.

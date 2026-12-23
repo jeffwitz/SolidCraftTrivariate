@@ -12,41 +12,15 @@ pub struct RationalSector {
 
 type HPoint = [i128; 4];
 
-fn gcd(mut a: u128, mut b: u128) -> u128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a
-}
-
-fn normalize(id: &'static str, mut controls: Vec<HPoint>) -> Result<BracketBlock, &'static str> {
+fn normalize(id: &'static str, controls: Vec<HPoint>) -> Result<BracketBlock, &'static str> {
     if controls.len() != 12 || controls.iter().any(|p| p[3] <= 0) {
         return Err("sector_invalid_control_net");
     }
-    let common = controls
-        .iter()
-        .flatten()
-        .fold(0_u128, |g, &x| gcd(g, x.unsigned_abs()));
-    if common == 0 {
-        return Err("sector_zero_control_net");
-    }
-    let divisor = i128::try_from(common).map_err(|_| "sector_integer_overflow")?;
-    for p in &mut controls {
-        for x in p {
-            *x /= divisor;
-        }
-    }
-    let controls = controls
-        .into_iter()
-        .map(|p| {
-            Ok([
-                i64::try_from(p[0]).map_err(|_| "sector_control_exceeds_i64")?,
-                i64::try_from(p[1]).map_err(|_| "sector_control_exceeds_i64")?,
-                i64::try_from(p[2]).map_err(|_| "sector_control_exceeds_i64")?,
-                i64::try_from(p[3]).map_err(|_| "sector_control_exceeds_i64")?,
-            ])
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+    let controls = crate::exact::homogeneous_i64(
+        &controls,
+        "sector_zero_control_net",
+        ["sector_control_exceeds_i64"; 4],
+    )?;
     Ok(BracketBlock {
         id: id.into(),
         degrees: [2, 1, 1],
@@ -55,25 +29,9 @@ fn normalize(id: &'static str, mut controls: Vec<HPoint>) -> Result<BracketBlock
 }
 
 fn restrict(source: &[HPoint], second: bool) -> Vec<HPoint> {
-    let mut result = Vec::with_capacity(12);
-    for u in 0..3 {
-        for j in 0..4 {
-            let a = source[j];
-            let b = source[4 + j];
-            let c = source[8 + j];
-            let middle = std::array::from_fn(|k| a[k] + 2 * b[k] + c[k]);
-            let p = match (second, u) {
-                (false, 0) => a.map(|x| 4 * x),
-                (false, 1) => std::array::from_fn(|k| 2 * (a[k] + b[k])),
-                (false, 2) | (true, 0) => middle,
-                (true, 1) => std::array::from_fn(|k| 2 * (b[k] + c[k])),
-                (true, 2) => c.map(|x| 4 * x),
-                _ => unreachable!(),
-            };
-            result.push(p);
-        }
-    }
-    result
+    let columns = [0, 1, 2, 3]
+        .map(|j| crate::exact::quadratic_half([source[j], source[4 + j], source[8 + j]], second));
+    (0..3).flat_map(|i| columns.map(|c| c[i])).collect()
 }
 
 fn validate(recipe: &RationalSector) -> Result<(i128, i128, i128, i128, bool), &'static str> {

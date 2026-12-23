@@ -120,6 +120,16 @@ pub(super) fn sizes(section: &RegularSection) -> Option<[Q; 2]> {
 /// section ratio is already bounded. Each monotone term refers to a
 /// closed span: the swept derivative is orthogonal to the other two.
 pub(super) fn partition(s: &Segment, sizes: Option<&[Q; 2]>) -> (usize, bool) {
+    partition_at(s, sizes, None)
+}
+
+/// Return the natural minimizer, but certify the actual retained count
+/// when one is prescribed. Never transfer the optimum's bound to another grid.
+pub(super) fn partition_at(
+    s: &Segment,
+    sizes: Option<&[Q; 2]>,
+    retained: Option<usize>,
+) -> (usize, bool) {
     // At most 2/3 radians on a quadratic subarc, strictly below pi/4.
     let min = if s.columns.len() == 3 { 3 } else { 1 };
     let Some([m, inv]) = sizes else {
@@ -144,6 +154,6 @@ pub(super) fn partition(s: &Segment, sizes: Option<&[Q; 2]>) -> (usize, bool) {
     }
     (
         low,
-        cost(low) <= Q::from_integer(SHARED_MAX_KAPPA.into()).pow(2),
+        cost(retained.unwrap_or(low)) <= Q::from_integer(SHARED_MAX_KAPPA.into()).pow(2),
     )
 }

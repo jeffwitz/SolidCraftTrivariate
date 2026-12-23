@@ -26,11 +26,7 @@ use std::cmp::Ordering;
 
 /// Greatest common divisor of signed integers, including `i128::MIN`.
 pub fn gcd_i128(a: i128, b: i128) -> u128 {
-    let (mut a, mut b) = (a.unsigned_abs(), b.unsigned_abs());
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a
+    gcd_u128(a.unsigned_abs(), b.unsigned_abs())
 }
 
 /// Divide by a positive GCD without overflowing on the `i128::MIN` case.
@@ -81,6 +77,79 @@ pub fn normalize_homogeneous<const N: usize>(
             Ok(normalized)
         })
         .collect()
+}
+
+/// Reduce one whole homogeneous net before checking the storage range.
+/// The caller supplies the original error for an invalid net and for each
+/// component (some constructors distinguish positions from weights).
+pub(crate) fn homogeneous_i64<const N: usize>(
+    controls: &[[i128; N]],
+    invalid: &'static str,
+    overflow: [&'static str; N],
+) -> Result<Vec<[i64; N]>, &'static str> {
+    normalize_homogeneous(controls)
+        .map_err(|_| invalid)?
+        .into_iter()
+        .map(|point| {
+            let mut out = [0; N];
+            for i in 0..N {
+                out[i] = i64::try_from(point[i]).map_err(|_| overflow[i])?;
+            }
+            Ok(out)
+        })
+        .collect()
+}
+
+/// Half of a quadratic Bezier row in a common integer gauge 4. Internal
+/// callers use i64 inputs widened before arithmetic or rails constructed
+/// from i32 dimensions (all components strictly below 2^125 in magnitude).
+pub(crate) fn quadratic_half<const N: usize>(
+    [a, b, c]: [[i128; N]; 3],
+    second: bool,
+) -> [[i128; N]; 3] {
+    let mid = std::array::from_fn(|k| a[k] + 2 * b[k] + c[k]);
+    if second {
+        [
+            mid,
+            std::array::from_fn(|k| 2 * (b[k] + c[k])),
+            c.map(|x| 4 * x),
+        ]
+    } else {
+        [
+            a.map(|x| 4 * x),
+            std::array::from_fn(|k| 2 * (a[k] + b[k])),
+            mid,
+        ]
+    }
+}
+
+/// Restrict the last (linear) direction of a validated homogeneous net
+/// to heights z/height. Keep one common factor height for the full net.
+/// Each sum of two i64 by (widened) i32 products fits in i128.
+pub(crate) fn linear_layer<const N: usize>(
+    controls: &[[i64; N]],
+    height: i32,
+    z: [i32; 2],
+) -> Result<Vec<[i128; N]>, &'static str> {
+    if height <= 0
+        || z[0] < 0
+        || z[0] >= z[1]
+        || z[1] > height
+        || controls.is_empty()
+        || controls.len() % 2 != 0
+    {
+        return Err("invalid linear net or layer");
+    }
+    let h = i128::from(height);
+    let mut result = Vec::with_capacity(controls.len());
+    for endpoints in controls.chunks_exact(2) {
+        for t in z.map(i128::from) {
+            result.push(std::array::from_fn(|k| {
+                (h - t) * i128::from(endpoints[0][k]) + t * i128::from(endpoints[1][k])
+            }));
+        }
+    }
+    Ok(result)
 }
 
 /// Normalize each projective point independently, for point or corner keys.
@@ -396,6 +465,38 @@ mod tests {
         assert_eq!(
             normalize_homogeneous(&[[i128::MIN, 0], [0, i128::MIN]]).unwrap(),
             vec![[1, 0], [0, 1]]
+        );
+    }
+
+    #[test]
+    fn common_net_storage_keeps_relative_weights_and_primitive_gauge() {
+        let mut seed = 0x5821bf_u64;
+        for k in 1..=50_i64 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let a = (seed >> 40) as i64;
+            // Weights k and k+1 prove primitivity, irrespective of placement.
+            for (shift, scale, turn) in [([0; 3], 1, 0), ([-17, 7, 5], 3, 1)] {
+                let expected = [k, k + 1].map(|w| {
+                    let mut p = [a - w, -a, k];
+                    p.rotate_left(turn);
+                    let [x, y, z] = std::array::from_fn(|i| (scale * p[i] + shift[i]) * w);
+                    [x, y, z, w]
+                });
+                let net = expected.map(|p| p.map(|x| i128::from(x) << 72));
+                assert_eq!(
+                    homogeneous_i64(&net, "invalid", ["overflow"; 4]).unwrap(),
+                    expected
+                );
+            }
+        }
+        let errors = ["coordinate", "coordinate", "weight"];
+        let store = |p| homogeneous_i64(&[p], "empty", errors);
+        assert_eq!(store([0; 3]), Err("empty"));
+        assert_eq!(store([i128::MIN, 0, 1]), Err("coordinate"));
+        assert_eq!(store([0, 1, 1_i128 << 63]), Err("weight"));
+        assert_eq!(
+            store([i128::MIN, 0, 1_i128 << 64]),
+            Ok(vec![[i64::MIN, 0, 1]])
         );
     }
 

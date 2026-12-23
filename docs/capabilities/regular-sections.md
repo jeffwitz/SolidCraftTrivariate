@@ -42,3 +42,27 @@ overflow. A failed operation does not mutate its input.
 Tests: `cargo test --profile iter --locked --offline --test regular_sections`.
 Include 50 seeded profiles, similarity copies, local split and near misses.
 The [campaign protocol](../plans/2026-12-22-general-sweeps.md) is separate.
+
+## Closed rims without a corner
+
+A fully smooth circuit has no genuine tensor corners. On a material disk
+with three to sixteen spans after the exact simplicity refinement, contract each endpoint halfway toward
+the arithmetic mean of those endpoints. Retain each refined arc as one
+side of a regular four-sided chart with two straight spokes and a reversed
+inner chord. Fill the chord loop with one chart for four chords, otherwise
+use the regular midpoint fan. The seam is not a new vertex of the design.
+Do not treat the rim itself as a four-corner face or collapse a pole.
+
+Each spoke, chord and fan ray has its own pair of opposite half-edges.
+Exact clocks, paired intervals, strict closed-span planar maps, winding,
+condition status and the storage checks above still apply. The candidate
+centre need not work for every curve. If it does not, refuse rather than
+sampling the rim or weakening the regularity check. One and two genuine
+corners remain outside this construction. No analysis admission.
+
+`tests/regressions/smooth_section.rs` covers the nonuniform closed rational
+source previously rejected at the corner count, generated ellipses with
+transformed copies, a broken seam, source IDs, area and first moments,
+station replay and STEP. A four-span source may arrive as eight half-spans:
+the test compares the exact oriented union of intervals per authored knot
+span, not the number of wall pieces. Set `STATION_OCCT` and `STATION_OUT` for readback.

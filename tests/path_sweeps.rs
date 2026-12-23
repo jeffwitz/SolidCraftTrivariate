@@ -210,3 +210,6 @@ fn exact_spine_outgrows_storage() {
         500. * (25. + 30. * (12345_f64 / 23456.).atan())
     ));
 }
+
+#[path = "regressions/station_lattice.rs"]
+mod station_lattice;

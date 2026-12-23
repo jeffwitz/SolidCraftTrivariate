@@ -148,6 +148,19 @@ are unchanged. Unmatched edges or inconsistent winding still fail export.
 The seeded curved-interface test in `tests/step_rational_straight.rs` exercises
 nonuniform knots, oriented and permuted interfaces, scale and placement.
 
+A positive-weight rational Bézier boundary with exactly collinear controls
+and distinct endpoints is a straight segment if its projected controls
+advance monotonically. If their order reverses, require a second, exact
+proof: for any coordinate with nonzero endpoint difference `d`, prove the
+polynomial identity `X(t) = (x0 + d t) W(t)` coefficient by coefficient.
+Collinearity fixes the other coordinates, and `W > 0` throughout. Thus the
+entire curve, not just its locus, is affine. Otherwise the original refusal
+stands. Do not apply this test across a knot. Only boundary sewing uses
+the canonical pair; no parent, surface clock, regularity classification,
+analysis status or tolerance changes. `tests/step_rational_straight.rs`
+includes 50 generated cubic gauges, rotated, translated and scaled copies,
+and a collinear return with all controls inside the endpoint interval.
+
 STEP boundary orientation is independent of surface orientation. Boundary
 loops are serialized in their established topological direction: the primary
 loop is `FACE_OUTER_BOUND(...,.T.)`, inner loops are `FACE_BOUND(...,.T.)`,

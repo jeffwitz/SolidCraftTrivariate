@@ -193,7 +193,8 @@ fn attempt(
     for (i, face) in material(&arr, reverse)?.iter().enumerate() {
         let (q, charts) = chart::plan(face, edge).map_err(|why| format!("face {i}: {why}"))?;
         score = score.max(q);
-        edge += face.sides.len();
+        // Up to one spoke, one core chord and one fan ray per side.
+        edge += 3 * face.sides.len();
         maps.extend(charts);
     }
     let witness = assemble(sketch.clone(), &arr, maps)?;

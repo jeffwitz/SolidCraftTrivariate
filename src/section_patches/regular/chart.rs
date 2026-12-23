@@ -145,6 +145,50 @@ fn fan(parts: &[Part], corners: &[usize], edge: usize) -> Result<Choice> {
     Ok((bound, maps))
 }
 
+// A smooth rim has no place for a tensor corner between consecutive
+// exterior arcs. Terminate each side at an *internal* spoke instead.
+// Keep the source arcs (including their clocks and IDs) intact. Chords
+// between contracted endpoints bound the core in the opposite direction.
+fn smooth(parts: &[Part], edge: usize) -> Result<Choice> {
+    let n = parts.len();
+    if !(3..=16).contains(&n) {
+        return Err("smooth section span budget");
+    }
+    let rim: Vec<_> = parts.iter().map(|p| affine(&p.0[0])).collect();
+    let centre: P =
+        std::array::from_fn(|d| rim.iter().map(|p| &p[d]).sum::<Q>() / Q::from_integer(n.into()));
+    let half = Q::new(1.into(), 2.into());
+    let inner: Vec<_> = rim
+        .iter()
+        .map(|p| planar::lerp(&centre, p, &half))
+        .collect();
+    let mut core = vec![];
+    let mut bound = Q::zero();
+    let mut maps = vec![];
+    for i in 0..n {
+        let j = (i + 1) % n;
+        let chord = 2 * (edge + n + i);
+        let ring = [
+            parts[i].clone(),
+            (segment(&rim[j], &inner[j]), 2 * (edge + j) + 1, unit()),
+            (segment(&inner[j], &inner[i]), chord + 1, unit()),
+            (segment(&inner[i], &rim[i]), 2 * (edge + i), unit()),
+        ];
+        let (q, m) = chart(&ring, [0, 1, 2, 3])?;
+        maps.push(m);
+        bound = bound.max(q);
+        core.push((segment(&inner[i], &inner[j]), chord, unit()));
+    }
+    let (q, fill) = if n == 4 {
+        let (q, m) = chart(&core, [0, 1, 2, 3])?;
+        (q, vec![m])
+    } else {
+        fan(&core, &(0..n).collect::<Vec<_>>(), edge + 2 * n)?
+    };
+    maps.extend(fill);
+    Ok((bound.max(q), maps))
+}
+
 pub(super) fn plan(face: &faces::Face, edge: usize) -> Result<Choice> {
     let parts: Vec<Part> = face
         .sides
@@ -156,6 +200,9 @@ pub(super) fn plan(face: &faces::Face, edge: usize) -> Result<Choice> {
         .filter(|&i| !coons::smooth_at(&parts, i))
         .collect();
     let n = corners.len();
+    if n == 0 {
+        return smooth(&parts, edge);
+    }
     if n < 3 {
         return Err("fewer than three true corners");
     }

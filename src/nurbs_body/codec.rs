@@ -28,9 +28,23 @@ pub(crate) fn parse_ratio(value: &Json) -> Result<Ratio> {
     }
     Ratio::new(n.number()?, denominator)
 }
-fn tuple<T, const N: usize>(value: &Json, f: impl FnMut(&Json) -> Result<T>) -> Result<[T; N]> {
-    value
-        .items()?
+/// Authored dimensions can use decimal tokens or exact positive-denominator
+/// pairs. Stored knot vectors continue to require the canonical pair format.
+pub(crate) fn exact_scalar(value: &Json) -> Result<crate::exact::bezier::Q> {
+    match value {
+        Json::Array(_) => Ok(crate::nurbs_volume::rational(parse_ratio(value)?)),
+        _ => crate::curved_skeleton::decimal(value),
+    }
+}
+pub(crate) fn tuple<T, const N: usize>(
+    value: &Json,
+    f: impl FnMut(&Json) -> Result<T>,
+) -> Result<[T; N]> {
+    let items = value.items()?;
+    if items.len() != N {
+        return Err("invalid tuple size");
+    }
+    items
         .iter()
         .map(f)
         .collect::<Result<Vec<_>>>()?

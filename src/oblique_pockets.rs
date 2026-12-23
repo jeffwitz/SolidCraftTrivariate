@@ -1,390 +1,279 @@
-//! Exact charts for one bounded pair of intersecting, oblique blind pockets.
-//!
-//! The fixture is deliberately narrow: a ten-millimetre cube carries two
-//! interior footprints on its top face. The first has a quadratic wall with a
-//! C1 span join; the second is a linear rectangle with G0 corners. Their
-//! separate sweep vectors are `(0, 1/5, -1)` and `(0, -1/10, -1)` mm per mm
-//! of depth. This is not a common affine shear of a pre-existing Boolean.
-//!
-//! Crossed wall pairs are partitioned by their exact rational intersection
-//! graph. The two side wings sweep the complete section arrangement, including
-//! cells occupied by the cutters, so the pocket side walls have whole-face
-//! traces. The source-loop corners remain G0; the quadratic profile also has
-//! an internal C1 join at x=5.
+//! Whole-face arrangement of two translated graph strips. The clipping
+//! graph is polynomial in the same parameter as the lower wall. The two
+//! lateral wings carry the full arrangement across each footprint end.
+mod input;
+mod sources;
+use crate::{
+    bracket::BracketBlock,
+    exact::{bezier::Q, vector::encode_homogeneous_q},
+    incidence::{enumerate_faces, BlockSide, Incidence},
+    json::Json,
+    spatial_certificate::{certify_spatial, CertificateBudget, CertificateStatus},
+    stations::Frame,
+};
+use num_traits::{One, Signed, Zero};
+pub use sources::Source;
+use std::{array::from_fn, collections::BTreeMap};
+type Result<T> = std::result::Result<T, &'static str>;
 
-use crate::{bracket::BracketBlock, constraint_system::Ratio as Q};
-
-type Error = &'static str;
-
-const DEGREES: [usize; 3] = [2, 1, 1];
-
-fn q(n: i128, d: i128) -> Result<Q, Error> {
-    Q::new(n, d)
+struct Tool {
+    owner: String,
+    slope: Q,
+    depth: Q,
 }
-fn add(a: Q, b: Q) -> Result<Q, Error> {
-    a.checked_add(b)
+struct Span {
+    x: [Q; 3],
+    y: [Q; 3],
 }
-fn sub(a: Q, b: Q) -> Result<Q, Error> {
-    a.checked_sub(b)
-}
-fn mul(a: Q, b: Q) -> Result<Q, Error> {
-    a.checked_mul(b)
-}
-fn div(a: Q, b: Q) -> Result<Q, Error> {
-    a.checked_div(b)
-}
-fn int(n: i64) -> Q {
-    Q::new(i128::from(n), 1).expect("integer ratio")
-}
-
-fn profile(x: Q) -> Result<Q, Error> {
-    let d = sub(x, int(5))?;
-    let divisor = if x.cmp_value(&int(5)).is_gt() {
-        500
-    } else {
-        1000
-    };
-    add(int(2), div(mul(d, d)?, int(divisor))?)
+struct Design {
+    x: [Q; 2],
+    y: [Q; 2],
+    z: [Q; 2],
+    spans: Vec<Span>,
+    a: Tool,
+    b: Tool,
+    base: Q,
+    width: Q,
+    frame: Frame,
 }
 
-fn crossing_depth(x: Q) -> Result<Q, Error> {
-    div(sub(int(3), profile(x)?)?, q(3, 10)?)
+/// The four consecutive slabs have five possible bands. Inside the
+/// footprint omit exactly the intervals occupied by at least one tool.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Slab {
+    Approach,
+    Reversed,
+    Deep,
+    Stock,
 }
-
-fn a_lower(x: Q, t: Q) -> Result<Q, Error> {
-    add(profile(x)?, div(t, int(5))?)
-}
-fn a_upper(x: Q, t: Q) -> Result<Q, Error> {
-    add(a_lower(x, t)?, int(2))
-}
-fn b_lower(t: Q) -> Result<Q, Error> {
-    sub(int(3), div(t, int(10))?)
-}
-fn b_upper(t: Q) -> Result<Q, Error> {
-    add(b_lower(t)?, int(2))
-}
-
-#[derive(Clone, Copy)]
-enum SweepRegion {
-    /// Both pockets are active above the crossing graph.
-    BeforeCross,
-    /// Both pockets are active below the crossing graph.
-    AfterCross,
-    /// The first pocket remains after the second pocket reaches its floor.
-    FirstPocketFloor,
-    /// Material below the first pocket floor; retain its separator grid.
-    FullMaterial,
-}
-
-#[derive(Clone, Copy)]
-enum TBound {
-    Zero,
-    Crossing,
-    Five,
-    Seven,
-    Ten,
-}
-
-#[derive(Clone, Copy)]
-enum Boundary {
-    Zero,
-    Ten,
-    EnvelopeLow,
-    EnvelopeHigh,
-    MiddleOne,
-    MiddleTwo,
-    BLow,
-    ALow,
-    BHigh,
-    AHigh,
-}
-
-#[derive(Clone, Copy)]
-struct ChartSpec {
-    physical_x: [i64; 2],
-    profile_x: [i64; 2],
-    region: SweepRegion,
-    t_range: [TBound; 2],
-    low: Boundary,
-    high: Boundary,
-}
-
-fn envelope(region: SweepRegion, x: Q, t: Q) -> Result<(Q, Q), Error> {
-    match region {
-        SweepRegion::BeforeCross => Ok((a_lower(x, t)?, b_upper(t)?)),
-        SweepRegion::AfterCross => Ok((b_lower(t)?, a_upper(x, t)?)),
-        _ => Err("oblique_pocket_region_has_no_crossed_envelope"),
-    }
-}
-
-fn wall_t(region: SweepRegion, t: Q) -> Q {
-    match region {
-        SweepRegion::FullMaterial => int(7),
-        _ => t,
-    }
-}
-
-fn boundary_value(boundary: Boundary, region: SweepRegion, x: Q, t: Q) -> Result<Q, Error> {
-    let tw = wall_t(region, t);
-    match boundary {
-        Boundary::Zero => Ok(Q::zero()),
-        Boundary::Ten => Ok(int(10)),
-        Boundary::EnvelopeLow => Ok(envelope(region, x, tw)?.0),
-        Boundary::EnvelopeHigh => Ok(envelope(region, x, tw)?.1),
-        Boundary::BLow => b_lower(tw),
-        Boundary::ALow => a_lower(x, tw),
-        Boundary::BHigh => b_upper(tw),
-        Boundary::AHigh => a_upper(x, tw),
-        Boundary::MiddleOne | Boundary::MiddleTwo => {
-            // These polynomial separators reach the first pocket's lower wall
-            // and the second pocket's upper wall exactly at the second floor.
-            // They remain strictly inside the envelope at the wall crossing.
-            let delta_at_floor = sub(profile(x)?, q(3, 2)?)?;
-            let fraction_numerator = match boundary {
-                Boundary::MiddleOne => {
-                    add(int(1), div(mul(tw, sub(delta_at_floor, int(1))?)?, int(5))?)?
-                }
-                Boundary::MiddleTwo => add(q(3, 2)?, div(tw, int(10))?)?,
-                _ => unreachable!(),
-            };
-            add(b_lower(tw)?, fraction_numerator)
+use Slab::*;
+impl Slab {
+    fn bands(self, wing: bool) -> &'static [usize] {
+        match (self, wing) {
+            (Approach | Reversed, false) => &[0, 4],
+            (Deep, false) => &[0, 1, 4],
+            _ => &[0, 1, 2, 3, 4],
         }
     }
 }
-
-fn sample_point(spec: ChartSpec, u: Q, w: Q, v: Q) -> Result<[Q; 3], Error> {
-    let px = add(
-        int(spec.physical_x[0]),
-        mul(int(spec.physical_x[1] - spec.physical_x[0]), u)?,
-    )?;
-    let sx = if spec.profile_x[0] == spec.profile_x[1] {
-        int(spec.profile_x[0])
-    } else {
-        add(
-            int(spec.profile_x[0]),
-            mul(int(spec.profile_x[1] - spec.profile_x[0]), u)?,
-        )?
-    };
-    let t_bound = |bound: TBound| match bound {
-        TBound::Zero => Ok(Q::zero()),
-        TBound::Crossing => crossing_depth(sx),
-        TBound::Five => Ok(int(5)),
-        TBound::Seven => Ok(int(7)),
-        TBound::Ten => Ok(int(10)),
-    };
-    let t0 = t_bound(spec.t_range[0])?;
-    let t1 = t_bound(spec.t_range[1])?;
-    let t = add(t0, mul(sub(t1, t0)?, w)?)?;
-    let low = boundary_value(spec.low, spec.region, sx, t)?;
-    let high = boundary_value(spec.high, spec.region, sx, t)?;
-    let y = add(low, mul(v, sub(high, low)?)?)?;
-    Ok([px, y, sub(int(10), t)?])
+struct Row {
+    z: Q,
+    y: [Q; 6],
 }
+type Column = [Row; 5];
 
-fn bernstein_controls(values: &[Q; 3]) -> Result<[Q; 3], Error> {
-    // Convert the values at 0, 1/2 and 1 to quadratic Bernstein controls.
-    let p0 = values[0];
-    let p2 = values[2];
-    let p1 = sub(mul(int(2), values[1])?, div(add(p0, p2)?, int(2))?)?;
-    Ok([p0, p1, p2])
-}
-
-fn gcd(mut a: u128, mut b: u128) -> u128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a.max(1)
-}
-
-fn common_scale(values: &[Q]) -> Result<i128, Error> {
-    let mut scale = 1i128;
-    for value in values {
-        let den = value.denominator();
-        let common = i128::try_from(gcd(scale as u128, den as u128))
-            .map_err(|_| "oblique_pocket_scale_exceeds_i128")?;
-        scale = (scale / common)
-            .checked_mul(den)
-            .ok_or("oblique_pocket_scale_exceeds_i128")?;
-    }
-    Ok(scale)
-}
-
-fn block(id: String, spec: ChartSpec) -> Result<BracketBlock, Error> {
-    let u_samples = [Q::zero(), q(1, 2)?, Q::one()];
-    let mut controls = vec![[Q::zero(); 4]; 12];
-    for j in 0..2 {
-        for k in 0..2 {
-            let w = int(j as i64);
-            let v = int(k as i64);
-            let samples = u_samples
-                .map(|u| sample_point(spec, u, w, v))
-                .into_iter()
-                .collect::<Result<Vec<_>, _>>()?;
-            for axis in 0..3 {
-                let converted =
-                    bernstein_controls(&[samples[0][axis], samples[1][axis], samples[2][axis]])?;
-                for (i, value) in converted.into_iter().enumerate() {
-                    let index = (i * 2 + j) * 2 + k;
-                    controls[index][axis] = value;
-                }
+impl Design {
+    /// Form all event *coefficients* by affine combinations of the same
+    /// quadratic graph. Strict order of the Bernstein coefficients suffices
+    /// everywhere, including between knots and at both blind floors.
+    fn column(&self, f: &Q, wing: bool) -> Result<Column> {
+        let Self {
+            a,
+            b,
+            base,
+            width,
+            y,
+            z,
+            ..
+        } = self;
+        let gap = base - f;
+        let speed = &a.slope - &b.slope;
+        let meet = &gap / &speed;
+        let offset = &speed * &b.depth - &gap;
+        if !gap.is_positive() || gap >= *width || meet >= b.depth {
+            return Err("oblique opening or crossing not strictly internal");
+        }
+        let row = |t: &Q, active: bool, approach: bool| {
+            let al = f + &a.slope * t;
+            let bl = base + &b.slope * t;
+            let (lo, hi) = if approach {
+                (al.clone(), &bl + width)
+            } else {
+                (bl.clone(), &al + width)
+            };
+            let (m, n) = if !active {
+                (al, &bl + width)
+            } else if wing {
+                // Only on a wing (constant f). Interpolate two interior
+                // lines to the exposed width breakpoints of the shallow
+                // floor. Never multiply polynomial wall and time in x.
+                let half = width / (Q::one() + Q::one());
+                let quarter = &half / (Q::one() + Q::one());
+                let r = t / &b.depth;
+                (
+                    &bl + &half + &r * (&offset - &half),
+                    &bl + width - &quarter + &r * quarter,
+                )
+            } else {
+                // The two middle bands do not exist in this open interval.
+                (lo.clone(), hi.clone())
+            };
+            Row {
+                z: &z[1] - t,
+                y: [y[0].clone(), lo, m, n, hi, y[1].clone()],
+            }
+        };
+        let mut bottom = row(&a.depth, false, false);
+        bottom.z = z[0].clone();
+        let rows = [
+            row(&Q::zero(), true, true),
+            row(&meet, true, false),
+            row(&b.depth, false, false),
+            row(&a.depth, false, false),
+            bottom,
+        ];
+        for (i, r) in rows.iter().enumerate() {
+            if r.y
+                .windows(2)
+                .enumerate()
+                .any(|(band, p)| (wing || i >= 2 || band == 0 || band == 4) && p[0] >= p[1])
+            {
+                return Err("oblique wall or separator order not certified");
             }
         }
+        Ok(rows)
     }
-    for p in &mut controls {
-        p[3] = Q::one();
+    fn place(&self, x: &Q, y: &Q, z: &Q) -> [Q; 4] {
+        let Frame {
+            origin,
+            axes: [u, v, w],
+        } = &self.frame;
+        from_fn(|k| {
+            if k == 3 {
+                Q::one()
+            } else {
+                &origin[k] + x * &u[k] + y * &v[k] + z * &w[k]
+            }
+        })
     }
-    let scale = common_scale(
-        &controls
-            .iter()
-            .flat_map(|p| p.iter().copied())
-            .collect::<Vec<_>>(),
-    )?;
-    let mut integer_controls = Vec::with_capacity(12);
-    let mut divisor = 0u128;
-    let mut scaled = Vec::with_capacity(12);
-    for p in controls {
-        let mut h = [0i128; 4];
-        for axis in 0..4 {
-            h[axis] = p[axis]
-                .numerator()
-                .checked_mul(scale / p[axis].denominator())
-                .ok_or("oblique_pocket_control_overflow")?;
-            divisor = gcd(divisor, h[axis].unsigned_abs());
+    fn zone(&self, out: &mut Arrangement, name: &str, s: &Span, wing: Option<bool>) -> Result<()> {
+        let columns =
+            s.y.each_ref()
+                .map(|f| self.column(f, wing.is_some()))
+                .into_iter()
+                .collect::<Result<Vec<_>>>()?;
+        for (level, (slab, label)) in [
+            (Approach, "before_cross"),
+            (Reversed, "after_cross"),
+            (Deep, "first_floor"),
+            (Stock, "full"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            for &band in slab.bands(wing.is_some()) {
+                // Preserve piece handles, including the compact numbering
+                // of the two outer bands before the shallow floor.
+                let piece = if wing.is_none() && matches!(slab, Approach | Reversed) && band == 4 {
+                    1
+                } else {
+                    band
+                };
+                let id = format!("{name}_{label}_band{piece}");
+                let mut net = Vec::new();
+                for (x, c) in s.x.iter().zip(&columns) {
+                    for row in &c[level..=level + 1] {
+                        for y in &row.y[band..=band + 1] {
+                            net.push(self.place(x, y, &row.z));
+                        }
+                    }
+                }
+                self.label(&mut out.sources, &id, wing, slab, band);
+                out.blocks.push(BracketBlock {
+                    id,
+                    degrees: [2, 1, 1],
+                    controls: encode_homogeneous_q(&net)?,
+                });
+            }
         }
-        scaled.push(h);
+        Ok(())
     }
-    let divisor = i128::try_from(divisor).map_err(|_| "oblique_pocket_scale_exceeds_i128")?;
-    for h in scaled {
-        integer_controls.push([
-            i64::try_from(h[0] / divisor).map_err(|_| "oblique_pocket_control_overflow")?,
-            i64::try_from(h[1] / divisor).map_err(|_| "oblique_pocket_control_overflow")?,
-            i64::try_from(h[2] / divisor).map_err(|_| "oblique_pocket_control_overflow")?,
-            i64::try_from(h[3] / divisor).map_err(|_| "oblique_pocket_weight_overflow")?,
-        ]);
+    fn wing(&self, upper: bool) -> Span {
+        let p = &self.spans[if upper { self.spans.len() - 1 } else { 0 }];
+        let (lo, hi, h) = if upper {
+            (&p.x[2], &self.x[1], &p.y[2])
+        } else {
+            (&self.x[0], &p.x[0], &p.y[0])
+        };
+        Span {
+            x: [lo.clone(), (lo + hi) / (Q::one() + Q::one()), hi.clone()],
+            y: from_fn(|_| h.clone()),
+        }
     }
-    Ok(BracketBlock {
-        id,
-        degrees: DEGREES,
-        controls: integer_controls,
+    fn partition(&self) -> Result<Arrangement> {
+        let required = [Approach, Reversed, Deep, Stock]
+            .iter()
+            .map(|slab| slab.bands(true).len() * 2 + slab.bands(false).len() * self.spans.len())
+            .sum::<usize>();
+        if required > crate::exact::spline::MAX_EXTRACTED_CELLS {
+            return Err("oblique arrangement exceeds the cell budget");
+        }
+        let mut out = Arrangement::default();
+        self.zone(&mut out, "left_wing", &self.wing(false), Some(false))?;
+        for (i, s) in self.spans.iter().enumerate() {
+            let name = if i == 0 {
+                "interior_left".into()
+            } else if i + 1 == self.spans.len() {
+                "interior_right".into()
+            } else {
+                format!("interior_{i}")
+            };
+            self.zone(&mut out, &name, s, None)?;
+        }
+        self.zone(&mut out, "right_wing", &self.wing(true), Some(true))?;
+        Ok(out)
+    }
+}
+
+#[derive(Default)]
+struct Arrangement {
+    blocks: Vec<BracketBlock>,
+    sources: BTreeMap<BlockSide, Source>,
+}
+/// Exact source bindings of the exterior and the closed-domain spatial
+/// certificate for a reconstructed block complex.
+pub struct CertifiedPockets {
+    pub blocks: Vec<BracketBlock>,
+    pub incidence: Incidence,
+    pub sources: BTreeMap<BlockSide, Source>,
+    pub determinant_lower_bound_mm3: f64,
+}
+
+/// Construct, certify and bind all faces of the input design. Disjointness
+/// follows from the strict event and wall orders; a Jacobian alone would not
+/// suffice. Check incidence against the boundary predicted before stitching.
+pub fn certify_oblique_pockets(recipe: &Json) -> Result<CertifiedPockets> {
+    let Arrangement { blocks, sources } = input::read(recipe)?.partition()?;
+    let incidence = enumerate_faces(&blocks)?;
+    if !incidence.collapsed.is_empty() || !sources.keys().eq(incidence.exterior.iter()) {
+        return Err("unexpected oblique pocket face or incomplete interface");
+    }
+    let mut lower = f64::INFINITY;
+    for block in &blocks {
+        let cert = certify_spatial(block.degrees, &block.controls, CertificateBudget::default());
+        let Some(bound) = cert.determinant_lower_bound_mm3 else {
+            return Err("oblique pocket chart lacks a strict Jacobian certificate");
+        };
+        if cert.status != CertificateStatus::Valid || !bound.is_finite() || bound <= 0.0 {
+            return Err("oblique pocket Jacobian not certified");
+        }
+        lower = lower.min(bound);
+    }
+    Ok(CertifiedPockets {
+        blocks,
+        incidence,
+        sources,
+        determinant_lower_bound_mm3: lower,
     })
 }
-
-fn add_band(out: &mut Vec<BracketBlock>, id: &str, spec: ChartSpec) -> Result<(), Error> {
-    out.push(block(id.to_owned(), spec)?);
-    Ok(())
+/// Build only the blocks, retaining the same mandatory audit.
+pub fn build_oblique_blind_pockets(recipe: &Json) -> Result<Vec<BracketBlock>> {
+    Ok(certify_oblique_pockets(recipe)?.blocks)
 }
-
-/// Build the fixed `oblique_blind_pockets_v1` fixture as 64 whole rational
-/// Bézier charts. Parameters and exact source profiles are recorded in the
-/// companion reference recipe.
-pub fn build_oblique_blind_pockets() -> Result<Vec<BracketBlock>, Error> {
-    let mut out = Vec::new();
-    let zones = [
-        ([0, 1], [1, 1], true),
-        ([1, 5], [1, 5], false),
-        ([5, 9], [5, 9], false),
-        ([9, 10], [9, 9], true),
-    ];
-    for (zone_id, (physical_x, profile_x, wing)) in zones.into_iter().enumerate() {
-        let prefix = ["left_wing", "interior_left", "interior_right", "right_wing"][zone_id];
-        for (region, trange) in [
-            (SweepRegion::BeforeCross, [TBound::Zero, TBound::Crossing]),
-            (SweepRegion::AfterCross, [TBound::Crossing, TBound::Five]),
-        ] {
-            let lower = Boundary::EnvelopeLow;
-            let upper = Boundary::EnvelopeHigh;
-            let bands = if wing {
-                vec![
-                    (Boundary::Zero, lower),
-                    (lower, Boundary::MiddleOne),
-                    (Boundary::MiddleOne, Boundary::MiddleTwo),
-                    (Boundary::MiddleTwo, upper),
-                    (upper, Boundary::Ten),
-                ]
-            } else {
-                vec![(Boundary::Zero, lower), (upper, Boundary::Ten)]
-            };
-            let region_name = if matches!(region, SweepRegion::BeforeCross) {
-                "before_cross"
-            } else {
-                "after_cross"
-            };
-            for (index, (lo, hi)) in bands.into_iter().enumerate() {
-                add_band(
-                    &mut out,
-                    &format!("{prefix}_{region_name}_band{index}"),
-                    ChartSpec {
-                        physical_x,
-                        profile_x,
-                        region,
-                        t_range: trange,
-                        low: lo,
-                        high: hi,
-                    },
-                )?;
-            }
-        }
-
-        let floor_bands = [
-            (Boundary::Zero, Boundary::BLow),
-            (Boundary::BLow, Boundary::ALow),
-            (Boundary::ALow, Boundary::BHigh),
-            (Boundary::BHigh, Boundary::AHigh),
-            (Boundary::AHigh, Boundary::Ten),
-        ];
-        for (index, (lo, hi)) in floor_bands.into_iter().enumerate() {
-            if !wing && (index == 2 || index == 3) {
-                continue; // Both intervals are still inside the first cutter.
-            }
-            add_band(
-                &mut out,
-                &format!("{prefix}_first_floor_band{index}"),
-                ChartSpec {
-                    physical_x,
-                    profile_x,
-                    region: SweepRegion::FirstPocketFloor,
-                    t_range: [TBound::Five, TBound::Seven],
-                    low: lo,
-                    high: hi,
-                },
-            )?;
-        }
-
-        for (index, (lo, hi)) in floor_bands.into_iter().enumerate() {
-            add_band(
-                &mut out,
-                &format!("{prefix}_full_band{index}"),
-                ChartSpec {
-                    physical_x,
-                    profile_x,
-                    region: SweepRegion::FullMaterial,
-                    t_range: [TBound::Seven, TBound::Ten],
-                    low: lo,
-                    high: hi,
-                },
-            )?;
-        }
-    }
-    Ok(out)
-}
-
-/// Rebuild and compare the complete fixed family. This checks coefficients,
-/// whole-face conformity and closed-domain Jacobian certificates on replay.
-pub fn audit_oblique_blind_pockets(blocks: &[BracketBlock]) -> Result<(), Error> {
-    let expected = build_oblique_blind_pockets()?;
-    if blocks != expected {
+/// Replay the complete request rather than guessing dimensions from blocks.
+pub fn audit_oblique_blind_pockets(recipe: &Json, blocks: &[BracketBlock]) -> Result<()> {
+    if blocks != build_oblique_blind_pockets(recipe)? {
         return Err("oblique_blind_pocket_coefficients_mismatch");
-    }
-    crate::incidence::enumerate_faces(blocks)?;
-    for block in blocks {
-        let certificate = crate::spatial_certificate::certify_spatial(
-            block.degrees,
-            &block.controls,
-            crate::spatial_certificate::CertificateBudget::default(),
-        );
-        if certificate.status != crate::spatial_certificate::CertificateStatus::Valid {
-            return Err("oblique_blind_pocket_jacobian_not_certified");
-        }
     }
     Ok(())
 }

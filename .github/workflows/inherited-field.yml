@@ -16,6 +16,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The published polygon census needs the original compiler sources.
+          fetch-depth: ${{ matrix.evaluation == 'corpus' && '0' || '1' }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -42,6 +45,11 @@ jobs:
             build/pair-parent-corpus/summary.json
             build/support-census/census.json
             build/support-census/role-index.json
+            build/support-census/compiler.json
+            build/support-rebuild/compiler.json
+            build/support-rebuild/census.json
+            build/support-rebuild/role-index.json
+            build/support-rebuild/pairs/summary.json
             build/transverse-transitions/summary.json
             build/inherited-mechanics/results.json
             build/polygon-join-mechanics/results.json

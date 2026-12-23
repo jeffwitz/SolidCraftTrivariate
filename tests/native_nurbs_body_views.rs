@@ -821,3 +821,46 @@ fn t_junction_counts_separate_offset_from_number_of_transverse_knots() {
         );
     }
 }
+
+#[test]
+fn shared_extraction_is_local_to_one_validation() {
+    let mut state = 0x7358c129_u64;
+    for i in 0..50 {
+        let cuts = (next(&mut state) % 8) as i64;
+        let mut b = partial_strip(1 + (next(&mut state) % 9999) as i64, cuts);
+        for pose in 0..2 {
+            if pose != 0 {
+                transform(&mut b, i, &mut state);
+            }
+            // Two interfaces use the sliced parent and the other one
+            // compares exactly one cell, independently of the split width.
+            let expected = 2 * (cuts + 1) as usize + 1;
+            let saved = b.to_json();
+            assert_eq!(
+                b.validate_structure().unwrap().compared_interface_cells,
+                expected
+            );
+            b.interfaces.reverse();
+            assert_eq!(
+                b.validate_structure().unwrap().compared_interface_cells,
+                expected
+            );
+            // Same allocation, same names and same number of knots: any
+            // surviving cache would now incorrectly accept a broken join.
+            b.parents[1].controls[0][0] += 1;
+            let broken = b.to_json();
+            assert_eq!(
+                b.validate_structure().unwrap_err(),
+                "NURBS interface mismatch"
+            );
+            assert_eq!(broken, b.to_json());
+            b.parents[1].controls[0][0] -= 1;
+            b.interfaces.reverse();
+            assert_eq!(saved, b.to_json());
+            assert_eq!(
+                b.validate_structure().unwrap().compared_interface_cells,
+                expected
+            );
+        }
+    }
+}

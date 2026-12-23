@@ -3,11 +3,15 @@ use solidcraft_trivariate::{
     elasticity::gauss,
     incidence::enumerate_faces,
     interchange,
-    json::parse,
+    json::{parse, Json},
     oblique_pockets::{audit_oblique_blind_pockets, build_oblique_blind_pockets},
     spatial_certificate::{certify_spatial, CertificateBudget, CertificateStatus},
     RationalBezierMap,
 };
+
+fn historical() -> Json {
+    parse(include_str!("references/oblique_blind_pockets.recipe.json")).unwrap()
+}
 
 fn maps(blocks: &[BracketBlock]) -> Vec<RationalBezierMap> {
     blocks
@@ -177,9 +181,9 @@ fn qualified_two_blind_profiles_have_distinct_axes_and_internal_continuities() {
 
 #[test]
 fn crossed_blind_pockets_cover_the_cube_with_certified_whole_cells() {
-    let blocks = build_oblique_blind_pockets().unwrap();
+    let blocks = build_oblique_blind_pockets(&historical()).unwrap();
     assert_eq!(blocks.len(), 64);
-    audit_oblique_blind_pockets(&blocks).unwrap();
+    audit_oblique_blind_pockets(&historical(), &blocks).unwrap();
     let incidence = enumerate_faces(&blocks).unwrap();
     assert_eq!(incidence.interfaces.len(), 122);
     assert_eq!(incidence.exterior.len(), 140);
@@ -239,14 +243,14 @@ fn crossed_blind_pockets_cover_the_cube_with_certified_whole_cells() {
 
 #[test]
 fn audit_rejects_a_changed_chart_without_mutating_the_accepted_model() {
-    let original = build_oblique_blind_pockets().unwrap();
+    let original = build_oblique_blind_pockets(&historical()).unwrap();
     let mut candidate = original.clone();
     candidate[0].controls[0][0] += 1;
     assert_eq!(
-        audit_oblique_blind_pockets(&candidate),
+        audit_oblique_blind_pockets(&historical(), &candidate),
         Err("oblique_blind_pocket_coefficients_mismatch")
     );
-    assert!(audit_oblique_blind_pockets(&original).is_ok());
+    assert!(audit_oblique_blind_pockets(&historical(), &original).is_ok());
 }
 
 #[test]
@@ -279,7 +283,17 @@ fn versioned_recipe_rebuilds_and_audits_atomically() {
         .to_string()
         .replace("\"depth_mm\":7", "\"depth_mm\":8");
     let changed_recipe = parse(&changed_text).unwrap();
-    assert!(interchange::build(&changed_recipe).is_err());
+    // Historical rejection at depth 8 is recorded in the admission review.
+    let deeper = interchange::build(&changed_recipe).unwrap();
+    assert_ne!(model.field("blocks"), deeper.field("blocks"));
+    let volume: f64 = maps(&build_oblique_blind_pockets(&changed_recipe).unwrap())
+        .iter()
+        .map(chart_volume)
+        .sum();
+    assert!((volume - (independent_material_volume() - 16.0)).abs() < 2e-9);
+    assert!(interchange::audit(&deeper).is_ok());
+    let cut_through = parse(&changed_text.replace("\"depth_mm\":8", "\"depth_mm\":10")).unwrap();
+    assert!(interchange::build(&cut_through).is_err());
     assert!(interchange::audit(&model).is_ok());
     let altered_model = model.clone();
     let blocks = altered_model.field("blocks").unwrap().items().unwrap();
@@ -288,3 +302,6 @@ fn versioned_recipe_rebuilds_and_audits_atomically() {
     let corrupted_model = parse(&corrupted).unwrap();
     assert!(interchange::audit(&corrupted_model).is_err());
 }
+
+#[path = "regressions/ordered_pockets.rs"]
+mod ordered;

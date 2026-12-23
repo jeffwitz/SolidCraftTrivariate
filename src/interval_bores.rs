@@ -1,7 +1,10 @@
 //! Finite-depth circular excavations in exact sheared polygonal prisms.
 use crate::{
     bracket::BracketBlock,
-    circular_polygon::CircularPolygonBore,
+    circular_polygon::{
+        sector::{Rail, Sweep, QUADRANTS},
+        CircularPolygonBore,
+    },
     perforated_prism::{build_perforated_prism, LoopProfile, PerforatedPrism},
     polygon_prism::Vertex,
 };
@@ -21,25 +24,10 @@ pub struct IntervalBorePrism {
     pub top_shift_mm: [i32; 2],
 }
 
-fn add(a: i128, b: i128) -> Result<i128, &'static str> {
-    a.checked_add(b).ok_or("interval_bore_integer_overflow")
-}
-
-fn mul(a: i128, b: i128) -> Result<i128, &'static str> {
-    a.checked_mul(b).ok_or("interval_bore_integer_overflow")
-}
-
-fn gcd(mut a: u128, mut b: u128) -> u128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a
-}
-
 fn block_from_homogeneous(
     id: String,
     degrees: [usize; 3],
-    mut controls: Vec<[i128; 4]>,
+    controls: Vec<[i128; 4]>,
 ) -> Result<BracketBlock, &'static str> {
     let expected = degrees.into_iter().try_fold(1_usize, |n, degree| {
         n.checked_mul(degree + 1)
@@ -51,47 +39,16 @@ fn block_from_homogeneous(
     if controls.iter().any(|p| p[3] <= 0) {
         return Err("interval_bore_nonpositive_weight");
     }
-    let common = controls
-        .iter()
-        .flatten()
-        .fold(0_u128, |g, x| gcd(g, x.unsigned_abs()));
-    if common == 0 {
-        return Err("interval_bore_zero_homogeneous_net");
-    }
-    for p in &mut controls {
-        for x in p {
-            *x /= i128::try_from(common).map_err(|_| "interval_bore_integer_overflow")?;
-        }
-    }
-    let controls = controls
-        .into_iter()
-        .map(|p| {
-            Ok([
-                i64::try_from(p[0]).map_err(|_| "interval_bore_control_exceeds_i64")?,
-                i64::try_from(p[1]).map_err(|_| "interval_bore_control_exceeds_i64")?,
-                i64::try_from(p[2]).map_err(|_| "interval_bore_control_exceeds_i64")?,
-                i64::try_from(p[3]).map_err(|_| "interval_bore_control_exceeds_i64")?,
-            ])
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+    let controls = crate::exact::homogeneous_i64(
+        &controls,
+        "interval_bore_zero_homogeneous_net",
+        ["interval_bore_control_exceeds_i64"; 4],
+    )?;
     Ok(BracketBlock {
         id,
         degrees,
         controls,
     })
-}
-
-fn layer_value(
-    lower: [i64; 4],
-    upper: [i64; 4],
-    height: i32,
-    z: i32,
-) -> Result<[i128; 4], &'static str> {
-    let h = i128::from(height);
-    let z = i128::from(z);
-    Ok(std::array::from_fn(|k| {
-        (h - z) * i128::from(lower[k]) + z * i128::from(upper[k])
-    }))
 }
 
 fn slice_prism_block(
@@ -100,21 +57,11 @@ fn slice_prism_block(
     z0: i32,
     z1: i32,
 ) -> Result<BracketBlock, &'static str> {
-    let [du, dv, dw] = block.degrees;
+    let dw = block.degrees[2];
     if dw != 1 {
         return Err("interval_bore_source_must_be_linearly_extruded");
     }
-    let nv = dv + 1;
-    let nw = 2;
-    let mut controls = Vec::with_capacity(block.controls.len());
-    for u in 0..=du {
-        for v in 0..=dv {
-            let lower = block.controls[(u * nv + v) * nw];
-            let upper = block.controls[(u * nv + v) * nw + 1];
-            controls.push(layer_value(lower, upper, height, z0)?);
-            controls.push(layer_value(lower, upper, height, z1)?);
-        }
-    }
+    let controls = crate::exact::linear_layer(&block.controls, height, [z0, z1])?;
     block_from_homogeneous(
         format!("{}_z{}_{}", block.id, z0, z1),
         block.degrees,
@@ -142,55 +89,6 @@ fn guard_loop(bore: &CircularPolygonBore) -> Result<LoopProfile, &'static str> {
     })
 }
 
-fn rotate_profile(point: [i128; 3], quadrant: usize) -> [i128; 3] {
-    let [x, y, w] = point;
-    match quadrant {
-        0 => [x, y, w],
-        // The quarter-conic has endpoint weights 2,2,4. Odd sectors use a
-        // paired parameter reversal and reflection so adjacent radial traces
-        // retain the same projective parameterization while angle still grows
-        // counter-clockwise.
-        1 => [-x, y, w],
-        2 => [-x, -y, w],
-        _ => [x, -y, w],
-    }
-}
-
-fn rotate_core_point(point: [i128; 3], quadrant: usize) -> [i128; 3] {
-    let [x, y, w] = point;
-    match quadrant {
-        0 => [x, y, w],
-        1 => [-y, x, w],
-        2 => [-x, -y, w],
-        _ => [y, -x, w],
-    }
-}
-
-fn source_index(i: usize, quadrant: usize) -> usize {
-    if quadrant % 2 == 1 {
-        2 - i
-    } else {
-        i
-    }
-}
-
-fn restricted_control(
-    b0: [i128; 4],
-    b1: [i128; 4],
-    b2: [i128; 4],
-    half: usize,
-    i: usize,
-) -> [i128; 4] {
-    match (half, i) {
-        (0, 0) => b0.map(|x| 4 * x),
-        (0, 1) => std::array::from_fn(|k| 2 * (b0[k] + b1[k])),
-        (0, 2) | (1, 0) => std::array::from_fn(|k| b0[k] + 2 * b1[k] + b2[k]),
-        (1, 1) => std::array::from_fn(|k| 2 * (b1[k] + b2[k])),
-        (1, 2) => b2.map(|x| 4 * x),
-        _ => unreachable!("validated half sector and quadratic index"),
-    }
-}
-
 #[derive(Clone, Copy)]
 enum RingKind {
     GuardToCircle,
@@ -205,23 +103,14 @@ struct Slab {
     z1: i32,
 }
 
-fn ring_profiles(bore: &CircularPolygonBore, kind: RingKind) -> [[[i128; 3]; 2]; 3] {
-    let r = i128::from(bore.radius_mm);
-    let g = i128::from(bore.guard_mm);
-    let guard = [[2 * g, 0, 2], [g, g, 2], [0, 2 * g, 2]];
-    let circle = [[2 * r, 0, 2], [2 * r, 2 * r, 2], [0, 4 * r, 4]];
-    // The inner diamond has half-diagonal r/2. Its middle control is the
-    // exact degree-two elevation of a straight edge at common homogeneous scale.
-    // Degree-elevate the straight inner-diamond edge at one common weight.
-    // This keeps its trace parameterization identical to the Q1 core edge.
-    let diamond = [[2 * r, 0, 4], [r, r, 4], [0, 2 * r, 4]];
-    std::array::from_fn(|u| {
-        let j = source_index(u, 0);
-        match kind {
-            RingKind::GuardToCircle => [guard[j], circle[j]],
-            RingKind::CircleToInnerDiamond => [circle[j], diamond[j]],
+impl Slab {
+    fn sweep(self) -> Sweep {
+        Sweep::Slab {
+            height: self.height_mm,
+            shift: self.shift_mm,
+            z: [self.z0, self.z1],
         }
-    })
+    }
 }
 
 fn ring_block(
@@ -231,44 +120,19 @@ fn ring_block(
     half: usize,
     kind: RingKind,
 ) -> Result<BracketBlock, &'static str> {
-    let profiles = ring_profiles(bore, kind);
-    let center = bore.center_mm.map(i128::from);
-    let h = i128::from(slab.height_mm);
-    let mut layers = [[[[0_i128; 4]; 2]; 2]; 3]; // u, v, layer
-    for (u, row) in layers.iter_mut().enumerate() {
-        let source_u = source_index(u, quadrant);
-        for (v, pair) in row.iter_mut().enumerate() {
-            let [rx, ry, weight] = rotate_profile(profiles[source_u][v], quadrant);
-            for (layer, z) in [slab.z0, slab.z1].into_iter().enumerate() {
-                let zw = i128::from(z) * weight;
-                pair[layer] = [
-                    add(
-                        mul(h, add(mul(center[0], weight)?, rx)?)?,
-                        mul(zw, i128::from(slab.shift_mm[0]))?,
-                    )?,
-                    add(
-                        mul(h, add(mul(center[1], weight)?, ry)?)?,
-                        mul(zw, i128::from(slab.shift_mm[1]))?,
-                    )?,
-                    mul(mul(h, i128::from(z))?, weight)?,
-                    mul(h, weight)?,
-                ];
-            }
-        }
-    }
-    let mut controls = Vec::with_capacity(12);
-    for u in 0..3 {
-        for ((v0, v1), v2) in layers[0].iter().zip(&layers[1]).zip(&layers[2]) {
-            for ((&b0, &b1), &b2) in v0.iter().zip(v1).zip(v2) {
-                controls.push(restricted_control(b0, b1, b2, half, u));
-            }
-        }
-    }
-    let quadrant_name = ["east", "north", "west", "south"][quadrant];
-    let prefix = match kind {
-        RingKind::GuardToCircle => format!("bore_{}_sector", bore.id),
-        RingKind::CircleToInnerDiamond => format!("bore_{}_fill_sector", bore.id),
+    let circle = Rail::Circle(bore.radius_mm);
+    let (rails, prefix) = match kind {
+        RingKind::GuardToCircle => (
+            [Rail::Guard(bore.guard_mm), circle],
+            format!("bore_{}_sector", bore.id),
+        ),
+        RingKind::CircleToInnerDiamond => (
+            [circle, Rail::Core(bore.radius_mm)],
+            format!("bore_{}_fill_sector", bore.id),
+        ),
     };
+    let controls = slab.sweep().sector(bore.center_mm, rails, quadrant, half);
+    let quadrant_name = QUADRANTS[quadrant];
     block_from_homogeneous(
         format!(
             "{prefix}_{quadrant_name}_half_{half}_z{}_{}",
@@ -284,38 +148,8 @@ fn core_block(
     slab: Slab,
     quadrant: usize,
 ) -> Result<BracketBlock, &'static str> {
-    let r = i128::from(bore.radius_mm);
-    // Controls have weight four; the diamond's half-diagonal is r/2.
-    let east = [2 * r, 0, 4];
-    let north_east = [r, r, 4];
-    let origin = [0, 0, 4];
-    let south_east = [r, -r, 4];
-    // Flattened tensor order is [P00, P01, P10, P11] with v varying first.
-    // This gives positive orientation from the east diamond cell toward its
-    // south-east and north-east neighbors; proper CCW rotations place the
-    // remaining three cells without reflecting either parameter axis.
-    let base = [east, south_east, north_east, origin];
-    let center = bore.center_mm.map(i128::from);
-    let h = i128::from(slab.height_mm);
-    let mut controls = Vec::with_capacity(8);
-    for point in base {
-        let [x, y, weight] = rotate_core_point(point, quadrant);
-        for z in [slab.z0, slab.z1] {
-            controls.push([
-                add(
-                    mul(h, add(mul(center[0], weight)?, x)?)?,
-                    mul(mul(i128::from(z), weight)?, i128::from(slab.shift_mm[0]))?,
-                )?,
-                add(
-                    mul(h, add(mul(center[1], weight)?, y)?)?,
-                    mul(mul(i128::from(z), weight)?, i128::from(slab.shift_mm[1]))?,
-                )?,
-                mul(mul(h, i128::from(z))?, weight)?,
-                mul(h, weight)?,
-            ]);
-        }
-    }
-    let name = ["east", "north", "west", "south"][quadrant];
+    let controls = slab.sweep().core(bore.center_mm, bore.radius_mm, quadrant);
+    let name = QUADRANTS[quadrant];
     block_from_homogeneous(
         format!(
             "bore_{}_core_sector_{name}_z{}_{}",

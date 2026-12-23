@@ -7,12 +7,6 @@ fn coefficient(x: f64) -> Result<i128, &'static str> {
     }
     Ok((x * SCALE as f64).round() as i128)
 }
-fn gcd(mut a: i128, mut b: i128) -> i128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a.abs()
-}
 pub(crate) fn lift(
     p: &SectionPatch,
     depth: f64,
@@ -31,15 +25,6 @@ pub(crate) fn lift(
             net.push(h);
         }
     }
-    let factor = net.iter().flatten().copied().fold(0, gcd).max(1);
-    net.into_iter()
-        .map(|p| {
-            let mut control = [0; 4];
-            for (i, n) in p.iter().enumerate() {
-                control[i] = i64::try_from(n / factor)
-                    .map_err(|_| "face frame exceeds exact homogeneous range")?
-            }
-            Ok(control)
-        })
-        .collect()
+    const RANGE: &str = "face frame exceeds exact homogeneous range";
+    crate::exact::homogeneous_i64(&net, RANGE, [RANGE; 4])
 }

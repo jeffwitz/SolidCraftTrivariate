@@ -1,9 +1,57 @@
 # General edge path: resumption guide
 
-**2026-12-22 · paused opt-in station work.** Local checkpoint `7ca1c786` on
-`capability/regular-sections` is not a replacement of the ring planner or
-a frozen measurement. See [the status entry](../STATUS.md) before resuming;
-the separate oblique stack and prior worktrees were archived, not merged.
+**23 December 2026 · integration follow-up.** The PH regression passed,
+but `4b5ab790` and `b4dca836` failed multiblock certification, `c6083157`
+failed concurrent STEP readback and `24595ecf` failed host region identity.
+Keep all four failures. See the [repair record](../reviews/2026-12-22-consolidation/README.md#design-regions-and-mechanical-replay)
+and [PR 308](https://github.com/jeffwitz/SolidCraftTrivariate/pull/308) for
+the final combined gate. The approved scope and D4 protections are unchanged.
+The following checkpoints describe earlier, different revisions.
+
+**22 December 2026 · approved integration.** Both outstanding decisions
+were approved and implemented (`4d10de7f`, `9829f3d6`). The combined gate
+includes the PH collar change, not the other way round. Use the clean PR
+head and the [integration record](../reviews/2026-12-22-consolidation/README.md#approved-integration)
+for qualification; retain the earlier T3 failure as historical evidence.
+The following checkpoints describe earlier, different revisions.
+
+**2026-12-22 19:37 CET · local gate checkpoint, not a T3 receipt.**
+`edge_treatment_curved::noncircular_ph_nurbs_rim_uses_its_true_perimeter_and_curvature`
+passed in the running `4b5ab790` T3 and in a release run on `6e86204a`.
+The latter also passed uncached T2, publication and the [directed checks](../reviews/2026-12-22-consolidation/README.md).
+Neither complete T3 has been established. The [axial replay review](../blockers/2026-12-22-station-axial-replay.md)
+at `f081390b` is outside the proposed candidate and changes no admission.
+Keep the historical failed qualification and run all of T3 on the exact
+candidate before integration. No change to D4 or owner decisions.
+
+**2026-12-22 · export follow-up.** `6d5a5a5a` adds a separate
+[STEP presentation rule](../capabilities/ruled-step-gauge.md). It neither
+modifies the PH volume nor rewrites the persistent selection clock. See
+[through-section controls](../reviews/2026-12-22-consolidation/README.md#through-section-recovery-check).
+The earlier T2 and publication on `e796ab1c` predate this change. Do not
+reuse them as a final qualification or integrate on the strength of the
+separate PH-only T3.
+
+**2026-12-22 · local consolidation, not yet integrated.** The
+[regression index](../reviews/2026-12-22-consolidation/README.md) lists
+the individual tips and exact commands. The PH repair is `4b5ab790`.
+STEP boundary sewing also accepts exactly affine rational curves via
+`2fb4ab7d`, retaining the true-reversal refusal. Neither changes D4, the
+geometric domain of the templates or admission for analysis. The initial
+T3 on `4b5ab790` does not cover subsequent work. Keep `main` on hold until
+full qualification on the actual integration revision, including PH replay.
+
+**2026-12-22 · PH focused repair.** [Common radial substitution](../capabilities/compact-ruled-collars.md)
+passes the original exact 1/8 mm chamfer and fillet, volume and STEP oracle.
+The full-suite failure below is historical; the replacement T3 is not yet qualified.
+
+**2026-12-22 · T3 stopped on issue #28.** The previous pause at
+`7ca1c786` is historical. The oblique and opt-in station routes are on
+`main`, not a replacement of ring planning. See the [route inventory](../reviews/2026-12-22-construction-routes/README.md).
+T3 on `bcfce3e6` exited 2. The 1/8 mm noncircular PH chamfer still fails
+alone during `curved_band::oriented_piece` net encoding. Retain the
+whole-body oracle and resume from the [blocker](../blockers/2026-12-22-closed-collar-t3.md),
+not the separate station matrix retry. No change to edge construction.
 
 Kind: Capability (planning). **Single entry point** for resuming the mission
 "general path for fillets and chamfers" (owner brief of 2026-12-04, lots

@@ -26,17 +26,10 @@ fn mul(a: i128, b: i128) -> Result<i128, &'static str> {
     a.checked_mul(b).ok_or("countersink_integer_overflow")
 }
 
-fn gcd(mut a: u128, mut b: u128) -> u128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a
-}
-
 fn make_block(
     id: String,
     degrees: [usize; 3],
-    mut controls: Vec<[i128; 4]>,
+    controls: Vec<[i128; 4]>,
 ) -> Result<BracketBlock, &'static str> {
     let expected = degrees.into_iter().try_fold(1_usize, |count, degree| {
         count
@@ -46,33 +39,15 @@ fn make_block(
     if controls.len() != expected || controls.iter().any(|p| p[3] <= 0) {
         return Err("countersink_invalid_homogeneous_net");
     }
-    let common = controls
-        .iter()
-        .flatten()
-        .fold(0_u128, |g, x| gcd(g, x.unsigned_abs()));
-    if common == 0 {
-        return Err("countersink_zero_homogeneous_net");
-    }
-    let divisor = i128::try_from(common).map_err(|_| "countersink_integer_overflow")?;
-    for p in &mut controls {
-        for x in p {
-            *x /= divisor;
-        }
-    }
+    let controls = crate::exact::homogeneous_i64(
+        &controls,
+        "countersink_zero_homogeneous_net",
+        ["countersink_control_exceeds_i64"; 4],
+    )?;
     Ok(BracketBlock {
         id,
         degrees,
-        controls: controls
-            .into_iter()
-            .map(|p| {
-                Ok([
-                    i64::try_from(p[0]).map_err(|_| "countersink_control_exceeds_i64")?,
-                    i64::try_from(p[1]).map_err(|_| "countersink_control_exceeds_i64")?,
-                    i64::try_from(p[2]).map_err(|_| "countersink_control_exceeds_i64")?,
-                    i64::try_from(p[3]).map_err(|_| "countersink_control_exceeds_i64")?,
-                ])
-            })
-            .collect::<Result<Vec<_>, _>>()?,
+        controls,
     })
 }
 
@@ -81,22 +56,11 @@ fn slice_block(
     height: i32,
     layer: Layer,
 ) -> Result<BracketBlock, &'static str> {
-    let [du, dv, dw] = block.degrees;
+    let dw = block.degrees[2];
     if dw != 1 {
         return Err("countersink_source_not_linear_in_z");
     }
-    let mut controls = Vec::with_capacity(block.controls.len());
-    for u in 0..=du {
-        for v in 0..=dv {
-            let lower = block.controls[(u * (dv + 1) + v) * 2].map(i128::from);
-            let upper = block.controls[(u * (dv + 1) + v) * 2 + 1].map(i128::from);
-            for z in [layer.z0, layer.z1] {
-                controls.push(std::array::from_fn(|k| {
-                    i128::from(height - z) * lower[k] + i128::from(z) * upper[k]
-                }));
-            }
-        }
-    }
+    let controls = crate::exact::linear_layer(&block.controls, height, [layer.z0, layer.z1])?;
     let prefix = block
         .id
         .strip_suffix(&format!("_z0_{height}"))

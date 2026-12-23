@@ -378,9 +378,13 @@ solid with 140 boundary faces and volume 871.43658667 mm³.
    target/release/solidcraft-trivariate export-step pockets.json pockets.step
    solidcraft pockets.step
 
-The qualified constructor checks the complete fixed recipe. Smooth periodic
-profiles with disjoint openings as in the 40 mm reference require an extension
-of this arrangement.
+The Rust constructor reads the stock, ordered profiles, directions and
+blind depths. It accepts a piecewise quadratic lower wall and a rectangular
+second profile of the same width, with shared ends and one strict interior
+crossing throughout the footprint. In this example changing the first depth
+from 7 to 8 mm removes another 16 cubic millimetres. Neither profile is a
+smooth periodic oval. Disjoint openings, exits through stock and crossings
+outside their common depth are not covered by this arrangement.
 
 Native rendering checks
 -----------------------

@@ -49,7 +49,7 @@ fn direction(mut v: Point, grid: &Q) -> Point {
     u
 }
 
-fn arc(a: &Point, b: &Point) -> Result<Net> {
+pub(super) fn arc(a: &Point, b: &Point) -> Result<Net> {
     let cross = cross2(a, b);
     if !cross.is_positive() {
         return Err("unproved minor circular arc".into());
@@ -185,6 +185,14 @@ fn wrap(sections: &[Section], rows: &[Ring], unit: &[Net]) -> Result<Vec<Chart>>
     Ok(out)
 }
 
+pub(super) fn directions(ring: &Ring, c: &Point) -> Vec<Point> {
+    let grid = n(2 * ring.points.len().next_power_of_two() as i64);
+    ring.points
+        .iter()
+        .map(|v| direction(sub(v, c), &grid))
+        .collect()
+}
+
 pub(super) fn charts(outlines: Vec<Outline>) -> Result<Vec<Chart>> {
     let ring = outlines
         .iter()
@@ -194,12 +202,7 @@ pub(super) fn charts(outlines: Vec<Outline>) -> Result<Vec<Chart>> {
         })
         .ok_or("missing reference polygon")?;
     let c = centre(&ring.points)?;
-    let grid = n(2 * ring.points.len().next_power_of_two() as i64);
-    let rays = ring
-        .points
-        .iter()
-        .map(|v| direction(sub(v, &c), &grid))
-        .collect::<Vec<_>>();
+    let rays = directions(ring, &c);
     let unit = (0..rays.len())
         .map(|i| arc(&rays[i], &rays[(i + 1) % rays.len()]))
         .collect::<Result<Vec<_>>>()?;

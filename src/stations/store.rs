@@ -13,7 +13,16 @@ struct Rail {
     qualified: bool,
 }
 impl Rail {
-    fn new(s: &RegularSection, parts: &[Segment]) -> Result<Self> {
+    fn new(s: &RegularSection, parts: &[Segment], retained: Option<usize>) -> Result<(Self, bool)> {
+        if let Some(count) = retained {
+            if !(1..=spline::MAX_EXTRACTED_CELLS).contains(&count)
+                || parts.len() != 1
+                || parts[0].columns.len() != 2
+            {
+                return Err("invalid retained axial subdivision".into());
+            }
+        }
+        let mut pinned = false;
         let sizes = rigid::sizes(s);
         let degree = parts
             .iter()
@@ -29,7 +38,9 @@ impl Rail {
         };
         let mut breaks = vec![];
         for part in parts {
-            let (count, ok) = rigid::partition(part, sizes.as_ref());
+            let (natural, ok) = rigid::partition_at(part, sizes.as_ref(), retained);
+            let count = retained.unwrap_or(natural);
+            pinned |= count != natural;
             r.qualified &= ok;
             if breaks.last().copied().unwrap_or(0) + count > spline::MAX_EXTRACTED_CELLS {
                 return Err("station span budget".into());
@@ -46,7 +57,7 @@ impl Rail {
             }
         }
         r.knots.push(Ratio::one());
-        Ok(r)
+        Ok((r, pinned))
     }
     fn append(&mut self, part: &Segment, count: usize) -> Result<()> {
         let mut c = bezier::elevate(&part.columns, self.degree)?;
@@ -92,7 +103,28 @@ fn seam(body: &mut NurbsBody) -> Result<()> {
     Ok(())
 }
 pub(super) fn lift(section: &RegularSection, parts: &[Segment], closed: bool) -> Result<Solid> {
-    let r = Rail::new(section, parts)?;
+    let (r, _) = Rail::new(section, parts, None)?;
+    assemble(section, r, closed)
+}
+
+/// Only an extrusion can retain an axial grid. Its clock is uniform and
+/// fully determined by the span count. All other laws keep their planner.
+pub(super) fn retained_line(
+    section: &RegularSection,
+    f: &Frame,
+    length: Q,
+    count: usize,
+) -> Result<(Solid, bool)> {
+    f.validate()?;
+    let part = rigid::straight(&mut f.clone(), length)?;
+    let (r, pinned) = Rail::new(section, &[part], Some(count))?;
+    if !r.qualified {
+        return Err("retained station grid lacks closed-span condition proof".into());
+    }
+    Ok((assemble(section, r, false)?, pinned))
+}
+
+fn assemble(section: &RegularSection, r: Rail, closed: bool) -> Result<Solid> {
     let mut body = section.unit_prism().clone();
     for p in &mut body.parents {
         let count = p.controls.len() / 2 * r.stations.len();

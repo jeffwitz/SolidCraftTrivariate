@@ -135,6 +135,81 @@ call still lifts first and checks the physical bodies with unit scale.
   regular_sections --test section_bridges --test section_refinement --test
   section_search`: 29 active passed, one ignored. No held-out result or T3.
 
+## Reuse inside a single search
+
+Polygonal P2/P3 only. A map and its local proof are functions of **all**
+ordered, oriented homogeneous side nets, including weights, multiplicities
+and interior controls. Reuse an identical local result (including a failed
+chart) across proposals in that search only. Do not equate rotated, reversed
+or differently parameterized cycles, even if they bound the same material.
+The cache is fresh on entry and dropped on return. It is not keyed by ids.
+
+For `n` boundary half-edges, substitute slots `0..n` for their labels before
+calling the same chart planner, starting the synthetic edge counter at `n`.
+Their temporary twin labels therefore start at `2n`. In a new arrangement,
+slot `i` maps back to `face.cycle[i]` and a synthetic label `2n+k` becomes
+`2*next_edge+k`. This preserves twin parity and every parameter interval.
+No adjacency, source ownership, volumetric proof, grade, support check or
+interface is transferred. A missing slot is a refusal. Cache admission
+counts the side and map nets against the common control budget; saturation
+stops insertion, not planning. No tolerance, ordering, search limit or
+regularity change. The original L1 entry point does not use this cache.
+
+Check the local relabeling, alternative nets on identical endpoints, cyclic
+order, capacity and inconsistent incidence with the library tests. The
+[exposed profile](../plans/2026-12-23-section-reuse.md) compares complete
+trial and native outputs, not just cost. No solver or edit claim.
+
+### Development evidence for local reuse
+
+[Protocol](../plans/2026-12-23-section-reuse.md) fixed at `2441f8a9`.
+Same release runner (`rustc 1.99.1`, Linux x86-64) for `9bae3a9b` and the
+source tree of `73eb82ea`, already parsed inputs, one warmup, three pairs
+AB, BA, AB per entry. Process CPU in seconds, medians, no trimming. The
+first two rows are witnesses, not part of the 500-case development census.
+
+| Input | Without reuse | With reuse |
+|---|---:|---:|
+| `plate` | 3.6519 | 2.2842 |
+| `offset` | 3.1564 | 2.6255 |
+| `skew-22` | 2.6575 | 1.9039 |
+| `margin-29` | 2.6357 | 2.1174 |
+| `cluster-7` | 6.8890 | 3.5180 |
+| `cluster-22` | 9.0031 | 6.5065 |
+| `cluster-37` | 6.4476 | 3.5516 |
+| `grid-2` | 5.5630 | 3.9756 |
+| `row-24` | 2.5508 | 1.4777 |
+| `slit-28` | 2.2981 | 1.3282 |
+| `notch-11` | 1.4724 | 1.0255 |
+| Sum of case medians | 46.3256 | 30.3139 |
+
+The sum fell by 34.56% on these 11 inputs only. Across all **502**
+exposed jobs (25,559 trials in one pass), compare full runner output byte
+for byte: before reuse, with reuse, and with reuse after a cyclic change
+of stock and hole starts carrying their ids. No differences. Compare both
+native networks to the audited census. The output includes complete trial
+diagnostics (including refusals), strict and selected indices, refinement
+report and stop state. This is separate from the oblique test above.
+Of the 500 development inputs, 302 reached a budget. A certified choice
+is not an optimality claim. Neither CPU result nor identity establishes
+host latency, performance elsewhere or a solver result.
+
+Library (`--profile iter`): 528 passed, five ignored. Release integration
+(`regular_sections`, `section_bridges`, `section_refinement`, `section_search`):
+29 passed, one ignored. No change of dispatch or held-out data.
+
+### Independent interchange readback
+
+The 502 selected native bodies measured at `20021714` were input to the
+separate typed overflow fix `5281264a` (#315). The offline exporter audited
+both design edges and the conforming view. Open Cascade read all 502 in
+each view. Maximum absolute volume discrepancy against exact recipe moments:
+2.33e-10 and 4.66e-10 mm³ respectively, maximum absolute centroid component
+error below 8.53e-14 mm. These are checks of exports of the **originals**,
+not of all edited documents, not host delivery or general approximation bounds.
+The old P2 study has a different denominator (485 admitted, 17 refused).
+Neither test silently converts a construction refusal into a STEP pass.
+
 ## Retaining a selection
 
 A successful result also carries an [in-memory realization](section-replay.md)

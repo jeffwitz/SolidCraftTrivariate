@@ -201,3 +201,23 @@ development; individual timing is deferred until the optional tool is
 installed for a T3 profile refresh. The proposed 80–95% reduction remains an
 objective, not a measured result: the current comparison uses a deliberately
 smaller test scope than the historical exhaustive campaigns.
+
+## Independent T3 verdicts
+
+Run `make check-full VALIDATION_NO_CACHE=1` from a clean checkout for
+integration. The outer validation receipt still covers the **whole** run.
+The [suite driver](../scripts/qualification_suites.py) preserves the 89
+leaf commands from PR 308, in order, as 18 serial suites. It adds only
+`--no-fail-fast` to the broad Cargo discovery step. This also separates
+Python discovery from a Rust failure. No concurrency: prerequisites and
+files under `build/` and `target/` are shared. Dependent commands inside a
+suite still stop on failure. The common axial audit runs once as before.
+
+Each fresh run creates `build/t3/<run>/summary.json` and one log per suite.
+An ordinary failure is retained, later suites run, and the aggregate fails.
+A source change (including a different HEAD on the same tree) aborts the
+run. Interrupted, incomplete and dirty runs cannot qualify. Per-suite logs
+are diagnostic, not credits to mix across attempts. There is no resume or
+choice of a smaller T3. The driver's tests simulate failures and compare
+the expanded command list to the pre-split baseline, not to an abbreviated
+manifest. They do not execute T3 themselves.

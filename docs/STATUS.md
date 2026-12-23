@@ -26,11 +26,10 @@ weakening certificates or repartitioning for an analysis target.
 ## Current work
 
 - #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
-- #319–322 and #325: [locked policies](capabilities/section-replay.md), polygon proposals and [curved P1 bounds](capabilities/section-refinement.md).
-  All six proposal labels are checked at compile time. P3 is polygonal. Keep D8 and require full T3 on this batch.
-- CI: [lighter checks for plain notes; no duplicate nightly on the same marked SHA](validation.md); explicit qualification still runs all 18 suites.
-- [Mixed openings](capabilities/section-bridges.md#reentrant-and-oblique-openings-in-separate-chambers): 19/20 A or B, retain one D8 refusal and a [conforming-view limitation](blockers/2026-12-23-contracting-section-view.md).
-- Next: curved search, then locked hole moves. No default change.
+- #326 integrated #319–322 and #325 at `c68d5d9d`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51435671201), [locked policy](capabilities/section-replay.md) covers all six proposals.
+- #327 at `cf380df1`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51439087234) on the [validation gate](validation.md). Plain notes and already marked nightly revisions avoid redundant builds.
+- #328 at `5a905a00`: [T2 + module checks](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51444142552), not T3. [Mixed openings](capabilities/section-bridges.md#reentrant-and-oblique-openings-in-separate-chambers): 19/20 A or B, one D8 refusal and a [conforming-view limitation](blockers/2026-12-23-contracting-section-view.md).
+- P1 can bound curved maps. P3 is polygonal. Next: curved search, then locked hole moves. Keep D8; no waiver requested.
 - The 502 inputs and reviewer examples are development only. No reserved draw,
   host permissions, solver admission or default planner switch.
 

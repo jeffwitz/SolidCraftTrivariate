@@ -1,4 +1,4 @@
-# Locked section replay — P4 in memory
+# Locked section replay — P4
 
 **Capability, explicit library operation only.** A successful polygonal
 [search](section-search.md) returns a sealed `Realization`. It owns the
@@ -33,12 +33,10 @@ changing the definition or current body. Never silently search for a
 replacement. Angular thresholds and the physical limit remain those of
 [P1](section-refinement.md); solver and field reuse are unqualified.
 
-## Scope and evidence
+## Scope of the in-memory operation (#319)
 
-No persistence of the handle, document upgrade, default switch or undo
-integration. A native body round trip here keeps the handle alive, not a
-restart. See the [restart gate](../blockers/2026-12-23-section-restart.md) and
-[open storage decision](../decisions/2026-12-23-section-realization.md).
+A native body round trip with the handle alive is not a restart. These
+checks precede the [separate prototype](#immutable-revision-prototype).
 
 `cargo test --profile iter --locked --offline --test section_bridges -- replay::`
 checks 50 deterministic distinct straight stocks and their oblique, translated
@@ -112,3 +110,64 @@ the planar centroid and use `(h + 1) / 2` axially. Maximum absolute volume
 discrepancy below 2.33e-10 and 3.50e-10 mm³ respectively, each centroid
 component below 1.00e-13 mm. These checks cover separate revisions through
 the native wire format, not a combined kernel build or a host document.
+
+## Immutable revision prototype
+
+**Capability / separate from #319.** [Owner-approved scope](../decisions/2026-12-23-section-realization.md),
+not a stable public encoding. Only `NativeFeature::compile_locked_section`
+starts a search. The existing immutable revision contains the unchanged
+ordered definition, an automatic policy under `section.replay`, and one
+native body. `polygonal-section:locked-charts-v1` identifies the policy,
+not a new body or recipe family. The reference covers the entire revision.
+The policy binds the definition, intrinsic anchor, named wall intervals,
+ordered cuts, designated junctions, actual face factorizations (fan or
+ordered corner indices), parent names, directional and axial factors and
+grade. Proposal kind is diagnostic; no search ordinal, temporary cell,
+editable wall, alternate body, or geometric substitute is saved.
+
+* On explicit creation, replay the encoding and require body equality before
+  returning. On `verified_revision`, verify the external reference, check
+  the data and rebuild wall pieces from source intervals. Require ordered,
+  gap-free coverage and exact incidence: cuts in material, no crossings
+  or overlaps, split junctions and a connected graph. Replay the recorded
+  charts and grid through L1; never run chart selection or layout search.
+  Reapply D8, physical mapping and regularity tests and compare the entire
+  canonical record, including the saved body and lineage. Do not construct
+  a volume from untrusted saved dimensions. A digest is not a proof.
+* Bounds on the parsed recipe and policy, separately: depth 12, at most
+  `spline::MAX_CONTROLS` nodes each, lists/maps up to 256, keys up to 128
+  bytes, strings up to 256 and numbers up to 64. At most 256 source edges
+  and 256 split pieces plus cuts in aggregate. Use canonical stored ratios,
+  factors in {1, 2, 4, 8, 16} and at most `spline::MAX_CONTROLS` total
+  tensor spans. These are refusal budgets, not geometric tolerances.
+* `edit_locked_section` takes the entire revised definition. Keep the
+  in-memory edit contract above, including the old-body check. Replace
+  state only after the new policy also passes readback. A changed opening,
+  treatment, non-through extent, unsupported policy, stale binding, lost
+  identity, failed proof or unrepresentable result cannot trigger a new
+  plan. An old feature without this policy cannot use this operation.
+  No changes to host permissions, dimensional fallback, solver admission
+  or the default constructor. An internal cut remains unselectable.
+
+### Development checks at `1caf85ac`
+
+`cargo test --profile iter --locked --offline --test section_bridges
+--test section_patches --test station_recipes`: 16, 49 and 8 active
+passed; 31 and 2 pre-existing ignored cases in the last two suites were
+not run. The 50-stock generator and its transformed copies also pass
+through the revision reader, edit and exact restoration, including refusal
+of the first excessive height. Negative tests rehash the altered revision
+and body. A child process reopens a two-layer revision, edits height 300
+to 160 (a new search would use one layer), and refuses 401. The parent
+restores either immutable reference. This is not a host undo test.
+
+`cargo build --profile iter --offline --locked --example section_revision`:
+use `create` on one definition, `reopen` on `{text, reference}` and `edit`
+with an additional `design`, each invocation in a fresh process. On
+`plate`, `offset` and indices 0–4 from each of the ten exposed P3 families,
+52/52 old and +1 mm records (45 A, 7 B) matched the audited in-memory
+bodies. The independent axial oracle checked 893 wall pieces. Reopen both
+states, then restore the original height: all 52 original revision texts
+were recovered byte for byte. Not a new draw, cost measurement or T3.
+No combined test with later proposal kinds, no curves, independent hole
+motion, host document or format freeze.

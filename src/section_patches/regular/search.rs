@@ -21,6 +21,7 @@ pub enum Proposal {
     Slide,
     Bridge,
     Host,
+    Extension,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -294,6 +295,24 @@ fn plan(recipe: &Json, include_bridges: bool) -> Result<Selected, Refusal> {
             search.offer(Proposal::Host, variant, host::cuts(&original, &rings));
             variant += 1;
         });
+        if let Some(strips) = cuts::chords::extensions(&original) {
+            for (axis, lines) in strips.into_iter().enumerate() {
+                let mut contours = original.clone();
+                for line in &lines {
+                    for p in [&line.from, &line.to] {
+                        for c in &mut contours {
+                            cuts::chords::install(c, p);
+                        }
+                    }
+                }
+                let input = ArrangementInput {
+                    contours,
+                    cuts: lines,
+                    designated: BTreeSet::new(),
+                };
+                search.offer(Proposal::Extension, axis, Ok(input));
+            }
+        }
     }
     search.finish(stop)
 }

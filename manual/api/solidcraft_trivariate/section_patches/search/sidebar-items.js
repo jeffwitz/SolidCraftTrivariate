@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Proposal","Refusal","Reject","Stop"],"fn":["bridge_inventory","plan_section","plan_with_bridges"],"struct":["Selected","Trial"]};

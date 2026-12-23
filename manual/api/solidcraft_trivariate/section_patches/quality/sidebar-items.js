@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Failure","Level"],"fn":["refined_section"],"struct":["ParentGrid","RefinedSection","Report"]};

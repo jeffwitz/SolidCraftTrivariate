@@ -39,15 +39,28 @@ use num_bigint::BigInt;
 use num_integer::Integer;
 use num_traits::{One, ToPrimitive, Zero};
 
-pub(crate) const NET_OVERFLOW: &str = "rational homogeneous net exceeds i64";
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum NetError {
+    InvalidWeights,
+    Overflow,
+}
+
+impl NetError {
+    pub(crate) fn message(self) -> &'static str {
+        match self {
+            Self::InvalidWeights => "rational homogeneous net has no positive weight",
+            Self::Overflow => "rational homogeneous net exceeds i64",
+        }
+    }
+}
 
 /// Unique primitive net with positive weights. An integral translation is
 /// unimodular in homogeneous space and preserves this gauge exactly.
 fn primitive_net(
     controls: &[[num_rational::BigRational; 4]],
-) -> Result<Vec<[BigInt; 4]>, &'static str> {
+) -> Result<Vec<[BigInt; 4]>, NetError> {
     if controls.is_empty() || controls.iter().any(|point| point[3] <= Zero::zero()) {
-        return Err("rational homogeneous net has no positive weight");
+        return Err(NetError::InvalidWeights);
     }
     let denominator = controls
         .iter()
@@ -76,12 +89,27 @@ fn primitive_net(
 pub(crate) fn encode_homogeneous_q(
     controls: &[[num_rational::BigRational; 4]],
 ) -> Result<Vec<[i64; 4]>, &'static str> {
+    encode_at_origin(controls, [0; 3]).map_err(NetError::message)
+}
+
+/// The translation commutes with primitive normalization. Do it on
+/// integers so that the accepted range and the actual encoding coincide.
+pub(crate) fn encode_at_origin(
+    controls: &[[num_rational::BigRational; 4]],
+    origin: [i64; 3],
+) -> Result<Vec<[i64; 4]>, NetError> {
     primitive_net(controls)?
-        .iter()
-        .map(|p| {
+        .into_iter()
+        .map(|mut p| {
+            if origin != [0; 3] {
+                for i in 0..3 {
+                    let shift = &p[3] * origin[i];
+                    p[i] -= shift;
+                }
+            }
             let mut out = [0; 4];
             for (x, n) in out.iter_mut().zip(p) {
-                *x = n.to_i64().ok_or(NET_OVERFLOW)?;
+                *x = n.to_i64().ok_or(NetError::Overflow)?;
             }
             Ok(out)
         })
@@ -100,19 +128,19 @@ impl IntegralOrigins {
     pub(crate) fn include(
         &mut self,
         controls: &[[num_rational::BigRational; 4]],
-    ) -> Result<(), &'static str> {
+    ) -> Result<(), NetError> {
         for p in primitive_net(controls)? {
             let w = &p[3];
             if w.to_i64().is_none() {
-                return Err(NET_OVERFLOW);
+                return Err(NetError::Overflow);
             }
             for ([lo, hi], x) in self.0.iter_mut().zip(&p) {
                 let a = (x - i64::MAX).div_ceil(w);
                 let b = (x - i64::MIN).div_floor(w);
-                *lo = a.max((*lo).into()).to_i64().ok_or(NET_OVERFLOW)?;
-                *hi = b.min((*hi).into()).to_i64().ok_or(NET_OVERFLOW)?;
+                *lo = a.max((*lo).into()).to_i64().ok_or(NetError::Overflow)?;
+                *hi = b.min((*hi).into()).to_i64().ok_or(NetError::Overflow)?;
                 if *lo > *hi {
-                    return Err(NET_OVERFLOW);
+                    return Err(NetError::Overflow);
                 }
             }
         }

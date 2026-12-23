@@ -10,7 +10,12 @@ use crate::{
     bracket::BracketBlock,
     bracket_json,
     constraint_system::Ratio,
-    exact::{bezier, spline::SplineError, spline_tensor::map_axis, vector::encode_homogeneous_q},
+    exact::{
+        bezier,
+        spline::SplineError,
+        spline_tensor::map_axis,
+        vector::{encode_at_origin, IntegralOrigins, NetError},
+    },
     incidence::{enumerate_faces, BlockSide, Orientation},
     json::{object, Json},
     nurbs_interface::{BoundaryRegion, VolumeInterface},
@@ -179,11 +184,35 @@ fn close_grid(body: &NurbsBody, budget: usize) -> Result<Grid> {
     Ok(grid)
 }
 
+enum ViewError {
+    Geometry(String),
+    Coefficient(NetError),
+}
+
+impl From<String> for ViewError {
+    fn from(error: String) -> Self {
+        Self::Geometry(error)
+    }
+}
+
+impl From<ViewError> for String {
+    fn from(error: ViewError) -> Self {
+        match error {
+            ViewError::Geometry(e) => e,
+            ViewError::Coefficient(e) => {
+                format!("temporary cell coefficient encoding: {}", e.message())
+            }
+        }
+    }
+}
+
+type ViewResult<T> = std::result::Result<T, ViewError>;
+
 fn extract<T>(
     body: &NurbsBody,
     grid: Grid,
-    mut make: impl FnMut(&BezierCellView, [[Q; 2]; 3], [usize; 3]) -> Result<T>,
-) -> Result<Vec<T>> {
+    mut make: impl FnMut(&BezierCellView, [[Q; 2]; 3], [usize; 3]) -> ViewResult<T>,
+) -> ViewResult<Vec<T>> {
     let mut cells = Vec::new();
     for (source, coordinates) in body.parents.iter().zip(grid) {
         let expected = coordinates
@@ -218,7 +247,9 @@ fn extract<T>(
             }
         }
         if descendants.len() != expected {
-            return Err("temporary restrictions do not cover the parent grid".into());
+            return Err(ViewError::Geometry(
+                "temporary restrictions do not cover the parent grid".into(),
+            ));
         }
         descendants.sort_by_key(|(index, _)| *index);
         cells.extend(descendants.into_iter().map(|(_, cell)| cell));
@@ -243,7 +274,7 @@ fn restrict_view(
     source: &BezierCellView,
     domain: [[Q; 2]; 3],
     index: [usize; 3],
-) -> Result<BezierCellView> {
+) -> ViewResult<BezierCellView> {
     restrict_in_frame(source, domain, index, [0; 3])
 }
 
@@ -252,19 +283,10 @@ fn restrict_in_frame(
     domain: [[Q; 2]; 3],
     index: [usize; 3],
     origin: [i64; 3],
-) -> Result<BezierCellView> {
+) -> ViewResult<BezierCellView> {
     let stored_domain = stored_domain(&domain)?;
-    let mut net = restricted_controls(source, &domain)?;
-    if origin != [0; 3] {
-        for p in &mut net {
-            for a in 0..3 {
-                let shift = &p[3] * num_bigint::BigInt::from(origin[a]);
-                p[a] -= shift;
-            }
-        }
-    }
-    let controls = encode_homogeneous_q(&net)
-        .map_err(|e| format!("temporary cell coefficient encoding: {e}"))?;
+    let net = restricted_controls(source, &domain)?;
+    let controls = encode_at_origin(&net, origin).map_err(ViewError::Coefficient)?;
     Ok(BezierCellView {
         parent_id: source.parent_id.clone(),
         domain: stored_domain,
@@ -574,7 +596,11 @@ impl NurbsBody {
     /// Exact temporary tensor cells, including propagated partial interface
     /// and exterior bounds, retaining each persistent parent's parameter domain.
     pub(crate) fn exact_conforming_cells(&self, budget: usize) -> Result<Vec<BezierCellView>> {
-        self.validate_structure()?;
+        self.world_cells(budget).map_err(String::from)
+    }
+
+    fn world_cells(&self, budget: usize) -> ViewResult<Vec<BezierCellView>> {
+        self.validate_structure().map_err(str::to_owned)?;
         extract(self, close_grid(self, budget)?, restrict_view)
     }
 
@@ -589,12 +615,11 @@ impl NurbsBody {
             let bounds = stored_domain(&domain)?;
             match restrict_view(cell, domain, index) {
                 Ok(view) => Ok((view, bounds)),
-                Err(e) if e.starts_with("temporary cell coefficient encoding:") => {
-                    Ok((cell.clone(), bounds))
-                }
+                Err(ViewError::Coefficient(NetError::Overflow)) => Ok((cell.clone(), bounds)),
                 Err(e) => Err(e),
             }
         })
+        .map_err(String::from)
     }
 
     /// Builds and checks one closed exterior shell from temporary cell views.
@@ -762,13 +787,9 @@ impl NurbsBody {
 
     /// Exact stored boundary in world coordinates; parents remain byte-identical.
     pub fn export_step(&self) -> Result<String> {
-        use crate::exact::vector::{IntegralOrigins, NET_OVERFLOW};
-        let (cells, origin) = match self.exact_conforming_cells(DEFAULT_CELL_BUDGET) {
+        let (cells, origin) = match self.world_cells(DEFAULT_CELL_BUDGET) {
             Ok(cells) => (cells, [0; 3]),
-            Err(e)
-                if e.strip_prefix("temporary cell coefficient encoding: ")
-                    == Some(NET_OVERFLOW) =>
-            {
+            Err(ViewError::Coefficient(NetError::Overflow)) => {
                 // No parent edit or change of shell: only the temporary
                 // coefficient frame changes. Intersect all constraints before
                 // narrowing any shifted net. Keep the same grid and budget.
@@ -777,13 +798,13 @@ impl NurbsBody {
                 extract(self, grid.clone(), |source, domain, _| {
                     possible
                         .include(&restricted_controls(source, &domain)?)
-                        .map_err(|_| e.clone())
+                        .map_err(ViewError::Coefficient)
                 })?;
                 let origin = possible.center();
                 let cells = extract(self, grid, |s, d, i| restrict_in_frame(s, d, i, origin))?;
                 (cells, origin)
             }
-            Err(e) => return Err(e),
+            Err(e) => return Err(e.into()),
         };
         let view = cell_view(self, cells)?;
         crate::step_boundary::write_local_shell(checked_shell(&view)?, origin)

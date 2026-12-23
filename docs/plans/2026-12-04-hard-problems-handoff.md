@@ -68,6 +68,15 @@ compares four routes at the authored height, not the unit height of the L1
 witness. Preserve the three D4 boundary cases. No qualification, treatment,
 support, saved-body or solver change. T3 split before P1.
 
+**23 December 2026 · Capability · temporary STEP representation.**
+[Common integer origin](../capabilities/step-local-origin.md), independent
+of the section search. `5281264a`: 15 view tests; all 485 exposed admitted
+P2 exports match the independent readback set except timestamps, including
+`cluster-48`. Keep the 17 construction misses and the intrinsic weight
+refusal. No change of persistent geometry, analysis, host or tolerance.
+No pending decision. Main `931df713`; no integration before full T3 on the
+intended tree. The section drafts and U0 remain separate gates.
+
 **23 December 2026 · integration follow-up.** The PH regression passed,
 but `4b5ab790` and `b4dca836` failed multiblock certification, `c6083157`
 failed concurrent STEP readback and `24595ecf` failed host region identity.

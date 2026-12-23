@@ -18,8 +18,8 @@ mod model;
 mod validity;
 
 use crate::json::Json;
-pub(crate) use cells::coons;
 pub(crate) use cells::integral as integral_controls;
+pub(crate) use cells::{choose_scale, coons};
 pub(crate) use input::admits;
 pub(crate) use input::{decimal, parse_section, Loop, Sketch, Span};
 use std::collections::BTreeSet;

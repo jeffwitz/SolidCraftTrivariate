@@ -158,6 +158,9 @@ fn fifty_pairs_and_rotated_copies() {
         let run = |motion| plan_with_bridges(&recipe(&stock, &holes, h, motion)).unwrap();
         let s = run(ID);
         let b = run([0, 2, 2, -23, 76]);
+        let mut shifted = recipe(&stock, &holes, h, [0, 2, 2, -23, 76]);
+        reindex(&mut shifted, 1 + generated.len() % 3, true);
+        assert_identical_search(&b, plan_with_bridges(&shifted).unwrap());
         assert_eq!(score(&s), score(&b));
         assert_eq!(s.winner, b.winner);
         assert!(s
@@ -308,6 +311,75 @@ fn guarded_convex_cut_recoveries_preserve_design_walls() {
             assert_eq!(owners, expected);
             s.refined.body.export_step().unwrap();
             s.refined.body.export_step_split_edges().unwrap();
+        }
+    }
+}
+
+fn reindex(job: &mut Json, offset: usize, inner: bool) {
+    fn start(loop_: &mut Json, i: usize) {
+        let Json::Object(data) = loop_ else {
+            unreachable!()
+        };
+        for field in ["vertices", "entity_ids"] {
+            let Some(Json::Array(a)) = data.get_mut(field) else {
+                unreachable!()
+            };
+            let n = a.len();
+            a.rotate_left(i % n);
+        }
+    }
+    let Json::Object(j) = job else { unreachable!() };
+    start(j.get_mut("outer").unwrap(), offset);
+    if inner {
+        let Some(Json::Array(ops)) = j.get_mut("operations") else {
+            unreachable!()
+        };
+        for (i, op) in ops.iter_mut().enumerate() {
+            start(op, offset + i);
+        }
+    }
+}
+
+fn assert_identical_search(first: &Selected, next: Selected) {
+    assert_eq!(next.trials, first.trials);
+    assert_eq!(next.stop, first.stop);
+    assert_eq!((next.winner, next.strict), (first.winner, first.strict));
+    assert_eq!(next.initial, first.initial);
+    assert_eq!(next.refined, first.refined);
+}
+
+#[test]
+fn starting_vertex_cannot_trade_clearance_for_a_warning() {
+    let outer = vec![[0, 0], [144, 0], [144, 96], [0, 96]];
+    let holes = [
+        vec![[2, 25], [28, 25], [28, 61], [2, 61]],
+        vec![[89, 43], [119, 20], [114, 66]],
+    ];
+    for motion in [ID, [3, 4, 5, -21, 56]] {
+        let j = recipe(&outer, &holes, 22, motion);
+        let first = plan_with_bridges(&j).unwrap();
+        assert_eq!(first.refined.report.level, Level::A);
+        for i in 1..outer.len() {
+            let mut k = j.clone();
+            reindex(&mut k, i, i > 1);
+            let before = k.clone();
+            assert_identical_search(&first, plan_with_bridges(&k).unwrap());
+            assert_eq!(before, k);
+        }
+    }
+}
+
+#[test]
+fn a_symmetric_tie_keeps_the_same_wall_identities() {
+    let outer = vec![[0, 0], [70, 0], [70, 70], [0, 70]];
+    let holes = [vec![[20, 20], [50, 20], [50, 50], [20, 50]]];
+    for motion in [ID, [0, -2, 2, 70, -5]] {
+        let j = recipe(&outer, &holes, 15, motion);
+        let first = plan_with_bridges(&j).unwrap();
+        for i in 1..outer.len() {
+            let mut k = j.clone();
+            reindex(&mut k, i, true);
+            assert_identical_search(&first, plan_with_bridges(&k).unwrap());
         }
     }
 }

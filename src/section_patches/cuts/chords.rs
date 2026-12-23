@@ -38,7 +38,7 @@ fn unresolved(contours: &[Contour], cuts: &[Cut], groups: [&[usize]; 2]) -> Opti
     (owners.len() == groups[0].len() + groups[1].len()).then_some(pairs)
 }
 
-fn install(outline: &mut Contour, point: &P) {
+pub(crate) fn install(outline: &mut Contour, point: &P) {
     for (i, p) in outline.pieces.iter().enumerate() {
         let [a, b] = [0, 1].map(|j| affine(&p.controls[j]));
         if point == &a || point == &b {

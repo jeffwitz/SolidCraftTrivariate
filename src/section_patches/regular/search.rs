@@ -1,4 +1,6 @@
 //! Bounded search, single L1 closure and P1 certificate. No recipe dispatch.
+mod bridges;
+pub use bridges::bridge_inventory;
 mod frame;
 mod mobile;
 use super::{
@@ -14,6 +16,7 @@ pub enum Proposal {
     Original,
     Chord,
     Slide,
+    Bridge,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -174,6 +177,16 @@ impl Search<'_> {
 /// Opt-in comparison. The first L1 solution is never displaced by a search
 /// timeout or a slide budget. Like every candidate it must pass D8 and P1.
 pub fn plan_section(recipe: &Json) -> Result<Selected, Refusal> {
+    plan(recipe, false)
+}
+
+/// Include material bridges after the full guarded baseline. Proposals
+/// are cuts only: use exactly the same closure, checks and tiebreakers.
+pub fn plan_with_bridges(recipe: &Json) -> Result<Selected, Refusal> {
+    plan(recipe, true)
+}
+
+fn plan(recipe: &Json, include_bridges: bool) -> Result<Selected, Refusal> {
     let world =
         curved_skeleton::separated_section(recipe).map_err(|e| Refusal::Intake(e.into()))?;
     let (sketch, basis) = frame::normalized(&world).map_err(Refusal::Unsupported)?;
@@ -198,6 +211,20 @@ pub fn plan_section(recipe: &Json) -> Result<Selected, Refusal> {
             search.offer(source, i, p);
         }
     }
+    let mut stop = slides(&mut search, &original);
+    if include_bridges {
+        let proposed = bridges::propose(&original, &search.basis, &world.height);
+        if proposed.limited {
+            stop = Stop::BudgetReached;
+        }
+        for (i, p) in proposed.layouts.into_iter().enumerate() {
+            search.offer(Proposal::Bridge, i, p);
+        }
+    }
+    search.finish(stop)
+}
+
+fn slides(search: &mut Search<'_>, original: &[Contour]) -> Stop {
     // A fixed candidate budget, not a time limit. The regular variants above
     // always have their own slots. A successful closure still gets slides.
     // Give each near miss a chance. A failed arrangement cannot starve
@@ -209,20 +236,20 @@ pub fn plan_section(recipe: &Json) -> Result<Selected, Refusal> {
     }
     let mut slides = seeds
         .into_iter()
-        .map(|i| mobile::candidates(&original, &search.seen[i]).into_iter())
+        .map(|i| mobile::candidates(original, &search.seen[i]).into_iter())
         .collect::<Vec<_>>();
     let mut count = 0;
     loop {
         let before = count;
         for p in slides.iter_mut().filter_map(Iterator::next) {
             if count == SLIDE_BUDGET {
-                return search.finish(Stop::BudgetReached);
+                return Stop::BudgetReached;
             }
             search.offer(Proposal::Slide, count, Ok(p));
             count += 1;
         }
         if count == before {
-            return search.finish(Stop::Exhausted);
+            return Stop::Exhausted;
         }
     }
 }

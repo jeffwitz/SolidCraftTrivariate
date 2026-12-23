@@ -9,7 +9,7 @@
 //! straight piece the intersection is rational, on a curved piece the cut
 //! ends at the point of a nearby simple rational parameter.
 
-mod chords;
+pub(crate) mod chords;
 use super::geometry::*;
 use super::{Contour, CornerPlan};
 use crate::exact::bezier::Q;
@@ -383,7 +383,7 @@ pub(crate) fn conforming_cuts(contours: &mut [Contour]) -> Result<Vec<Cut>, &'st
 
 /// Split straight cuts at their mutual crossings and at the endpoints of
 /// collinear overlaps; keep each resulting segment once.
-fn split_crossings(raw: &[Cut]) -> Vec<Cut> {
+pub(crate) fn split_crossings(raw: &[Cut]) -> Vec<Cut> {
     let mut out: Vec<Cut> = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
     for (i, a) in raw.iter().enumerate() {
@@ -451,7 +451,7 @@ fn bounds(contour: &Contour) -> [[f64; 2]; 2] {
 /// between their extents (recursively, like a k-d tree): each line is cast
 /// from an exact dyadic seed point both ways to the first contour or
 /// earlier cut, so every final face contains at most one hole.
-fn separate(
+pub(crate) fn separate(
     contours: &mut [Contour],
     cuts: &mut Vec<Cut>,
     group: Vec<usize>,

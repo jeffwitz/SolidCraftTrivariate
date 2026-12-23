@@ -31,9 +31,14 @@ fn build(
             }
             Ok((body, route.into()))
         }
-        "P1" | "P2" => {
-            let (result, label) = if route == "P2" {
-                let s = search::plan_section(input).map_err(|e| format!("{e:?}"))?;
+        "P1" | "P2" | "P3" => {
+            let (result, label) = if route != "P1" {
+                let s = if route == "P3" {
+                    search::plan_with_bridges(input)
+                } else {
+                    search::plan_section(input)
+                }
+                .map_err(|e| format!("{e:?}"))?;
                 *initial = Some(s.initial);
                 let win = &s.trials[s.winner];
                 let first = s.trials.iter().find_map(|t| t.result.as_ref().ok());
@@ -87,6 +92,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let route = std::env::args().nth(1).ok_or("expected adapter")?;
     for line in io::stdin().lock().lines() {
         let input = parse(&line?)?;
+        if route == "bridge-sets" {
+            let (sets, stop) = search::bridge_inventory(&input).map_err(|e| format!("{e:?}"))?;
+            let rows = sets
+                .into_iter()
+                .map(|row| {
+                    Json::Array(
+                        row.into_iter()
+                            .map(|pair| Json::Array(pair.map(Json::String).to_vec()))
+                            .collect(),
+                    )
+                })
+                .collect();
+            println!(
+                "{}",
+                object([
+                    ("sets", Json::Array(rows)),
+                    ("limited", Json::Bool(stop == search::Stop::BudgetReached))
+                ])
+            );
+            continue;
+        }
         let mut initial = None;
         let answer = match build(&route, &input, &mut initial) {
             Ok((body, method)) => {

@@ -117,3 +117,26 @@ class WallIdentity(unittest.TestCase):
                     pieces.pop()
                 with self.assertRaises(ValueError):
                     walls(part, bad)
+
+
+class WholeWallInventory(unittest.TestCase):
+    def test_set_identity_and_obstruction(self):
+        from scripts.experiments.section_census import bridge_oracle as oracle
+        from scripts.experiments.section_census.cases import box
+        roots = build.corpus()
+        far = roots['offset']
+        expected = oracle.inventory(far)
+        self.assertIn((('cut0-e1', 'cut1-e2'),), expected)
+        self.assertEqual(len(expected), 3)
+        for motion in [(0, 1, -3, 5), (3, 4, 7, 11)]:
+            self.assertEqual(expected, oracle.inventory(transform(far, *motion)))
+        self.assertEqual(oracle.inventory(roots['notch-11']), set())
+        third = recipe([box(20, 45, 10, 22), box(118, 45, 10, 22), box(76, 52, 4, 5)])
+        self.assertNotIn((('cut0-e1', 'cut1-e3'),), oracle.inventory(third))
+        groups = sorted(expected)
+        oracle.check(expected, dict(limited=False, sets=groups))
+        for bad in (groups[:-1], groups+groups[:1], groups[:2] + [(('cut0-e1', 'cut1-e1'),)]):
+            with self.assertRaises(ValueError):
+                oracle.check(expected, dict(limited=False, sets=bad))
+        with self.assertRaises(ValueError):
+            oracle.check(expected, dict(limited=True, sets=groups))

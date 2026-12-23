@@ -5,7 +5,7 @@ use super::*;
 use crate::exact::planar::{cross2, dot, on_segment, sub};
 use num_traits::Signed;
 
-const GRID: usize = 12;
+pub(super) const GRID: usize = 12;
 
 /// Lower is better. Use both neighboring edge lengths and every incident
 /// cut. This local score is not a map certificate or a ranking of bodies.

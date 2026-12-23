@@ -103,3 +103,26 @@ pub(crate) fn inside(polygon: &[Point], p: &Point) -> bool {
     }
     crossings
 }
+
+/// Minimum squared distance between two closed segments, including ties at
+/// a shared endpoint. For disjoint segments at least one foot is an endpoint.
+pub(crate) fn gap_squared(a: &Point, b: &Point, c: &Point, d: &Point) -> Q {
+    if segments_intersect(a, b, c, d) {
+        return Q::zero();
+    }
+    let distance = |x: &Point, y: &Point, p: &Point| {
+        let e = sub(y, x);
+        let n = dot(&e, &e);
+        let delta = if n.is_zero() {
+            sub(p, x)
+        } else {
+            let t = dot(&sub(p, x), &e).max(Q::zero()).min(n.clone()) / n;
+            sub(p, &lerp(x, y, &t))
+        };
+        dot(&delta, &delta)
+    };
+    distance(a, b, c)
+        .min(distance(a, b, d))
+        .min(distance(c, d, a))
+        .min(distance(c, d, b))
+}

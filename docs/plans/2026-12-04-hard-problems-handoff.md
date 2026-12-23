@@ -1,15 +1,27 @@
 # General edge path: resumption guide
 
-**23 December 2026 · Capability · #324 integrated.** The 18 suites passed on
-`46cdcaef`; `77871e1d` has the same tree. Check the [replay contract](../capabilities/section-replay.md)
-for the separate policy work and the [physical certificate](../capabilities/section-refinement.md)
-for curved P1. The #319–322 + #325 batch fixes a missing revision label at the
-intersection of #320 and #322. Check all six sources and retained-grid
-refusals before integration; [full T3](../validation.md) on the combined tree.
-P3 remains polygonal. [Mixed proposals](../capabilities/section-bridges.md#reentrant-and-oblique-openings-in-separate-chambers)
-recover seven refusals. Preserve D8 and distinguish design STEP from finite
-conforming closure. Next: curved proposals without flattening authored arcs.
-Earlier reports below describe individual branches, not the current gate.
+**23 December 2026 · Capability · integrated through #328, opt-in.**
+The 18 suites passed on `46cdcaef` (#324), `b3ad5a50` (#326) and
+`62d7ed3e` (#327). The trees of merge commits `77871e1d`, `c68d5d9d`
+and `cf380df1` matched respectively. #328 (`e424992e` → `5a905a00`) used the
+[opt-in gate](../validation.md): T2 and 67 targeted tests, not T3.
+See [status](../STATUS.md#current-work) for the corresponding runs.
+
+- #326 [replay](../capabilities/section-replay.md): an exhaustive match covers all six
+  proposal sources. All 172 development revisions reopened; 171 round-tripped
+  after +1 mm. On the earlier `many-n7` retaining two layers would raise the
+  bound from 48 to 51. The edit refused without substituting a four-layer plan.
+- #328 [mixed openings](../capabilities/section-bridges.md#reentrant-and-oblique-openings-in-separate-chambers):
+  102 A/B, 9 C and 9 refusals on the 120 exposed hard drawings. No reserved
+  inputs. Of 6,053 positive spans, 2,732 are in three C bodies with four
+  or eight layers. Investigate which cuts force global layers without
+  weakening D8 or the volume certificate. Distinguish design STEP from
+  [finite conforming closure](../blockers/2026-12-23-contracting-section-view.md).
+- Next: extend polygonal P3 to authored arcs without flattening. A
+  [curved P1 bound](../capabilities/section-refinement.md) alone does not
+  certify the cuts. Locked hole moves, host and mechanical gates remain open.
+
+Earlier entries describe individual branches, not the current gate.
 
 **23 December 2026 · Capability · isolated P3/P4 compatibility check.**
 [Restart with both proposals](../capabilities/section-replay.md#combined-restart-check-on-the-two-external-families)

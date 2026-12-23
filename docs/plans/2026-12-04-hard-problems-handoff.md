@@ -2,7 +2,8 @@
 
 **23 December 2026 · Capability · #324 integrated.** The 18 suites passed on
 `46cdcaef`; `77871e1d` has the same tree. Check the [replay contract](../capabilities/section-replay.md)
-for the separate policy work. Preserve D8 and require T3 before the reader changes.
+for the separate policy work and the [physical certificate](../capabilities/section-refinement.md)
+for curved P1. P3 is polygonal. Preserve D8 and require T3 before the reader changes.
 Earlier reports below describe individual branches, not the current gate.
 
 **23 December 2026 · Capability · isolated P3/P4 compatibility check.**

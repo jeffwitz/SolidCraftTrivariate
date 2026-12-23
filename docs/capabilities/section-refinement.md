@@ -1,11 +1,13 @@
 # Dyadic tensor quality for a regular section (P1)
 
 **Capability, opt-in.** `section_patches::quality::refined_section` applies
-only to a strict [regular section](regular-sections.md) of straight polygonal
-stock with isolated through removals, at **recipe height**. The first L1
-arrangement is not optimized here. The certified prism has existing, named
-parents of degree (1,1,1), initially one axial interval each, equal weights
-per span and orthogonal height. No new recipe, default, feature, solver
+only to a strict [regular section](regular-sections.md) with isolated
+through removals or no holes, at **recipe height**. The first L1 arrangement
+is not optimized here. Each named parent must be an orthogonal extrusion
+of a positive-weight polynomial or rational patch, linear in height with
+one initial axial interval. A corner is tested using its actual one-sided
+tangents; a smooth seam gets no angle allowance. P3 and D8 still require
+polygons. Never retry a failed search through P1. No new recipe, default, feature, solver
 admission, edit of a saved body or guarantee of treatment readiness.
 `RegularSection` alone still says nothing about the height-dependent bound.
 
@@ -22,6 +24,19 @@ and `k² h² I - G`, **and** check planar `k trace(G) <= (k²+1) d` on the
 same scaled map. Denominators cancel. No floating classification, epsilon,
 quadrature or assumption that all curved maps attain extrema at corners.
 
+For a rational span form `N = W² J_xy`. Express both squared column
+lengths, their **signed** dot product, `det N` and `W⁴` in a common
+Bernstein basis of bidegree `(4p,4q)`. Use the same inequalities on every
+coefficient tuple, with `h² W⁴` for the axial term. This is sufficient,
+not necessary: the two matrix cones and the scalar half spaces are convex.
+The angular ceiling uses the largest coefficient ratio `|dot| / det`.
+Restrict all five fields together to establish positivity of the oriented
+area and definiteness of the Gram coefficients if needed (depth 12, 256
+splits per span). Skip a direction only if every polynomial is constant
+in it. These are proof subdivisions, not inserted knots. An exhausted
+proof or rejected grid is not a measured violation. Keep the four-corner
+proof for bilinear equal-weight spans.
+
 Try 1, 2, 4, 8, 16 equal intervals per original knot interval in u and v,
 and one common axial count from the same set. For fixed height enumerate
 assignments of the shorter axis of each parent. Intersect all masks of
@@ -33,12 +48,13 @@ ascending counts, u first for square grids. A search cap per parent and
 height returns an explicit failure, not an optimality claim. This is a
 minimum over these counts for this **one** arrangement, not a minimum
 over knot locations, charts, alternate partitions or all storable bodies.
+For curves the minimum is over grids accepted by this sufficient certificate.
 
 Insert real knots in the original parents. Neighboring parents do not inherit
 lateral splits. Re-extract the actual stored spans, prove the volume bound
 again, and require the exact native interface and structure audits and the
 predicted count. Physical walls, orientation and lineage come from the L1
-proof and exact restriction; the [independent checker](../../scripts/experiments/section_census/refinement.py)
+proof and exact restriction. For the polygonal census the [independent checker](../../scripts/experiments/section_census/refinement.py)
 verifies tensor interpolation, identifiers, full metadata, ordered incidence,
 area, moments and condition from the two reopened nets.
 
@@ -60,7 +76,13 @@ native audit. A refusal is not evidence that the CAD solid is impossible.
 
 Controls: `cargo test --profile iter --locked --offline --test section_refinement`
 includes 50 seeded admitted boxes and transformed copies, exact equality,
-a thin rhombus, design attribution, curved and blind inputs and both cost
-and dyadic near misses. For the exposed diagnostic only, build the
+a thin rhombus, design attribution, a displaced circular cut formerly
+refused solely by the polygon guard, 50 seeded ellipses and transformed
+copies, full-height 16-layer successes and blocked grids, contacts, blind
+inputs and cost refusals. Check moments, material and native walls; set
+`STATION_OCCT` and `STATION_OUT` for independent STEP reads. The exact
+unit tests (`--lib -- section_bound::prism tensor_subdivision::integer_checks`)
+include nonuniform weights, a hidden slow interval and a large interior
+shear with identity derivatives at every corner. For the exposed diagnostic only, build the
 `section_census` example and run `python3 scripts/experiments/section_census/refinement.py BASELINE/L1 FRESH --adapter target/iter/examples/section_census`
 with the [P0 baseline](../reviews/2026-12-23-section-census/README.md).

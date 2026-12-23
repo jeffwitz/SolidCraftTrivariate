@@ -26,8 +26,8 @@ weakening certificates or repartitioning for an analysis target.
 ## Current work
 
 - #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
-- #319–322: combining both polygon proposals and [locked revisions](capabilities/section-replay.md).
-  Keep D8, one body and the recorded partitions. Require fresh T3 on the combined tree.
+- #319–322 and #325: [locked policies](capabilities/section-replay.md), polygon proposals and [curved P1 bounds](capabilities/section-refinement.md).
+  P3 is still polygonal. Keep D8, one body and the recorded partitions. Require fresh T3 on the combined tree.
 - The 502 inputs and reviewer examples are development only. No reserved draw,
   host permissions, solver admission or default planner switch.
 

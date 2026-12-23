@@ -68,6 +68,19 @@ impl IntegerNet {
             scale,
         }
     }
+    /// All Bernstein control rows in this direction are constant iff the
+    /// polynomial is independent of it. One denominator covers the net.
+    pub(crate) fn varies(&self, axis: usize) -> bool {
+        let stride = self.degrees[axis + 1..]
+            .iter()
+            .map(|n| n + 1)
+            .product::<usize>();
+        let width = (self.degrees[axis] + 1) * stride;
+        self.coeff
+            .chunks_exact(width)
+            .any(|line| line[stride..] != line[..width - stride])
+    }
+
     pub fn half(&self, axis: usize) -> Result<(Self, Self), &'static str> {
         let (l, r) = split(self.degrees, &self.coeff, axis, |row| {
             let n = row.len() - 1;
@@ -96,6 +109,19 @@ impl IntegerNet {
 #[cfg(test)]
 mod integer_checks {
     use super::*;
+    #[test]
+    fn variation_respects_tensor_stride() {
+        for axis in 0..3 {
+            let stride = [12, 4, 1][axis];
+            let c = (0..24)
+                .map(|i| BigRational::from_integer(((i / stride) % (axis + 2)).into()))
+                .collect();
+            let net = IntegerNet::from(([1, 2, 3], c));
+            for i in 0..3 {
+                assert_eq!(net.varies(i), i == axis);
+            }
+        }
+    }
     #[test]
     fn dyadic_matches_rational_on_each_axis() {
         let d = [1, 3, 2];

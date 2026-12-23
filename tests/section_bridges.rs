@@ -162,6 +162,7 @@ fn fifty_pairs_and_rotated_copies() {
         reindex(&mut shifted, 1 + generated.len() % 3, true);
         assert_identical_search(&b, plan_with_bridges(&shifted).unwrap());
         assert_eq!(score(&s), score(&b));
+        assert_eq!(s.trials, b.trials);
         assert_eq!(s.winner, b.winner);
         assert!(s
             .trials
@@ -381,5 +382,86 @@ fn a_symmetric_tie_keeps_the_same_wall_identities() {
             reindex(&mut k, i, true);
             assert_identical_search(&first, plan_with_bridges(&k).unwrap());
         }
+    }
+}
+
+#[test]
+fn a_losing_arrangement_keeps_its_physical_score_before_storage() {
+    let stock = vec![[0, 0], [144, 0], [144, 96], [0, 96]];
+    for (openings, height, proposal, variants, expected) in [
+        (
+            vec![
+                vec![[2, 32], [28, 32], [28, 68], [2, 68]],
+                vec![[86, 50], [125, 22], [115, 66]],
+            ],
+            21,
+            Proposal::Original,
+            vec![22],
+            (Level::C, 11, 42, 2, 37, 39),
+        ),
+        (
+            vec![
+                vec![[23, 16], [60, 22], [46, 46]],
+                vec![[90, 20], [120, 18], [101, 47]],
+                vec![[56, 82], [76, 49], [89, 75]],
+            ],
+            28,
+            Proposal::Slide,
+            vec![1, 3],
+            (Level::B, 33, 132, 4, 6, 45),
+        ),
+    ] {
+        let plan = |motion| plan_with_bridges(&recipe(&stock, &openings, height, motion)).unwrap();
+        let base = plan(ID);
+        let moved = plan([3, 4, 5, -71, 29]);
+        assert_eq!(base.trials, moved.trials);
+        assert_eq!((base.winner, base.strict), (moved.winner, moved.strict));
+        for variant in variants {
+            let index = base
+                .trials
+                .iter()
+                .position(|t| t.source == proposal && t.variant == variant)
+                .unwrap();
+            assert_ne!(base.winner, index);
+            let r = base.trials[index].result.as_ref().unwrap();
+            assert_eq!(
+                (
+                    r.level,
+                    r.before,
+                    r.after,
+                    r.axial,
+                    r.angle_ceiling,
+                    r.volume_ceiling
+                ),
+                expected
+            );
+        }
+        assert_eq!(score(&base), score(&moved));
+    }
+}
+
+#[test]
+fn an_unstorable_winner_refuses_without_making_a_new_choice() {
+    use solidcraft_trivariate::section_patches::quality::Failure;
+    let stock = vec![[0, 0], [48, 0], [48, 24], [0, 24]];
+    for motion in [ID, [3, 4, 5, -71, 29]] {
+        let mut job = recipe(&stock, &[], 12, motion);
+        assert!(plan_with_bridges(&job).is_ok());
+        let Json::Object(fields) = &mut job else {
+            unreachable!()
+        };
+        let h = if motion == ID {
+            "12.00000000000000000001"
+        } else {
+            "60.00000000000000000005"
+        };
+        fields.insert("height_mm".into(), Json::Number(h.into()));
+        let saved = job.clone();
+        let refusal = plan_with_bridges(&job).unwrap_err();
+        assert!(
+            matches!(refusal, Refusal::Persistence(Failure::Storage(_))),
+            "{refusal:?}"
+        );
+        assert_eq!(job, saved);
     }
 }

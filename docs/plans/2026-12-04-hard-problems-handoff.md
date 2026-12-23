@@ -1,5 +1,15 @@
 # General edge path: resumption guide
 
+**23 December 2026 · Capability · isolated P3/P4 compatibility check.**
+[Restart with both proposals](../capabilities/section-replay.md#combined-restart-check-on-the-two-external-families)
+`af176603`: all 40 oblique and reentrant-opening examples matched `1bacd965`
+then passed the +1 mm edit, two process reopens and exact restoration.
+Prototype policy only, not a document grant, format freeze or T3. Separate
+from the ongoing uncached #309–318 qualification on `ac82c7b8` (no #319).
+[Review gap](../blockers/2026-12-23-section-review-search.md): retain D8 unless
+the owner expressly approves a different prospective-reserve policy. No
+new draws, no switch. Curves, individual opening edits, U0 and P5–P6 open.
+
 **23 December 2026 · Capability · isolated P3 review tree.**
 [External examples and remaining gate](../blockers/2026-12-23-section-review-search.md):
 `1bacd965` reproduced both separate proposals. All 150 familiar bodies

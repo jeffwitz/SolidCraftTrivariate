@@ -171,3 +171,26 @@ states, then restore the original height: all 52 original revision texts
 were recovered byte for byte. Not a new draw, cost measurement or T3.
 No combined test with later proposal kinds, no curves, independent hole
 motion, host document or format freeze.
+
+### Combined restart check on the two external families
+
+`af176603`, isolated staging, not part of the unmodified prototype above:
+include [orthogonal wall extensions](section-bridges.md#orthogonal-wall-extensions)
+and the [integer origin fallback](section-search.md#exact-origin-fallback-for-oversized-lattices).
+The policy also recognizes the diagnostic `extension` label. As before,
+replay the recorded arrangement, never the proposal generator. No approved
+public encoding or automatic upgrade is implied.
+
+Use the `section_revision` example in fresh processes on the 20 `ellholes`
+and 20 `oblique` entries of the [external review](../blockers/2026-12-23-section-review-search.md).
+Compare the initial body to the `1bacd965` output before doing any edit.
+Require exact reopening of that text, +1 mm height and through depth,
+exact reopening of the second text and byte-identical restoration. Compare
+both full nets using the same homogeneous prediction as above, including
+knots, boundaries and interfaces. Require unchanged policy except for the
+definition binding. Recompute the wall coverage and physical certificate.
+All 40 passed (26 A, 14 B; 478 and 431 wall pieces respectively by family).
+The diagnostic labels were 16 extensions, 12 bridges, 8 convex host layouts,
+2 original rays and 2 slides. This supplements the 52 checks on `1caf85ac`;
+they are not 92 runs of the same executable. No hole relocation, curved
+intake, host integration, held-out coverage or T3 qualification.

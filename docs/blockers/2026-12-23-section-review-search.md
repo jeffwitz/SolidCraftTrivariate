@@ -61,3 +61,15 @@ explicitly requested treatment. No exception implemented. Before another
 layout strategy, review which unreached placements or residual-face cuts
 could address these groups without another closer. Retain all refusals as
 development controls; neither use the held-out set nor specialize a route.
+
+## Physical ceiling is not the search grade
+
+On the 80 new-type examples the historical route built all 80, but the
+independent physical ceiling test passed on 32. The two corrected proposals
+in `1bacd965` retained all 32 below or at 50 (24 A and 8 B) and brought
+another 36 below or at 50 (12 A, 21 B, 3 C). This does **not** make a C
+plan an A or B plan. `concave-n8` has angle ceiling 35 and 34→136 spans;
+`concave-n11` has ceiling 8 but 51→212 spans, above fourfold; `many-n12`
+has ceiling 21 and 148→604 spans. The 12 misses remain misses. Only the
+40 oblique and reentrant-opening examples have also passed the [combined
+restart check](../capabilities/section-replay.md#combined-restart-check-on-the-two-external-families).

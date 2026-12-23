@@ -1,5 +1,10 @@
 # General edge path: resumption guide
 
+**23 December 2026 · P1.** [Exact tensor refinement](../capabilities/section-refinement.md)
+retains through-section parents, domains and design lineage. Independent
+checks use the P0 L1 baseline. Do not equate P1 with a treatment-support
+plan or solver admission. Next P2, then P3, replay and U0.
+
 **23 December 2026 · offline section census.** [P0 baseline](../reviews/2026-12-23-section-census/README.md)
 compares four routes at the authored height, not the unit height of the L1
 witness. Preserve the three D4 boundary cases. No qualification, treatment,

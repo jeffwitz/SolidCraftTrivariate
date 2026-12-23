@@ -38,7 +38,7 @@ mod offset_fit;
 mod orthogonal_crossing;
 mod pocket_rim;
 mod regular;
-pub use regular::{regular_section, RegularSection};
+pub use regular::{quality, regular_section, RegularSection};
 pub mod side_exit;
 mod sketch_input;
 mod through_cut;

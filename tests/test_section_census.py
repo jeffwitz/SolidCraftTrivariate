@@ -62,3 +62,23 @@ class SectionCensus(unittest.TestCase):
                     c[0] = -1
             with self.assertRaises(ValueError if marker == 'fold' else oracle.Unsupported):
                 oracle.measure(part, bad)
+
+
+class RestrictionIdentity(unittest.TestCase):
+    def test_control_and_knot_tampering(self):
+        from scripts.experiments.section_census.refinement import parent
+        a = prism(recipe([], 2, [(0, 0), (100, 0), (100, 1), (0, 1)]))['parents'][0]
+        a['id'] = 'parent'
+        b = dict(a, shape=[3, 2, 2], knots=[[[0, 1], [0, 1], [1, 2], [1, 1], [1, 1]], *a['knots'][1:]],
+                 controls=[[x, y, z, 1] for x in (0, 50, 100) for y in (0, 1) for z in (0, 2)])
+        parent(a, b, 1)
+        for kind in ('point', 'knot', 'identity', 'layers'):
+            bad = deepcopy(b)
+            if kind == 'point':
+                bad['controls'][5][0] += 1
+            elif kind == 'knot':
+                bad['knots'][0][2] = [1, 3]
+            elif kind == 'identity':
+                bad['id'] = 'replaced'
+            with self.assertRaises(ValueError):
+                parent(a, bad, 2 if kind == 'layers' else 1)

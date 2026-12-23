@@ -1,5 +1,15 @@
 # Project status
 
+**Capability · P1 · 23 December 2026.** Main is PR 308 (`931df713`).
+P0 and independent T3 suites are in draft PRs 309 and 310. Opt-in
+[dyadic refinement](capabilities/section-refinement.md) on the first L1 plan,
+[development checks](reviews/2026-12-23-section-refinement/README.md):
+410 unrefined, 487 with insertion allowed. 13 misses retained. No default,
+solver or saved-body change. P2: correct separation, then compare all
+layouts and move junctions even on success. P3–P6, U0 and full T3 open.
+No held-out draw or owner decision pending. No merge before qualification.
+Older checkpoints follow.
+
 **Capability · P0 · 23 December 2026.** Main is PR 308 (`931df713`).
 The PoC is preserved at `d651e527`. [Common census](capabilities/section-census.md):
 [unrefined volume comparison](reviews/2026-12-23-section-census/README.md)

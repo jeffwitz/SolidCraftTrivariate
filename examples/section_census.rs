@@ -4,7 +4,7 @@ use solidcraft_trivariate::{
     interchange,
     json::{object, parse, Json},
     nurbs_body::NurbsBody,
-    section_patches::{native_body_rings, regular_section},
+    section_patches::{native_body_rings, quality, regular_section},
 };
 use std::io::{self, BufRead};
 
@@ -26,6 +26,25 @@ fn build(route: &str, input: &Json) -> Result<(NurbsBody, String), String> {
                 point[2] = point[2].checked_mul(h).ok_or("height storage overflow")?;
             }
             Ok((body, route.into()))
+        }
+        "P1" => {
+            let result = quality::refined_section(input).map_err(|e| format!("{e:?}"))?;
+            let r = result.report;
+            Ok((
+                result.body,
+                format!(
+                    "{:?};{};{};{};{};{};{};{};{}",
+                    r.level,
+                    r.before,
+                    r.after,
+                    r.axial,
+                    r.angle_ceiling,
+                    r.volume_ceiling,
+                    r.peak_parent,
+                    r.peak_spans,
+                    r.design_corners.len()
+                ),
+            ))
         }
         "reopen" => Ok((NurbsBody::from_json(input)?, route.into())),
         _ => Err("unknown comparison route".into()),

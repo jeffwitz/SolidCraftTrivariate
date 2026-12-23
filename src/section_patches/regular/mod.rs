@@ -1,6 +1,7 @@
 //! Opt-in station sections. Float arrangement candidates must reconstruct
 //! the exact oriented boundary chain before they may enter the native body.
 mod chart;
+pub mod quality;
 use super::*;
 use crate::{
     curved_skeleton::{self, Sketch},
@@ -207,7 +208,10 @@ fn attempt(
 /// Construct a strict, simple planar section; report distortion separately.
 /// No fallback to a singular chart, a polygonal boundary or another engine.
 pub fn regular_section(recipe: &Json) -> Result<RegularSection, String> {
-    let sketch = curved_skeleton::separated_section(recipe)?;
+    from_sketch(curved_skeleton::separated_section(recipe)?)
+}
+
+fn from_sketch(sketch: Sketch) -> Result<RegularSection, String> {
     if sketch
         .operations
         .iter()

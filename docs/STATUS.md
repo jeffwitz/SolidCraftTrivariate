@@ -28,6 +28,7 @@ weakening certificates or repartitioning for an analysis target.
 - #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
 - #319–322 and #325: [locked policies](capabilities/section-replay.md), polygon proposals and [curved P1 bounds](capabilities/section-refinement.md).
   All six proposal labels are checked at compile time. P3 is polygonal. Keep D8 and require full T3 on this batch.
+- CI: [lighter checks for plain notes; no duplicate nightly on the same marked SHA](validation.md); explicit qualification still runs all 18 suites.
 - Next: mixed reentrant and oblique openings, then curved search. No new owner decision needed.
 - The 502 inputs and reviewer examples are development only. No reserved draw,
   host permissions, solver admission or default planner switch.

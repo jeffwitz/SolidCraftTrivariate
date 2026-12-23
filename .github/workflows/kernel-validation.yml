@@ -41,15 +41,27 @@ jobs:
         env:
           EDGE_GENERALITY_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          python3 -m unittest tests.test_qualification_suites tests.test_qualification_matrix
+          python3 -m unittest tests.test_qualification_suites tests.test_qualification_matrix tests.test_qualification_scope
           make check-edge-generality
+      - name: Check whether only plain project notes changed
+        id: scope
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          scope=$(python3 scripts/qualification_scope.py)
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          if [[ "$scope" == prose ]]; then
+            echo 'Plain notes only: policy checks, not Rust integration or qualification.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Prepare locked builds
+        if: steps.scope.outputs.scope != 'prose'
         run: |
           rustup toolchain install 1.99.1 --profile minimal --component rustfmt
           rustup override set 1.99.1
           cargo fetch --locked
           cargo fetch --locked --manifest-path plugins/solidcraft-trivariate/Cargo.toml
       - name: T2 including the host adapter when changed
+        if: steps.scope.outputs.scope != 'prose'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -58,6 +70,7 @@ jobs:
           fi
           make check-integration
       - name: Native boundary, STEP and section regressions
+        if: steps.scope.outputs.scope != 'prose'
         run: |
           cargo test --release --locked --offline --no-fail-fast \
             --test native_nurbs_body_views --test step_rational_straight \
@@ -67,6 +80,7 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     outputs:
+      scope: ${{ steps.plan.outputs.scope }}
       groups: ${{ steps.plan.outputs.groups }}
       base: ${{ steps.plan.outputs.base }}
     steps:
@@ -79,6 +93,12 @@ jobs:
         env:
           BASE_REF: ${{ inputs.base_ref }}
         run: |
+          scope=$(python3 scripts/qualification_scope.py)
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          if [[ "$scope" == marked ]]; then
+            echo "Already marked qualified/$GITHUB_SHA; no new run or verdict." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             # Compare against a previous green ancestor, initially the qualified PR 308 tree.
             BASE_REF=$(git describe --first-parent --tags --match 'qualified/*' --abbrev=0 HEAD^ || echo 931df71369c9d6462344a8c73a8e4bbf6e8b2639)
@@ -87,13 +107,14 @@ jobs:
           base=$(git rev-parse --verify --end-of-options "${BASE_REF}^{commit}")
           test "$base" != "$GITHUB_SHA"
           git merge-base --is-ancestor "$base" HEAD
-          python3 -m unittest tests.test_qualification_suites tests.test_qualification_matrix
+          python3 -m unittest tests.test_qualification_suites tests.test_qualification_matrix tests.test_qualification_scope
           groups=$(python3 scripts/qualification_matrix.py plan)
           echo "groups=$groups" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
 
   suites:
     needs: plan
+    if: needs.plan.outputs.scope != 'marked'
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     strategy:

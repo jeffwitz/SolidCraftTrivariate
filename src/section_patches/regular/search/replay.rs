@@ -10,8 +10,9 @@ pub struct Realization {
     layout: ArrangementInput,
     source: Proposal,
     level: Level,
-    grids: Vec<quality::ParentGrid>,
-    axial: usize,
+    pub(super) grids: Vec<quality::ParentGrid>,
+    pub(super) axial: usize,
+    pub(super) charts: Vec<chart::Factorization>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -29,6 +30,7 @@ impl Realization {
         layout: ArrangementInput,
         source: Proposal,
         report: &Report,
+        charts: Vec<chart::Factorization>,
     ) -> Self {
         Self {
             sketch: sketch.clone(),
@@ -37,6 +39,7 @@ impl Realization {
             level: report.level,
             grids: report.grids.clone(),
             axial: report.axial,
+            charts,
         }
     }
 
@@ -62,8 +65,8 @@ impl Realization {
             &reverse,
             sketch_corner_supports::supports(&job),
         );
-        let (mut coarse, mut final_body) = context
-            .evaluate(&self.layout, Some((&self.grids, self.axial)))
+        let (mut coarse, mut final_body, _) = context
+            .evaluate(&self.layout, Some(self))
             .map_err(EditError::Proof)?;
         context
             .restore(&mut coarse, &mut final_body)

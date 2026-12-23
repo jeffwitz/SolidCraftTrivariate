@@ -189,7 +189,27 @@ fn smooth(parts: &[Part], edge: usize) -> Result<Choice> {
     Ok((bound.max(q), maps))
 }
 
-pub(super) fn plan(face: &faces::Face, edge: usize) -> Result<Choice> {
+/// A factorization is expressed on the ordered cycle of the actual face,
+/// not as a position in the chart search. Its side clocks follow this policy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Factorization {
+    Quad([usize; 4]),
+    Fan,
+    Smooth,
+}
+
+type PlannedChart = (Q, Vec<CoonsPatch>, Factorization);
+
+pub(super) fn plan(face: &faces::Face, edge: usize) -> Result<PlannedChart> {
+    choose(face, edge, None)
+}
+
+pub(super) fn choose(
+    face: &faces::Face,
+    edge: usize,
+    locked: Option<Factorization>,
+) -> Result<PlannedChart> {
+    use Factorization::*;
     let parts: Vec<Part> = face
         .sides
         .iter()
@@ -200,8 +220,8 @@ pub(super) fn plan(face: &faces::Face, edge: usize) -> Result<Choice> {
         .filter(|&i| !coons::smooth_at(&parts, i))
         .collect();
     let n = corners.len();
-    if n == 0 {
-        return smooth(&parts, edge);
+    if n == 0 && locked.is_none_or(|f| f == Smooth) {
+        return smooth(&parts, edge).map(|(q, m)| (q, m, Smooth));
     }
     if n < 3 {
         return Err("fewer than three true corners");
@@ -209,15 +229,28 @@ pub(super) fn plan(face: &faces::Face, edge: usize) -> Result<Choice> {
     if n > 16 {
         return Err("section corner search budget");
     }
-    let mut best: Option<Choice> = None;
+    let quad = |indices| chart(&parts, indices).map(|(q, m)| (q, vec![m]));
+    if let Some(f) = locked {
+        let (q, maps) = match f {
+            Quad(c)
+                if c.windows(2).all(|p| p[0] < p[1]) && c.iter().all(|i| corners.contains(i)) =>
+            {
+                quad(c)?
+            }
+            Fan => fan(&parts, &corners, edge)?,
+            _ => return Err("invalid retained chart corners"),
+        };
+        return Ok((q, maps, f));
+    }
+    let mut best: Option<PlannedChart> = None;
     let mut reason = "no regular chart";
-    let mut consider = |candidate: Result<Choice>| match candidate {
+    let mut consider = |candidate: Result<Choice>, how| match candidate {
         Ok((q, maps)) => {
             if best
                 .as_ref()
-                .is_none_or(|(s, v)| (&q, maps.len()) < (s, v.len()))
+                .is_none_or(|(s, v, _)| (&q, maps.len()) < (s, v.len()))
             {
-                best = Some((q, maps))
+                best = Some((q, maps, how))
             }
         }
         Err(e) => reason = e,
@@ -227,7 +260,7 @@ pub(super) fn plan(face: &faces::Face, edge: usize) -> Result<Choice> {
             for c in b + 1..n {
                 for d in c + 1..n {
                     let indices = [a, b, c, d].map(|i| corners[i]);
-                    consider(chart(&parts, indices).map(|(q, p)| (q, vec![p])));
+                    consider(quad(indices), Quad(indices));
                 }
             }
         }
@@ -235,15 +268,15 @@ pub(super) fn plan(face: &faces::Face, edge: usize) -> Result<Choice> {
     if n != 4
         || best
             .as_ref()
-            .is_none_or(|(q, _)| q > &section_bound::limit())
+            .is_none_or(|(q, _, _)| q > &section_bound::limit())
     {
         match fan(&parts, &corners, edge) {
             Ok((q, maps)) => {
                 if best
                     .as_ref()
-                    .is_none_or(|(s, v)| (&q, maps.len()) < (s, v.len()))
+                    .is_none_or(|(s, v, _)| (&q, maps.len()) < (s, v.len()))
                 {
-                    best = Some((q, maps))
+                    best = Some((q, maps, Fan));
                 }
             }
             Err(e) => reason = e,
@@ -258,12 +291,12 @@ pub(super) fn plan(face: &faces::Face, edge: usize) -> Result<Choice> {
 /// can change the tensor clocks. The body and its incidence are never cached.
 #[derive(Default)]
 pub(super) struct Cache {
-    faces: BTreeMap<Vec<Vec<H>>, Result<Choice>>,
+    faces: BTreeMap<Vec<Vec<H>>, Result<PlannedChart>>,
     controls: usize,
 }
 
 impl Cache {
-    pub(super) fn plan(&mut self, face: &faces::Face, edge: usize) -> Result<Choice> {
+    pub(super) fn plan(&mut self, face: &faces::Face, edge: usize) -> Result<PlannedChart> {
         let key: Vec<_> = face.sides.iter().map(|(p, _)| p.clone()).collect();
         let n = key.len();
         if n != face.cycle.len() {
@@ -278,7 +311,7 @@ impl Cache {
             local.cycle = (0..n).collect();
             let value = plan(&local, n);
             let size = key.iter().map(Vec::len).sum::<usize>()
-                + value.as_ref().map_or(0, |(_, maps)| {
+                + value.as_ref().map_or(0, |(_, maps, _)| {
                     maps.iter()
                         .flat_map(|m| &m.nets)
                         .map(|(_, net)| net.len())

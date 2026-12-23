@@ -63,3 +63,34 @@ and copies, disjoint groups, truncated search and atomic refusals. Use
 `python3 scripts/experiments/section_census/bridge_oracle.py target/iter/examples/section_census`
 for the direct-product comparison after building the adapter. Keep the
 [two exposed losses](../blockers/2026-12-23-guarded-spokes.md) visible.
+
+## Convex host cuts
+
+**Capability / follow-up.** In the same explicit polygonal call, after the
+complete guarded baseline and bridges, visit the old convex host and optional
+ring proposals on through removals. Do not visit blind, additive or guided
+arrangements, synthesize void caps, strip operations or build the old radial
+graph. Extract only sides used twice in opposite directions from each tiling.
+Reject collapsed, same-direction or repeated uses. Install their endpoints
+on the **original** contours and submit the lines to the same L1 closure.
+An unpaired side defines neither a cut nor a new physical wall. A proposed
+tiling is not evidence of material or regularity. Retain the same D8 tests,
+actual tensor insertions, exact certificates, tie order, atomic refusal and
+no solver admission. No new tolerance. `Host` denotes a containing polygon,
+not execution by a CAD host. It is not a second closure or a guarantee of
+feature support. Do not persist a variant number as a realization.
+
+At `5c13cf4e`, `cargo test --profile iter --locked --offline` with
+`--test regular_sections --test section_search --test section_refinement
+--test section_bridges` passed 25 active tests (one ignored), including 50
+seeded pairs with copies and both guarded recoveries in three placements.
+The frozen **development** inputs of `section_census/build.py` through
+`section_census P3` gave 425 A, 75 B, no C or miss; 67 winners from host
+cuts. 5,039 logical parents, 5,183 initial and 5,236 final spans (count
+parents from `body.parents`, not the first span field). The two extra
+witnesses are excluded. Independently checked span counts, angular and
+physical ceilings on all 502 bodies with `section_census/measure.py`.
+The initial graph-based review patch gave 5,032 parents and 5,260 final
+spans. Only `skew-22` changed body: 8 parents and 20→40 spans became 15
+parents and 16→16 spans; the volume ceiling fell from 45 to 15 while the
+angular ceiling rose from 4 to 11. Both are B. No cost or held-out claim.

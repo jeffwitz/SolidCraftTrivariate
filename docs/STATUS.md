@@ -1,5 +1,14 @@
 # Project status
 
+**23 December 2026 · Capability · convex proposals for P3 (opt-in).**
+[Extract shared ring sides](capabilities/section-bridges.md#convex-host-cuts),
+`5c13cf4e`: 425 A / 75 B on the 500 exposed inputs. Both previously lost
+layouts close with D8 and 12 unrefined spans. [Decision resolved](blockers/2026-12-23-guarded-spokes.md#resolution):
+reuse proposals only, no unguarded fallback and no additional closer.
+First-vertex dependence, transformed candidate storage and the older P2
+STEP overflow remain separate checks. No change to dispatch, reserved
+inputs, solver or host. P4–P6, U0 and full uncached T3 on final head open.
+
 **23 December 2026 · Capability · P3 polygonal slice, opt-in.** Main `931df713`.
 Drafts #309–312: census, independent T3 suites, tensor refinement and D8 search.
 [Whole-wall cuts](capabilities/section-bridges.md) `e5fa42a8`: [development](reviews/2026-12-23-section-bridges/README.md)

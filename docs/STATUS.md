@@ -25,12 +25,11 @@ weakening certificates or repartitioning for an analysis target.
 
 ## Current work
 
-- #323 (`ac82c7b8`): #309–318 including active STEP; require uncached T3 on the exact candidate.
-- #319–322, #325: separate review of locked replay, polygon fixes, policy and curved P1 bounds.
-- #324: PR checks and a nine-group T3. The first hosted pilot failed on missing Python
-  dependencies; require a fresh complete pass. No automatic merge or production switch.
-- Keep the 502 and 230 exposed inputs for development. Do not draw the reserved set.
-  Open: 12 external misses at the search budget; retain D8 unless the owner explicitly decides otherwise.
+- #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
+- #319–322: combining both polygon proposals and [locked revisions](capabilities/section-replay.md).
+  Keep D8, one body and the recorded partitions. Require fresh T3 on the combined tree.
+- The 502 inputs and reviewer examples are development only. No reserved draw,
+  host permissions, solver admission or default planner switch.
 
 [Previous status and evidence](archive/status-through-2026-12-23.md) are historical.
 Keep this page short: replace the active line for a batch; put detailed evidence in the owning contract.

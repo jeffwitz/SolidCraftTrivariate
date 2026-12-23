@@ -14,6 +14,9 @@ use crate::{
     tolerance::{SECTION_ANGLE_NORMAL, SECTION_ANGLE_TARGET, SHARED_MAX_KAPPA as LIMIT},
 };
 use grid::Grid;
+pub(super) fn valid_factor(n: usize) -> bool {
+    grid::FACTORS.contains(&n)
+}
 use num_traits::{One, Signed, Zero};
 use std::collections::BTreeMap;
 
@@ -185,7 +188,12 @@ fn ceiling(mut ok: impl FnMut(usize) -> bool) -> Result<usize, Failure> {
     Ok(hi)
 }
 
-fn assess(body: &NurbsBody, grids: &[Grid], corners: &Corners) -> Result<Report, Failure> {
+fn assess(
+    body: &NurbsBody,
+    grids: &[Grid],
+    corners: &Corners,
+    locked: Option<(&[ParentGrid], usize)>,
+) -> Result<Report, Failure> {
     let mut worst = Q::zero();
     let mut free = Q::zero();
     let mut warning = None;
@@ -218,7 +226,22 @@ fn assess(body: &NurbsBody, grids: &[Grid], corners: &Corners) -> Result<Report,
         }
     }
     let before = grids.iter().map(|g| g.cells.len()).sum();
-    let (after, axial, plans) = grid::minimize(grids, before)?;
+    let (after, axial, plans) = match locked {
+        None => grid::minimize(grids, before)?,
+        Some((plans, axial)) => {
+            // Only a sealed realization of this exact normalized section
+            // supplies these counts. Insert checks each interval count;
+            // verify certifies the actual refined result at the new height.
+            if plans.len() != grids.len() {
+                return Err(Failure::Indeterminate("retained parent count mismatch"));
+            }
+            (
+                plans.iter().map(|plan| plan.spans(axial)).sum(),
+                axial,
+                plans.to_vec(),
+            )
+        }
+    };
     let (index, peak_spans) = plans
         .iter()
         .enumerate()
@@ -259,6 +282,7 @@ pub(super) fn refine(
     mut body: NurbsBody,
     sketch: &Sketch,
     axial_ratio: &Q,
+    locked: Option<(&[ParentGrid], usize)>,
 ) -> Result<(NurbsBody, RefinedSection), Failure> {
     let corners = authored(sketch)?;
     let mut grids = Vec::new();
@@ -275,7 +299,7 @@ pub(super) fn refine(
             cells,
         });
     }
-    let mut report = assess(&body, &grids, &corners)?;
+    let mut report = assess(&body, &grids, &corners, locked)?;
     let coarse = body.clone();
     for (p, g) in body.parents.iter_mut().zip(&report.grids) {
         insert(p, g, report.axial)?;
@@ -314,5 +338,5 @@ pub fn refined_section(recipe: &Json) -> Result<RefinedSection, Failure> {
     let section = super::from_sketch(sketch.clone()).map_err(Failure::Section)?;
     let mut body = section.witness;
     lift(&mut body, &sketch.height)?;
-    refine(body, &sketch, &Q::one()).map(|(_, certified)| certified)
+    refine(body, &sketch, &Q::one(), None).map(|(_, certified)| certified)
 }

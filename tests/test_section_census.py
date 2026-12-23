@@ -161,3 +161,38 @@ class SectionMotion(unittest.TestCase):
         y['initial']['interfaces'] = []
         self.assertEqual(changes(x, y), ['initial', 'body', 'accepted'])
         self.assertEqual(changes(x, {'refusal': 'miss'}), ['refusal'])
+
+
+class SectionReplay(unittest.TestCase):
+    def test_raise_by_one_and_reject_false_gauges_or_lineage(self):
+        from scripts.experiments.section_census.axial_replay import canonical, raised
+        from scripts.experiments.section_census.cases import box
+        for motion in [(1, 0, 0, 0), (0, 1, -3, 5), (3, 4, 7, 11)]:
+            job = transform(recipe([box(4, 4, 1, 1)], 3,
+                                   [(0, 0), (9, 0), (9, 8), (0, 8)]), *motion)
+            before = prism(job)
+            before['parents'][0]['id'] = 'stock'
+            old = deepcopy((job, before))
+            new, expected = raised(job, before)
+            self.assertEqual((job, before), old)
+            self.assertEqual(new['cuts'][0]['z_interval_mm'], [0, job['height_mm']+1])
+            # This checks only the algebra on a stock, not a cut body.
+            result = prism(new)
+            p = result['parents'][0]
+            p['id'] = 'stock'
+            p['controls'] = [[7*x for x in c] for c in p['controls']]
+            self.assertEqual(canonical(result), canonical(expected))
+            for field in ('gauge', 'control', 'knots', 'owner'):
+                bad = deepcopy(result)
+                parent = bad['parents'][0]
+                if field == 'gauge':
+                    parent['controls'][-1] = [2*x for x in parent['controls'][-1]]
+                elif field == 'control':
+                    parent['controls'][1][2] += 1
+                elif field == 'knots':
+                    parent['knots'][2][2] = [1, 2]
+                else:
+                    parent['id'] = 'other'
+                self.assertNotEqual(canonical(bad), canonical(expected))
+            with self.assertRaises(ValueError):
+                raised(dict(new, height_mm=job['height_mm']), before)

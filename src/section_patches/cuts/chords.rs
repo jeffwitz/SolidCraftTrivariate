@@ -53,24 +53,10 @@ pub(crate) fn install(outline: &mut Contour, point: &P) {
     }
 }
 
-pub(super) fn separate(
-    contours: &mut [Contour],
-    cuts: &mut Vec<Cut>,
-    axis: usize,
-    at: &Q,
-    groups: [&[usize]; 2],
-) -> Option<()> {
-    if contours
-        .iter()
-        .flat_map(|c| &c.pieces)
-        .any(|p| p.controls.len() != 2 || p.controls[0][2] != p.controls[1][2])
-    {
-        return None;
-    }
-    let mut remaining = unresolved(contours, cuts, groups)?;
-    if remaining == 0 {
-        return Some(());
-    }
+/// Consecutive hits delimit open intervals with constant material membership.
+/// Skip coincident walls and already installed segments, never a tolerance.
+fn intervals(loops: &[Vec<P>], cuts: &[Cut], axis: usize, at: &Q) -> Vec<Cut> {
+    let mut out = vec![];
     let mut hits = BTreeSet::new();
     let mut hit = |a: &P, b: &P| {
         if &a[axis] == at {
@@ -87,8 +73,7 @@ pub(super) fn separate(
             ));
         }
     };
-    let loops: Vec<_> = contours.iter().map(polygon).collect();
-    for l in &loops {
+    for l in loops {
         for (a, b) in l.iter().zip(l.iter().cycle().skip(1)) {
             hit(a, b);
         }
@@ -112,15 +97,74 @@ pub(super) fn separate(
         {
             continue;
         }
-        let mut trial = contours.to_vec();
-        for p in w {
-            install(&mut trial[0], p);
-        }
-        let mut lines = cuts.clone();
-        lines.push(Cut {
+        out.push(Cut {
             from: w[0].clone(),
             to: w[1].clone(),
         });
+    }
+    out
+}
+
+/// The two one-axis coarsenings of the orthogonal footprint. Extend a
+/// wall only through material up to the next physical hit. In particular
+/// do not split a separate corridor just because it has the same abscissa.
+/// Use this extra proposal for nonconvex openings, not as a second closer.
+pub(crate) fn extensions(contours: &[Contour]) -> Option<[Vec<Cut>; 2]> {
+    let loops: Vec<_> = contours.iter().map(polygon).collect();
+    let mut reentrant = false;
+    for (i, ring) in loops.iter().enumerate() {
+        let area = planar::signed_area(ring);
+        let n = ring.len();
+        for (j, a) in ring.iter().enumerate() {
+            let b = &ring[(j + 1) % n];
+            if a[0] != b[0] && a[1] != b[1] {
+                return None;
+            }
+            let c = &ring[(j + 2) % n];
+            let turn = planar::cross2(&planar::sub(b, a), &planar::sub(c, b));
+            reentrant |= i != 0 && turn * &area < Q::from_integer(0.into());
+        }
+    }
+    if !reentrant {
+        return None;
+    }
+    let sites: BTreeSet<_> = loops.iter().flatten().collect();
+    Some(std::array::from_fn(|axis| {
+        let levels: BTreeSet<_> = sites.iter().map(|p| &p[axis]).collect();
+        levels
+            .into_iter()
+            .flat_map(|at| intervals(&loops, &[], axis, at))
+            .filter(|cut| sites.contains(&cut.from) || sites.contains(&cut.to))
+            .collect()
+    }))
+}
+
+pub(super) fn separate(
+    contours: &mut [Contour],
+    cuts: &mut Vec<Cut>,
+    axis: usize,
+    at: &Q,
+    groups: [&[usize]; 2],
+) -> Option<()> {
+    if contours
+        .iter()
+        .flat_map(|c| &c.pieces)
+        .any(|p| p.controls.len() != 2 || p.controls[0][2] != p.controls[1][2])
+    {
+        return None;
+    }
+    let mut remaining = unresolved(contours, cuts, groups)?;
+    if remaining == 0 {
+        return Some(());
+    }
+    let loops: Vec<_> = contours.iter().map(polygon).collect();
+    for segment in intervals(&loops, cuts, axis, at) {
+        let mut trial = contours.to_vec();
+        for p in [&segment.from, &segment.to] {
+            install(&mut trial[0], p);
+        }
+        let mut lines = cuts.clone();
+        lines.push(segment);
         let lines = split_crossings(&lines);
         if let Some(after) = unresolved(&trial, &lines, groups).filter(|n| *n < remaining) {
             contours.clone_from_slice(&trial);

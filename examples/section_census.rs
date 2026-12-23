@@ -8,6 +8,37 @@ use solidcraft_trivariate::{
 };
 use std::io::{self, BufRead};
 
+fn replay(input: &Json, initial: &mut Option<NurbsBody>) -> Result<(NurbsBody, String), String> {
+    let old = input.field("old")?;
+    let new = input.field("new")?;
+    let plan = search::plan_with_bridges(old).map_err(|e| format!("plan: {e:?}"))?;
+    let handle = plan.realization;
+    let saved = plan.refined.body.to_json();
+    let current = NurbsBody::from_json(&parse(&saved.to_string())?)?;
+    assert_eq!(current, plan.refined.body);
+    let edit = handle.edit(old, &current, new);
+    assert_eq!(current.to_json(), saved);
+    let edited = edit.map_err(|e| format!("edit: {e:?}"))?;
+    let back = handle
+        .edit(new, &edited.body, old)
+        .map_err(|e| format!("restore: {e:?}"))?;
+    assert_eq!(back, plan.refined, "restore the entire starting revision");
+    *initial = Some(current);
+    let r = edited.report;
+    Ok((
+        edited.body,
+        format!(
+            "{:?};{:?};{};{};{};{}",
+            handle.source(),
+            r.level,
+            r.after,
+            r.axial,
+            r.angle_ceiling,
+            r.volume_ceiling
+        ),
+    ))
+}
+
 fn build(
     route: &str,
     input: &Json,
@@ -83,6 +114,7 @@ fn build(
                 ),
             ))
         }
+        "P4-height" => replay(input, initial),
         "reopen" => Ok((NurbsBody::from_json(input)?, route.into())),
         _ => Err("unknown comparison route".into()),
     }

@@ -1,5 +1,11 @@
 # Project status
 
+**Capability · independent T3 suites · 23 December 2026.** Main is PR 308
+(`931df713`). [One aggregate, 18 serial verdicts](validation.md#independent-t3-verdicts)
+keeps all 89 leaf commands, continues after suite failures, and stops on
+source drift. Driver controls are not qualification. P0 census is separate.
+No merge without fresh full T3 on the proposed head. No decision pending.
+
 **Capability · host regions and support replay · 23 December 2026.** The
 T3 on `24595ecf` passed the concurrent disk controls, then failed the
 ordinary wall-identity check. [Preserve design regions](reviews/2026-12-22-consolidation/README.md#design-regions-and-mechanical-replay)

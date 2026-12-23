@@ -1,5 +1,9 @@
 # General edge path: resumption guide
 
+**23 December 2026 · T3 reporting.** See [independent suites](../validation.md#independent-t3-verdicts).
+Require an uncached complete run on one clean revision. No gate removed;
+per-suite results cannot be combined across revisions.
+
 **23 December 2026 · integration follow-up.** The PH regression passed,
 but `4b5ab790` and `b4dca836` failed multiblock certification, `c6083157`
 failed concurrent STEP readback and `24595ecf` failed host region identity.

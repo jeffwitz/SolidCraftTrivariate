@@ -94,6 +94,7 @@ check-full-run:
 	cargo test --locked --offline --release --test spline_stock_edge_sweep spline_stock_edge_sweep_ -- --ignored --test-threads=1
 	cargo test --locked --offline --release --test edge_generality_sweep edge_generality_sweep_full -- --exact --ignored --nocapture
 	cargo test --locked --offline --release --test rational_through_stock variable_weight_apertures_cover_fifty_generated_profiles -- --exact --ignored
+	cargo test --locked --offline --release --test perforated_section seeded_synchronized_sweeps -- --exact --ignored
 	$(MAKE) --no-print-directory -j1 check-edge-generality test demo check-design-brep check-embedded-edges check-published-geometry check-cylinder-iga check-crossed-bending check-inherited-corpus check-local-thb check-continuity-followup check-curved-pocket-fields
 
 check-integration-plugin: check-native-plugin-policy

@@ -210,3 +210,49 @@ the actual OCCT executable gives six distinct inputs and six correct sets of
 moments. Reproduce in a fresh `STATION_OUT` with `STATION_OCCT` set and
 `cargo test --locked --offline --test regular_sections -- --test-threads=2
 smooth_section::`. The full gate still requires the unfiltered command above.
+
+## Design regions and mechanical replay
+
+`24595ecf` passed the earlier multiblock and concurrent disk controls,
+then failed `host_faces_are_design_regions_under_knot_refinement`. The
+ordinary region list was already shortened *before* inserting the new
+knots. A partial interface plus polynomial multispan geometry can be a
+layered section rather than a fitted crossing. `47c3b924` requires [crossed
+wall lineage](../../capabilities/transverse-profile-cut.md#selection-across-fitting-knots)
+for the latter presentation. The unmodified regression, 50 seeded
+refinements and transformed copies, two cap export controls, two directed
+cut checks and 50 synchronized transverse cuts passed in the focused run
+on this change. T3 now includes the last generator explicitly. To check
+it separately, run:
+`cargo test --locked --offline --release --test perforated_section seeded_synchronized_sweeps -- --exact --ignored`.
+No change to the volume, solver selection or STEP comparison tolerances.
+
+Separate diagnostics beyond the stopped T3 exposed two independent test
+prerequisites. `554664fb` makes the repository's experiment imports
+explicit for the physical-solver test in a fresh interpreter. No solver or
+threshold change. For the polygon support study, face ordinals identify
+faces only in **one fingerprinted model**. Comparing a regenerated role
+index with the published one silently assumed an unchanged partition.
+The original constructor (`9942367e`) reproduced all 68 published model
+hashes. The integration base (`12040f93`) reproduced all 68 models from
+the stopped candidate, not all the published partitions. In particular:
+
+| Recipe | Published blocks / interfaces | Base blocks / interfaces |
+| --- | ---: | ---: |
+| `seeded_convex_20` | 27 / 34 | 201 / 349 |
+| `two_triangles` | 8 / 10 | 96 / 170 |
+
+Simply feeding the two old models to the new CLI failed native audit
+with `sketch_partition_replay_mismatch` on both the base and candidate.
+Keep this refusal. Do not weaken the audit, supply prebuilt models or
+silently route a current construction to the historical compiler.
+
+Use `make check-inherited-corpus` (`958551a9`) for the [two mandatory
+passes](../../../tests/references/support-census/README.md). Check all
+68 new constructions against `12040f93`, **then** rebuild the study
+compiler from Git and independently reconstruct all 68 historical models.
+The original published role and pair comparisons remain mandatory.
+No change to the published result, historical denominator, solver permission
+or production constructor. No new sample or performance claim. The earlier
+T3 remains a failure. Only the complete rerun at the final PR head can
+qualify integration.

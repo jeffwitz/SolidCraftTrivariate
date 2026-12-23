@@ -1,5 +1,13 @@
 # General edge path: resumption guide
 
+**23 December 2026 · integration follow-up.** The PH regression passed,
+but `4b5ab790` and `b4dca836` failed multiblock certification, `c6083157`
+failed concurrent STEP readback and `24595ecf` failed host region identity.
+Keep all four failures. See the [repair record](../reviews/2026-12-22-consolidation/README.md#design-regions-and-mechanical-replay)
+and [PR 308](https://github.com/jeffwitz/SolidCraftTrivariate/pull/308) for
+the final combined gate. The approved scope and D4 protections are unchanged.
+The following checkpoints describe earlier, different revisions.
+
 **22 December 2026 · approved integration.** Both outstanding decisions
 were approved and implemented (`4d10de7f`, `9829f3d6`). The combined gate
 includes the PH collar change, not the other way round. Use the clean PR

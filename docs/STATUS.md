@@ -1,5 +1,18 @@
 # Project status
 
+**Capability · host regions and support replay · 23 December 2026.** The
+T3 on `24595ecf` passed the concurrent disk controls, then failed the
+ordinary wall-identity check. [Preserve design regions](reviews/2026-12-22-consolidation/README.md#design-regions-and-mechanical-replay)
+across inserted knots (`47c3b924`); T3 also runs the 50 synchronized
+crossings explicitly. Run the native solver test in a child with explicit
+imports (`554664fb`). Check [fresh and published supports](../tests/references/support-census/README.md)
+separately, without changing historical data, thresholds or solver admission.
+Use [PR 308](https://github.com/jeffwitz/SolidCraftTrivariate/pull/308) for
+the aggregate head, uncached T3 receipt and integration outcome. Only its
+complete qualified tree may enter `main`. No pending owner decision on
+these repairs. Next: U0 host, mechanics and regeneration checks before any
+retirement. All earlier integration checkpoints below are historical.
+
 **Capability · independent STEP reads · 23 December 2026.** The T3 runs on
 `4b5ab790` and `b4dca836` both reached and failed the two multiblock checks.
 `c6083157` passed them, but its T3 stopped at concurrent disk readback.

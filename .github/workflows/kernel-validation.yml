@@ -126,13 +126,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libocct-data-exchange-dev
           bash scripts/ci_step_reader.sh
-      - name: Build the native tools consulted by Python discovery
+      - name: Install additional Python test dependencies
         if: matrix.group == 'python'
-        run: |
-          python3 -m pip install gmpy2 scikit-fem vtk
-          cargo build --locked --offline --release --bins --example compiled_sweep \
-            --example physical-grid-cells --example solve_polynomial_native \
-            --example native_mechanics_witness --example fieldcraft_variant
+        run: python3 -m pip install gmpy2 scikit-fem vtk
       - name: Run the assigned suites
         env:
           GROUP: ${{ matrix.group }}

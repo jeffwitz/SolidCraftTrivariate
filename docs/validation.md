@@ -229,8 +229,12 @@ The [driver](../scripts/qualification_suites.py) runs 18 serial suites,
 starting with generality, ordinary Rust and Python tests. It retains the
 89 leaf commands of PR 308, except for the explicit checked profile and
 `--no-fail-fast` on broad Rust discovery. A regression checks the entire
-expanded list against its original signature after just those changes and
-the documented reordering. With a shared local checkout, do not parallelize
+expanded list against its original signature after those changes and the
+documented reordering. Both local and hosted `t3-python` add the same
+one-time preparation step (`make t3-python-tools`): build the CLI and five
+native helpers in the private worktree before unittest discovers them.
+Otherwise a clean checkout silently skips their tests. The plan regression
+checks the extra build separately. With a shared local checkout, do not parallelize
 campaigns that write in `build/` or `target/`. Each fresh run creates
 `build/t3/<run>/summary.json` and one log per suite. Failures are retained;
 a change of source or commit stops the run. There is no partial pass.
@@ -249,6 +253,6 @@ alone. The aggregate verdict is `verdict-<attempt>/verdict.json`.
   create `qualified/<full SHA>`; never move a tag or resolve a newer HEAD.
 - Manual `Kernel validation`: select the candidate and supply the strict
   ancestor preceding its delta as `base_ref`. This does not create tags.
-- Both triggers require the workflow to be present on the default branch.
+- Scheduling requires the workflow on the default branch.
   The PR job has read-only permissions. Driver tests and PR checks are **not**
   a hosted T3. Existing campaigns, solver gates and reserved draws are unchanged.

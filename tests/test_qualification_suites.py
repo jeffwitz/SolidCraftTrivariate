@@ -38,6 +38,15 @@ class QualificationSuites(unittest.TestCase):
                 self.assertEqual(out.splitlines(), ['T3_CHECKED_PROFILE=1 cargo test '
                                  '--locked --offline --profile checked --no-fail-fast'])
                 lines.append('cargo test --locked --offline')
+            elif name == 't3-python':
+                # This preparation is additive. Keep discovery itself in
+                # the historical signature, after the exact required build.
+                prepare, discover = out.splitlines()
+                self.assertEqual(prepare, 'cargo build --locked --offline --release '
+                                 '--target-dir target --bins --example compiled_sweep '
+                                 '--example physical-grid-cells --example solve_polynomial_native '
+                                 '--example native_mechanics_witness --example fieldcraft_variant')
+                lines.append(discover)
             else:
                 lines.extend(out.splitlines())
         signature = hashlib.sha256(('\n'.join(lines)+'\n').encode()).hexdigest()

@@ -105,7 +105,13 @@ t3-synchronized:
 	cargo test --locked --offline --release --test perforated_section seeded_synchronized_sweeps -- --exact --ignored
 t3-rust:
 	T3_CHECKED_PROFILE=1 cargo test --locked --offline --profile checked --no-fail-fast
-t3-python:
+# Resolve helpers before importing test modules; several classes are gated
+# on the presence of these executables in the worktree's release directory.
+.PHONY: t3-python-tools
+t3-python-tools:
+	cargo build --locked --offline --release --target-dir target --bins --example compiled_sweep --example physical-grid-cells --example solve_polynomial_native --example native_mechanics_witness --example fieldcraft_variant
+
+t3-python: t3-python-tools
 	python3 -m unittest discover -s tests -v
 
 check-integration-plugin: check-native-plugin-policy

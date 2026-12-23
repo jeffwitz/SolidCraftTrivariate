@@ -5,6 +5,11 @@ fn main() -> Result<(), String> {
     let parsed = parse(&content)?;
     let solid = NurbsBody::from_json(parsed.field("body")?)?;
     solid.validate_interface_orientation()?;
-    print!("{}", solid.export_step()?);
+    let step = match std::env::args().nth(2).as_deref() {
+        None | Some("conforming") => solid.export_step()?,
+        Some("design") => solid.export_step_split_edges()?,
+        _ => return Err("expected conforming or design".into()),
+    };
+    print!("{step}");
     Ok(())
 }

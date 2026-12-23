@@ -1,5 +1,11 @@
 # Project status
 
+**23 December 2026 · P2 draft #312 (`0ce18e09`).** [Development only](reviews/2026-12-23-section-search/README.md):
+338 A, 130 B, 15 C, 17 misses. Six U cases fixed; retain 16 losses vs P1.
+Do not switch dispatch. `cluster-48` fails temporary conforming STEP storage
+(484/485); independent design faces 485/485. Track this separately from P3.
+No integration or held-out evidence; P4–P6, U0 and full T3 remain open.
+
 **Capability · P2 · 23 December 2026.** [Opt-in polygonal layout search](capabilities/section-search.md)
 retains the L1 candidates and closure. Exact material intervals, intrinsic
 frame, mobile cuts on success and checks of D8 before and after P1. See

@@ -4,6 +4,7 @@ from contextlib import redirect_stdout
 from io import StringIO
 from itertools import product
 import os
+from pathlib import Path
 import subprocess
 import sys
 import unittest
@@ -11,6 +12,12 @@ from unittest.mock import patch
 
 import numpy as np
 from scipy import sparse
+
+# Discovery may already have loaded the experiment modules. The isolated
+# native solver starts a fresh interpreter, not a copy of that search path.
+scripts = Path(__file__).resolve().parents[1] / "scripts"
+sys.path[:0] = [str(scripts), str(scripts / "experiments")]
+
 import physical_adapt as ad
 from physical_desktop import physical_environment
 import physical_grid as pg

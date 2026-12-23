@@ -468,3 +468,6 @@ fn an_unstorable_winner_refuses_without_making_a_new_choice() {
 
 #[path = "section_bridges/replay.rs"]
 mod replay;
+
+#[path = "section_bridges/persistence.rs"]
+mod persistence;

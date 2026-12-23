@@ -1,6 +1,7 @@
-//! Frozen automatic choices for dimensional edits. In memory only: these
+//! Frozen automatic choices for dimensional edits. These
 //! are neither authored constraints nor a new saved-body format.
 use super::*;
+pub(crate) mod policy;
 
 /// The winning arrangement including split contours and exact cut endpoints,
 /// not a generation index. A score or a body cannot manufacture this token.
@@ -47,7 +48,7 @@ impl Realization {
         self.source
     }
 
-    fn replay(&self, recipe: &Json) -> Result<RefinedSection, EditError> {
+    pub(crate) fn replay(&self, recipe: &Json) -> Result<RefinedSection, EditError> {
         let intake = |s: &'static str| EditError::Intake(s.into());
         let world = curved_skeleton::separated_section(recipe).map_err(intake)?;
         let (sketch, basis) = frame::normalized(&world).map_err(intake)?;

@@ -10,6 +10,7 @@ use super::{
     *,
 };
 use crate::sketch_corner_supports::{self, Support};
+pub(crate) use replay::policy;
 pub use replay::{EditError, Realization};
 
 const SLIDE_BUDGET: usize = 6;

@@ -244,23 +244,24 @@ pub(super) fn choose(
     }
     let mut best: Option<PlannedChart> = None;
     let mut reason = "no regular chart";
-    let mut consider = |candidate: Result<Choice>, how| match candidate {
-        Ok((q, maps)) => {
-            if best
-                .as_ref()
-                .is_none_or(|(s, v, _)| (&q, maps.len()) < (s, v.len()))
-            {
-                best = Some((q, maps, how))
+    let mut consider =
+        |candidate: Result<Choice>, how, best: &mut Option<PlannedChart>| match candidate {
+            Ok((q, maps)) => {
+                if best
+                    .as_ref()
+                    .is_none_or(|(s, v, _)| (&q, maps.len()) < (s, v.len()))
+                {
+                    *best = Some((q, maps, how))
+                }
             }
-        }
-        Err(e) => reason = e,
-    };
+            Err(e) => reason = e,
+        };
     for a in 0..n {
         for b in a + 1..n {
             for c in b + 1..n {
                 for d in c + 1..n {
                     let indices = [a, b, c, d].map(|i| corners[i]);
-                    consider(quad(indices), Quad(indices));
+                    consider(quad(indices), Quad(indices), &mut best);
                 }
             }
         }
@@ -270,17 +271,7 @@ pub(super) fn choose(
             .as_ref()
             .is_none_or(|(q, _, _)| q > &section_bound::limit())
     {
-        match fan(&parts, &corners, edge) {
-            Ok((q, maps)) => {
-                if best
-                    .as_ref()
-                    .is_none_or(|(s, v, _)| (&q, maps.len()) < (s, v.len()))
-                {
-                    best = Some((q, maps, Fan));
-                }
-            }
-            Err(e) => reason = e,
-        }
+        consider(fan(&parts, &corners, edge), Fan, &mut best);
     }
     best.ok_or(reason)
 }

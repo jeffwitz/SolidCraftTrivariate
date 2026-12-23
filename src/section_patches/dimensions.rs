@@ -12,6 +12,9 @@ pub struct Dimension {
 }
 
 pub fn dimensions(source: &NativeFeature) -> Result<Vec<Dimension>> {
+    if source.is_locked_section() {
+        return Err("locked section study edit unsupported");
+    }
     let section = source.section();
     if !section
         .to_json()
@@ -78,6 +81,9 @@ pub fn dimensions(source: &NativeFeature) -> Result<Vec<Dimension>> {
 }
 
 pub fn replay(source: &NativeFeature, changes: Json) -> Result<NativeFeature> {
+    if source.is_locked_section() {
+        return Err("locked section study edit unsupported");
+    }
     let Json::Object(mut values) = changes else {
         return Err("invalid parameter list");
     };

@@ -135,11 +135,8 @@ check-inherited-space:
 	python3 scripts/measure_inherited_fields.py
 
 check-inherited-corpus: check-inherited-space
-	python3 scripts/census_support_interfaces.py
-	python3 scripts/census_transverse_transitions.py
-	python3 scripts/index_support_roles.py
+	python3 scripts/check_support_rebuild.py
 	python3 scripts/check_named_supports.py
-	python3 scripts/check_pair_parent_polygons.py
 	cmp build/pair-parent-expanded/summary.json docs/results/support-census/pair-parent-expanded.json
 	python3 scripts/check_curved_supports.py
 	python3 scripts/check_s3_spline_job.py

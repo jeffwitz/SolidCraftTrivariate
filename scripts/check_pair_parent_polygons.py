@@ -11,10 +11,8 @@ from census_support_interfaces import sha256
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def main():
-    cli = ROOT / "target/release/solidcraft-trivariate"
-    census = json.loads((ROOT / "build/support-census/census.json").read_text())
-    work = ROOT / "build/pair-parent-expanded"
+def replay(census_path, work, expected_interfaces, cli):
+    census = json.loads(census_path.read_text())
     work.mkdir(parents=True, exist_ok=True)
     strip = work / "strip.model.json"
     subprocess.run([cli, "build", ROOT / "tests/references/nurbs_strip.recipe.json", strip],
@@ -49,7 +47,7 @@ def main():
         groups[group]["models"] += 1
         records.append(dict(group=group, name=name, model_sha256=model_hash, **counts))
     assert sum(item["interfaces"] for group, item in groups.items()
-               if group not in ("axial_booleans", "source_strip")) == 3136
+               if group not in ("axial_booleans", "source_strip")) == expected_interfaces
     result = dict(scope="Exact pairwise single-span parents, with independent coefficient replay",
                   groups=dict(groups), recovered_by_first_axis=dict(axes), models=records)
     (work / "summary.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
@@ -57,4 +55,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    replay(ROOT / "build/support-census/census.json", ROOT / "build/pair-parent-expanded",
+           3136, ROOT / "target/release/solidcraft-trivariate")

@@ -62,24 +62,58 @@ pub(super) fn normalized(sketch: &Sketch) -> Result<(Sketch, PlanarFrame), &'sta
     order.sort();
     // An oblique wall can exceed the existing primitive lattice budget
     // although a shorter one fits. Never exclude the latter on length alone.
-    for group in order.chunk_by(|x, y| x.0 == y.0) {
-        let mut best = None;
-        for &(_, i) in group {
-            let (oriented, key) = anchored(sketch, i);
-            let candidate = project(oriented)?;
-            if curved_skeleton::choose_scale(&candidate.0).is_err() {
-                continue;
+    // Keep every formerly usable frame ahead of *all* translated frames.
+    // Never switch origin or reserve because a search or proof failed.
+    for center in [false, true] {
+        for group in order.chunk_by(|x, y| x.0 == y.0) {
+            let mut best = None;
+            for &(_, i) in group {
+                let (oriented, key) = anchored(sketch, i);
+                let mut candidate = project(oriented)?;
+                if center {
+                    recenter(&mut candidate.0, &mut candidate.1);
+                }
+                if curved_skeleton::choose_scale(&candidate.0).is_err() {
+                    continue;
+                }
+                let rank = (key, &spans[i].entity_id);
+                if best.as_ref().is_none_or(|(old, _)| &rank < old) {
+                    best = Some((rank, candidate));
+                }
             }
-            let rank = (key, &spans[i].entity_id);
-            if best.as_ref().is_none_or(|(old, _)| &rank < old) {
-                best = Some((rank, candidate));
+            if let Some((_, candidate)) = best {
+                return Ok(candidate);
             }
-        }
-        if let Some((_, candidate)) = best {
-            return Ok(candidate);
         }
     }
     Err("curved_skeleton_extent_exceeds_planner_range")
+}
+
+fn controls(s: &mut Sketch) -> impl Iterator<Item = &mut crate::curved_skeleton::Span> {
+    std::iter::once(&mut s.outer)
+        .chain(s.operations.iter_mut().map(|op| &mut op.contour))
+        .flat_map(|l| &mut l.spans)
+}
+
+/// The exact primitive coordinates are integers, with weights one.
+/// The integer midpoint minimizes the maximum magnitude on each axis;
+/// for an odd width choose the lower midpoint. Only the origin changes.
+fn recenter(sketch: &mut Sketch, frame: &mut PlanarFrame) {
+    let shift: P = std::array::from_fn(|i| {
+        let mut least = Q::zero();
+        let mut greatest = Q::zero();
+        for h in controls(sketch).flat_map(|s| &s.controls) {
+            least = least.min(h[i].clone());
+            greatest = greatest.max(h[i].clone());
+        }
+        ((least + greatest) / BigInt::from(2)).floor()
+    });
+    frame.origin = frame.point(&shift);
+    for h in controls(sketch).flat_map(|s| &mut s.controls) {
+        for i in 0..2 {
+            h[i] -= &shift[i];
+        }
+    }
 }
 
 fn project(mut local: Sketch) -> Result<(Sketch, PlanarFrame), &'static str> {
@@ -100,11 +134,6 @@ fn project(mut local: Sketch) -> Result<(Sketch, PlanarFrame), &'static str> {
     let origin = affine(&edge[0]);
     let e = planar::sub(&affine(&edge[1]), &origin);
     let mut gcd = BigInt::zero();
-    fn controls(s: &mut Sketch) -> impl Iterator<Item = &mut crate::curved_skeleton::Span> {
-        std::iter::once(&mut s.outer)
-            .chain(s.operations.iter_mut().map(|op| &mut op.contour))
-            .flat_map(|l| &mut l.spans)
-    }
     for span in controls(&mut local) {
         for h in &mut span.controls {
             let rel = planar::sub(&affine(h), &origin);

@@ -470,3 +470,6 @@ fn an_unstorable_winner_refuses_without_making_a_new_choice() {
 mod replay;
 #[path = "section_bridges/strips.rs"]
 mod strips;
+
+#[path = "section_bridges/lattice.rs"]
+mod lattice;

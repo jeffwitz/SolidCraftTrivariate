@@ -1,5 +1,15 @@
 # Project status
 
+**23 December 2026 · Capability · isolated P3 review tree.**
+[External examples and remaining gate](blockers/2026-12-23-section-review-search.md):
+`1bacd965` reproduced both separate proposals. All 150 familiar bodies
+unchanged; other 80: 36 A, 29 B, 3 C, 12 misses. All misses reached the
+search budget; only two had a sampled reserve rejection otherwise passing
+the remaining checks. Keep D8 pending owner review. No held-out draw.
+Not the #309–318 T3 tree, no default switch or independent qualification.
+Next: address curved inputs and review the protected search gaps before
+claiming coverage. Separate revision prototype, host and U0 gates still open.
+
 **23 December 2026 · Capability · P3 on reentrant orthogonal openings.**
 [Local material intervals](capabilities/section-bridges.md#orthogonal-wall-extensions)
 `af6e7cdf`: two proposals, same L1 closure and admission rules. Three

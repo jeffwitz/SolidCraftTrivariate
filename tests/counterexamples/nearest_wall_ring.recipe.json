@@ -1,0 +1,1 @@
+{"family": "sketch_layer_partition_v1", "height_mm": 20, "outer": {"id": "stock", "vertices": [[0, 0], [144, 0], [144, 96], [0, 96]]}, "construction": [], "cuts": [{"id": "cut0", "vertices": [[18, 86], [24, 30], [32, 40], [38, 85]], "z_interval_mm": [0, 20]}, {"id": "cut1", "vertices": [[89, 41], [134, 17], [110, 74]], "z_interval_mm": [0, 20]}]}

@@ -1,5 +1,15 @@
 # Project status
 
+**Capability · P0 · 23 December 2026.** Main is PR 308 (`931df713`).
+The PoC is preserved at `d651e527`. [Common census](capabilities/section-census.md):
+[unrefined volume comparison](reviews/2026-12-23-section-census/README.md)
+on exposed inputs only. L1 or PoC: 464, not the mixed 473. Six separation
+misses, three singular ring bodies. No dispatch or solver change.
+Next: independent T3 suites, then P1 tensor refinement, P2 separators
+and movable junctions, P3 bridge proposals, P4 replay, P5 pockets and
+P6 qualified retirement. No reserved draws. No owner decision pending.
+No merge without fresh full T3 on the proposed head. Older entries follow.
+
 **Capability · host regions and support replay · 23 December 2026.** The
 T3 on `24595ecf` passed the concurrent disk controls, then failed the
 ordinary wall-identity check. [Preserve design regions](reviews/2026-12-22-consolidation/README.md#design-regions-and-mechanical-replay)

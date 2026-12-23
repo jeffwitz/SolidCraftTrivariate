@@ -1,5 +1,10 @@
 # General edge path: resumption guide
 
+**23 December 2026 · offline section census.** [P0 baseline](../reviews/2026-12-23-section-census/README.md)
+compares four routes at the authored height, not the unit height of the L1
+witness. Preserve the three D4 boundary cases. No qualification, treatment,
+support, saved-body or solver change. T3 split before P1.
+
 **23 December 2026 · integration follow-up.** The PH regression passed,
 but `4b5ab790` and `b4dca836` failed multiblock certification, `c6083157`
 failed concurrent STEP readback and `24595ecf` failed host region identity.

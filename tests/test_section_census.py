@@ -1,0 +1,64 @@
+"""Independent checks of the offline census, not planner qualification."""
+from copy import deepcopy
+from random import Random
+import unittest
+
+from scripts.experiments.section_census import build, measure as oracle
+from scripts.experiments.section_census.cases import recipe, transform
+
+
+def prism(job):
+    p = job['outer']['vertices']
+    controls = [[*p[i], z, 1] for i in (0, 3, 1, 2) for z in (0, job['height_mm'])]
+    return dict(parents=[dict(shape=[2]*3, degrees=[1]*3, controls=controls,
+                              knots=[[[0, 1]]*2 + [[1, 1]]*2]*3)])
+
+
+class SectionCensus(unittest.TestCase):
+    def test_digest_and_inputs(self):
+        jobs = build.corpus()
+        self.assertEqual(len(jobs), 502)
+        for job in jobs.values():
+            v2 = build.section(job)
+            self.assertEqual(job['height_mm'], v2['height_mm'])
+            self.assertEqual(job['outer']['vertices'], v2['outer']['vertices'])
+            for cut, op in zip(job['cuts'], v2['operations'], strict=True):
+                self.assertEqual(cut, {k: op[k] for k in cut})
+
+    def test_closed_threshold_and_similarities(self):
+        rng = Random(231212)
+        for height in [50, 51, *(rng.randint(1, 160) for _ in range(50))]:
+            job = recipe([], height, [(0, 0), (1, 0), (1, 1), (0, 1)])
+            for args in [(1, 0, 0, 0), (0, 1, -3, 5), (3, 4, 7, 11)]:
+                part = transform(job, *args)
+                data = oracle.measure(part, prism(part))
+                self.assertEqual((data['angle'], data['plane'], data['volume']), (1, 1, height))
+                self.assertEqual(data['k50'] == 'pass', height <= 50)
+
+    def test_angle_versus_scale_and_singular_boundary(self):
+        for x in [1, 40, 1000]:
+            g = oracle.gram([(0, 0), (x, 0), (x+3, 4), (3, 4)], 4)
+            self.assertEqual(oracle.ceilings(list(g))[0], 2)
+        flat = recipe([], 1, [(0, 0), (1, 0), (2, 0), (0, 1)])
+        data = oracle.measure(flat, prism(flat))
+        self.assertEqual((data['regular'], data['k50']), ('boundary-singular', 'violation'))
+
+    def test_mismatch_and_unsupported_are_not_passes(self):
+        part = recipe([], 1, [(0, 0), (2, 0), (2, 2), (0, 2)])
+        body = prism(part)
+        with self.assertRaises(ValueError):
+            oracle.measure(dict(part, height_mm=2), body)
+        with self.assertRaises(ValueError):
+            oracle.measure(part, dict(parents=body['parents']*2))
+        for marker in ('degree', 'weight', 'fold'):
+            bad = deepcopy(body)
+            p = bad['parents'][0]
+            if marker == 'degree':
+                p['degrees'] = [1, 2, 1]
+            elif marker == 'weight':
+                p['controls'][0][3] = 2
+            else:
+                for c in p['controls'][-2:]:
+                    c[0] = -1
+            with self.assertRaises(ValueError if marker == 'fold' else oracle.Unsupported):
+                oracle.measure(part, bad)

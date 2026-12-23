@@ -88,7 +88,7 @@ pub struct RefinedSection {
     pub report: Report,
 }
 
-/// Record only acute *material* corners of the authored polygon. A convex
+/// Record only acute *material* corners of the authored rim. A convex
 /// corner of a hole is reflex in the material. No credit for a generated cut.
 fn authored(sketch: &Sketch) -> Result<Corners, Failure> {
     let mut corners = Corners::new();
@@ -97,9 +97,6 @@ fn authored(sketch: &Sketch) -> Result<Corners, Failure> {
         .enumerate()
     {
         let c = super::super::contour(l);
-        if c.pieces.iter().any(|s| s.controls.len() != 2) {
-            return Err(Failure::Indeterminate("not a polygonal boundary"));
-        }
         let p: Vec<_> = c
             .pieces
             .iter()
@@ -107,8 +104,12 @@ fn authored(sketch: &Sketch) -> Result<Corners, Failure> {
             .collect();
         let ccw = planar::signed_area(&p).is_positive() == (i == 0);
         for (j, point) in p.iter().enumerate() {
-            let a = planar::sub(&p[(j + 1) % p.len()], point);
-            let b = planar::sub(&p[(j + p.len() - 1) % p.len()], point);
+            // Positive weights preserve the endpoint tangent directions.
+            // A smooth junction cannot buy an acute-corner allowance.
+            let next = &c.pieces[j].controls;
+            let prev = &c.pieces[(j + p.len() - 1) % p.len()].controls;
+            let a = planar::sub(&super::super::affine(&next[1]), point);
+            let b = planar::sub(&super::super::affine(&prev[prev.len() - 2]), point);
             let det = planar::cross2(&a, &b);
             let dot = planar::dot(&a, &b);
             if dot.is_positive() && !det.is_zero() && det.is_positive() == ccw {
@@ -136,14 +137,12 @@ fn lift(body: &mut NurbsBody, height: &Q) -> Result<(), Failure> {
 }
 
 fn spans(parent: &NurbsVolume, axial_ratio: &Q) -> Result<Vec<Prism>, Failure> {
-    if parent.degrees != [1; 3] {
-        return Err(Failure::Indeterminate("not a trilinear parent"));
-    }
     parent
         .extract_bezier()?
         .into_iter()
         .map(|c| {
-            Prism::from_controls(&c.block.controls, axial_ratio).map_err(Failure::Indeterminate)
+            Prism::from_span(c.block.degrees, &c.block.controls, axial_ratio)
+                .map_err(Failure::Indeterminate)
         })
         .collect()
 }
@@ -285,7 +284,12 @@ pub(super) fn refine(
     let mut grids = Vec::new();
     for p in &body.parents {
         let cells = spans(p, axial_ratio)?;
-        let [a, b, z] = p.shape.map(|n| n - 1);
+        // Count nonempty intervals, not interior control points. They differ
+        // for elevated degrees and repeated authored knots.
+        let [a, b, z] = p
+            .knots
+            .each_ref()
+            .map(|k| k.windows(2).filter(|w| w[0] != w[1]).count());
         if z != 1 || cells.len() != a * b {
             return Err(Failure::Indeterminate(
                 "expected one initial height interval",

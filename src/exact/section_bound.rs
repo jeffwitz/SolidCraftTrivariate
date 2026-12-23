@@ -54,26 +54,9 @@ fn forms([a, b]: [usize; 2], points: &[[Q; 3]]) -> Result<(Net, Net, Vec<[i64; 4
         .map(|[x, y, w]| [x.clone(), y.clone(), Q::zero(), w.clone()])
         .collect::<Vec<_>>();
     let h = super::vector::encode_homogeneous_q(&net)?;
-    let derivative = |axis, k| {
-        let (d, v) = jac::homogeneous_coordinate_derivative_numerator([a, b, 0], &h, k, axis)?;
-        B::new(d, v)
-    };
-    let (x, y, u, v) = (
-        derivative(0, 0)?,
-        derivative(0, 1)?,
-        derivative(1, 0)?,
-        derivative(1, 1)?,
-    );
-    let mut det = x.product(&v)?;
-    det.add_signed(&y.product(&u)?, -1)?;
-    // Multiply by the constant one represented at the missing degrees.
-    let mut f = x.product(&x)?;
-    f.add_signed(&y.product(&y)?, 1)?;
-    let mut g = u.product(&u)?;
-    g.add_signed(&v.product(&v)?, 1)?;
-    let mut f = f.product(&B::new([2, 0, 0], vec![Q::one(); 3])?)?;
-    f.add_signed(&g.product(&B::new([0, 2, 0], vec![Q::one(); 3])?)?, 1)?;
-    let d = det.product(&B::new([1, 1, 0], vec![Q::one(); 4])?)?;
+    let xy = columns([a, b], &h)?;
+    let [mut f, g, d] = metrics(&xy)?;
+    f.add_signed(&g, 1)?;
     let net = |p: B| Net::from(([4 * a, 4 * b, 0], p.values));
     Ok((net(f), net(d), h))
 }
@@ -88,12 +71,7 @@ pub(crate) fn certify(degrees: [usize; 2], points: &[[Q; 3]]) -> Result<Q> {
 /// f/W⁴ and (f/d)(W⁴/d), respectively. Keep the original clock.
 pub(crate) fn sizes([a, b]: [usize; 2], points: &[[Q; 3]]) -> Result<[Q; 2]> {
     let (f, d, h) = forms([a, b], points)?;
-    let w = B::new(
-        [a, b, 0],
-        h.iter().map(|p| Q::from_integer(p[3].into())).collect(),
-    )?;
-    let w2 = w.product(&w)?;
-    let w4 = Net::from(([4 * a, 4 * b, 0], w2.product(&w2)?.values));
+    let w4 = weight_fourth([a, b], &h)?;
     fn visit(f: &Net, d: &Net, w: &Net, depth: usize, fuel: &mut usize) -> Result<[Q; 2]> {
         if let (Some(k), Some(r), Some(m)) = (ratio(f, d), ratio(w, d), ratio(f, w)) {
             return Ok([m, k * r]);
@@ -110,4 +88,42 @@ pub(crate) fn sizes([a, b]: [usize; 2], points: &[[Q; 3]]) -> Result<[Q; 2]> {
         Ok([a.max(c), b.max(e)])
     }
     visit(&f, &d, &w4, 12, &mut 256)
+}
+
+/// Both L1 and the extrusion test use the *same* W²-scaled planar columns.
+fn columns([a, b]: [usize; 2], h: &[[i64; 4]]) -> Result<[B; 4]> {
+    let derivative = |axis, k| {
+        let (d, v) = jac::homogeneous_coordinate_derivative_numerator([a, b, 0], h, k, axis)?;
+        B::new(d, v)
+    };
+    Ok([
+        derivative(0, 0)?,
+        derivative(0, 1)?,
+        derivative(1, 0)?,
+        derivative(1, 1)?,
+    ])
+}
+
+/// Squared lengths and signed area in one common Bernstein basis.
+fn metrics([x, y, u, v]: &[B; 4]) -> Result<[B; 3]> {
+    let mut det = x.product(v)?;
+    det.add_signed(&y.product(u)?, -1)?;
+    // Multiply by the constant one represented at the missing degrees.
+    let mut f = x.product(x)?;
+    f.add_signed(&y.product(y)?, 1)?;
+    let mut g = u.product(u)?;
+    g.add_signed(&v.product(v)?, 1)?;
+    Ok([
+        f.product(&B::new([2, 0, 0], vec![Q::one(); 3])?)?,
+        g.product(&B::new([0, 2, 0], vec![Q::one(); 3])?)?,
+        det.product(&B::new([1, 1, 0], vec![Q::one(); 4])?)?,
+    ])
+}
+fn weight_fourth([a, b]: [usize; 2], h: &[[i64; 4]]) -> Result<Net> {
+    let w = B::new(
+        [a, b, 0],
+        h.iter().map(|p| Q::from_integer(p[3].into())).collect(),
+    )?;
+    let w2 = w.product(&w)?;
+    Ok(Net::from(([4 * a, 4 * b, 0], w2.product(&w2)?.values)))
 }

@@ -1,5 +1,7 @@
 # Project status
 
+**23 December 2026 · Capability · [closed-span prism bounds](capabilities/section-refinement.md)** for opt-in rational L1 sections at physical height. P3 still polygon-only; no D8, format, solver or default change. Earlier notes below are historical; P4 policy approved for a separate experiment (#322).
+
 **23 December 2026 · Capability · P4, opt-in and in memory only.**
 [Locked section replay](capabilities/section-replay.md): preserve cuts,
 identities and knots, verify old and new states, no automatic new layout.

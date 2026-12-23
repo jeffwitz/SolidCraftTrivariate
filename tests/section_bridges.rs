@@ -245,3 +245,69 @@ fn a_truncated_graph_is_distinct_from_a_failed_certificate() {
         previous = Some(current);
     }
 }
+
+#[test]
+fn guarded_convex_cut_recoveries_preserve_design_walls() {
+    let stock = vec![[0, 0], [144, 0], [144, 96], [0, 96]];
+    for (height, max, points) in [
+        (
+            23,
+            18,
+            [
+                [[20, 24], [54, 16], [43, 47]],
+                [[92, 17], [123, 16], [103, 43]],
+                [[52, 78], [70, 51], [88, 74]],
+            ],
+        ),
+        (
+            17,
+            16,
+            [
+                [[23, 23], [53, 16], [43, 43]],
+                [[87, 17], [117, 21], [104, 47]],
+                [[56, 79], [72, 57], [85, 80]],
+            ],
+        ),
+    ] {
+        let holes = points.map(|p| p.to_vec());
+        for motion in [ID, [0, -2, 2, -17, 39], [3, 4, 5, -71, 29]] {
+            let job = recipe(&stock, &holes, height, motion);
+            let before = job.clone();
+            let s = plan_with_bridges(&job).unwrap();
+            assert_eq!(job, before);
+            assert_eq!(s.trials[s.winner].source, Proposal::Host);
+            assert_eq!(s.refined.report.level, Level::B);
+            assert_eq!(score(&s), (false, 12, 12, max, 14));
+            assert_eq!(s.initial, s.refined.body);
+            assert!(s.trials.iter().any(|t| matches!(
+                t.result,
+                Err(solidcraft_trivariate::section_patches::search::Reject::Reserve)
+            )));
+            let mut owners = std::collections::BTreeSet::new();
+            for wall in &s.refined.body.boundary_regions {
+                if wall.region.axis == 2 {
+                    continue;
+                }
+                let source = &wall.lineage;
+                let entity = source.field("sketch_entity_id").unwrap().text().unwrap();
+                let op = entity.split_once("-e").unwrap().0;
+                if op != "loop0" {
+                    assert_eq!(
+                        source.field("operation_id").unwrap().text().unwrap(),
+                        format!("{op}-op")
+                    );
+                    assert_eq!(source.field("role").unwrap().text(), Ok("through_wall"));
+                }
+                owners.insert(entity.to_owned());
+            }
+            let expected = std::iter::once(&stock)
+                .chain(&holes)
+                .enumerate()
+                .flat_map(|(i, p)| (0..p.len()).map(move |j| format!("loop{i}-e{j}")))
+                .collect::<std::collections::BTreeSet<_>>();
+            assert_eq!(owners, expected);
+            s.refined.body.export_step().unwrap();
+            s.refined.body.export_step_split_edges().unwrap();
+        }
+    }
+}

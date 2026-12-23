@@ -2,6 +2,7 @@
 mod bridges;
 pub use bridges::bridge_inventory;
 mod frame;
+mod host;
 mod mobile;
 use super::{
     quality::{self, Failure, Level, RefinedSection, Report},
@@ -17,6 +18,7 @@ pub enum Proposal {
     Chord,
     Slide,
     Bridge,
+    Host,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -220,6 +222,11 @@ fn plan(recipe: &Json, include_bridges: bool) -> Result<Selected, Refusal> {
         for (i, p) in proposed.layouts.into_iter().enumerate() {
             search.offer(Proposal::Bridge, i, p);
         }
+        let mut variant = 0;
+        crate::sketch_ring_footprint::through_rings(&job, |rings| {
+            search.offer(Proposal::Host, variant, host::cuts(&original, &rings));
+            variant += 1;
+        });
     }
     search.finish(stop)
 }

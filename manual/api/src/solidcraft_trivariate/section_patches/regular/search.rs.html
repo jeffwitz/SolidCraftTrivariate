@@ -305,7 +305,7 @@
 <a href=#302 id=302 data-nosnippet>302</a>    }
 <a href=#303 id=303 data-nosnippet>303</a>    <span class="kw">let </span><span class="kw-2">mut </span>stop = slides(<span class="kw-2">&amp;mut </span>search, <span class="kw-2">&amp;</span>original);
 <a href=#304 id=304 data-nosnippet>304</a>    <span class="kw">if </span>include_bridges {
-<a href=#305 id=305 data-nosnippet>305</a>        <span class="kw">let </span>proposed = bridges::propose(<span class="kw-2">&amp;</span>original, <span class="kw-2">&amp;</span>search.basis, <span class="kw-2">&amp;</span>world.height);
+<a href=#305 id=305 data-nosnippet>305</a>        <span class="kw">let </span>proposed = bridges::propose(<span class="kw-2">&amp;</span>original, <span class="kw-2">&amp;</span>search.basis, <span class="kw-2">&amp;</span>world.height, <span class="kw-2">&amp;</span>search.supports);
 <a href=#306 id=306 data-nosnippet>306</a>        <span class="kw">if </span>proposed.limited {
 <a href=#307 id=307 data-nosnippet>307</a>            stop = Stop::BudgetReached;
 <a href=#308 id=308 data-nosnippet>308</a>        }
@@ -319,53 +319,65 @@
 <a href=#316 id=316 data-nosnippet>316</a>        });
 <a href=#317 id=317 data-nosnippet>317</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(strips) = cuts::chords::extensions(<span class="kw-2">&amp;</span>original) {
 <a href=#318 id=318 data-nosnippet>318</a>            <span class="kw">for </span>(axis, lines) <span class="kw">in </span>strips.into_iter().enumerate() {
-<a href=#319 id=319 data-nosnippet>319</a>                <span class="kw">let </span><span class="kw-2">mut </span>contours = original.clone();
-<a href=#320 id=320 data-nosnippet>320</a>                <span class="kw">for </span>line <span class="kw">in </span><span class="kw-2">&amp;</span>lines {
-<a href=#321 id=321 data-nosnippet>321</a>                    <span class="kw">for </span>p <span class="kw">in </span>[<span class="kw-2">&amp;</span>line.from, <span class="kw-2">&amp;</span>line.to] {
-<a href=#322 id=322 data-nosnippet>322</a>                        <span class="kw">for </span>c <span class="kw">in </span><span class="kw-2">&amp;mut </span>contours {
-<a href=#323 id=323 data-nosnippet>323</a>                            cuts::chords::install(c, p);
-<a href=#324 id=324 data-nosnippet>324</a>                        }
-<a href=#325 id=325 data-nosnippet>325</a>                    }
-<a href=#326 id=326 data-nosnippet>326</a>                }
-<a href=#327 id=327 data-nosnippet>327</a>                <span class="kw">let </span>input = ArrangementInput {
-<a href=#328 id=328 data-nosnippet>328</a>                    contours,
-<a href=#329 id=329 data-nosnippet>329</a>                    cuts: lines,
-<a href=#330 id=330 data-nosnippet>330</a>                    designated: BTreeSet::new(),
-<a href=#331 id=331 data-nosnippet>331</a>                };
-<a href=#332 id=332 data-nosnippet>332</a>                search.offer(Proposal::Extension, axis, <span class="prelude-val">Ok</span>(input));
-<a href=#333 id=333 data-nosnippet>333</a>            }
-<a href=#334 id=334 data-nosnippet>334</a>        }
-<a href=#335 id=335 data-nosnippet>335</a>    }
-<a href=#336 id=336 data-nosnippet>336</a>    search.finish(stop)
-<a href=#337 id=337 data-nosnippet>337</a>}
-<a href=#338 id=338 data-nosnippet>338</a>
-<a href=#339 id=339 data-nosnippet>339</a><span class="kw">fn </span>slides(search: <span class="kw-2">&amp;mut </span>Search&lt;<span class="lifetime">'_</span>&gt;, original: <span class="kw-2">&amp;</span>[Contour]) -&gt; Stop {
-<a href=#340 id=340 data-nosnippet>340</a>    <span class="comment">// A fixed candidate budget, not a time limit. The regular variants above
-<a href=#341 id=341 data-nosnippet>341</a>    // always have their own slots. A successful closure still gets slides.
-<a href=#342 id=342 data-nosnippet>342</a>    // Give each near miss a chance. A failed arrangement cannot starve
-<a href=#343 id=343 data-nosnippet>343</a>    // the first closed layout that needs more room at a stock corner.
-<a href=#344 id=344 data-nosnippet>344</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>seeds: Vec&lt;<span class="kw">_</span>&gt; = search.winner.iter().map(|(<span class="kw">_</span>, <span class="kw">_</span>, i, <span class="kw">_</span>, <span class="kw">_</span>)| <span class="kw-2">*</span>i).collect();
-<a href=#345 id=345 data-nosnippet>345</a>    seeds.extend(search.capacity_seeds.iter().take(<span class="number">2</span>));
-<a href=#346 id=346 data-nosnippet>346</a>    <span class="kw">if </span>seeds.is_empty() {
-<a href=#347 id=347 data-nosnippet>347</a>        seeds.extend(<span class="number">0</span>..search.seen.len().min(<span class="number">2</span>));
+<a href=#319 id=319 data-nosnippet>319</a>                search.offer(Proposal::Extension, axis, <span class="prelude-val">Ok</span>(with_cuts(<span class="kw-2">&amp;</span>original, lines)));
+<a href=#320 id=320 data-nosnippet>320</a>            }
+<a href=#321 id=321 data-nosnippet>321</a>        } <span class="kw">else if let </span><span class="prelude-val">Some</span>(mixed) = proposed.mixed {
+<a href=#322 id=322 data-nosnippet>322</a>            <span class="kw">for </span>(axis, input) <span class="kw">in </span>mixed.into_iter().enumerate() {
+<a href=#323 id=323 data-nosnippet>323</a>                search.offer(Proposal::Extension, axis, input);
+<a href=#324 id=324 data-nosnippet>324</a>            }
+<a href=#325 id=325 data-nosnippet>325</a>        }
+<a href=#326 id=326 data-nosnippet>326</a>    }
+<a href=#327 id=327 data-nosnippet>327</a>    search.finish(stop)
+<a href=#328 id=328 data-nosnippet>328</a>}
+<a href=#329 id=329 data-nosnippet>329</a>
+<a href=#330 id=330 data-nosnippet>330</a><span class="doccomment">/// Install each contact once on the authored contours, not on the temporary
+<a href=#331 id=331 data-nosnippet>331</a>/// chamber walls. Lines meeting an internal separator are already noded.
+<a href=#332 id=332 data-nosnippet>332</a></span><span class="kw">fn </span>with_cuts(original: <span class="kw-2">&amp;</span>[Contour], cuts: Vec&lt;cuts::Cut&gt;) -&gt; ArrangementInput {
+<a href=#333 id=333 data-nosnippet>333</a>    <span class="kw">let </span><span class="kw-2">mut </span>contours = original.to_vec();
+<a href=#334 id=334 data-nosnippet>334</a>    <span class="kw">let </span><span class="kw-2">mut </span>installed = BTreeSet::new();
+<a href=#335 id=335 data-nosnippet>335</a>    <span class="kw">for </span>line <span class="kw">in </span><span class="kw-2">&amp;</span>cuts {
+<a href=#336 id=336 data-nosnippet>336</a>        <span class="kw">for </span>p <span class="kw">in </span>[<span class="kw-2">&amp;</span>line.from, <span class="kw-2">&amp;</span>line.to] {
+<a href=#337 id=337 data-nosnippet>337</a>            <span class="kw">if </span>installed.insert(p) {
+<a href=#338 id=338 data-nosnippet>338</a>                <span class="kw">for </span>c <span class="kw">in </span><span class="kw-2">&amp;mut </span>contours {
+<a href=#339 id=339 data-nosnippet>339</a>                    cuts::chords::install(c, p);
+<a href=#340 id=340 data-nosnippet>340</a>                }
+<a href=#341 id=341 data-nosnippet>341</a>            }
+<a href=#342 id=342 data-nosnippet>342</a>        }
+<a href=#343 id=343 data-nosnippet>343</a>    }
+<a href=#344 id=344 data-nosnippet>344</a>    ArrangementInput {
+<a href=#345 id=345 data-nosnippet>345</a>        contours,
+<a href=#346 id=346 data-nosnippet>346</a>        cuts,
+<a href=#347 id=347 data-nosnippet>347</a>        designated: BTreeSet::new(),
 <a href=#348 id=348 data-nosnippet>348</a>    }
-<a href=#349 id=349 data-nosnippet>349</a>    <span class="kw">let </span><span class="kw-2">mut </span>slides = seeds
-<a href=#350 id=350 data-nosnippet>350</a>        .into_iter()
-<a href=#351 id=351 data-nosnippet>351</a>        .map(|i| mobile::candidates(original, <span class="kw-2">&amp;</span>search.seen[i]).into_iter())
-<a href=#352 id=352 data-nosnippet>352</a>        .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
-<a href=#353 id=353 data-nosnippet>353</a>    <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0</span>;
-<a href=#354 id=354 data-nosnippet>354</a>    <span class="kw">loop </span>{
-<a href=#355 id=355 data-nosnippet>355</a>        <span class="kw">let </span>before = count;
-<a href=#356 id=356 data-nosnippet>356</a>        <span class="kw">for </span>p <span class="kw">in </span>slides.iter_mut().filter_map(Iterator::next) {
-<a href=#357 id=357 data-nosnippet>357</a>            <span class="kw">if </span>count == SLIDE_BUDGET {
-<a href=#358 id=358 data-nosnippet>358</a>                <span class="kw">return </span>Stop::BudgetReached;
-<a href=#359 id=359 data-nosnippet>359</a>            }
-<a href=#360 id=360 data-nosnippet>360</a>            search.offer(Proposal::Slide, count, <span class="prelude-val">Ok</span>(p));
-<a href=#361 id=361 data-nosnippet>361</a>            count += <span class="number">1</span>;
-<a href=#362 id=362 data-nosnippet>362</a>        }
-<a href=#363 id=363 data-nosnippet>363</a>        <span class="kw">if </span>count == before {
-<a href=#364 id=364 data-nosnippet>364</a>            <span class="kw">return </span>Stop::Exhausted;
-<a href=#365 id=365 data-nosnippet>365</a>        }
-<a href=#366 id=366 data-nosnippet>366</a>    }
-<a href=#367 id=367 data-nosnippet>367</a>}
+<a href=#349 id=349 data-nosnippet>349</a>}
+<a href=#350 id=350 data-nosnippet>350</a>
+<a href=#351 id=351 data-nosnippet>351</a><span class="kw">fn </span>slides(search: <span class="kw-2">&amp;mut </span>Search&lt;<span class="lifetime">'_</span>&gt;, original: <span class="kw-2">&amp;</span>[Contour]) -&gt; Stop {
+<a href=#352 id=352 data-nosnippet>352</a>    <span class="comment">// A fixed candidate budget, not a time limit. The regular variants above
+<a href=#353 id=353 data-nosnippet>353</a>    // always have their own slots. A successful closure still gets slides.
+<a href=#354 id=354 data-nosnippet>354</a>    // Give each near miss a chance. A failed arrangement cannot starve
+<a href=#355 id=355 data-nosnippet>355</a>    // the first closed layout that needs more room at a stock corner.
+<a href=#356 id=356 data-nosnippet>356</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>seeds: Vec&lt;<span class="kw">_</span>&gt; = search.winner.iter().map(|(<span class="kw">_</span>, <span class="kw">_</span>, i, <span class="kw">_</span>, <span class="kw">_</span>)| <span class="kw-2">*</span>i).collect();
+<a href=#357 id=357 data-nosnippet>357</a>    seeds.extend(search.capacity_seeds.iter().take(<span class="number">2</span>));
+<a href=#358 id=358 data-nosnippet>358</a>    <span class="kw">if </span>seeds.is_empty() {
+<a href=#359 id=359 data-nosnippet>359</a>        seeds.extend(<span class="number">0</span>..search.seen.len().min(<span class="number">2</span>));
+<a href=#360 id=360 data-nosnippet>360</a>    }
+<a href=#361 id=361 data-nosnippet>361</a>    <span class="kw">let </span><span class="kw-2">mut </span>slides = seeds
+<a href=#362 id=362 data-nosnippet>362</a>        .into_iter()
+<a href=#363 id=363 data-nosnippet>363</a>        .map(|i| mobile::candidates(original, <span class="kw-2">&amp;</span>search.seen[i]).into_iter())
+<a href=#364 id=364 data-nosnippet>364</a>        .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
+<a href=#365 id=365 data-nosnippet>365</a>    <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0</span>;
+<a href=#366 id=366 data-nosnippet>366</a>    <span class="kw">loop </span>{
+<a href=#367 id=367 data-nosnippet>367</a>        <span class="kw">let </span>before = count;
+<a href=#368 id=368 data-nosnippet>368</a>        <span class="kw">for </span>p <span class="kw">in </span>slides.iter_mut().filter_map(Iterator::next) {
+<a href=#369 id=369 data-nosnippet>369</a>            <span class="kw">if </span>count == SLIDE_BUDGET {
+<a href=#370 id=370 data-nosnippet>370</a>                <span class="kw">return </span>Stop::BudgetReached;
+<a href=#371 id=371 data-nosnippet>371</a>            }
+<a href=#372 id=372 data-nosnippet>372</a>            search.offer(Proposal::Slide, count, <span class="prelude-val">Ok</span>(p));
+<a href=#373 id=373 data-nosnippet>373</a>            count += <span class="number">1</span>;
+<a href=#374 id=374 data-nosnippet>374</a>        }
+<a href=#375 id=375 data-nosnippet>375</a>        <span class="kw">if </span>count == before {
+<a href=#376 id=376 data-nosnippet>376</a>            <span class="kw">return </span>Stop::Exhausted;
+<a href=#377 id=377 data-nosnippet>377</a>        }
+<a href=#378 id=378 data-nosnippet>378</a>    }
+<a href=#379 id=379 data-nosnippet>379</a>}
 </code></pre></div></section></main></body></html>

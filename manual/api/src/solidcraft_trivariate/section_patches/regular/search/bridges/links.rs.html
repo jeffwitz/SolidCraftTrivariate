@@ -39,7 +39,7 @@
 <a href=#36 id=36 data-nosnippet>36</a><span class="kw">fn </span>clear(q: <span class="kw-2">&amp;</span>[P; <span class="number">4</span>], ring: <span class="kw-2">&amp;</span>[P]) -&gt; bool {
 <a href=#37 id=37 data-nosnippet>37</a>    !edges(ring).any(|(a, b)| edges(q).any(|(c, d)| planar::segments_intersect(a, b, c, d)))
 <a href=#38 id=38 data-nosnippet>38</a>}
-<a href=#39 id=39 data-nosnippet>39</a><span class="kw">fn </span>convex(p: <span class="kw-2">&amp;</span>[P]) -&gt; bool {
+<a href=#39 id=39 data-nosnippet>39</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>convex(p: <span class="kw-2">&amp;</span>[P]) -&gt; bool {
 <a href=#40 id=40 data-nosnippet>40</a>    (<span class="number">0</span>..p.len())
 <a href=#41 id=41 data-nosnippet>41</a>        .all(|i| planar::orient(<span class="kw-2">&amp;</span>p[i], <span class="kw-2">&amp;</span>p[(i + <span class="number">1</span>) % p.len()], <span class="kw-2">&amp;</span>p[(i + <span class="number">2</span>) % p.len()]).is_positive())
 <a href=#42 id=42 data-nosnippet>42</a>}

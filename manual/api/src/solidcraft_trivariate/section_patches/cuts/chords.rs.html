@@ -108,76 +108,85 @@
 <a href=#105 id=105 data-nosnippet>105</a>    out
 <a href=#106 id=106 data-nosnippet>106</a>}
 <a href=#107 id=107 data-nosnippet>107</a>
-<a href=#108 id=108 data-nosnippet>108</a><span class="doccomment">/// The two one-axis coarsenings of the orthogonal footprint. Extend a
-<a href=#109 id=109 data-nosnippet>109</a>/// wall only through material up to the next physical hit. In particular
-<a href=#110 id=110 data-nosnippet>110</a>/// do not split a separate corridor just because it has the same abscissa.
-<a href=#111 id=111 data-nosnippet>111</a>/// Use this extra proposal for nonconvex openings, not as a second closer.
-<a href=#112 id=112 data-nosnippet>112</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>extensions(contours: <span class="kw-2">&amp;</span>[Contour]) -&gt; <span class="prelude-ty">Option</span>&lt;[Vec&lt;Cut&gt;; <span class="number">2</span>]&gt; {
-<a href=#113 id=113 data-nosnippet>113</a>    <span class="kw">let </span>loops: Vec&lt;<span class="kw">_</span>&gt; = contours.iter().map(polygon).collect();
-<a href=#114 id=114 data-nosnippet>114</a>    <span class="kw">let </span><span class="kw-2">mut </span>reentrant = <span class="bool-val">false</span>;
-<a href=#115 id=115 data-nosnippet>115</a>    <span class="kw">for </span>(i, ring) <span class="kw">in </span>loops.iter().enumerate() {
-<a href=#116 id=116 data-nosnippet>116</a>        <span class="kw">let </span>area = planar::signed_area(ring);
-<a href=#117 id=117 data-nosnippet>117</a>        <span class="kw">let </span>n = ring.len();
-<a href=#118 id=118 data-nosnippet>118</a>        <span class="kw">for </span>(j, a) <span class="kw">in </span>ring.iter().enumerate() {
-<a href=#119 id=119 data-nosnippet>119</a>            <span class="kw">let </span>b = <span class="kw-2">&amp;</span>ring[(j + <span class="number">1</span>) % n];
-<a href=#120 id=120 data-nosnippet>120</a>            <span class="kw">if </span>a[<span class="number">0</span>] != b[<span class="number">0</span>] &amp;&amp; a[<span class="number">1</span>] != b[<span class="number">1</span>] {
-<a href=#121 id=121 data-nosnippet>121</a>                <span class="kw">return </span><span class="prelude-val">None</span>;
-<a href=#122 id=122 data-nosnippet>122</a>            }
-<a href=#123 id=123 data-nosnippet>123</a>            <span class="kw">let </span>c = <span class="kw-2">&amp;</span>ring[(j + <span class="number">2</span>) % n];
-<a href=#124 id=124 data-nosnippet>124</a>            <span class="kw">let </span>turn = planar::cross2(<span class="kw-2">&amp;</span>planar::sub(b, a), <span class="kw-2">&amp;</span>planar::sub(c, b));
-<a href=#125 id=125 data-nosnippet>125</a>            reentrant |= i != <span class="number">0 </span>&amp;&amp; turn * <span class="kw-2">&amp;</span>area &lt; Q::from_integer(<span class="number">0</span>.into());
-<a href=#126 id=126 data-nosnippet>126</a>        }
-<a href=#127 id=127 data-nosnippet>127</a>    }
-<a href=#128 id=128 data-nosnippet>128</a>    <span class="kw">if </span>!reentrant {
-<a href=#129 id=129 data-nosnippet>129</a>        <span class="kw">return </span><span class="prelude-val">None</span>;
-<a href=#130 id=130 data-nosnippet>130</a>    }
-<a href=#131 id=131 data-nosnippet>131</a>    <span class="kw">let </span>sites: BTreeSet&lt;<span class="kw">_</span>&gt; = loops.iter().flatten().collect();
-<a href=#132 id=132 data-nosnippet>132</a>    <span class="prelude-val">Some</span>(std::array::from_fn(|axis| {
-<a href=#133 id=133 data-nosnippet>133</a>        <span class="kw">let </span>levels: BTreeSet&lt;<span class="kw">_</span>&gt; = sites.iter().map(|p| <span class="kw-2">&amp;</span>p[axis]).collect();
-<a href=#134 id=134 data-nosnippet>134</a>        levels
-<a href=#135 id=135 data-nosnippet>135</a>            .into_iter()
-<a href=#136 id=136 data-nosnippet>136</a>            .flat_map(|at| intervals(<span class="kw-2">&amp;</span>loops, <span class="kw-2">&amp;</span>[], axis, at))
-<a href=#137 id=137 data-nosnippet>137</a>            .filter(|cut| sites.contains(<span class="kw-2">&amp;</span>cut.from) || sites.contains(<span class="kw-2">&amp;</span>cut.to))
-<a href=#138 id=138 data-nosnippet>138</a>            .collect()
-<a href=#139 id=139 data-nosnippet>139</a>    }))
+<a href=#108 id=108 data-nosnippet>108</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>orthogonal(ring: <span class="kw-2">&amp;</span>[P]) -&gt; bool {
+<a href=#109 id=109 data-nosnippet>109</a>    ring.iter()
+<a href=#110 id=110 data-nosnippet>110</a>        .zip(ring.iter().cycle().skip(<span class="number">1</span>))
+<a href=#111 id=111 data-nosnippet>111</a>        .all(|(a, b)| a[<span class="number">0</span>] == b[<span class="number">0</span>] || a[<span class="number">1</span>] == b[<span class="number">1</span>])
+<a href=#112 id=112 data-nosnippet>112</a>}
+<a href=#113 id=113 data-nosnippet>113</a>
+<a href=#114 id=114 data-nosnippet>114</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>reentrant(ring: <span class="kw-2">&amp;</span>[P]) -&gt; bool {
+<a href=#115 id=115 data-nosnippet>115</a>    <span class="kw">let </span>area = planar::signed_area(ring);
+<a href=#116 id=116 data-nosnippet>116</a>    <span class="kw">let </span>n = ring.len();
+<a href=#117 id=117 data-nosnippet>117</a>    ring.iter().enumerate().any(|(i, a)| {
+<a href=#118 id=118 data-nosnippet>118</a>        planar::orient(a, <span class="kw-2">&amp;</span>ring[(i + <span class="number">1</span>) % n], <span class="kw-2">&amp;</span>ring[(i + <span class="number">2</span>) % n]) * <span class="kw-2">&amp;</span>area
+<a href=#119 id=119 data-nosnippet>119</a>            &lt; Q::from_integer(<span class="number">0</span>.into())
+<a href=#120 id=120 data-nosnippet>120</a>    })
+<a href=#121 id=121 data-nosnippet>121</a>}
+<a href=#122 id=122 data-nosnippet>122</a>
+<a href=#123 id=123 data-nosnippet>123</a><span class="doccomment">/// The two one-axis coarsenings of the orthogonal footprint. Extend a
+<a href=#124 id=124 data-nosnippet>124</a>/// wall only through material up to the next physical hit. In particular
+<a href=#125 id=125 data-nosnippet>125</a>/// do not split a separate corridor just because it has the same abscissa.
+<a href=#126 id=126 data-nosnippet>126</a>/// Use this extra proposal for nonconvex openings, not as a second closer.
+<a href=#127 id=127 data-nosnippet>127</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>extensions(contours: <span class="kw-2">&amp;</span>[Contour]) -&gt; <span class="prelude-ty">Option</span>&lt;[Vec&lt;Cut&gt;; <span class="number">2</span>]&gt; {
+<a href=#128 id=128 data-nosnippet>128</a>    <span class="kw">let </span>loops: Vec&lt;<span class="kw">_</span>&gt; = contours.iter().map(polygon).collect();
+<a href=#129 id=129 data-nosnippet>129</a>    <span class="kw">if </span>!loops.iter().all(|l| orthogonal(l)) || !loops.iter().skip(<span class="number">1</span>).any(|l| reentrant(l)) {
+<a href=#130 id=130 data-nosnippet>130</a>        <span class="kw">return </span><span class="prelude-val">None</span>;
+<a href=#131 id=131 data-nosnippet>131</a>    }
+<a href=#132 id=132 data-nosnippet>132</a>    <span class="kw">let </span>sites: BTreeSet&lt;<span class="kw">_</span>&gt; = loops.iter().flatten().collect();
+<a href=#133 id=133 data-nosnippet>133</a>    <span class="prelude-val">Some</span>(std::array::from_fn(|axis| extend(<span class="kw-2">&amp;</span>loops, <span class="kw-2">&amp;</span>sites, axis)))
+<a href=#134 id=134 data-nosnippet>134</a>}
+<a href=#135 id=135 data-nosnippet>135</a>
+<a href=#136 id=136 data-nosnippet>136</a><span class="doccomment">/// Only actual opening corners act as seeds inside an isolated chamber.
+<a href=#137 id=137 data-nosnippet>137</a>/// A separator or a T junction is an obstacle, never a new design wall.
+<a href=#138 id=138 data-nosnippet>138</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>chamber(boundary: Vec&lt;P&gt;, ring: <span class="kw-2">&amp;</span>[P], axis: usize) -&gt; Vec&lt;Cut&gt; {
+<a href=#139 id=139 data-nosnippet>139</a>    extend(<span class="kw-2">&amp;</span>[boundary, ring.to_vec()], <span class="kw-2">&amp;</span>ring.iter().collect(), axis)
 <a href=#140 id=140 data-nosnippet>140</a>}
 <a href=#141 id=141 data-nosnippet>141</a>
-<a href=#142 id=142 data-nosnippet>142</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>separate(
-<a href=#143 id=143 data-nosnippet>143</a>    contours: <span class="kw-2">&amp;mut </span>[Contour],
-<a href=#144 id=144 data-nosnippet>144</a>    cuts: <span class="kw-2">&amp;mut </span>Vec&lt;Cut&gt;,
-<a href=#145 id=145 data-nosnippet>145</a>    axis: usize,
-<a href=#146 id=146 data-nosnippet>146</a>    at: <span class="kw-2">&amp;</span>Q,
-<a href=#147 id=147 data-nosnippet>147</a>    groups: [<span class="kw-2">&amp;</span>[usize]; <span class="number">2</span>],
-<a href=#148 id=148 data-nosnippet>148</a>) -&gt; <span class="prelude-ty">Option</span>&lt;()&gt; {
-<a href=#149 id=149 data-nosnippet>149</a>    <span class="kw">if </span>contours
-<a href=#150 id=150 data-nosnippet>150</a>        .iter()
-<a href=#151 id=151 data-nosnippet>151</a>        .flat_map(|c| <span class="kw-2">&amp;</span>c.pieces)
-<a href=#152 id=152 data-nosnippet>152</a>        .any(|p| p.controls.len() != <span class="number">2 </span>|| p.controls[<span class="number">0</span>][<span class="number">2</span>] != p.controls[<span class="number">1</span>][<span class="number">2</span>])
-<a href=#153 id=153 data-nosnippet>153</a>    {
-<a href=#154 id=154 data-nosnippet>154</a>        <span class="kw">return </span><span class="prelude-val">None</span>;
-<a href=#155 id=155 data-nosnippet>155</a>    }
-<a href=#156 id=156 data-nosnippet>156</a>    <span class="kw">let </span><span class="kw-2">mut </span>remaining = unresolved(contours, cuts, groups)<span class="question-mark">?</span>;
-<a href=#157 id=157 data-nosnippet>157</a>    <span class="kw">if </span>remaining == <span class="number">0 </span>{
-<a href=#158 id=158 data-nosnippet>158</a>        <span class="kw">return </span><span class="prelude-val">Some</span>(());
-<a href=#159 id=159 data-nosnippet>159</a>    }
-<a href=#160 id=160 data-nosnippet>160</a>    <span class="kw">let </span>loops: Vec&lt;<span class="kw">_</span>&gt; = contours.iter().map(polygon).collect();
-<a href=#161 id=161 data-nosnippet>161</a>    <span class="kw">for </span>segment <span class="kw">in </span>intervals(<span class="kw-2">&amp;</span>loops, cuts, axis, at) {
-<a href=#162 id=162 data-nosnippet>162</a>        <span class="kw">let </span><span class="kw-2">mut </span>trial = contours.to_vec();
-<a href=#163 id=163 data-nosnippet>163</a>        <span class="kw">for </span>p <span class="kw">in </span>[<span class="kw-2">&amp;</span>segment.from, <span class="kw-2">&amp;</span>segment.to] {
-<a href=#164 id=164 data-nosnippet>164</a>            install(<span class="kw-2">&amp;mut </span>trial[<span class="number">0</span>], p);
-<a href=#165 id=165 data-nosnippet>165</a>        }
-<a href=#166 id=166 data-nosnippet>166</a>        <span class="kw">let </span><span class="kw-2">mut </span>lines = cuts.clone();
-<a href=#167 id=167 data-nosnippet>167</a>        lines.push(segment);
-<a href=#168 id=168 data-nosnippet>168</a>        <span class="kw">let </span>lines = split_crossings(<span class="kw-2">&amp;</span>lines);
-<a href=#169 id=169 data-nosnippet>169</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(after) = unresolved(<span class="kw-2">&amp;</span>trial, <span class="kw-2">&amp;</span>lines, groups).filter(|n| <span class="kw-2">*</span>n &lt; remaining) {
-<a href=#170 id=170 data-nosnippet>170</a>            contours.clone_from_slice(<span class="kw-2">&amp;</span>trial);
-<a href=#171 id=171 data-nosnippet>171</a>            <span class="kw-2">*</span>cuts = lines;
-<a href=#172 id=172 data-nosnippet>172</a>            remaining = after;
-<a href=#173 id=173 data-nosnippet>173</a>            <span class="kw">if </span>after == <span class="number">0 </span>{
-<a href=#174 id=174 data-nosnippet>174</a>                <span class="kw">return </span><span class="prelude-val">Some</span>(());
-<a href=#175 id=175 data-nosnippet>175</a>            }
-<a href=#176 id=176 data-nosnippet>176</a>        }
-<a href=#177 id=177 data-nosnippet>177</a>    }
-<a href=#178 id=178 data-nosnippet>178</a>    <span class="prelude-val">None
-<a href=#179 id=179 data-nosnippet>179</a></span>}
+<a href=#142 id=142 data-nosnippet>142</a><span class="kw">fn </span>extend(loops: <span class="kw-2">&amp;</span>[Vec&lt;P&gt;], sites: <span class="kw-2">&amp;</span>BTreeSet&lt;<span class="kw-2">&amp;</span>P&gt;, axis: usize) -&gt; Vec&lt;Cut&gt; {
+<a href=#143 id=143 data-nosnippet>143</a>    <span class="kw">let </span>levels: BTreeSet&lt;<span class="kw">_</span>&gt; = sites.iter().map(|p| <span class="kw-2">&amp;</span>p[axis]).collect();
+<a href=#144 id=144 data-nosnippet>144</a>    levels
+<a href=#145 id=145 data-nosnippet>145</a>        .into_iter()
+<a href=#146 id=146 data-nosnippet>146</a>        .flat_map(|at| intervals(loops, <span class="kw-2">&amp;</span>[], axis, at))
+<a href=#147 id=147 data-nosnippet>147</a>        .filter(|cut| sites.contains(<span class="kw-2">&amp;</span>cut.from) || sites.contains(<span class="kw-2">&amp;</span>cut.to))
+<a href=#148 id=148 data-nosnippet>148</a>        .collect()
+<a href=#149 id=149 data-nosnippet>149</a>}
+<a href=#150 id=150 data-nosnippet>150</a>
+<a href=#151 id=151 data-nosnippet>151</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>separate(
+<a href=#152 id=152 data-nosnippet>152</a>    contours: <span class="kw-2">&amp;mut </span>[Contour],
+<a href=#153 id=153 data-nosnippet>153</a>    cuts: <span class="kw-2">&amp;mut </span>Vec&lt;Cut&gt;,
+<a href=#154 id=154 data-nosnippet>154</a>    axis: usize,
+<a href=#155 id=155 data-nosnippet>155</a>    at: <span class="kw-2">&amp;</span>Q,
+<a href=#156 id=156 data-nosnippet>156</a>    groups: [<span class="kw-2">&amp;</span>[usize]; <span class="number">2</span>],
+<a href=#157 id=157 data-nosnippet>157</a>) -&gt; <span class="prelude-ty">Option</span>&lt;()&gt; {
+<a href=#158 id=158 data-nosnippet>158</a>    <span class="kw">if </span>contours
+<a href=#159 id=159 data-nosnippet>159</a>        .iter()
+<a href=#160 id=160 data-nosnippet>160</a>        .flat_map(|c| <span class="kw-2">&amp;</span>c.pieces)
+<a href=#161 id=161 data-nosnippet>161</a>        .any(|p| p.controls.len() != <span class="number">2 </span>|| p.controls[<span class="number">0</span>][<span class="number">2</span>] != p.controls[<span class="number">1</span>][<span class="number">2</span>])
+<a href=#162 id=162 data-nosnippet>162</a>    {
+<a href=#163 id=163 data-nosnippet>163</a>        <span class="kw">return </span><span class="prelude-val">None</span>;
+<a href=#164 id=164 data-nosnippet>164</a>    }
+<a href=#165 id=165 data-nosnippet>165</a>    <span class="kw">let </span><span class="kw-2">mut </span>remaining = unresolved(contours, cuts, groups)<span class="question-mark">?</span>;
+<a href=#166 id=166 data-nosnippet>166</a>    <span class="kw">if </span>remaining == <span class="number">0 </span>{
+<a href=#167 id=167 data-nosnippet>167</a>        <span class="kw">return </span><span class="prelude-val">Some</span>(());
+<a href=#168 id=168 data-nosnippet>168</a>    }
+<a href=#169 id=169 data-nosnippet>169</a>    <span class="kw">let </span>loops: Vec&lt;<span class="kw">_</span>&gt; = contours.iter().map(polygon).collect();
+<a href=#170 id=170 data-nosnippet>170</a>    <span class="kw">for </span>segment <span class="kw">in </span>intervals(<span class="kw-2">&amp;</span>loops, cuts, axis, at) {
+<a href=#171 id=171 data-nosnippet>171</a>        <span class="kw">let </span><span class="kw-2">mut </span>trial = contours.to_vec();
+<a href=#172 id=172 data-nosnippet>172</a>        <span class="kw">for </span>p <span class="kw">in </span>[<span class="kw-2">&amp;</span>segment.from, <span class="kw-2">&amp;</span>segment.to] {
+<a href=#173 id=173 data-nosnippet>173</a>            install(<span class="kw-2">&amp;mut </span>trial[<span class="number">0</span>], p);
+<a href=#174 id=174 data-nosnippet>174</a>        }
+<a href=#175 id=175 data-nosnippet>175</a>        <span class="kw">let </span><span class="kw-2">mut </span>lines = cuts.clone();
+<a href=#176 id=176 data-nosnippet>176</a>        lines.push(segment);
+<a href=#177 id=177 data-nosnippet>177</a>        <span class="kw">let </span>lines = split_crossings(<span class="kw-2">&amp;</span>lines);
+<a href=#178 id=178 data-nosnippet>178</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(after) = unresolved(<span class="kw-2">&amp;</span>trial, <span class="kw-2">&amp;</span>lines, groups).filter(|n| <span class="kw-2">*</span>n &lt; remaining) {
+<a href=#179 id=179 data-nosnippet>179</a>            contours.clone_from_slice(<span class="kw-2">&amp;</span>trial);
+<a href=#180 id=180 data-nosnippet>180</a>            <span class="kw-2">*</span>cuts = lines;
+<a href=#181 id=181 data-nosnippet>181</a>            remaining = after;
+<a href=#182 id=182 data-nosnippet>182</a>            <span class="kw">if </span>after == <span class="number">0 </span>{
+<a href=#183 id=183 data-nosnippet>183</a>                <span class="kw">return </span><span class="prelude-val">Some</span>(());
+<a href=#184 id=184 data-nosnippet>184</a>            }
+<a href=#185 id=185 data-nosnippet>185</a>        }
+<a href=#186 id=186 data-nosnippet>186</a>    }
+<a href=#187 id=187 data-nosnippet>187</a>    <span class="prelude-val">None
+<a href=#188 id=188 data-nosnippet>188</a></span>}
 </code></pre></div></section></main></body></html>

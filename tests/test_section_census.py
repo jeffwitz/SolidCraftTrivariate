@@ -140,3 +140,24 @@ class WholeWallInventory(unittest.TestCase):
                 oracle.check(expected, dict(limited=False, sets=bad))
         with self.assertRaises(ValueError):
             oracle.check(expected, dict(limited=True, sets=groups))
+
+
+class SectionMotion(unittest.TestCase):
+    def test_strict_alternatives_and_exact_homogeneous_motion(self):
+        from scripts.experiments.section_census.motion_audit import MOTION, FIELDS, changes, same_net
+        job = recipe([], 7, [(2, 1), (12, 4), (10, 9), (0, 6)])
+        old, new = prism(job), prism(transform(job, *MOTION))
+        for ctrl in new['parents'][0]['controls']:
+            ctrl[:] = [v*3 for v in ctrl]
+        self.assertTrue(same_net(old, new))
+        fields = ['1']*len(FIELDS)
+        x = dict(body=old, initial=old, method=';'.join(fields))
+        fields[FIELDS.index('accepted')] = '2'
+        y = dict(body=new, initial=deepcopy(new), method=';'.join(fields))
+        self.assertEqual(changes(x, y), ['accepted'])
+        point = new['parents'][0]['controls'][-1]
+        point[:] = [v*2 for v in point]
+        self.assertEqual(changes(x, y), ['body', 'accepted'])
+        y['initial']['interfaces'] = []
+        self.assertEqual(changes(x, y), ['initial', 'body', 'accepted'])
+        self.assertEqual(changes(x, {'refusal': 'miss'}), ['refusal'])

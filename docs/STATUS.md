@@ -1,12 +1,14 @@
 # Project status
 
-**23 December 2026 · Capability · P3 polygonal slice, opt-in.** Main remains
-`931df713`. Drafts #309–312: census, independent T3 suites, tensor refinement,
-guarded layouts. [Whole-wall proposals](capabilities/section-bridges.md)
-use the same L1 closure and P1 checks. [Two losses vs P1](blockers/2026-12-23-guarded-spokes.md):
-keep D8; request approval for residual multi-sided proposals before retrying.
-P2 temporary STEP overflow remains separate. No dispatch change. Curves,
-P4–P6, U0, reserved validation and full uncached T3 on the final head open.
+**23 December 2026 · Capability · P3 polygonal slice, opt-in.** Main `931df713`.
+Drafts #309–312: census, independent T3 suites, tensor refinement and D8 search.
+[Whole-wall cuts](capabilities/section-bridges.md) `e5fa42a8`: [development](reviews/2026-12-23-section-bridges/README.md)
+413 A / 82 B / 3 C / 2 misses. Same 500 selected bodies under motion including
+witnesses, but 11 alternatives overflow (strict diagnostic red). Both STEP
+views pass on P3, not the old P2 conforming view. No change of dispatch.
+[Two losses vs P1](blockers/2026-12-23-guarded-spokes.md): retain D8; ask owner
+before a third approach using partial spokes and residual multi-sided faces.
+Curves, P4–P6, U0, reserved validation and full uncached T3 on final head open.
 
 **23 December 2026 · P2 draft #312 (`0ce18e09`).** [Development only](reviews/2026-12-23-section-search/README.md):
 338 A, 130 B, 15 C, 17 misses. Six U cases fixed; retain 16 losses vs P1.

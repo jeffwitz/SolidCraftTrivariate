@@ -1,5 +1,16 @@
 # General edge path: resumption guide
 
+**23 December 2026 · Capability · P4, opt-in and in memory only.**
+[Locked section replay](../capabilities/section-replay.md): preserve cuts,
+identities and knots, verify old and new states, no automatic new layout.
+`60e1884e` with #318: 502 exposed height edits (+1 mm), native readbacks
+and exact restorations; same results as before reuse. No restart support.
+**Owner decision needed:** [keep the realization in the revision policy](../decisions/2026-12-23-section-realization.md)
+or [keep edits session-local](../blockers/2026-12-23-section-restart.md).
+No storage change, host or solver admission, held-out tests or switchover.
+Curves, P5–P6, U0 and full uncached T3 on the integration tree remain open.
+The STEP fix (#315) and T3 runner (#310) have separate bases. Older notes below.
+
 **23 December 2026 · Capability · polygonal search, opt-in.**
 [Local chart reuse](../capabilities/section-search.md#reuse-inside-a-single-search),
 `73eb82ea` vs `9bae3a9b`: identical release trials and both nets on all

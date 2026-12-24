@@ -27,13 +27,12 @@ def section(p, order):
     kron = np.kron
     base = kron(b, b)
     du, dv = kron(d, b), kron(b, d)
-    n = p.n
     ids = np.array(
         [
             tile[i : i + 3, j : j + 3].ravel()
             for tile in p.ids
-            for i in range(0, 2 * n, 2)
-            for j in range(0, 2 * n, 2)
+            for i in range(0, tile.shape[0] - 1, 2)
+            for j in range(0, tile.shape[1] - 1, 2)
         ]
     )
     h = p.nodes[ids]
@@ -115,9 +114,11 @@ def traction_side(p, L, H, n):
             clamp.extend(edge.ids)
         if edge.p[0] == edge.q[0] == L:
             assert edge.linear and len(set(edge.w)) == 1
-            for i in range(n):
+            for i, (left, r) in enumerate(zip(edge.grid, edge.grid[1:])):
                 f[edge.ids[2 * i : 2 * i + 3]] += (
-                    float(abs(edge.p[1] - edge.q[1])) / n * np.array([1, 4, 1]) / 6
+                    float(abs(edge.p[1] - edge.q[1]) * (r - left))
+                    * np.array([1, 4, 1])
+                    / 6
                 )
     fixed = np.flatnonzero(np.abs(p.xy[:, 0]) < 1e-10)
     assert set(p.P[clamp].indices) == set(fixed.tolist())
@@ -146,7 +147,7 @@ def setup(k, n, order, study=None):
     xy = np.tile(p.xy, (2 * nb + 1, 1))
     z = np.repeat(z_nodes(lower), len(p.free))
     if k.startswith("M"):
-        force, fixed = traction_side(p, d["L"], H, n)
+        force, fixed = traction_side(p, d["L"], H, nb)
     else:
         if study is None:
             q = Plane(groups[1], n)

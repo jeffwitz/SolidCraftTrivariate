@@ -52,7 +52,7 @@ def evaluate(plane, zgrid, raw, point):
     a, U, dU = interp(plane.grids[i][0], u)
     b, V, dV = interp(plane.grids[i][1], v)
     c, Z, dZ = interp(zgrid, point[2])
-    ids = plane.ids[i, a, b].ravel()
+    ids = plane.ids[i][a, b].ravel()
     h = plane.nodes[ids]
     B = np.kron(U, V)
     d = np.array([np.kron(dU, V), np.kron(U, dV)])

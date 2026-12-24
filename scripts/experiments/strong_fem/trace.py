@@ -144,9 +144,8 @@ class Plane:
     def __init__(self, tiles, n, grids=None):
         self.tiles = tiles
         self.n = n
-        width = 2 * n + 1
-        size = len(tiles) * width**2
-        ids = np.arange(size).reshape(len(tiles), width, width)
+        size = 0
+        ids = []
         self.ids = ids
         edges = []
         points = []
@@ -157,6 +156,8 @@ class Plane:
             p, q, _ = tile["d"]
             net = np.array(tile["net"], dtype=object).reshape(p + 1, q + 1, 3)
             u, v = [np.array(nodes(g), dtype=float) for g in self.grids[z]]
+            ids.append(np.arange(size, size + len(u) * len(v)).reshape(len(u), len(v)))
+            size += len(u) * len(v)
             points.append(
                 np.einsum(
                     "ia,jb,abk->ijk", basis1(p, u), basis1(q, v), net.astype(float)
@@ -172,7 +173,7 @@ class Plane:
                             self.grids[z][1 - a],
                         )
                     )
-        self.nodes = np.array(points).reshape(-1, 3)
+        self.nodes = np.concatenate([a.reshape(-1, 3) for a in points])
         xy = self.nodes[:, :2] / self.nodes[:, 2:]
         self.boundary = []
         rows = []

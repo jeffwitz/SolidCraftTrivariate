@@ -5,6 +5,10 @@ from parts import part
 
 
 def sites(k):
+    if k in ("M", "M3"):
+        from cycle_sites import probes
+
+        return probes(k)
     d = part(k)
     rings = [(0.82, 1.3), (0.82, -1.3), (1.18, -1.3), (0.67, 3.1), (1.33, -2.7)]
     return np.array(

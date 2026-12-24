@@ -11,7 +11,7 @@ from pathlib import Path
 ng.SetNumThreads(3)
 
 
-def run(k, h, degree=2, shoulder=False, wall=False):
+def run(k, h, degree=2, shoulder=False, wall=False, opening=None, local=None):
     d = part(k)
     occ = OCCGeometry(k + ".step")
     assert len(occ.shape.solids) == 1 and abs(occ.shape.mass / d["V"] - 1) < 1e-6
@@ -23,6 +23,19 @@ def run(k, h, degree=2, shoulder=False, wall=False):
         face.name = (
             "clamp" if abs(p) < 1e-7 else "end" if abs(p - end) < 1e-7 else "free"
         )
+    if opening:
+        walls = [
+            face
+            for face in shape.faces
+            if 0 < face.center[2] < d["H"]
+            and all(
+                1e-7 < face.center[i] < size - 1e-7
+                for i, size in enumerate((d["L"], d["D"]))
+            )
+        ]
+        assert len(walls) == sum(map(len, d["loops"][1:])), len(walls)
+        for face in walls:
+            face.maxh = opening
     if shoulder:
         rim = [
             e
@@ -40,9 +53,18 @@ def run(k, h, degree=2, shoulder=False, wall=False):
         for e in shape.edges:
             if abs(e.center[2] - end) < 1e-7:
                 e.maxh = 1.2
-    mesh = ng.Mesh(
-        OCCGeometry(shape).GenerateMesh(maxh=3.5 if shoulder else h, grading=0.4)
-    )
+    if local:
+        from netgen.meshing import MeshingParameters
+        from cycle_sites import probes
+
+        mp = MeshingParameters(maxh=h, grading=0.4)
+        for point in probes(k):
+            mp.RestrictH(*point, local)
+        mesh = ng.Mesh(OCCGeometry(shape).GenerateMesh(mp))
+    else:
+        mesh = ng.Mesh(
+            OCCGeometry(shape).GenerateMesh(maxh=3.5 if shoulder else h, grading=0.4)
+        )
     mesh.Curve(degree)
     assert (
         mesh.GetBoundaries().count("end") == mesh.GetBoundaries().count("clamp") == 1
@@ -101,7 +123,7 @@ def run(k, h, degree=2, shoulder=False, wall=False):
             reaction=reaction.tolist(),
         )
         print(json.dumps(row), flush=True)
-        if shoulder:
+        if shoulder or opening:
             from shoulder_fields import sites, fields
 
             points = [mesh(*map(float, p)) for p in sites(k)]
@@ -114,7 +136,12 @@ def run(k, h, degree=2, shoulder=False, wall=False):
                 )
             )
             row["degree"] = degree
+            if opening:
+                row["opening"] = opening
             tag = "wall" if wall else f"{degree}-{h}"
+            if local:
+                row["local"] = local
+                tag = f"probe-{local}"
             Path(f"{k}-fem-{tag}.json").write_text(json.dumps(row, allow_nan=False))
             return
         with open(k + ".fem.jsonl", "a") as out:
@@ -122,6 +149,16 @@ def run(k, h, degree=2, shoulder=False, wall=False):
 
 
 for k in sys.argv[1:]:
+    if k == "M:probes":
+        for local in [2.5, 2.0]:
+            with ng.TaskManager():
+                run("M", 10, 3, opening=4.5, local=local)
+        continue
+    if k.endswith(":cycle"):
+        for degree, h, opening in [(2, 10, 5), (2, 8, 3.8), (2, 6, 2.7), (3, 10, 4.5)]:
+            with ng.TaskManager():
+                run(k.split(":")[0], h, degree, opening=opening)
+        continue
     if k.endswith(":wall"):
         with ng.TaskManager():
             run(k.split(":")[0], 0.45, 2, True, True)

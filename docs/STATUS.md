@@ -27,6 +27,10 @@ and the unified section planner opt-in.
 
 ## Current work
 
+- [Frozen offline study](results/native-column-traces/protocol.md) on the actual
+  PR 335 parents. Compare native and locally enriched trace spaces separately.
+  No host change or owner decision.
+
 - [Layered replay](reviews/2026-12-24-corpus25/README.md#physical-height-columns)
   completes 21 of 22 layered histories, including raised material and the
   full-width step. The separate chamfer route brings the native union to

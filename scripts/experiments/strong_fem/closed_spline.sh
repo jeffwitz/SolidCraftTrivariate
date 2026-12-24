@@ -25,4 +25,7 @@ for k in "${cases[@]}"; do
     python3 "$src/fem.py" "$k:level"
     python3 "$src/spline_run.py" "$k"
 done
+python3 "$src/spline_face.py"
+python3 "$src/fem.py" rim-concave-inside:reference
 python3 "$src/spline_report.py"
+python3 "$src/spline_plot.py"

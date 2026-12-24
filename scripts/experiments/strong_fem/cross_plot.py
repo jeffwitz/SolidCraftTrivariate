@@ -13,7 +13,7 @@ def curve(tile, axis, t):
     a, b, _ = tile["d"]
     h = np.array(tile["net"], float).reshape(a + 1, b + 1, 3)
     # A radial line is straight. Only the angular direction needs tessellation.
-    u, v = float(t), np.linspace(0, 1, 25 if axis == 0 and b == 2 else 2)
+    u, v = float(t), np.linspace(0, 1, 25 if axis == 0 and b >= 2 else 2)
     if axis:
         h = h.transpose(1, 0, 2)
         a, b = b, a

@@ -13,6 +13,29 @@ from trace import Plane, basis1
 
 
 class ClosedSpline(unittest.TestCase):
+    def test_signed_curvature_change(self):
+        # A dent in a control polygon alone is insufficient. Verify the
+        # actual curve turns both ways at regular simple knots.
+        for shape in ("convex", "concave"):
+            arcs = parse(commands(f"rim-{shape}-inside"))["arcs"]
+            signs = set()
+            for a, b, c, _ in arcs:
+                x, y, _ = b - a
+                u, v, _ = c - b
+                signs.add(np.sign(x * v - y * u))
+            self.assertEqual(signs, {1} if shape == "convex" else {-1, 1})
+
+    def test_load_moments(self):
+        from netgen.occ import Box, Pnt
+        from spline_face import measure
+
+        solid = Box(Pnt(0, 0, 0), Pnt(3, 2, 1))
+        d = dict(area=6, centroid=(1.5, 1), load_z=1)
+        self.assertLess(measure(solid, d)["wire_mm"], 1e-12)
+        for edit in (dict(area=5), dict(centroid=(1.5, 1.001)), dict(load_z=2)):
+            with self.assertRaises(ValueError):
+                measure(solid, dict(d, **edit))
+
     def test_seeded_cubics(self):
         rng = np.random.default_rng(20261224)
         for i in range(50):

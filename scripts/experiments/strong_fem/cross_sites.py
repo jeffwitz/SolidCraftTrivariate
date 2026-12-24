@@ -58,8 +58,6 @@ def classify(shape, d, rim):
     for edge in set(shape.edges):
         p = edge.center
         if abs(p[2] - d["H"]) < 1e-7 or (
-            "frame" not in d
-            and abs(p[0] - d["x"]) <= d["r"] + 1e-7
-            and abs(p[1] - d["y"]) <= d["r"] + 1e-7
+            abs(p[0] - d["x"]) <= d["r"] + 1e-7 and abs(p[1] - d["y"]) <= d["r"] + 1e-7
         ):
             edge.maxh = rim

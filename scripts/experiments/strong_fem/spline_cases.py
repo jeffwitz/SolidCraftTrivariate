@@ -1,5 +1,6 @@
 """Frozen SolidCraft histories. Millimetres in the XY sketch plane."""
 
+from copy import deepcopy
 import numpy as np
 
 PROFILES = {
@@ -52,7 +53,7 @@ def commands(k):
     _, shape, mode = k.split("-")
     x = 14 if mode == "inside" else 24
     return [
-        dict(command=c, params=p)
+        dict(command=c, params=deepcopy(p))
         for c, p in [
             (
                 "solid.box",

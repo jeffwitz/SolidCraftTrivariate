@@ -25,7 +25,7 @@ def run(
     if level:
         if k.startswith("rim-"):
             from spline_body import verify
-            from cross_sites import classify
+            from spline_face import classify
             from spline_cases import probes
         elif k in ("diameter", "chord"):
             from cross_body import verify
@@ -184,6 +184,10 @@ def run(
 
 
 for k in sys.argv[1:]:
+    if k == "rim-concave-inside:reference":
+        with ng.TaskManager():
+            run(k.split(":")[0], 3.5, 3, local=0.6, level=0.85)
+        continue
     if k == "chord:reference":
         with ng.TaskManager():
             run("chord", 3.5, 3, local=0.6, level=0.85)

@@ -56,6 +56,23 @@ def geometry(k):
     )
 
 
+def sites():
+    """Publish the primary comparison so group norms can be recomputed."""
+    for k in CASES:
+        ref, trial = load(k, REFERENCE), load(k, FINAL)
+        for group, sl in GROUPS.items():
+            for i in range(sl.start, sl.stop):
+                x, y, z = ref["sites"][i]
+                row = dict(case=k, group=group, site=i, x=x, y=y, z=z)
+                for label, data in (("fem", ref), ("iga", trial)):
+                    for j, axis in enumerate("xyz"):
+                        row[f"{label}_u{axis}"] = data["displacement"][i][j]
+                        for m in range(j, 3):
+                            row[f"{label}_s{axis}{'xyz'[m]}"] = data["stress"][i][j][m]
+                    row[f"{label}_vm"] = data["vm"][i]
+                yield row
+
+
 if __name__ == "__main__":
     write("geometry.csv", map(geometry, CASES))
     fields = []
@@ -67,4 +84,15 @@ if __name__ == "__main__":
         failed = [g["metric"] for g in gates if not g["passed"]]
         print(case, len(gates), failed)
     write("fields.csv", fields)
+    write("sites.csv", sites())
     write("criteria.csv", criteria)
+    k = "rim-concave-inside"
+    d = verify(k)
+    fine = load(k, "fem-probe-0.6")
+    write(
+        "reference.csv",
+        (
+            compare(d, k, t, load(k, t), fine, GROUPS, probes)
+            for t in (REFERENCE, FINAL, "fem-probe-0.6")
+        ),
+    )

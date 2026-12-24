@@ -137,7 +137,7 @@ def split_directions(tile, near, minimum):
     if not len(selected):
         return False, False
     limit = max(minimum, min(selected) / 2)
-    return np.sqrt(side2).reshape(2, 2).mean(axis=0) > limit
+    return tuple(np.sqrt(side2).reshape(2, 2).mean(axis=0) > limit)
 
 
 def marked(tiles, start, points, minimum, cap=200000):

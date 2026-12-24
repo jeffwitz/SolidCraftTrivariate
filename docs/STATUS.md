@@ -19,7 +19,7 @@ and the unified section planner opt-in.
 |---|---|---|
 | Material | [Regular sections](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
-| Strong coupling pilot | Offline rational C⁰ trace elimination with independent STEP FEM | [Two further layouts](results/independent-cycle/README.md) tested. M3 and M5 opening stresses remain open. No host route change. |
+| Strong coupling pilot | Offline rational C⁰ trace elimination with independent STEP FEM | [Two further layouts](results/independent-cycle/README.md) tested. [Local rectangles](results/local-leaves/README.md) improve M5 and pass an internal repeat on M6. Original M3 and M5 screens remain open. No host route change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
 | P5–P6 | Curves, pockets and route retirement remain open | No removal before independent U0 coverage, host and mechanical gates. |
@@ -51,9 +51,14 @@ and the unified section planner opt-in.
   pass work, displacement and cycle checks. M4 passes all screens. M5
   misses opening stress and reference stability. A later short-wall test
   reduces the gap but changes 21 of 25 section spans. Defer the Rust port.
-  Next compare bounded local refinement against this footprint and
-  resolve opening fields on a reserved layout. No owner decision needed
-  for the offline experiment.
+- [Local analysis refinement](results/local-leaves/README.md) keeps
+  strong traces on unchanged straight extrusions. M5 opening tensor gap
+  is 4.65% with 180,621 free unknowns versus 6.73% with 628,593 on
+  the short-wall tensor grid. M6 passes its internal repeat at 7.25%.
+  [Corner completion](results/local-leaves/closure.md) bounds closure
+  to two modifying passes. The second stage still needs a mechanical
+  test on a new topology. Measure conditioning and trace width there
+  before considering production. No owner decision needed for this test.
 - #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
 - #326 integrated #319–322 and #325 at `c68d5d9d`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51435671201), [locked policy](capabilities/section-replay.md) covers all six proposals.
 - #327 at `cf380df1`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51439087234) on the [validation gate](validation.md). Plain notes and already marked nightly revisions avoid redundant builds.

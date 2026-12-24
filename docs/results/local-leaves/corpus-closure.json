@@ -1,0 +1,324 @@
+[
+ {
+  "part": "blind_centered_top",
+  "cells": 2,
+  "parents": 22,
+  "cells_alone_finite": [
+   true,
+   true
+  ],
+  "planar_spans_alone": [
+   11,
+   24
+  ],
+  "glued_pieces": 8,
+  "glued_finite": true,
+  "planar_spans_glued": 59
+ },
+ {
+  "part": "blind_decentered_top",
+  "cells": 2,
+  "parents": 22,
+  "cells_alone_finite": [
+   true,
+   true
+  ],
+  "planar_spans_alone": [
+   11,
+   24
+  ],
+  "glued_pieces": 8,
+  "glued_finite": true,
+  "planar_spans_glued": 59
+ },
+ {
+  "part": "blind_opposite_bottom",
+  "cells": 2,
+  "parents": 22,
+  "cells_alone_finite": [
+   true,
+   true
+  ],
+  "planar_spans_alone": [
+   11,
+   24
+  ],
+  "glued_pieces": 8,
+  "glued_finite": true,
+  "planar_spans_glued": 59
+ },
+ {
+  "part": "boss_on_plate",
+  "cells": 2,
+  "parents": 24,
+  "cells_alone_finite": [
+   true,
+   true
+  ],
+  "planar_spans_alone": [
+   14,
+   24
+  ],
+  "glued_pieces": 8,
+  "glued_finite": true,
+  "planar_spans_glued": 62
+ },
+ {
+  "part": "cbore_centered_top",
+  "cells": 2,
+  "parents": 10,
+  "cells_alone_finite": [
+   true,
+   true
+  ],
+  "planar_spans_alone": [
+   11,
+   16
+  ],
+  "glued_pieces": 16,
+  "glued_finite": true,
+  "planar_spans_glued": 51
+ },
+ {
+  "part": "cbore_decentered_top",
+  "cells": 2,
+  "parents": 10,
+  "cells_alone_finite": [
+   true,
+   true
+  ],
+  "planar_spans_alone": [
+   11,
+   16
+  ],
+  "glued_pieces": 16,
+  "glued_finite": true,
+  "planar_spans_glued": 51
+ },
+ {
+  "part": "cbore_opposite_bottom",
+  "cells": 2,
+  "parents": 10,
+  "cells_alone_finite": [
+   true,
+   true
+  ],
+  "planar_spans_alone": [
+   11,
+   16
+  ],
+  "glued_pieces": 16,
+  "glued_finite": true,
+  "planar_spans_glued": 51
+ },
+ {
+  "part": "plate_4_holes",
+  "cells": 1,
+  "parents": 24,
+  "cells_alone_finite": [
+   true
+  ],
+  "planar_spans_alone": [
+   54
+  ],
+  "glued_pieces": 0,
+  "glued_finite": true,
+  "planar_spans_glued": 54
+ },
+ {
+  "part": "plate_rounded_corners",
+  "cells": 1,
+  "parents": 24,
+  "cells_alone_finite": [
+   true
+  ],
+  "planar_spans_alone": [
+   44
+  ],
+  "glued_pieces": 0,
+  "glued_finite": true,
+  "planar_spans_glued": 44
+ },
+ {
+  "part": "rect_pocket",
+  "cells": 2,
+  "parents": 5,
+  "cells_alone_finite": [
+   true,
+   true
+  ],
+  "planar_spans_alone": [
+   6,
+   1
+  ],
+  "glued_pieces": 6,
+  "glued_finite": true,
+  "planar_spans_glued": 8
+ },
+ {
+  "part": "side_opening",
+  "skipped": "a cell has no certified body"
+ },
+ {
+  "part": "slot_through",
+  "cells": 1,
+  "parents": 4,
+  "cells_alone_finite": [
+   true
+  ],
+  "planar_spans_alone": [
+   8
+  ],
+  "glued_pieces": 0,
+  "glued_finite": true,
+  "planar_spans_glued": 8
+ },
+ {
+  "part": "step_two_heights",
+  "cells": 1,
+  "parents": 2,
+  "cells_alone_finite": [
+   true
+  ],
+  "planar_spans_alone": [
+   3
+  ],
+  "glued_pieces": 0,
+  "glued_finite": true,
+  "planar_spans_glued": 3
+ },
+ {
+  "part": "stepped_shaft",
+  "cells": 2,
+  "parents": 20,
+  "cells_alone_finite": [
+   true,
+   true
+  ],
+  "planar_spans_alone": [
+   24,
+   16
+  ],
+  "glued_pieces": 16,
+  "glued_finite": true,
+  "planar_spans_glued": 40
+ },
+ {
+  "part": "through_plus_blind",
+  "cells": 2,
+  "parents": 32,
+  "cells_alone_finite": [
+   true,
+   true
+  ],
+  "planar_spans_alone": [
+   28,
+   24
+  ],
+  "glued_pieces": 8,
+  "glued_finite": true,
+  "planar_spans_glued": 88
+ },
+ {
+  "part": "two_blind_holes",
+  "cells": 3,
+  "parents": 48,
+  "cells_alone_finite": [
+   true,
+   true,
+   true
+  ],
+  "planar_spans_alone": [
+   28,
+   24,
+   24
+  ],
+  "glued_pieces": 16,
+  "glued_finite": true,
+  "planar_spans_glued": 124
+ },
+ {
+  "part": "xz_hole",
+  "cells": 1,
+  "parents": 6,
+  "cells_alone_finite": [
+   true
+  ],
+  "planar_spans_alone": [
+   11
+  ],
+  "glued_pieces": 0,
+  "glued_finite": true,
+  "planar_spans_glued": 11
+ },
+ {
+  "part": "xz_negative",
+  "cells": 1,
+  "parents": 1,
+  "cells_alone_finite": [
+   true
+  ],
+  "planar_spans_alone": [
+   1
+  ],
+  "glued_pieces": 0,
+  "glued_finite": true,
+  "planar_spans_glued": 1
+ },
+ {
+  "part": "xz_offset",
+  "cells": 1,
+  "parents": 1,
+  "cells_alone_finite": [
+   true
+  ],
+  "planar_spans_alone": [
+   1
+  ],
+  "glued_pieces": 0,
+  "glued_finite": true,
+  "planar_spans_glued": 1
+ },
+ {
+  "part": "xz_polygon",
+  "cells": 1,
+  "parents": 1,
+  "cells_alone_finite": [
+   true
+  ],
+  "planar_spans_alone": [
+   1
+  ],
+  "glued_pieces": 0,
+  "glued_finite": true,
+  "planar_spans_glued": 1
+ },
+ {
+  "part": "yz_hole",
+  "cells": 1,
+  "parents": 6,
+  "cells_alone_finite": [
+   true
+  ],
+  "planar_spans_alone": [
+   11
+  ],
+  "glued_pieces": 0,
+  "glued_finite": true,
+  "planar_spans_glued": 11
+ },
+ {
+  "part": "yz_polygon",
+  "cells": 1,
+  "parents": 1,
+  "cells_alone_finite": [
+   true
+  ],
+  "planar_spans_alone": [
+   1
+  ],
+  "glued_pieces": 0,
+  "glued_finite": true,
+  "planar_spans_glued": 1
+ }
+]

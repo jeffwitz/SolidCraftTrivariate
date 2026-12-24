@@ -3,7 +3,7 @@
 import numpy as np
 
 PROFILES = {
-    "circle": ("sketch.circle", dict(center=[24, 16], radius=5)),
+    "circle": ("sketch.circle.center", dict(center=[24, 16], radius=5)),
     "ellipse": (
         "sketch.ellipse",
         dict(center=[24, 16], major=[30, 16], minor_radius=4),

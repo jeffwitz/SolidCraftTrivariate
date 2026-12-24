@@ -28,3 +28,6 @@ IGA volume, loaded area, wrench, equilibrium and residual (1e-6).
 Relative Euclidean norms per group for displacement, full tensors and
 von Mises. Report all misses. No conditioning, cost, peak stress or
 general coverage claim. No aligned baseline in this study.
+
+Before the first circle build, corrected the unknown command sketch.circle
+to sketch.circle.center. The input centre and radius are unchanged.

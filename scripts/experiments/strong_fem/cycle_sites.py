@@ -13,7 +13,7 @@ SEGMENTS = [
 
 
 def probes(k):
-    if k in ("M4", "M5", "M6"):
+    if k in ("M4", "M5", "M6", "M7", "M8"):
         from independent_layout import segments
 
         d = part(k)

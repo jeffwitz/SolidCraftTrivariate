@@ -17,7 +17,7 @@ def part(k):
         R, r, H, h = (10, 6, 30, 20) if k == "S" else (12, 8, 24, 18)
         return dict(x=0, y=0, r=r, h=h, H=H, R=R, V=pi * (R * R * H + r * r * h))
     # Frozen from tests/section_bridges/mixed.rs at 996b3a801.
-    assert k in ("M", "M2", "M3")
+    assert k in ("M", "M2", "M3", "M4", "M5")
     loops = [
         [[0, 0], [200, 0], [200, 140], [0, 140]],
         [
@@ -46,6 +46,10 @@ def part(k):
     if k == "M3":
         loops = [[[x, y / 2] for x, y in loop] for loop in loops]
     height = 17
+    if k in ("M4", "M5"):
+        spec = json.loads(Path(__file__).with_name("independent.json").read_text())[k]
+        loops = spec["loops"]
+        height = spec["height"]
     if k == "M2":
         height = 24
         loops[3] = [[x + 4, y] for x, y in loops[3]]
@@ -59,7 +63,7 @@ def part(k):
     return dict(
         loops=loops,
         H=height,
-        L=200,
+        L=loops[0][1][0],
         D=loops[0][2][1],
         V=height * (area(loops[0]) - sum(map(area, loops[1:]))),
     )

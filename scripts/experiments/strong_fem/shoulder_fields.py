@@ -5,7 +5,7 @@ from parts import part
 
 
 def sites(k):
-    if k in ("M", "M3"):
+    if k in ("M", "M3", "M4", "M5"):
         from cycle_sites import probes
 
         return probes(k)

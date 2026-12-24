@@ -149,6 +149,15 @@ def run(k, h, degree=2, shoulder=False, wall=False, opening=None, local=None):
 
 
 for k in sys.argv[1:]:
+    if k.endswith(":independent"):
+        from independent_layout import verify_body
+
+        case = k.split(":")[0]
+        verify_body(case)
+        for size in (2.0, 1.5):
+            with ng.TaskManager():
+                run(case, 10, 3, opening=4.5, local=size)
+        continue
     if k == "M:final":
         with ng.TaskManager():
             run("M", 10, 3, opening=4.5, local=1.5)

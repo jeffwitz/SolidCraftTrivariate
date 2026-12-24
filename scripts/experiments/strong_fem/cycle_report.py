@@ -65,7 +65,7 @@ def verify(k):
     assert current == "patch2_layer0" and (start, end) == (0, F(7, 16))
 
 
-def compare(k, label, row, ref):
+def compare(k, label, row, ref, regions=REGIONS):
     assert row["case"] == k and row["load"] == "z"
     assert np.array_equal(row["sites"], probes(k))
     d = part(k)
@@ -87,7 +87,7 @@ def compare(k, label, row, ref):
         force_rel=np.linalg.norm(res[:3]) / f,
         moment_rel=np.linalg.norm(res[3:]) / (f * d["L"]),
     )
-    for region, s in REGIONS.items():
+    for region, s in regions.items():
         for field in ("displacement", "stress", "vm"):
             a, b = [np.array(t[field])[s] for t in (row, ref)]
             m[region + "_" + field] = 100 * np.linalg.norm(a - b) / np.linalg.norm(b)

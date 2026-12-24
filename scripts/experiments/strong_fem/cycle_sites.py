@@ -13,7 +13,14 @@ SEGMENTS = [
 
 
 def probes(k):
-    d = part("M")
+    if k in ("M4", "M5"):
+        from independent_layout import segments
+
+        d = part(k)
+        lines = segments(k)
+    else:
+        d = part("M")
+        lines = SEGMENTS
     out = []
 
     def append(pair, offsets):
@@ -26,7 +33,7 @@ def probes(k):
                 for z in (0.173, 0.827):
                     out.append([*xy, z * d["H"]])
 
-    for pair in SEGMENTS:
+    for pair in lines:
         append(pair, (-1.13, 1.13))
     for loop in d["loops"][1:]:
         edges = list(zip(loop, loop[1:] + loop[:1]))

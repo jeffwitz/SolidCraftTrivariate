@@ -35,9 +35,18 @@ def patch_test(K, xyz, volume):
 
 
 def run(k, n, aligned, order):
-    d = verify(k)
-    study = layers(d, n, aligned)
-    if order == 4:
+    if k in ("diameter", "chord"):
+        import cross_body
+        import cross_trace
+
+        d = cross_body.verify(k)
+        study = cross_trace.layers(d, n, aligned)
+        spectral_order = 8
+    else:
+        d = verify(k)
+        study = layers(d, n, aligned)
+        spectral_order = 4
+    if order == spectral_order:
         study["spectrum"] = spectrum
     study["audit"] = lambda K, xyz: patch_test(K, xyz, d["V"])
     tag = "aligned" if aligned else "nested"

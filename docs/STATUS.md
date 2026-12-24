@@ -27,7 +27,9 @@ and the unified section planner opt-in.
 ## Current work
 
 - Lot 0 rejects the five unsafe removals and a previously accepted revision.
-  Local targeted checks only. Run T3 overnight before integrating replay changes.
+  The first overnight T3 treated those five regressions as positive recipes.
+  Record them as explicit refusals with CLI output preservation. Require a fresh
+  overnight T3 before integration. No owner decision.
 - [Whole-part replay](reviews/2026-12-24-corpus25/README.md) reproduces the four development
   baselines with no wrong completed body. For layered assembly require
   [local strong continuity](reviews/2026-12-24-corpus25/README.md#local-strong-continuity)

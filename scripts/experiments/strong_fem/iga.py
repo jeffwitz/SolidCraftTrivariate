@@ -190,13 +190,44 @@ def setup(k, n, order, study=None):
     return K, np.column_stack((xy, z)), force, fixed, stats, V, J
 
 
+def bending_basis(study, fixed):
+    """Odd in-plane and even transverse displacement for symmetric Z bending."""
+    p, q, z, _ = study["layers"]
+    assert q is None and np.allclose(z + z[::-1], z[-1], atol=1e-12, rtol=0)
+    count = 2 * len(z) - 1
+    half = count // 2
+    eye = sp.eye(len(p.free), format="csr")
+    keep = np.setdiff1d(np.arange(len(p.free)), fixed[: len(fixed) // count])
+    assert np.array_equal(
+        fixed,
+        np.concatenate(
+            [fixed[: len(fixed) // count] + i * len(p.free) for i in range(count)]
+        ),
+    )
+    plan = eye[:, keep]
+    a = np.eye(count)
+    odd = sp.kron(a[:, :half] - a[:, ::-1][:, :half], plan, format="csr")
+    even = sp.kron(
+        np.column_stack((a[:, :half] + a[:, ::-1][:, :half], a[:, half])),
+        plan,
+        format="csr",
+    )
+    return sp.block_diag((odd, odd, even), format="csr")
+
+
 def solve(k, n, order, study=None):
     start = time.time()
     K, xyz, f, fixed, stats, vol, det = setup(k, n, order, study)
     N = len(f)
     constrained = (fixed[None, :] + N * np.arange(3)[:, None]).ravel()
     free = np.setdiff1d(np.arange(N * 3), constrained)
-    A = sp.tril(K[free][:, free], format="coo")
+    basis = None
+    if study is not None and study.get("symmetry"):
+        assert k.startswith("M")
+        basis = bending_basis(study, fixed)
+        A = sp.tril(basis.T @ (K @ basis), format="coo")
+    else:
+        A = sp.tril(K[free][:, free], format="coo")
     print(
         k,
         n,
@@ -217,10 +248,13 @@ def solve(k, n, order, study=None):
     for name in ["z"] if k.startswith("M") else ["x", "z"]:
         F = np.zeros((3, N))
         F[0 if name == "x" else 2] = f if name == "x" else -f
-        rhs = matrix(F.ravel()[free])
+        rhs = matrix(F.ravel()[free] if basis is None else basis.T @ F.ravel())
         cholmod.solve(factor, rhs)
         u = np.zeros(N * 3)
-        u[free] = np.asarray(rhs).ravel()
+        if basis is None:
+            u[free] = np.asarray(rhs).ravel()
+        else:
+            u = basis @ np.asarray(rhs).ravel()
         r = K @ u - F.ravel()
         residual = np.linalg.norm(r[free]) / np.linalg.norm(F)
         r[free] = 0
@@ -244,6 +278,9 @@ def solve(k, n, order, study=None):
             stats=stats,
             min_planar_det=det,
         )
+        if basis is not None:
+            row["reduced"] = basis.shape[1]
+            assert residual < 1e-6
         if study is not None:
             return row, xyz, u.reshape(3, N)
         with open(k + ".iga.jsonl", "a") as out:

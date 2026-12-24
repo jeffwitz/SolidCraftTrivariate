@@ -11,7 +11,9 @@ from pathlib import Path
 ng.SetNumThreads(3)
 
 
-def run(k, h, degree=2, shoulder=False, wall=False, opening=None, local=None):
+def run(
+    k, h, degree=2, shoulder=False, wall=False, opening=None, local=None, short=None
+):
     d = part(k)
     occ = OCCGeometry(k + ".step")
     assert len(occ.shape.solids) == 1 and abs(occ.shape.mass / d["V"] - 1) < 1e-6
@@ -36,6 +38,10 @@ def run(k, h, degree=2, shoulder=False, wall=False, opening=None, local=None):
         assert len(walls) == sum(map(len, d["loops"][1:])), len(walls)
         for face in walls:
             face.maxh = opening
+            if short and 2 * face.mass <= d["H"] ** 2:
+                face.maxh = short
+                for e in face.edges:
+                    e.maxh = short
     if shoulder:
         rim = [
             e
@@ -142,6 +148,9 @@ def run(k, h, degree=2, shoulder=False, wall=False, opening=None, local=None):
             if local:
                 row["local"] = local
                 tag = f"probe-{local}"
+            if short:
+                row["short"] = short
+                tag = "short"
             Path(f"{k}-fem-{tag}.json").write_text(json.dumps(row, allow_nan=False))
             return
         with open(k + ".fem.jsonl", "a") as out:
@@ -149,6 +158,13 @@ def run(k, h, degree=2, shoulder=False, wall=False, opening=None, local=None):
 
 
 for k in sys.argv[1:]:
+    if k == "M5:short":
+        from independent_layout import verify_body
+
+        verify_body("M5")
+        with ng.TaskManager():
+            run("M5", 10, 3, opening=4.5, local=1.5, short=0.9)
+        continue
     if k.endswith(":independent"):
         from independent_layout import verify_body
 

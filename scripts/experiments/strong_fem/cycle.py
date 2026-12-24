@@ -11,10 +11,10 @@ from shoulder import evaluate
 from iga import solve
 
 
-def run(k, n, nz, mode, order):
+def run(k, n, nz, mode, order, symmetry=False):
     p = make(k, n, mode)
     z = np.linspace(0, part(k)["H"], nz + 1)
-    study = dict(layers=(p, None, z, None))
+    study = dict(layers=(p, None, z, None), symmetry=symmetry)
     row, xyz, u = solve(k, n, order, study)
     val = np.vstack((u, xyz.T)).reshape(-1, len(p.free))
     raw = (p.P @ val.T).T.reshape(6, 2 * nz + 1, -1)

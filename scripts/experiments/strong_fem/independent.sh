@@ -25,3 +25,6 @@ for k in M4 M5; do
     python3 "$src/independent.py" "$k"
 done
 python3 "$src/independent.py" report M4 M5
+python3 "$src/fem.py" M5:short
+PYTHONPATH="$src" python3 -c 'from cycle import run; run("M5",6,3,"short",8,True)'
+python3 "$src/short_wall.py"

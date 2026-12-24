@@ -122,7 +122,7 @@ def eliminate(rows, ndof):
                 addto(rem, j, v * w)
         assert not rem
     i, j, v = zip(
-        *((k, l, float(val)) for k, r in enumerate(lift) for l, val in r.items())
+        *((k, left, float(val)) for k, r in enumerate(lift) for left, val in r.items())
     )
     return sp.csr_matrix((v, (i, j)), shape=(ndof, len(free))), free
 
@@ -165,17 +165,17 @@ class Plane:
             b.cover.append(sorted(bi))
             partial += int(abs(ai[1] - ai[0]) != 1 or abs(bi[1] - bi[0]) != 1)
             cuts = {F(0), F(1)}
-            for l, h in [ai, bi]:
+            for left, h in [ai, bi]:
                 cuts.update(
-                    (F(j, n) - l) / (h - l)
+                    (F(j, n) - left) / (h - left)
                     for j in range(1, n)
-                    if min(l, h) < F(j, n) < max(l, h)
+                    if min(left, h) < F(j, n) < max(left, h)
                 )
             cuts = sorted(cuts)
-            for l, h in zip(cuts, cuts[1:]):
+            for left, h in zip(cuts, cuts[1:]):
                 # After cross multiplication, degree <= 4. Five exact points prove identity.
                 for j in range(5):
-                    s = l + (h - l) * F(j, 4)
+                    s = left + (h - left) * F(j, 4)
                     x, y = [u + (v - u) * s for u, v in [ai, bi]]
                     assert a.at(x) == b.at(y)
                     r = a.field(x)
@@ -187,8 +187,8 @@ class Plane:
                 self.boundary.append(e)
             else:
                 end = 0
-                for l, h in sorted(e.cover):
-                    assert l == end, (l, end, e.index)
+                for left, h in sorted(e.cover):
+                    assert left == end, (left, end, e.index)
                     end = h
                 assert end == 1, (e.index, end)
         self.P, self.free = eliminate(rows, size)
@@ -207,7 +207,8 @@ class Plane:
 
 
 if __name__ == "__main__":
-    import sys, json
+    import sys
+    import json
 
     for k in sys.argv[1:]:
         groups = json.load(open(k + ".tiles.json"))

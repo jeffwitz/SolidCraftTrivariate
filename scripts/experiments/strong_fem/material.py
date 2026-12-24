@@ -5,7 +5,8 @@ import sys
 sys.path.insert(0, sys.prefix + "/lib")
 import FreeCAD  # noqa: F401
 import Part
-import sys, json
+import sys
+import json
 from pathlib import Path
 
 for k in sys.argv[1:]:

@@ -1,6 +1,8 @@
 """Tensor rational Q2 C0 elasticity on physical extrusions. Offline pilot."""
 
-import json, sys, time
+import json
+import sys
+import time
 from pathlib import Path
 import numpy as np
 from scipy import sparse as sp

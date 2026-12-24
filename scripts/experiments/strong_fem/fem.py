@@ -1,6 +1,7 @@
 """Independent SolidCraft STEP to quadratic tetrahedra, no IGA data."""
 
-import json, sys
+import json
+import sys
 import numpy as np
 from netgen.occ import OCCGeometry
 import ngsolve as ng
@@ -31,7 +32,10 @@ def run(k, h):
     u, v = V.TnT()
     mu = 210000 / 2.6
     lam = mu * 0.6 / 0.4
-    eps = lambda t: ng.Sym(ng.Grad(t))
+
+    def eps(t):
+        return ng.Sym(ng.Grad(t))
+
     A = ng.BilinearForm(V, symmetric=True)
     A += (
         2 * mu * ng.InnerProduct(eps(u), eps(v)) + lam * ng.div(u) * ng.div(v)

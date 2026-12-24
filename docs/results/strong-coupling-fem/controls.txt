@@ -1,0 +1,14 @@
+B {"Regular": 26}
+B 86 conforming cells
+S {"Regular": 32}
+S 64 conforming cells
+M {"Regular": 35}
+M no matching control
+B2 {"Regular": 26}
+B2 86 conforming cells
+S2 {"Regular": 32}
+S2 64 conforming cells
+M2 {"Regular": 41}
+M2 98 conforming cells
+M3 {"Regular": 35}
+M3 no matching control

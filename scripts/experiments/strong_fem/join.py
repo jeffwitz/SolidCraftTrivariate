@@ -1,7 +1,8 @@
 """Join the two prism sets on their original oriented source intervals."""
 
 from fractions import Fraction as F
-import json, sys
+import json
+import sys
 from copy import deepcopy
 from pathlib import Path
 from parts import part
@@ -18,12 +19,12 @@ def src(w):
 
 def sub(w, x, y):
     r = deepcopy(w["region"])
-    l, h = src(w)
+    left, h = src(w)
     a, b = [F(*q) for q in r["domain"][0]]
     r["domain"][0] = [
-        frac(t) for t in sorted(a + (b - a) * (q - l) / (h - l) for q in (x, y))
+        frac(t) for t in sorted(a + (b - a) * (q - left) / (h - left) for q in (x, y))
     ]
-    return r, l > h
+    return r, left > h
 
 
 def build(k):

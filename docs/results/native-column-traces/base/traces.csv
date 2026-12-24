@@ -1,0 +1,45 @@
+case,cells,nodes,interfaces,pieces,gauges,breaks,raw_miss,enriched,local_nodes,local_miss,local_pieces,changed_cells,depth,affected,basis_error
+chord,13,66,9,12,3,0,3,2,82,3,14,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,1.1102230246251565e-16
+chord_placed,13,66,9,12,3,0,3,2,82,3,14,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,1.1102230246251565e-16
+diameter,11,54,9,11,3,0,3,2,70,3,14,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch0_layer0,5.551115123125783e-17
+diameter_placed,11,54,9,11,3,0,3,2,70,3,14,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch0_layer0,5.551115123125783e-17
+free00,16,86,23,25,4,0,4,5,102,4,28,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch4_layer0,6.661338147750939e-16
+free00_placed,16,86,23,25,4,0,4,5,102,4,28,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch4_layer0,6.661338147750939e-16
+free01,14,72,9,12,2,0,2,2,88,2,14,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,1.1102230246251565e-16
+free01_placed,14,72,9,12,2,0,2,2,88,2,14,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,1.1102230246251565e-16
+free02,19,100,31,32,5,0,5,5,116,6,35,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch4_layer0,2.3314683517128287e-15
+free02_placed,19,100,31,32,5,0,5,5,116,6,35,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch4_layer0,2.3314683517128287e-15
+free03,15,82,11,14,1,0,1,3,98,1,16,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,1.5543122344752192e-15
+free03_placed,15,82,11,14,1,0,1,3,98,1,16,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,1.5543122344752192e-15
+free04,15,74,9,12,3,0,3,3,90,3,15,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch0_layer0,2.220446049250313e-16
+free04_placed,15,74,9,12,3,0,3,3,90,3,15,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch0_layer0,2.220446049250313e-16
+free05,12,62,9,11,4,0,4,2,78,4,13,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,5.551115123125783e-17
+free05_placed,12,62,9,11,4,0,4,2,78,4,13,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,5.551115123125783e-17
+free06,15,78,11,14,3,1,4,4,94,4,16,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,2.220446049250313e-16
+free06_placed,15,78,11,14,3,1,4,4,94,4,16,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,2.220446049250313e-16
+free07,15,80,20,22,4,0,4,7,92,4,23,2,1,column0/patch0_layer0 column0/patch3_layer0,5.551115123125783e-17
+free07_placed,15,80,20,22,4,0,4,7,92,4,23,2,1,column0/patch0_layer0 column0/patch3_layer0,5.551115123125783e-17
+free08,13,70,9,11,4,0,4,2,86,4,13,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,2.220446049250313e-16
+free08_placed,13,70,9,11,4,0,4,2,86,4,13,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,2.220446049250313e-16
+free09,19,100,31,32,5,0,5,5,116,6,35,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch4_layer0,1.1102230246251565e-15
+free09_placed,19,100,31,32,5,0,5,5,116,6,35,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch4_layer0,1.1102230246251565e-15
+free10,11,56,9,11,2,0,2,2,72,2,13,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,5.551115123125783e-17
+free10_placed,11,56,9,11,2,0,2,2,72,2,13,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,5.551115123125783e-17
+free11,11,58,9,10,5,0,5,1,74,5,13,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch0_layer0,5.551115123125783e-17
+free11_placed,11,58,9,10,5,0,5,1,74,5,13,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch0_layer0,5.551115123125783e-17
+free12,18,96,9,12,3,0,3,2,112,3,14,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,1.1102230246251565e-16
+free12_placed,18,96,9,12,3,0,3,2,112,3,14,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,1.1102230246251565e-16
+free13,12,64,9,10,2,0,2,1,80,2,12,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,5.551115123125783e-17
+free13_placed,12,64,9,10,2,0,2,1,80,2,12,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,5.551115123125783e-17
+free14,16,82,20,21,3,0,3,6,96,3,22,3,1,column0/patch0_layer0 column0/patch3_layer0,4.163336342344337e-17
+free14_placed,16,82,20,21,3,0,3,6,96,3,22,3,1,column0/patch0_layer0 column0/patch3_layer0,4.163336342344337e-17
+free15,16,84,11,14,2,1,3,4,100,3,16,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,3.3306690738754696e-16
+free15_placed,16,84,11,14,2,1,3,4,100,3,16,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,3.3306690738754696e-16
+free16,12,64,9,14,3,0,3,3,80,3,16,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,2.220446049250313e-16
+free16_placed,12,64,9,14,3,0,3,3,80,3,16,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,2.220446049250313e-16
+free17,26,134,23,27,4,1,5,8,150,6,30,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch1_layer0,1.3322676295501914e-15
+free17_placed,26,134,23,27,4,1,5,8,150,6,30,4,1,column0/patch0_layer0 column0/patch2_layer0 column0/patch3_layer0 column1/patch1_layer0,1.3322676295501914e-15
+free18,11,58,9,12,3,0,3,1,74,3,14,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,2.7755575615628914e-17
+free18_placed,11,58,9,12,3,0,3,1,74,3,14,4,1,column0/patch0_layer0 column0/patch3_layer0 column1/patch0_layer0,2.7755575615628914e-17
+free19,16,84,10,13,1,0,1,3,100,1,14,4,1,column0/patch3_layer0 column1/patch0_layer0,1.1102230246251565e-16
+free19_placed,16,84,10,13,1,0,1,3,100,1,14,4,1,column0/patch3_layer0 column1/patch0_layer0,1.1102230246251565e-16

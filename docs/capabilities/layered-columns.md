@@ -11,9 +11,10 @@ order and a count of the new interface rectangles.
 - Start from one simple stock loop extruded from zero to H. Use the existing
   polygon and NURBS records of `sketch_layers_v2` with unique operation,
   loop and source identities. Work exactly on quantized inputs. This entry
-  alone also accepts additions over [H, b] for b > H. Removals stay in [0, H].
-  The effects commute on open height intervals. Sort by operation ID for
-  deterministic output. Never reorder general Boolean histories.
+  alone also accepts additions over [H, b] for b > H. For removals in [0, H]
+  these effects commute on open height intervals. Sort this class by operation
+  ID for deterministic output. A [through cut across a raised level](transverse-contours.md)
+  extends to the new top and uses the original operation order.
 - Require the common exact homotopy certificate for disjoint boundaries
   before computing nesting on endpoint polygons. Each child loop removes
   its footprint from the parent cell, regardless of occupancy. Classify

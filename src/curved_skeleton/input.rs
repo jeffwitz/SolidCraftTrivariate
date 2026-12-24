@@ -6,7 +6,7 @@ use crate::exact::bezier::{multiply_linear, projectively_equal, split, Q};
 use crate::exact::nurbs::{extract_clamped_bezier, NurbsExtractionError};
 use crate::json::Json;
 use num_bigint::BigInt;
-use num_traits::{One, Signed};
+use num_traits::{One, Signed, Zero};
 use std::collections::BTreeSet;
 
 pub(crate) const FAMILY: &str = "sketch_layers_v2";
@@ -277,7 +277,7 @@ pub(super) fn contour(value: &Json, extra: &[&str]) -> Result<Loop, &'static str
 /// Give consecutive spans identical homogeneous endpoints. Interior joints
 /// are matched by constant rescaling; the closing joint, if still scaled, is
 /// absorbed by an exact linear weight factor on the lowest-degree span.
-fn consistent_gauge(mut spans: Vec<Span>) -> Result<Vec<Span>, &'static str> {
+pub(crate) fn consistent_gauge(mut spans: Vec<Span>) -> Result<Vec<Span>, &'static str> {
     let n = spans.len();
     for i in 0..n {
         let end = spans[i].controls.last().ok_or("curved_sketch_empty_span")?;
@@ -405,10 +405,16 @@ pub(crate) fn parse_intervals(recipe: &Json, raised: bool) -> Result<Sketch, &'s
             return Err("invalid_sketch_cut_interval");
         };
         let z = [decimal(z0)?, decimal(z1)?];
-        if z[0].is_negative()
-            || z[0] >= z[1]
-            || (z[1] > height && !(raised && add && z[0] == height))
-        {
+        // A through cut of raised material depends on a preceding addition.
+        let extends_stock = if add {
+            z[0] == height
+        } else {
+            z[0].is_zero()
+                && operations
+                    .iter()
+                    .any(|o: &Operation| o.add && o.z[1] == z[1])
+        };
+        if z[0].is_negative() || z[0] >= z[1] || (z[1] > height && !(raised && extends_stock)) {
             return Err("invalid_sketch_cut_interval");
         }
         let contour = contour(op, &["operation_id", "operation", "z_interval_mm"])?;

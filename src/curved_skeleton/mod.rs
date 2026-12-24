@@ -20,7 +20,7 @@ mod validity;
 use crate::json::Json;
 pub(crate) use cells::integral as integral_controls;
 pub(crate) use cells::{choose_scale, coons};
-pub(crate) use input::{admits, Operation, SourceRef};
+pub(crate) use input::{admits, consistent_gauge, Operation, SourceRef};
 
 /// Column assembly alone accepts a raised addition. Keep ordinary intake strict.
 pub(crate) fn column_input(recipe: &Json) -> Result<Sketch, &'static str> {
@@ -135,7 +135,7 @@ pub(crate) fn certify_partial_removals(sketch: &Sketch) -> Result<(), &'static s
     Ok(())
 }
 
-fn certify_separation(sketch: Sketch) -> Result<Sketch, &'static str> {
+pub(crate) fn certify_separation(sketch: Sketch) -> Result<Sketch, &'static str> {
     let sketch = disjoint_boundaries(sketch)?;
     validity::separate_holes(&sketch)?;
     Ok(sketch)

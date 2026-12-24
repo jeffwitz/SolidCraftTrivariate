@@ -53,6 +53,19 @@ requires a curved intersection. Crossed holes and the collector are outside
 the layered class. The separate 44-cell regression supplies planar contours
 and does not enter this count.
 
+## Separate crossing histories
+
+[Replay instructions and scope](../../capabilities/transverse-contours.md)
+and [volumes in mm³](crossings.csv). These 22 whole parts and their
+transformed copies use the dimensions of the review examples. Only the
+first two have original SolidCraft command records. The remaining 20
+use regenerated histories. The native builder receives no intersection
+coordinates or precomputed cells. The `host_step` column comes from
+SolidCraft, `reference` from independent FreeCAD operations, and `native`
+from the trivariate STEP. The two pairs of differences are measured after
+returning the native solid to the original frame. These geometry checks
+do not validate a displacement field.
+
 ## Original priorities before column assembly
 
 - Nine of the 14 S7 refusals already have a native route. Six are the

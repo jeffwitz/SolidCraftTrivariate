@@ -7,13 +7,37 @@ use crate::{
     nurbs_volume::rational,
 };
 
-type Domains = BTreeMap<(String, usize), [Q; 2]>;
+type Domains = BTreeMap<(String, usize), Vec<[Q; 2]>>;
+
+// A cutter can leave several disconnected pieces of a single source span.
+// Preserve all gaps, and reject even identical double coverage on both sides.
+fn coverage(mut ranges: Vec<[Q; 2]>) -> Result<Vec<[Q; 2]>> {
+    ranges.sort();
+    let mut out: Vec<[Q; 2]> = vec![];
+    for [a, b] in ranges {
+        if a >= b {
+            return Err("empty column source".into());
+        }
+        if let Some(last) = out.last_mut() {
+            if a < last[1] {
+                return Err("repeated column source".into());
+            }
+            if a == last[1] {
+                last[1] = b;
+                continue;
+            }
+        }
+        out.push([a, b]);
+    }
+    Ok(out)
+}
 
 // Record intended incidence before planning. Two equally truncated traces
 // must not certify each other. A clipped separator uses its actual subspan.
 pub(super) fn domains(columns: &[Column], shared: &BTreeSet<String>) -> Result<Domains> {
     let mut domains = Domains::new();
     for column in columns {
+        let mut local = Domains::new();
         for s in &column.sketch.outer.spans {
             if !shared.contains(&s.entity_id) {
                 continue;
@@ -21,13 +45,21 @@ pub(super) fn domains(columns: &[Column], shared: &BTreeSet<String>) -> Result<D
             let source = s.source.as_ref().ok_or("column without source")?;
             let mut range = source.interval.clone();
             range.sort();
-            domains
+            local
                 .entry((s.entity_id.clone(), source.span_index))
-                .and_modify(|r| {
-                    r[0] = r[0].clone().min(range[0].clone());
-                    r[1] = r[1].clone().max(range[1].clone());
-                })
-                .or_insert(range);
+                .or_default()
+                .push(range);
+        }
+        // A clipped separator belongs to two outer loops, whereas a
+        // nested column shares its outer loop with a hole.
+        for (key, ranges) in local {
+            let intervals = coverage(ranges)?;
+            if domains
+                .insert(key, intervals.clone())
+                .is_some_and(|other| other != intervals)
+            {
+                return Err("inconsistent separator domains".into());
+            }
         }
     }
     if domains.keys().map(|k| k.0.clone()).collect::<BTreeSet<_>>() != *shared {
@@ -123,17 +155,11 @@ fn overlap([a, b]: [Q; 2], [c, d]: [Q; 2]) -> Option<[Q; 2]> {
     (lo < hi).then_some([lo, hi])
 }
 
-fn pair(body: &mut NurbsBody, left: &[Wall], right: &[Wall], expected: [Q; 2]) -> Result<()> {
+fn pair(body: &mut NurbsBody, left: &[Wall], right: &[Wall], expected: Vec<[Q; 2]>) -> Result<()> {
     let z = overlap(left[0].z.clone(), right[0].z.clone()).ok_or("disconnected column heights")?;
 
     for side in [left, right] {
-        let mut ranges: Vec<_> = side.iter().map(Wall::range).collect();
-        ranges.sort();
-        let span = [
-            ranges.first().unwrap()[0].clone(),
-            ranges.last().unwrap()[1].clone(),
-        ];
-        if span != expected || ranges.windows(2).any(|p| p[0][1] != p[1][0]) {
+        if coverage(side.iter().map(Wall::range).collect())? != expected {
             return Err("uncovered or repeated column source".into());
         }
         for w in side {

@@ -19,7 +19,7 @@ and the unified section planner opt-in.
 |---|---|---|
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
-| Lot 2 | [Physical-height columns](capabilities/layered-columns.md) with local shared regions | Opt-in geometry for nested contours and a single transverse line. No general crossing Boolean or analysis admission. |
+| Lot 2 | [Physical-height columns](capabilities/layered-columns.md) and [transverse contour intersections](capabilities/transverse-contours.md) | Opt-in. Ordered through cut across a polygonal height change with two rational events. Field qualification remains open. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
 | P5–P6 | Curves, pockets and route retirement remain open | No removal before independent U0 coverage, host and mechanical gates. |
@@ -31,9 +31,11 @@ and the unified section planner opt-in.
   completes 21 of 22 layered histories, including raised material and the
   full-width step. The separate chamfer route brings the native union to
   22 of 25 known examples. No default change. No owner decision.
-- The 44 crossing cells pass individually. Next compute intersecting contours
-  from histories and verify the assembled solids. Require [local strong continuity](reviews/2026-12-24-corpus25/README.md#local-strong-continuity)
-  before analysis. Keep D8 and U0.
+- [22 crossing histories](reviews/2026-12-24-corpus25/crossings.csv) now build
+  whole bodies from uncut profiles. Both SolidCraft STEP and independent
+  FreeCAD constructions agree on material in the development replay.
+  This separate set adds no cases to the 25. Next verify [local strong continuity](reviews/2026-12-24-corpus25/README.md#local-strong-continuity)
+  on the actual native traces. Keep D8 and U0. No owner decision.
 - Lot 0 rejects five unsafe removals and a previously accepted revision.
   All five are explicit CLI refusal tests after the first qualification failure.
   Await the separate [overnight T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51674436416) before integration.

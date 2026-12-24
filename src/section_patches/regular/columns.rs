@@ -40,7 +40,7 @@ fn prepare(sketch: &mut Sketch) -> Result<Sources> {
     for o in &sketch.operations {
         let role = if o.add {
             "lateral"
-        } else if o.z[0].is_zero() && o.z[1] == sketch.height {
+        } else if o.z[0].is_zero() && o.z[1] >= sketch.height {
             "through_wall"
         } else {
             "pocket_wall"
@@ -78,9 +78,16 @@ fn prepare(sketch: &mut Sketch) -> Result<Sources> {
 /// from its top plane. This entry point does not change ordinary replay.
 pub fn layered_section(recipe: &Json) -> Result<LayeredSection> {
     let mut input = curved_skeleton::column_input(recipe)?;
-    input
+    // A cut through previously raised material must remain after its operand.
+    if !input
         .operations
-        .sort_by(|a, b| a.operation_id.cmp(&b.operation_id));
+        .iter()
+        .any(|o| !o.add && o.z[1] > input.height)
+    {
+        input
+            .operations
+            .sort_by(|a, b| a.operation_id.cmp(&b.operation_id));
+    }
     let sources = prepare(&mut input)?;
     let (columns, shared) = overlay::plan(input)?;
     let expected = join::domains(&columns, &shared)?;

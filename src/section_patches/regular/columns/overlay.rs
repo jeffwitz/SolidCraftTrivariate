@@ -64,6 +64,13 @@ pub(super) fn plan(input: Sketch) -> Result<Plan> {
     {
         return Err("only additions above stock are supported".into());
     }
+    if input
+        .operations
+        .iter()
+        .any(|o| !o.add && o.z[1] > input.height)
+    {
+        return crossing::plan_crossing(input);
+    }
     let input = match curved_skeleton::disjoint_boundaries(input.clone()) {
         Ok(s) => s,
         Err(_) => return clip::strip(input),
@@ -125,3 +132,4 @@ pub(super) fn plan(input: Sketch) -> Result<Plan> {
 }
 
 mod clip;
+mod crossing;

@@ -14,11 +14,11 @@ PREVIOUS = "nested-6-4"
 QUAD = "nested-8-6"
 
 
-def compare(d, k, tag, a, b):
-    if not np.array_equal(a["sites"], probes(k)) or a["sites"] != b["sites"]:
+def compare(d, k, tag, a, b, groups=GROUPS, locations=probes):
+    if not np.array_equal(a["sites"], locations(k)) or a["sites"] != b["sites"]:
         raise ValueError("unpaired probes")
     force = d["area"]
-    x, y = [(lft + rgt) / 2 for lft, rgt in d["foot"]]
+    x, y = d.get("centroid", [(lft + rgt) / 2 for lft, rgt in d["foot"]])
     ext = np.array(a["external"])
     expected = force * np.array([0, 0, -1, -y, x, 0])
     residual = ext + a["reaction"]
@@ -36,7 +36,7 @@ def compare(d, k, tag, a, b):
         balance=np.linalg.norm(residual[:3]) / force,
         moment=np.linalg.norm(residual[3:]) / scale,
     )
-    for group, s in GROUPS.items():
+    for group, s in groups.items():
         for field in ("stress", "displacement", "vm"):
             ref = np.array(b[field][s])
             row[f"{group}_{field}"] = (
@@ -67,17 +67,17 @@ def compare(d, k, tag, a, b):
     return row
 
 
-def checks(k, rows):
+def checks(k, rows, groups=GROUPS, final=FINAL, previous=PREVIOUS, quad=QUAD):
     def gate(key, value, limit):
         return dict(case=k, metric=key, value=value, limit=limit, passed=value <= limit)
 
     for label, tag, disp, stress in [
         ("reference", CHECK, 1, 5),
-        ("nested", FINAL, 2, 10),
+        ("nested", final, 2, 10),
     ]:
         row = rows[tag]
         yield gate(label + "_work", row["gap"], disp)
-        for group in GROUPS:
+        for group in groups:
             for field in ("stress", "displacement", "vm"):
                 key = group + "_" + field
                 yield gate(
@@ -86,20 +86,20 @@ def checks(k, rows):
                     disp if field == "displacement" else stress,
                 )
     for name in ("volume", "area", "load", "lever", "balance", "moment", "residual"):
-        yield gate(name, rows[FINAL][name], 1e-6)
-    for tag, label, tol in [(PREVIOUS, "refinement", 1), (QUAD, "quadrature", 0.1)]:
-        yield gate(label, 100 * abs(rows[tag]["work"] / rows[FINAL]["work"] - 1), tol)
+        yield gate(name, rows[final][name], 1e-6)
+    for tag, label, tol in [(previous, "refinement", 1), (quad, "quadrature", 0.1)]:
+        yield gate(label, 100 * abs(rows[tag]["work"] / rows[final]["work"] - 1), tol)
 
 
-def points(k, data):
-    for group, sl in GROUPS.items():
+def points(k, data, groups=GROUPS, final=FINAL, aligned=ALIGNED):
+    for group, sl in groups.items():
         for j in range(sl.start, sl.stop):
             ref = data[REFERENCE]
             x, y, z = ref["sites"][j]
             out = dict(case=k, group=group, site=j, x=x, y=y, z=z, fem_vm=ref["vm"][j])
             for label, tag in [
-                ("nested", FINAL),
-                ("aligned", ALIGNED),
+                ("nested", final),
+                ("aligned", aligned),
                 ("check", CHECK),
             ]:
                 row = data[tag]

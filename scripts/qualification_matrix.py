@@ -8,13 +8,15 @@ from math import isfinite
 import os
 from pathlib import Path
 
+import qualification_rust as rust
 from qualification_suites import SUITES, qualify
 from validation_state import file_hash, repo_root, source_state
 
 # One private checkout per group. Preserve local ordering within each group.
 # Published geometry produces the axial reduction used by the cylinder audit.
 GROUPS = {
-    'rust': ('check-edge-generality', 't3-rust'),
+    'rust': ('check-edge-generality', rust.SHARDS[0]),
+    'rust-extra': (rust.SHARDS[1],),
     'python': ('t3-python', 'check-design-brep'),
     'edges': ('check-embedded-edges',),
     'vertical': ('t3-vertical', 't3-spline'),
@@ -27,11 +29,12 @@ GROUPS = {
 
 
 def check_plan():
+    hosted = tuple(part for s in SUITES for part in (rust.SHARDS if s == 't3-rust' else (s,)))
     members = [name for group in GROUPS.values() for name in group]
-    if len(set(SUITES)) != len(SUITES) or Counter(members) != Counter(SUITES):
+    if len(set(hosted)) != len(hosted) or Counter(members) != Counter(hosted):
         raise ValueError('each suite must run exactly once')
     for group in GROUPS.values():
-        if not group or group != tuple(sorted(group, key=SUITES.index)):
+        if not group or group != tuple(sorted(group, key=hosted.index)):
             raise ValueError('empty or reordered group')
     if not any({'check-published-geometry', 't3-cylinder'} <= set(group) for group in GROUPS.values()):
         raise ValueError('missing shared axial reduction')
@@ -48,6 +51,8 @@ def collect(directory, source, attempt, base):
     if {p.name for p in directory.iterdir()} != set(GROUPS):
         raise ValueError('unexpected or missing group')
     results = {}
+    metadata = rust.discover()
+    shards = {}
     for group, names in GROUPS.items():
         folder = directory / group
         report = json.loads((folder / 'summary.json').read_text())
@@ -67,7 +72,13 @@ def collect(directory, source, attempt, base):
                     or not result['log_sha256'] or file_hash(log) != result['log_sha256']
                     or not log.stat().st_size):
                 raise ValueError(f'{name}: failed or invalid evidence')
-            results[name] = result
+            if name in rust.SHARDS:
+                coverage = rust.verify(rust.plan(metadata, name), log)
+                shards[name] = dict(result, **coverage)
+            else:
+                results[name] = result
+    results['t3-rust'] = dict(exit=0, seconds=max(s['seconds'] for s in shards.values()),
+                              shards=shards)
     return dict(status='pass', source=source, attempt=attempt, base=base,
                 suites=list(SUITES), results={name: results[name] for name in SUITES})
 
@@ -99,6 +110,9 @@ def main():
         print('| Suite | Seconds |\n| --- | ---: |', file=summary)
         for name, result in report['results'].items():
             print(f"| {name} | {result['seconds']:.1f} |", file=summary)
+        for name, result in report['results']['t3-rust']['shards'].items():
+            print(f"| {name} ({result['tests']} test targets, {result['examples']} examples) "
+                  f"| {result['seconds']:.1f} |", file=summary)
     return 0
 
 

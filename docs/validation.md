@@ -251,12 +251,24 @@ campaigns that write in `build/` or `target/`. Each fresh run creates
 `build/t3/<run>/summary.json` and one log per suite. Failures are retained;
 a change of source or commit stops the run. There is no partial pass.
 
-The hosted job uses nine [private groups](../scripts/qualification_matrix.py),
+The hosted job uses ten [private groups](../scripts/qualification_matrix.py),
 not concurrent writers in one checkout. Published geometry and its dependent
 cylinder audit stay together. The Python runner builds the required native
 helpers first. Independent failures do not cancel the other groups. Inspect
 per-suite seconds in the job summary and logs in `t3-<attempt>-<group>`.
-A full pass requires all 18 successful results and matching log hashes on one
+Hosted `t3-rust` runs in two private checkouts. [Cargo discovery](../scripts/qualification_rust.py)
+selects every test target; the two-way time balance from `46cdcaef` only
+assigns work. New integrations run in the second group unless reassigned.
+Both keep the checked profile, an independent STEP reader and unfiltered
+libtest runs. The first also builds examples; the second runs doctests.
+The collector rediscovers the targets and checks every launch, unfiltered
+completion and example artifact, not just the command exit codes. A new
+workspace or conditional target requires explicit review. See the two
+log hashes and times in `results.t3-rust.shards`; the suite time is their
+maximum, not the sum or elapsed workflow time. Compare actual workflow
+start and finish separately. Local `t3-rust` still uses one Cargo command.
+
+A full pass requires all 18 successful results and 19 matching hosted log hashes on one
 clean commit, base, plan and run attempt. Rerun **all** jobs, not failed jobs
 alone. The aggregate verdict is `verdict-<attempt>/verdict.json`.
 

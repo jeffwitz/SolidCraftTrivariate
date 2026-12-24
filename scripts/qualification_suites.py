@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 
+from qualification_rust import SHARDS
 from validation_state import file_hash, repo_root, source_state
 
 # Start with routine failures. Keep dependent campaigns together.
@@ -23,6 +24,8 @@ SUITES = (
 
 
 def command(suite: str) -> list[str]:
+    if suite in SHARDS:
+        return [sys.executable, 'scripts/qualification_rust.py', suite]
     return ['make', '--no-print-directory', '-j1', suite]
 
 

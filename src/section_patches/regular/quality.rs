@@ -351,6 +351,10 @@ pub(super) fn verify(body: &NurbsBody, after: usize, axial_ratio: &Q) -> Result<
 pub fn refined_section(recipe: &Json) -> Result<RefinedSection, Failure> {
     let sketch =
         curved_skeleton::separated_section(recipe).map_err(|e| Failure::Section(e.into()))?;
+    refined_sketch(sketch)
+}
+
+pub(super) fn refined_sketch(sketch: Sketch) -> Result<RefinedSection, Failure> {
     let section = super::from_sketch(sketch.clone()).map_err(Failure::Section)?;
     let mut body = section.witness;
     lift(&mut body, &sketch.height)?;

@@ -361,6 +361,10 @@ pub(crate) fn parse(recipe: &Json) -> Result<Sketch, &'static str> {
 /// Exact intake of any `sketch_layers_v2` recipe, with or without
 /// operations and with polygon or NURBS loops.
 pub(crate) fn parse_section(recipe: &Json) -> Result<Sketch, &'static str> {
+    parse_intervals(recipe, false)
+}
+
+pub(crate) fn parse_intervals(recipe: &Json, raised: bool) -> Result<Sketch, &'static str> {
     recipe.keys(&[
         "family",
         "base_operation_id",
@@ -401,7 +405,10 @@ pub(crate) fn parse_section(recipe: &Json) -> Result<Sketch, &'static str> {
             return Err("invalid_sketch_cut_interval");
         };
         let z = [decimal(z0)?, decimal(z1)?];
-        if z[0].is_negative() || z[0] >= z[1] || z[1] > height {
+        if z[0].is_negative()
+            || z[0] >= z[1]
+            || (z[1] > height && !(raised && add && z[0] == height))
+        {
             return Err("invalid_sketch_cut_interval");
         }
         let contour = contour(op, &["operation_id", "operation", "z_interval_mm"])?;

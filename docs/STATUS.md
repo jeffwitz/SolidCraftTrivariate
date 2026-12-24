@@ -19,6 +19,7 @@ and the unified section planner opt-in.
 |---|---|---|
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
+| Lot 2 | [Physical-height columns](capabilities/layered-columns.md) with local shared regions | Opt-in geometry for nested contours and a single transverse line. No general crossing Boolean or analysis admission. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
 | P5–P6 | Curves, pockets and route retirement remain open | No removal before independent U0 coverage, host and mechanical gates. |
@@ -26,19 +27,16 @@ and the unified section planner opt-in.
 
 ## Current work
 
-- A single curved loop can retain its intact boundary after failed ring cuts.
-  Verify both cells of the 22 supplied crossing layouts independently.
-  Next assemble material columns with shared source intervals. No owner decision.
-
-- Lot 0 rejects the five unsafe removals and a previously accepted revision.
-  The first overnight T3 treated those five regressions as positive recipes.
-  Record them as explicit refusals with CLI output preservation. Require a fresh
-  overnight T3 before integration. No owner decision.
-- [Whole-part replay](reviews/2026-12-24-corpus25/README.md) reproduces the four development
-  baselines with no wrong completed body. For layered assembly require
-  [local strong continuity](reviews/2026-12-24-corpus25/README.md#local-strong-continuity)
-  without mortar, Nitsche or propagating tensor cuts. Full curved assembly
-  and mechanical qualification remain open. Keep D8 and U0.
+- [Layered replay](reviews/2026-12-24-corpus25/README.md#physical-height-columns)
+  completes 21 of 22 layered histories, including raised material and the
+  full-width step. The separate chamfer route brings the native union to
+  22 of 25 known examples. No default change. No owner decision.
+- The 44 crossing cells pass individually. Next compute intersecting contours
+  from histories and verify the assembled solids. Require [local strong continuity](reviews/2026-12-24-corpus25/README.md#local-strong-continuity)
+  before analysis. Keep D8 and U0.
+- Lot 0 rejects five unsafe removals and a previously accepted revision.
+  All five are explicit CLI refusal tests after the first qualification failure.
+  Await the separate [overnight T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51674436416) before integration.
 - #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
 - #326 integrated #319–322 and #325 at `c68d5d9d`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51435671201), [locked policy](capabilities/section-replay.md) covers all six proposals.
 - #327 at `cf380df1`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51439087234) on the [validation gate](validation.md). Plain notes and already marked nightly revisions avoid redundant builds.

@@ -20,7 +20,12 @@ mod validity;
 use crate::json::Json;
 pub(crate) use cells::integral as integral_controls;
 pub(crate) use cells::{choose_scale, coons};
-pub(crate) use input::admits;
+pub(crate) use input::{admits, Operation, SourceRef};
+
+/// Column assembly alone accepts a raised addition. Keep ordinary intake strict.
+pub(crate) fn column_input(recipe: &Json) -> Result<Sketch, &'static str> {
+    input::parse_intervals(recipe, true)
+}
 pub(crate) use input::{decimal, parse_section, Loop, Sketch, Span};
 use std::collections::BTreeSet;
 
@@ -130,13 +135,19 @@ pub(crate) fn certify_partial_removals(sketch: &Sketch) -> Result<(), &'static s
     Ok(())
 }
 
-fn certify_separation(mut sketch: Sketch) -> Result<Sketch, &'static str> {
+fn certify_separation(sketch: Sketch) -> Result<Sketch, &'static str> {
+    let sketch = disjoint_boundaries(sketch)?;
+    validity::separate_holes(&sketch)?;
+    Ok(sketch)
+}
+
+/// Prove the common homotopy before classifying a possibly nested arrangement.
+pub(crate) fn disjoint_boundaries(mut sketch: Sketch) -> Result<Sketch, &'static str> {
     minimum_spans(&mut sketch)?;
     loop {
         let mut conflicts = validity::conflicts(&sketch);
         conflicts.extend(validity::uncertified_simple_spans(&sketch));
         if conflicts.is_empty() {
-            validity::separate_holes(&sketch)?;
             return Ok(sketch);
         }
         bisect(&mut sketch, &conflicts)?;

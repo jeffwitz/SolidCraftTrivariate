@@ -34,7 +34,26 @@ Local replay used FreeCAD 26.3.0 with OCCT 7.8.1. The supplied baseline
 used OCCT 8.0.1. No inference about stiffness or solver admission follows
 from this table.
 
-## Where the next part comes from
+## Physical-height columns
+
+The [opt-in operator](../../capabilities/layered-columns.md) takes the
+22 parallel histories in this development corpus. See the [per-part
+checks](columns.csv) with volumes in mm³. One native body passed on each
+of 21 histories, including the 12 SolidCraft histories. STEP differences
+measured zero missing and extra material. All 22 outcomes survived a
+quarter turn, translation and doubling, and the six multi-operation bodies
+were unchanged on list reversal. The stepped shaft has a level C column
+with 512 spans. This is a geometric result with a cost warning.
+
+The additional cases over the native union above are the boss, stepped
+shaft and two-height step (22,800 mm³). Retaining the previously checked
+chamfer route gives 22 distinct native successes across the 25 histories.
+No route selection is automated here. The approximate side opening still
+requires a curved intersection. Crossed holes and the collector are outside
+the layered class. The separate 44-cell regression supplies planar contours
+and does not enter this count.
+
+## Original priorities before column assembly
 
 - Nine of the 14 S7 refusals already have a native route. Six are the
   rounded plate, slot, rectangular pocket, two blind holes, through and

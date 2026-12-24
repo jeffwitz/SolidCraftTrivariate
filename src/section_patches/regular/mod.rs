@@ -1,6 +1,7 @@
 //! Opt-in station sections. Float arrangement candidates must reconstruct
 //! the exact oriented boundary chain before they may enter the native body.
 mod chart;
+pub mod columns;
 pub mod quality;
 pub mod search;
 use super::*;

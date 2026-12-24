@@ -43,7 +43,7 @@ from this table.
   Represent material by height interval, including additions above the
   original stock. Join planar cells on a shared source curve with partial
   interfaces. Check both operation orders and both Boolean differences.
-  This needs an owner decision on the [two-sided loop blocker](../../blockers/2026-11-30-two-sided-curved-loops.md).
+  The [two-sided loop blocker](../../blockers/2026-11-30-two-sided-curved-loops.md) stays open until the local assembly works.
 - All unit-height planar witnesses succeed on 21 of 22 layered examples.
   The trace diagnostic covers 12 adjacent pairs across 11 parts. Its other
   pair is two disjoint holes. Only 2 of 48 shared spans have matching
@@ -58,3 +58,30 @@ from this table.
   80% target and 2% compliance threshold still need owner approval. Retain
   D8. Verify moment balance, two further refinements and an independent
   FEM comparison before reporting accuracy for the offset pocket.
+
+## Local strong continuity
+
+The owner requires a path to analysis without mortar or Nitsche. The
+proposed first class for layered solids uses matching or nested displacement
+traces. Geometry and analysis remain separate under D4 and U0.
+
+1. Preserve each shared curve and its oriented source intervals. Check
+   complete coverage, exact coincident subfaces and opposing material sides.
+   A partial join covers a parameter rectangle on each participating face.
+   An arbitrary footprint inside an unsplit face needs its own construction.
+2. On each joined region, prove that the actual coarse displacement trace
+   restricts into the fine space, including degree, knots and rational
+   weights. Identify matching degrees of freedom or eliminate dependent
+   coefficients by exact restriction. Check the entire trace after orientation.
+   Keep the operation local to the interface. Do not propagate tensor cuts
+   across parents or require the [temporary conforming view](../../blockers/2026-12-23-contracting-section-view.md).
+3. Resolve the equations together through edges, corners and prescribed
+   values. Check for cycles, unintended loss of independent modes and remote
+   dependencies. Report the affected parents and constraint depth under
+   refinement. If locality or compatibility cannot be established, leave
+   the analysis profile unqualified. Never silently change coupling or CAD.
+4. Test the assembled physical-height body under rigid motion, affine strain,
+   load transfer, force and moment balance, energy and refinement against
+   an independent reference. The existing direct Q2 test on a planar junction
+   (`axial_load_transmitted_across_a_partial_q2_trace`) is a starting point.
+   Neither a local coefficient check nor a planar test qualifies a curved solid.

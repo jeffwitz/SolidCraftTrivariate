@@ -29,8 +29,10 @@ and the unified section planner opt-in.
 - Lot 0 rejects the five unsafe removals and a previously accepted revision.
   Local targeted checks only. Run T3 overnight before integrating replay changes.
 - [Whole-part replay](reviews/2026-12-24-corpus25/README.md) reproduces the four development
-  baselines with no wrong completed body. Next decision for layered assembly
-  is whether to allow partial interfaces along shared curves. Keep D8.
+  baselines with no wrong completed body. For layered assembly require
+  [local strong continuity](reviews/2026-12-24-corpus25/README.md#local-strong-continuity)
+  without mortar, Nitsche or propagating tensor cuts. Full curved assembly
+  and mechanical qualification remain open. Keep D8 and U0.
 - #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
 - #326 integrated #319–322 and #325 at `c68d5d9d`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51435671201), [locked policy](capabilities/section-replay.md) covers all six proposals.
 - #327 at `cf380df1`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51439087234) on the [validation gate](validation.md). Plain notes and already marked nightly revisions avoid redundant builds.

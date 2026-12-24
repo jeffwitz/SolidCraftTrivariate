@@ -180,6 +180,10 @@ def run(
 
 
 for k in sys.argv[1:]:
+    if k == "chord:reference":
+        with ng.TaskManager():
+            run("chord", 3.5, 3, local=0.6, level=0.85)
+        continue
     if k in ("pocket:level", "boss:level", "diameter:level", "chord:level"):
         for h, local, rim in [(5, 1.25, 1.5), (4, 0.85, 1)]:
             with ng.TaskManager():

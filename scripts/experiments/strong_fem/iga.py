@@ -282,6 +282,8 @@ def solve(k, n, order, study=None):
             row["reduced"] = basis.shape[1]
             assert residual < 1e-6
         if study is not None:
+            if study.get("spectrum"):
+                row["spectrum"] = study["spectrum"](A, factor)
             return row, xyz, u.reshape(3, N)
         with open(k + ".iga.jsonl", "a") as out:
             print(json.dumps(row), file=out)

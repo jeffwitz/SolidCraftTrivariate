@@ -89,7 +89,7 @@ def bounded(leaves, contacts, active, cap):
     return result
 
 
-def close(tiles, marked, method, cap=200000):
+def close(tiles, marked, method, cap=200000, observe=None):
     if method not in ("strip", "bounded", "hybrid"):
         raise ValueError(method)
     leaves = marked
@@ -101,6 +101,8 @@ def close(tiles, marked, method, cap=200000):
         chosen = select(contacts)
         if not chosen:
             return leaves, passes
+        if observe is not None:
+            observe(leaves, chosen)
         if method == "bounded" or (method == "hybrid" and passes):
             return bounded(leaves, contacts, chosen, cap), passes + 1
         if passes >= 59:

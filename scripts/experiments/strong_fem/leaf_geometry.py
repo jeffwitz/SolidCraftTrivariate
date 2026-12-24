@@ -119,7 +119,7 @@ def mark_points(d):
     return corners
 
 
-def split_directions(tile, near, minimum):
+def size_ratios(tile, near, minimum):
     net = np.array(tile["net"], float)[[0, 2, 3, 1]]
     xy = net[:, :2] / net[:, 2:]
     sides = np.roll(xy, -1, axis=0) - xy
@@ -135,9 +135,13 @@ def split_directions(tile, near, minimum):
     dist[inside] = 0
     selected = dist[dist < near[:, 2] - 1e-9]
     if not len(selected):
-        return False, False
+        return np.ones(2)
     limit = max(minimum, min(selected) / 2)
-    return tuple(np.sqrt(side2).reshape(2, 2).mean(axis=0) > limit)
+    return np.sqrt(side2).reshape(2, 2).mean(axis=0) / limit
+
+
+def split_directions(tile, near, minimum):
+    return tuple(size_ratios(tile, near, minimum) > 1)
 
 
 def marked(tiles, start, points, minimum, cap=200000):

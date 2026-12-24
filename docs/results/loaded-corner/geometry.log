@@ -1,0 +1,18 @@
+M7 {'loops': [[[0, 0], [104, 0], [104, 82], [0, 82]], [[17, 15], [51, 15], [51, 47], [44, 47], [44, 22], [24, 22], [24, 47], [17, 47]]], 'H': 16, 'L': 104, 'D': 82, 'V': 127040.0}
+matching Err("view parameter overflow on parent patch1_layer0 axis 1")
+M7 0 parents 4 spans 11
+M7: BodyStructure { parents: 4, spans: 11, controls: 54, compared_interface_cells: 7 } tensor closure Err("view parameter overflow on parent patch1_layer0 axis 1")
+M7 {"Regular": 11}
+M7 no matching control
+M7 [{'group': 0, 'interfaces': 4, 'boundary': 13}]
+M7 shape 1 1 True True
+M7 {'step': 127040.0, 'native_step': 127040.00000000001, 'missing': 0.0, 'extra': 0.0, 'bbox': [[52.0, 41.0, 8.0, 104.0, 82.0, 16.0], [52.0, 41.0, 8.0, 104.0, 82.0, 16.0]]}
+M8 {'loops': [[[0, 0], [104, 0], [104, 82], [0, 82]], [[21, 18], [55, 18], [55, 50], [48, 50], [48, 25], [28, 25], [28, 50], [21, 50]]], 'H': 16, 'L': 104, 'D': 82, 'V': 127040.0}
+matching Err("view parameter overflow on parent patch1_layer0 axis 1")
+M8 0 parents 4 spans 11
+M8: BodyStructure { parents: 4, spans: 11, controls: 54, compared_interface_cells: 7 } tensor closure Err("view parameter overflow on parent patch1_layer0 axis 1")
+M8 {"Regular": 11}
+M8 no matching control
+M8 [{'group': 0, 'interfaces': 4, 'boundary': 13}]
+M8 shape 1 1 True True
+M8 {'step': 127040.00000000001, 'native_step': 127040.0, 'missing': 0.0, 'extra': 0.0, 'bbox': [[52.0, 41.0, 8.0, 104.0, 82.0, 16.0], [52.0, 41.0, 8.0, 104.0, 82.0, 16.0]]}

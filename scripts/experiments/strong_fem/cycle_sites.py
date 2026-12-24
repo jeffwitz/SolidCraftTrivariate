@@ -40,6 +40,11 @@ def probes(k):
         area = sum(x * v - y * u for (x, y), (u, v) in edges)
         for pair in edges:
             append(pair, [-2.13 * np.sign(area)])
+    if k in ("M7", "M8"):
+        import json
+        from pathlib import Path
+
+        out.extend(json.loads(Path(k + ".active.json").read_text()))
     points = np.array(out)
     if k == "M3":
         points[:, 1] /= 2

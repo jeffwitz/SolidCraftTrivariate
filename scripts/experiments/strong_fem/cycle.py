@@ -16,9 +16,9 @@ def run(k, n, nz, mode, order, symmetry=False):
     return measure(k, n, nz, mode, order, symmetry, p)
 
 
-def measure(k, n, nz, mode, order, symmetry, p):
+def measure(k, n, nz, mode, order, symmetry, p, spectrum=None):
     z = np.linspace(0, part(k)["H"], nz + 1)
-    study = dict(layers=(p, None, z, None), symmetry=symmetry)
+    study = dict(layers=(p, None, z, None), symmetry=symmetry, spectrum=spectrum)
     row, xyz, u = solve(k, n, order, study)
     val = np.vstack((u, xyz.T)).reshape(-1, len(p.free))
     raw = (p.P @ val.T).T.reshape(6, 2 * nz + 1, -1)

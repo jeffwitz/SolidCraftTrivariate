@@ -23,7 +23,11 @@ def run(
     level=None,
 ):
     if level:
-        if k in ("diameter", "chord"):
+        if k.startswith("rim-"):
+            from spline_body import verify
+            from cross_sites import classify
+            from spline_cases import probes
+        elif k in ("diameter", "chord"):
             from cross_body import verify
             from cross_sites import classify, probes
         else:
@@ -184,7 +188,12 @@ for k in sys.argv[1:]:
         with ng.TaskManager():
             run("chord", 3.5, 3, local=0.6, level=0.85)
         continue
-    if k in ("pocket:level", "boss:level", "diameter:level", "chord:level"):
+    if (k.startswith("rim-") and k.endswith(":level")) or k in (
+        "pocket:level",
+        "boss:level",
+        "diameter:level",
+        "chord:level",
+    ):
         for h, local, rim in [(5, 1.25, 1.5), (4, 0.85, 1)]:
             with ng.TaskManager():
                 run(k.split(":")[0], h, 3, local=local, level=rim)

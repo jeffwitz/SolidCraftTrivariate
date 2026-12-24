@@ -7,7 +7,7 @@ import numpy as np
 from scipy.optimize import root
 from parts import part
 from iga import solve
-from trace import lag, basis1
+from trace import lag, basis1, gradient
 from shoulder_grid import planes
 from shoulder_fields import fields, sites
 
@@ -33,7 +33,7 @@ def locate(plane, point):
     raise ValueError(point)
 
 
-def interp(grid, u):
+def interp(grid, u, degree=2):
     g = np.asarray(grid, float)
     i = np.searchsorted(g, u) - 1
     assert 0 <= i < len(grid) - 1
@@ -41,16 +41,16 @@ def interp(grid, u):
     t = (u - g[i]) / delta
     assert 1e-9 < t < 1 - 1e-9, ("ambiguous element trace", u)
     return (
-        slice(2 * i, 2 * i + 3),
-        np.array(lag(t)),
-        np.array([4 * t - 3, 4 - 8 * t, 4 * t - 1]) / delta,
+        slice(degree * i, degree * (i + 1) + 1),
+        np.array(lag(t, degree)),
+        gradient(t, degree) / delta,
     )
 
 
 def evaluate(plane, zgrid, raw, point):
     i, (u, v) = locate(plane, point[:2])
-    a, U, dU = interp(plane.grids[i][0], u)
-    b, V, dV = interp(plane.grids[i][1], v)
+    a, U, dU = interp(plane.grids[i][0], u, plane.degree)
+    b, V, dV = interp(plane.grids[i][1], v, plane.degree)
     c, Z, dZ = interp(zgrid, point[2])
     ids = plane.ids[i][a, b].ravel()
     h = plane.nodes[ids]

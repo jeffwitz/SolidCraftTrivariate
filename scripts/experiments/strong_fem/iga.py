@@ -1,4 +1,4 @@
-"""Tensor rational Q2 C0 elasticity on physical extrusions. Offline pilot."""
+"""Tensor rational Q2 or Q3 x Q3 x Q2 C0 elasticity on physical extrusions. Offline pilot."""
 
 import json
 import sys
@@ -8,13 +8,13 @@ import numpy as np
 from scipy import sparse as sp
 from cvxopt import cholmod, spmatrix, matrix
 from parts import part
-from trace import Plane, lag
+from trace import Plane, lag, gradient
 
 
-def quad(order):
+def quad(order, degree=2):
     t, w = np.polynomial.legendre.leggauss(order)
     t = (t + 1) / 2
-    return w / 2, np.array(lag(t)).T, np.array([4 * t - 3, 4 - 8 * t, 4 * t - 1]).T
+    return w / 2, np.array(lag(t, degree)).T, gradient(t, degree).T
 
 
 def assemble(ids, values, N):
@@ -23,16 +23,17 @@ def assemble(ids, values, N):
 
 
 def section(p, order):
-    w, b, d = quad(order)
+    degree = p.degree
+    w, b, d = quad(order, degree)
     kron = np.kron
     base = kron(b, b)
     du, dv = kron(d, b), kron(b, d)
     ids = np.array(
         [
-            tile[i : i + 3, j : j + 3].ravel()
+            tile[i : i + degree + 1, j : j + degree + 1].ravel()
             for tile in p.ids
-            for i in range(0, tile.shape[0] - 1, 2)
-            for j in range(0, tile.shape[1] - 1, 2)
+            for i in range(0, tile.shape[0] - 1, degree)
+            for j in range(0, tile.shape[1] - 1, degree)
         ]
     )
     h = p.nodes[ids]

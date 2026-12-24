@@ -8,16 +8,47 @@ import numpy as np
 from scipy import sparse as sp
 
 
-def lag(s):
+def lag(s, degree=2):
+    if degree == 3:
+        t = 3 * s
+        return (
+            (1 - t) * (2 - t) * (3 - t) / 6,
+            t * (2 - t) * (3 - t) / 2,
+            t * (t - 1) * (3 - t) / 2,
+            t * (t - 1) * (t - 2) / 6,
+        )
+    if degree != 2:
+        raise ValueError("unsupported field degree")
     return ((1 - s) * (1 - 2 * s), 4 * s * (1 - s), s * (2 * s - 1))
 
 
-def nodes(grid):
-    return [s for a, b in zip(grid, grid[1:]) for s in (a, (a + b) / 2)] + [grid[-1]]
+def gradient(s, degree=2):
+    if degree == 3:
+        t = 3 * s
+        return np.array(
+            [
+                (-11 + 12 * t - 3 * t * t) / 2,
+                (6 - 10 * t + 3 * t * t) * 1.5,
+                (-3 + 8 * t - 3 * t * t) * 1.5,
+                (2 - 6 * t + 3 * t * t) / 2,
+            ]
+        )
+    if degree != 2:
+        raise ValueError("unsupported field degree")
+    return np.array([4 * s - 3, 4 - 8 * s, 4 * s - 1])
+
+
+def nodes(grid, degree=2):
+    return [
+        a + (b - a) * F(i, degree)
+        for a, b in zip(grid, grid[1:])
+        for i in range(degree)
+    ] + [grid[-1]]
 
 
 class Edge:
-    def __init__(self, net, ids, index, grid=None):
+    def __init__(self, net, ids, index, grid=None, degree=2):
+        self.degree = degree
         self.ids, self.index = ids, index
         self.net = np.asarray(net, dtype=object)
         self.cover = []
@@ -25,14 +56,14 @@ class Edge:
         assert self.p != self.q
         self.linear = all(
             self.at(t) == tuple(a + t * (b - a) for a, b in zip(self.p, self.q))
-            for t in (F(1, 3), F(2, 3))
+            for t in (F(i, len(self.net)) for i in range(1, len(self.net)))
         )
         grid = grid or [F(0), F(1)]
         self.grid = grid
-        self.w = [self.eval(t)[2] for t in nodes(grid)]
+        self.w = [self.eval(t)[2] for t in nodes(grid, degree)]
 
     def eval(self, t):
-        b = [1 - t, t] if len(self.net) == 2 else [(1 - t) ** 2, 2 * t * (1 - t), t * t]
+        b = basis1(len(self.net) - 1, t)
         return b @ self.net
 
     def at(self, t):
@@ -40,13 +71,14 @@ class Edge:
         return x / w, y / w
 
     def field(self, t):
-        n = (len(self.ids) - 1) // 2
+        d = self.degree
+        n = (len(self.ids) - 1) // d
         k = min(n - 1, bisect_right(self.grid, t) - 1)
         denom = self.eval(t)[2]
         return {
-            int(self.ids[j + 2 * k]): a * self.w[j + 2 * k] / denom
+            int(self.ids[j + d * k]): a * self.w[j + d * k] / denom
             for j, a in enumerate(
-                lag((t - self.grid[k]) / (self.grid[k + 1] - self.grid[k]))
+                lag((t - self.grid[k]) / (self.grid[k + 1] - self.grid[k]), d)
             )
             if a
         }
@@ -137,11 +169,18 @@ def eliminate(rows, ndof):
 
 
 def basis1(d, t):
+    if d == 3:
+        return np.array(
+            [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t**3]
+        ).T
+    if d not in (1, 2):
+        raise ValueError("unsupported map degree")
     return np.array([1 - t, t] if d == 1 else [(1 - t) ** 2, 2 * t * (1 - t), t * t]).T
 
 
 class Plane:
-    def __init__(self, tiles, n, grids=None):
+    def __init__(self, tiles, n, grids=None, degree=2):
+        self.degree = degree
         self.tiles = tiles
         self.n = n
         size = 0
@@ -155,7 +194,9 @@ class Plane:
         for z, tile in enumerate(tiles):
             p, q, _ = tile["d"]
             net = np.array(tile["net"], dtype=object).reshape(p + 1, q + 1, 3)
-            u, v = [np.array(nodes(g), dtype=float) for g in self.grids[z]]
+            if max(p, q) > degree:
+                raise ValueError("map beyond field degree")
+            u, v = [np.array(nodes(g, degree), dtype=float) for g in self.grids[z]]
             ids.append(np.arange(size, size + len(u) * len(v)).reshape(len(u), len(v)))
             size += len(u) * len(v)
             points.append(
@@ -171,6 +212,7 @@ class Plane:
                             ids[z].take(b, axis=a),
                             len(edges),
                             self.grids[z][1 - a],
+                            degree,
                         )
                     )
         self.nodes = np.concatenate([a.reshape(-1, 3) for a in points])
@@ -191,9 +233,9 @@ class Plane:
                 )
             cuts = sorted(cuts)
             for left, h in zip(cuts, cuts[1:]):
-                # After cross multiplication, degree <= 4. Five exact points prove identity.
-                for j in range(5):
-                    s = left + (h - left) * F(j, 4)
+                # Cross products have degree at most twice the field degree.
+                for j in range(2 * degree + 1):
+                    s = left + (h - left) * F(j, 2 * degree)
                     x, y = [u + (v - u) * s for u, v in [ai, bi]]
                     assert a.at(x) == b.at(y)
                     r = a.field(x)

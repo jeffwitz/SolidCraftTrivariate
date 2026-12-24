@@ -1,4 +1,4 @@
-"""Nested rational Q2 face ties using the actual homogeneous denominators."""
+"""Nested rational Q2/Q3 face ties using the actual homogeneous denominators."""
 
 from fractions import Fraction as F
 from itertools import product
@@ -43,11 +43,12 @@ def homogeneous(tile, u, v):
 
 def check_map(source, target, stop):
     if not 0 < stop <= 1 or any(
-        tile["d"] not in ([1, 1, 1], [1, 2, 1]) for tile in (source, target)
+        tile["d"] not in ([1, 1, 1], [1, 2, 1], [1, 3, 1]) for tile in (source, target)
     ):
         raise ValueError("unsupported contact")
     ratio = None
-    for u, v in product((F(0), F(1)), (F(0), F(1, 2), F(1))):
+    degree = max(source["d"][1], target["d"][1])
+    for u, v in product((F(0), F(1)), (F(j, degree) for j in range(degree + 1))):
         a = homogeneous(source, stop * u, v)
         b = homogeneous(target, u, v)
         if min(a[2], b[2]) <= 0:
@@ -59,13 +60,15 @@ def check_map(source, target, stop):
 
 
 def local_rows(p, q, i, j, stop):
+    if p.degree != q.degree:
+        raise ValueError("incompatible field degree")
     check_map(p.tiles[i], q.tiles[j], stop)
     source = p.grids[i]
     fine = q.grids[j]
     master = p.P.indices[p.ids[i]]
     slave = q.P.indices[q.ids[j]]
     weights = {}
-    for (a, u), (b, v) in product(*[enumerate(nodes(g)) for g in source]):
+    for (a, u), (b, v) in product(*[enumerate(nodes(g, p.degree)) for g in source]):
         w = homogeneous(p.tiles[i], u, v)[2]
         if w <= 0:
             raise ValueError("nonpositive weight")
@@ -79,7 +82,9 @@ def local_rows(p, q, i, j, stop):
             or not {t for t in coarse if t <= end} <= set(mapped)
         ):
             raise ValueError("trace crosses a coarse break")
-        axes.append([(t, restriction(coarse, t)) for t in nodes(mapped)])
+        axes.append(
+            [(t, restriction(coarse, t, p.degree)) for t in nodes(mapped, p.degree)]
+        )
     for (a, (u, wx)), (b, (v, wy)) in product(*map(enumerate, axes)):
         den = homogeneous(p.tiles[i], u, v)[2]
         row = {}
@@ -128,10 +133,10 @@ def transfer(p, q, links):
     return T
 
 
-def layers(d, n, aligned):
-    low, high, links = sections(d)
+def layers(d, n, aligned, builder=sections, degree=2):
+    low, high, links = builder(d)
     lower, upper = grids(low, links, n, aligned)
-    p, q = Plane(low, 1, lower), Plane(high, 1, upper)
+    p, q = Plane(low, 1, lower, degree), Plane(high, 1, upper, degree)
     T = transfer(p, q, links)
     if aligned and q.stats["trace_width"] != 1:
         raise ValueError("control does not match")

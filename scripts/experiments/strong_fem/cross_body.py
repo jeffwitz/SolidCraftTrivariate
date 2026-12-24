@@ -65,8 +65,8 @@ def sides(name, net):
         yield face(name, axis, hi), Edge(row, [0, 1, 2], 0)
 
 
-def assemble(d):
-    low, high, links = sections(d)
+def assemble(d, builder=sections):
+    low, high, links = builder(d)
     parents = []
     shell = []
     joins = []
@@ -84,14 +84,14 @@ def assemble(d):
                     unmatched[key] = (
                         side,
                         e,
-                        tile["d"][1] == 2 and side["axis"] == 0 and not side["upper"],
+                        tile["d"][1] >= 2 and side["axis"] == 0 and not side["upper"],
                     )
                     continue
                 other, f, _ = unmatched.pop(key)
                 reverse = e.p == f.q
                 assert all(
                     e.at(t) == f.at(1 - t if reverse else t)
-                    for t in (F(j, 4) for j in range(5))
+                    for t in (F(j, 6) for j in range(7))
                 )
                 joins.append(join(other, side, reverse))
             shell.append(boundary(face(name, 2, bool(above)), op))
@@ -103,7 +103,7 @@ def assemble(d):
                 box = d["foot"] if above else ((0, d["L"]), (0, d["D"]))
                 if not any(e.p[j] == e.q[j] and e.p[j] in box[j] for j in (0, 1)):
                     raise ValueError("uncovered internal edge")
-            shell.append(boundary(side, "drill" if hole else op))
+            shell.append(boundary(side, d.get("cut_id", "drill") if hole else op))
     for i, j, stop in links:
         joins.append(
             join(face(f"stock{i}", 2, True, (F(0), stop)), face(f"pad{j}", 2, False))

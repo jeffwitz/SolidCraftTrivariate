@@ -5,6 +5,10 @@ from parts import part
 
 
 def sites(k):
+    if k.startswith("rim-"):
+        from spline_cases import probes
+
+        return probes(k)
     if k in ("diameter", "chord"):
         from cross_sites import probes
 

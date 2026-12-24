@@ -66,15 +66,15 @@ def certify_intervals(base, fine):
         raise ValueError("non-nested trace")
 
 
-def restriction(base, point):
+def restriction(base, point, order=2):
     j = min(len(base) - 2, bisect_right(base, point) - 1)
     if j < 0 or point > base[-1]:
         raise ValueError("point outside support")
     a, b = base[j : j + 2]
-    values = lag(F(point - a, b - a))
-    w = {x: t for x, t in zip(nodes([a, b]), values) if t}
-    # Independent moment identities for all monomials through degree two.
-    for degree in range(3):
+    values = lag(F(point - a, b - a), order)
+    w = {x: t for x, t in zip(nodes([a, b], order), values) if t}
+    # Independent moment identities for all monomials through the field degree.
+    for degree in range(order + 1):
         if sum(t * x**degree for x, t in w.items()) != point**degree:
             raise ValueError("polynomial mismatch")
     return w

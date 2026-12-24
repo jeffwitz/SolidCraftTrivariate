@@ -17,7 +17,7 @@ and the unified section planner opt-in.
 
 | Area | Available | Boundary / next proof |
 |---|---|---|
-| Material | [Regular sections](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
+| Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
@@ -25,6 +25,10 @@ and the unified section planner opt-in.
 | Delivery | [Native body and feature decisions](decisions/fixed-owner-decisions.md) | Active STEP or replay changes require full T3. CAD validity is not solver admission. |
 
 ## Current work
+
+- A single curved loop can retain its intact boundary after failed ring cuts.
+  Verify both cells of the 22 supplied crossing layouts independently.
+  Next assemble material columns with shared source intervals. No owner decision.
 
 - Lot 0 rejects the five unsafe removals and a previously accepted revision.
   Local targeted checks only. Run T3 overnight before integrating replay changes.

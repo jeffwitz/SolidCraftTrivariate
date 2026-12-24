@@ -19,10 +19,14 @@ def lines(k, tag):
                 for row in rows:
                     yield [row[0], row[-1]]
         return
+    yield from rectangles(k, Path(f"{k}-{tag}.leaves"))
+
+
+def rectangles(k, path):
     tiles = load_tiles(k)
     leaves = [
         (i, tuple(map(F, a)), tuple(map(F, b)))
-        for i, a, b in json.loads(Path(f"{k}-{tag}.leaves").read_text())
+        for i, a, b in json.loads(path.read_text())
     ]
     for tile in nets(tiles, leaves):
         h = np.array(tile["net"], float)[[0, 2, 3, 1, 0]]

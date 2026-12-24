@@ -1,0 +1,216 @@
+"""Offline rational C0 trace elimination on extruded native spans."""
+
+from collections import defaultdict
+from fractions import Fraction as F
+from itertools import combinations
+import numpy as np
+from scipy import sparse as sp
+
+
+def lag(s):
+    return ((1 - s) * (1 - 2 * s), 4 * s * (1 - s), s * (2 * s - 1))
+
+
+class Edge:
+    def __init__(self, net, ids, index):
+        self.ids, self.index = ids, index
+        self.net = np.asarray(net, dtype=object)
+        self.cover = []
+        self.p, self.q = self.at(F(0)), self.at(F(1))
+        assert self.p != self.q
+        self.linear = all(
+            self.at(t) == tuple(a + t * (b - a) for a, b in zip(self.p, self.q))
+            for t in (F(1, 3), F(2, 3))
+        )
+        self.w = [self.eval(F(i, len(ids) - 1))[2] for i in range(len(ids))]
+
+    def eval(self, t):
+        b = [1 - t, t] if len(self.net) == 2 else [(1 - t) ** 2, 2 * t * (1 - t), t * t]
+        return b @ self.net
+
+    def at(self, t):
+        x, y, w = self.eval(t)
+        return x / w, y / w
+
+    def field(self, t):
+        n = (len(self.ids) - 1) // 2
+        k = min(n - 1, int(t * n))
+        denom = self.eval(t)[2]
+        return {
+            int(self.ids[j + 2 * k]): a * self.w[j + 2 * k] / denom
+            for j, a in enumerate(lag(t * n - k))
+            if a
+        }
+
+
+def linear_pairs(edges):
+    groups = defaultdict(list)
+    for e in edges:
+        (x, y), (u, v) = e.p, e.q
+        key = (None, x) if x == u else ((v - y) / (u - x), y - x * (v - y) / (u - x))
+        groups[key].append(e)
+    for (m, _), group in groups.items():
+        d = int(m is None)
+        for a, b in combinations(group, 2):
+            x, y = a.p[d], a.q[d]
+            u, v = b.p[d], b.q[d]
+            lo, hi = max(min(x, y), min(u, v)), min(max(x, y), max(u, v))
+            if hi > lo:
+                yield (
+                    a,
+                    b,
+                    ((lo - x) / (y - x), (hi - x) / (y - x)),
+                    ((lo - u) / (v - u), (hi - u) / (v - u)),
+                )
+
+
+def pairs(edges):
+    # Candidate matching on the prescribed planar cell decomposition only.
+    # Require exact trace agreement below, irrespective of how a pair was found.
+    yield from linear_pairs([e for e in edges if e.linear])
+    other = [e for e in edges if not e.linear]
+    endpoints = defaultdict(list)
+    for e in other:
+        endpoints[(e.p, e.q)].append((e, (F(0), F(1))))
+        endpoints[(e.q, e.p)].append((e, (F(1), F(0))))
+    for a in other:
+        for n in (1, 2, 4):
+            pts = [a.at(F(i, n)) for i in range(n + 1)]
+            for j, ends in enumerate(zip(pts, pts[1:])):
+                for b, iv in endpoints[ends]:
+                    if b is a or (n == 1 and a.index > b.index):
+                        continue
+                    if a.at(F(2 * j + 1, 2 * n)) == b.at(F(1, 2)):
+                        yield a, b, (F(j, n), F(j + 1, n)), iv
+
+
+def addto(row, k, v):
+    row[k] = row.get(k, 0) + v
+    if not row[k]:
+        del row[k]
+
+
+def eliminate(rows, ndof):
+    piv = {}
+    for row in sorted(rows, key=len):
+        r = row.copy()
+        while r:
+            known = next((x for x in r if x in piv), None)
+            if known is None:
+                k = max(r, key=lambda i: (abs(r[i]), i))
+                factor = r.pop(k)
+                piv[k] = {i: -v / factor for i, v in r.items()}
+                break
+            factor = r.pop(known)
+            for i, v in piv[known].items():
+                addto(r, i, v * factor)
+    free = [i for i in range(ndof) if i not in piv]
+    lift = [None] * ndof
+    for i, k in enumerate(free):
+        lift[k] = {i: F(1)}
+    for k in reversed(piv):
+        r = {}
+        for i, v in piv[k].items():
+            for j, w in lift[i].items():
+                addto(r, j, v * w)
+        lift[k] = r
+        assert sum(r.values()) == 1
+    for row in rows:
+        rem = {}
+        for i, v in row.items():
+            for j, w in lift[i].items():
+                addto(rem, j, v * w)
+        assert not rem
+    i, j, v = zip(
+        *((k, l, float(val)) for k, r in enumerate(lift) for l, val in r.items())
+    )
+    return sp.csr_matrix((v, (i, j)), shape=(ndof, len(free))), free
+
+
+def basis1(d, t):
+    return np.array([1 - t, t] if d == 1 else [(1 - t) ** 2, 2 * t * (1 - t), t * t]).T
+
+
+class Plane:
+    def __init__(self, tiles, n):
+        self.tiles = tiles
+        self.n = n
+        width = 2 * n + 1
+        size = len(tiles) * width**2
+        ids = np.arange(size).reshape(len(tiles), width, width)
+        self.ids = ids
+        edges = []
+        points = []
+        t = np.linspace(0, 1, width)
+        for z, tile in enumerate(tiles):
+            p, q, _ = tile["d"]
+            net = np.array(tile["net"], dtype=object).reshape(p + 1, q + 1, 3)
+            points.append(
+                np.einsum(
+                    "ia,jb,abk->ijk", basis1(p, t), basis1(q, t), net.astype(float)
+                )
+            )
+            for a in [0, 1]:
+                for b in [0, -1]:
+                    edges.append(
+                        Edge(net.take(b, axis=a), ids[z].take(b, axis=a), len(edges))
+                    )
+        self.nodes = np.array(points).reshape(-1, 3)
+        xy = self.nodes[:, :2] / self.nodes[:, 2:]
+        self.boundary = []
+        rows = []
+        partial = 0
+        for a, b, ai, bi in pairs(edges):
+            a.cover.append(sorted(ai))
+            b.cover.append(sorted(bi))
+            partial += int(abs(ai[1] - ai[0]) != 1 or abs(bi[1] - bi[0]) != 1)
+            cuts = {F(0), F(1)}
+            for l, h in [ai, bi]:
+                cuts.update(
+                    (F(j, n) - l) / (h - l)
+                    for j in range(1, n)
+                    if min(l, h) < F(j, n) < max(l, h)
+                )
+            cuts = sorted(cuts)
+            for l, h in zip(cuts, cuts[1:]):
+                # After cross multiplication, degree <= 4. Five exact points prove identity.
+                for j in range(5):
+                    s = l + (h - l) * F(j, 4)
+                    x, y = [u + (v - u) * s for u, v in [ai, bi]]
+                    assert a.at(x) == b.at(y)
+                    r = a.field(x)
+                    for key, v in b.field(y).items():
+                        addto(r, key, -v)
+                    rows.append(r)
+        for e in edges:
+            if not e.cover:
+                self.boundary.append(e)
+            else:
+                end = 0
+                for l, h in sorted(e.cover):
+                    assert l == end, (l, end, e.index)
+                    end = h
+                assert end == 1, (e.index, end)
+        self.P, self.free = eliminate(rows, size)
+        self.xy = xy[self.free]
+        self.affine = float(np.max(abs(self.P @ self.xy - xy)))
+        assert self.affine < 1e-9
+        self.stats = dict(
+            spans=len(tiles),
+            partial=partial,
+            edges=len(self.boundary),
+            rank=size - len(self.free),
+            masters=len(self.free),
+            width=int(max(np.diff(self.P.indptr))),
+            affine=self.affine,
+        )
+
+
+if __name__ == "__main__":
+    import sys, json
+
+    for k in sys.argv[1:]:
+        groups = json.load(open(k + ".tiles.json"))
+        for n in (1, 2, 4):
+            p = Plane(sum(groups, []), n)
+            print(k, n, p.stats, flush=True)

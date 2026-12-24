@@ -13,6 +13,10 @@ from iga import solve
 
 def run(k, n, nz, mode, order, symmetry=False):
     p = make(k, n, mode)
+    return measure(k, n, nz, mode, order, symmetry, p)
+
+
+def measure(k, n, nz, mode, order, symmetry, p):
     z = np.linspace(0, part(k)["H"], nz + 1)
     study = dict(layers=(p, None, z, None), symmetry=symmetry)
     row, xyz, u = solve(k, n, order, study)

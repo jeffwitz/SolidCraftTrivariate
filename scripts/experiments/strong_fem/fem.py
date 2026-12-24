@@ -12,9 +12,23 @@ ng.SetNumThreads(3)
 
 
 def run(
-    k, h, degree=2, shoulder=False, wall=False, opening=None, local=None, short=None
+    k,
+    h,
+    degree=2,
+    shoulder=False,
+    wall=False,
+    opening=None,
+    local=None,
+    short=None,
+    level=None,
 ):
-    d = part(k)
+    if level:
+        from level_body import verify
+        from level_sites import classify
+
+        d = verify(k)
+    else:
+        d = part(k)
     occ = OCCGeometry(k + ".step")
     assert len(occ.shape.solids) == 1 and abs(occ.shape.mass / d["V"] - 1) < 1e-6
     end = d["L"] if k.startswith("M") else d["H"] + d["h"]
@@ -25,6 +39,8 @@ def run(
         face.name = (
             "clamp" if abs(p) < 1e-7 else "end" if abs(p - end) < 1e-7 else "free"
         )
+    if level:
+        classify(shape, d, level)
     if opening:
         walls = [
             face
@@ -61,7 +77,11 @@ def run(
                 e.maxh = 1.2
     if local:
         from netgen.meshing import MeshingParameters
-        from cycle_sites import probes
+
+        if level:
+            from level_sites import probes
+        else:
+            from cycle_sites import probes
 
         mp = MeshingParameters(maxh=h, grading=0.4)
         for point in probes(k):
@@ -108,7 +128,7 @@ def run(
         virtual.append(w.vec.FV().NumPy().copy())
     modes = np.array(virtual)
     fixed = np.array([not b for b in V.FreeDofs()])
-    for name in ["z"] if k.startswith("M") else ["x", "z"]:
+    for name in ["z"] if level or k.startswith("M") else ["x", "z"]:
         f = ng.LinearForm(V)
         f += ng.InnerProduct(
             v, ng.CF((1, 0, 0) if name == "x" else (0, 0, -1))
@@ -129,7 +149,7 @@ def run(
             reaction=reaction.tolist(),
         )
         print(json.dumps(row), flush=True)
-        if shoulder or opening:
+        if shoulder or opening or level:
             from shoulder_fields import sites, fields
 
             points = [mesh(*map(float, p)) for p in sites(k)]
@@ -158,6 +178,11 @@ def run(
 
 
 for k in sys.argv[1:]:
+    if k in ("pocket:level", "boss:level"):
+        for h, local, rim in [(5, 1.25, 1.5), (4, 0.85, 1)]:
+            with ng.TaskManager():
+                run(k.split(":")[0], h, 3, local=local, level=rim)
+        continue
     if k in ("M6:local", "M7:local", "M8:local"):
         from independent_layout import verify_body
 

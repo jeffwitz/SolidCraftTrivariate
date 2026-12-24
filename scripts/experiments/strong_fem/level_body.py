@@ -62,8 +62,8 @@ def region(boxes, i, axis, upper, rect):
     tangents = [a for a in range(3) if a != axis]
 
     def coord(a, t):
-        l, r = boxes[i][a]
-        f = F(t - l, r - l)
+        left, r = boxes[i][a]
+        f = F(t - left, r - left)
         return [f.numerator, f.denominator]
 
     return dict(
@@ -88,7 +88,7 @@ def body(d):
             )
         )
     for a, b in combinations(boxes, 2):
-        if all(max(l, x) < min(r, y) for (l, r), (x, y) in zip(a, b)):
+        if all(max(left, x) < min(r, y) for (left, r), (x, y) in zip(a, b)):
             raise ValueError("overlapping material")
     joins = []
     boundary = []
@@ -104,7 +104,7 @@ def body(d):
                 common = [
                     (max(b[a][0], c[a][0]), min(b[a][1], c[a][1])) for a in tangents
                 ]
-                if any(l >= r for l, r in common):
+                if any(left >= r for left, r in common):
                     continue
                 contacts.append(common)
                 for g, iv in zip(grid, common):
@@ -121,7 +121,10 @@ def body(d):
                     )
             for patch in product(*map(intervals, grid)):
                 if any(
-                    all(l <= x and y <= r for (x, y), (l, r) in zip(patch, contact))
+                    all(
+                        left <= x and y <= r
+                        for (x, y), (left, r) in zip(patch, contact)
+                    )
                     for contact in contacts
                 ):
                     continue
@@ -153,7 +156,10 @@ def body(d):
 
 def verify(k):
     d = dims(k)
-    read = lambda suffix: json.loads(Path(k + suffix).read_text())
+
+    def read(suffix):
+        return json.loads(Path(k + suffix).read_text())
+
     assert read(".commands.json") == recipe(k) and read(".native.json") == body(d)
     m = read(".material.json")
     host = read(".metrics.json")["bodies"]

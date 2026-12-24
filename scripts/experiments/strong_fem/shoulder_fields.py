@@ -5,6 +5,10 @@ from parts import part
 
 
 def sites(k):
+    if k in ("pocket", "boss"):
+        from level_sites import probes
+
+        return probes(k)
     if k in ("M", "M3", "M4", "M5", "M6", "M7", "M8"):
         from cycle_sites import probes
 

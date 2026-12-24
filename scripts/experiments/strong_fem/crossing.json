@@ -1,0 +1,12 @@
+{
+ "diameter": [
+  {"command":"solid.box","params":{"corner":[0,0,0],"length":48,"width":32,"height":8,"operation":"new"}},
+  {"command":"solid.box","params":{"corner":[21,7,8],"length":18,"width":18,"height":8,"operation":"join"}},
+  {"command":"solid.cylinder","params":{"base":[21,16,0],"radius":4,"height":16,"operation":"cut"}}
+ ],
+ "chord": [
+  {"command":"solid.box","params":{"corner":[0,0,0],"length":48,"width":32,"height":8,"operation":"new"}},
+  {"command":"solid.box","params":{"corner":[23,7,8],"length":16,"width":18,"height":8,"operation":"join"}},
+  {"command":"solid.cylinder","params":{"base":[20,16,0],"radius":5,"height":16,"operation":"cut"}}
+ ]
+}

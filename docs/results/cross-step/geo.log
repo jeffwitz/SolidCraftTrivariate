@@ -1,0 +1,12 @@
+diameter: BodyStructure { parents: 26, spans: 26, controls: 256, compared_interface_cells: 40 } tensor closure Ok({"pad0": [1, 1, 1], "pad1": [1, 1, 1], "pad2": [1, 1, 1], "pad3": [1, 1, 1], "pad4": [1, 1, 1], "pad5": [1, 1, 1], "stock0": [1, 1, 1], "stock1": [1, 1, 1], "stock10": [1, 1, 1], "stock11": [1, 1, 1], "stock12": [1, 1, 1], "stock13": [1, 1, 1], "stock14": [2, 1, 1], "stock15": [2, 1, 1], "stock16": [1, 1, 1], "stock17": [2, 1, 1], "stock18": [1, 1, 1], "stock19": [2, 1, 1], "stock2": [1, 1, 1], "stock3": [1, 1, 1], "stock4": [1, 1, 1], "stock5": [1, 1, 1], "stock6": [1, 1, 1], "stock7": [1, 1, 1], "stock8": [1, 1, 1], "stock9": [1, 1, 1]})
+diameter {"Regular": 26}
+diameter 30 conforming cells
+diameter shape 1 1 True True
+diameter {'step': 14276.814210510762, 'native_step': 14276.814210510747, 'missing': 0.0, 'extra': 0.0, 'bbox': [[24.0, 16.0, 8.0, 48.0, 32.0, 16.0], [24.0, 16.0, 8.0, 48.0, 32.0, 16.0]]}
+chord: BodyStructure { parents: 26, spans: 26, controls: 256, compared_interface_cells: 40 } tensor closure Ok({"pad0": [1, 1, 1], "pad1": [1, 1, 1], "pad2": [1, 1, 1], "pad3": [1, 1, 1], "pad4": [1, 1, 1], "pad5": [1, 1, 1], "stock0": [1, 1, 1], "stock1": [1, 1, 1], "stock10": [1, 1, 1], "stock11": [1, 1, 1], "stock12": [1, 1, 1], "stock13": [1, 1, 1], "stock14": [2, 1, 1], "stock15": [2, 1, 1], "stock16": [1, 1, 1], "stock17": [2, 1, 1], "stock18": [1, 1, 1], "stock19": [2, 1, 1], "stock2": [1, 1, 1], "stock3": [1, 1, 1], "stock4": [1, 1, 1], "stock5": [1, 1, 1], "stock6": [1, 1, 1], "stock7": [1, 1, 1], "stock8": [1, 1, 1], "stock9": [1, 1, 1]})
+chord {"Regular": 26}
+chord 30 conforming cells
+chord shape 1 1 True True
+chord {'step': 13874.222425681717, 'native_step': 13874.222425673906, 'missing': 0.0, 'extra': 0.0, 'bbox': [[24.0, 16.0, 8.0, 48.0, 32.0, 16.0], [24.0, 16.0, 8.0, 48.0, 32.0, 16.0]]}
+{'L': 48, 'D': 32, 'H': 8, 'h': 8, 'foot': ((21, 39), (7, 25)), 'area': 298.8672587712816, 'load_z': 16, 'V': 14276.81421051076, 'x': 21, 'y': 16, 'r': 4, 'g': 9, 'delta': 0, 's': 4, 'centroid': (30.614078655341267, 16)}
+{'L': 48, 'D': 32, 'H': 8, 'h': 8, 'foot': ((23, 39), (7, 25)), 'area': 276.8176195499597, 'load_z': 16, 'V': 13874.222425681719, 'x': 20, 'y': 16, 'r': 5, 'g': 9, 'delta': 3, 's': 4, 'centroid': (31.290225450296084, 16)}

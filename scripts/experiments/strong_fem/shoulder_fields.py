@@ -5,6 +5,10 @@ from parts import part
 
 
 def sites(k):
+    if k in ("diameter", "chord"):
+        from cross_sites import probes
+
+        return probes(k)
     if k in ("pocket", "boss"):
         from level_sites import probes
 

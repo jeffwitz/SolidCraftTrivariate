@@ -23,8 +23,12 @@ def run(
     level=None,
 ):
     if level:
-        from level_body import verify
-        from level_sites import classify
+        if k in ("diameter", "chord"):
+            from cross_body import verify
+            from cross_sites import classify, probes
+        else:
+            from level_body import verify
+            from level_sites import classify, probes
 
         d = verify(k)
     else:
@@ -78,9 +82,7 @@ def run(
     if local:
         from netgen.meshing import MeshingParameters
 
-        if level:
-            from level_sites import probes
-        else:
+        if not level:
             from cycle_sites import probes
 
         mp = MeshingParameters(maxh=h, grading=0.4)
@@ -178,7 +180,7 @@ def run(
 
 
 for k in sys.argv[1:]:
-    if k in ("pocket:level", "boss:level"):
+    if k in ("pocket:level", "boss:level", "diameter:level", "chord:level"):
         for h, local, rim in [(5, 1.25, 1.5), (4, 0.85, 1)]:
             with ng.TaskManager():
                 run(k.split(":")[0], h, 3, local=local, level=rim)

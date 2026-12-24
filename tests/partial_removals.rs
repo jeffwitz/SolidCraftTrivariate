@@ -60,7 +60,12 @@ fn partial_removals_require_strict_containment() {
         include_str!("regressions/partial_removals/groove_mid_height.json"),
         include_str!("regressions/partial_removals/pocket_outside_stock.json"),
     ] {
-        let recipe = parse(source).unwrap();
+        let corpus = parse(source).unwrap();
+        let [case] = corpus.items().unwrap() else {
+            panic!("expected one refusal")
+        };
+        assert_eq!(case.field("expected").unwrap(), &Json::Bool(false));
+        let recipe = case.field("recipe").unwrap().clone();
         refused(&recipe);
         for turns in 1..=3 {
             refused(&transform(recipe.clone(), turns, 3, -107, 53));

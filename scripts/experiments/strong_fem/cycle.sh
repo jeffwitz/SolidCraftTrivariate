@@ -15,3 +15,6 @@ done
 python3 "$src/cycle_report.py" M M3
 python3 "$src/fem.py" M:probes
 python3 "$src/cycle_report.py" extra
+python3 "$src/fem.py" M:final
+PYTHONPATH="$src" python3 -c 'from cycle import run; run("M",8,3,"uniform",8)'
+python3 "$src/cycle_controls.py"

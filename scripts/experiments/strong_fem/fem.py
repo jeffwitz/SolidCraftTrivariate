@@ -149,6 +149,10 @@ def run(k, h, degree=2, shoulder=False, wall=False, opening=None, local=None):
 
 
 for k in sys.argv[1:]:
+    if k == "M:final":
+        with ng.TaskManager():
+            run("M", 10, 3, opening=4.5, local=1.5)
+        continue
     if k == "M:probes":
         for local in [2.5, 2.0]:
             with ng.TaskManager():

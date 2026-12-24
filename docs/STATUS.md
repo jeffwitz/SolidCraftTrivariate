@@ -19,7 +19,7 @@ and the unified section planner opt-in.
 |---|---|---|
 | Material | [Regular sections](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
-| Strong coupling pilot | Offline rational C⁰ trace elimination with independent STEP FEM | [Boss bending probes](results/shoulder-bending/README.md) measured. Stability open. No host route change. |
+| Strong coupling pilot | Offline rational C⁰ trace elimination with independent STEP FEM | [Single transfer](results/contracting-fields/README.md) tested on a contracting layout. M3 opening stress unresolved. No host route change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
 | P5–P6 | Curves, pockets and route retirement remain open | No removal before independent U0 coverage, host and mechanical gates. |
@@ -41,9 +41,14 @@ and the unified section planner opt-in.
   and propagated joins against independent STEP FEM on two bosses. Grading
   helps at 62k DOFs. Neither route meets the 1% budget stability limit on
   either part there. A separate 142k B2 pair meets the mechanical screens.
-  Keep partial joins experimental. Next verify adaptive
-  resolution on a layout where propagation fails, with a volume-controlled
-  STEP mesh and local fields. No owner decision required for that test.
+  Keep partial joins experimental.
+- [Contracting cycle fields](results/contracting-fields/README.md) on M
+  and its width variant M3 use one bounded transfer of analysis knots.
+  Both satisfy work and displacement checks. Original stress gates remain
+  open. Two finer cubic STEP meshes support the M local result. M3 opening
+  stresses remain uncertain. Next test an independently chosen obstructed
+  topology with a resolved FEM reference before considering integration.
+  No owner decision needed for this offline work.
 - #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
 - #326 integrated #319–322 and #325 at `c68d5d9d`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51435671201), [locked policy](capabilities/section-replay.md) covers all six proposals.
 - #327 at `cf380df1`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51439087234) on the [validation gate](validation.md). Plain notes and already marked nightly revisions avoid redundant builds.

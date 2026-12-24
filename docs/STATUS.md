@@ -19,7 +19,7 @@ and the unified section planner opt-in.
 |---|---|---|
 | Material | [Regular sections](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
-| Strong coupling pilot | Offline rational C⁰ trace elimination with independent STEP FEM | [Two further layouts](results/independent-cycle/README.md) tested. [Local rectangles](results/local-leaves/README.md) improve M5 and pass an internal repeat on M6. [Second stage](results/loaded-corner/README.md) tested on M7 and M8. Original M3 and M5 screens remain open. No host route change. |
+| Strong coupling pilot | Offline rational C⁰ trace elimination with independent STEP FEM | [Two further layouts](results/independent-cycle/README.md) tested. [Local rectangles](results/local-leaves/README.md) improve M5 and pass an internal repeat on M6. [Second stage](results/loaded-corner/README.md) tested on M7 and M8. [Partial level faces](results/level-faces/README.md) tested on a pocket and boss. Original M3 and M5 screens remain open. No host route change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
 | P5–P6 | Curves, pockets and route retirement remain open | No removal before independent U0 coverage, host and mechanical gates. |
@@ -62,8 +62,14 @@ and the unified section planner opt-in.
   tensor gaps are 1.845% and 1.736%. The scaled condition estimate
   increases by at most 1.12% against repeated strips at equal marking.
   Prefer bisection first, then bounded completion if crossings persist.
-  Next test partial faces across levels with two tangential directions
-  and independent STEP FEM. No production change or owner decision.
+- [Partial level faces](results/level-faces/README.md) on two
+  rectangular solids pass all 58 frozen checks. Exact two-axis Q2
+  restriction preserves the lower grid. Final nested solves use 23.7%
+  and 35.2% fewer free unknowns than the aligned controls. Worst group
+  stress gaps against host STEP FEM are 6.425% and 5.953%. The aligned
+  controls do better just below the joint. Next test an opening that
+  crosses a step footprint, with bottom coverage and trace compatibility
+  checked before loading. No production change or owner decision.
 - #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
 - #326 integrated #319–322 and #325 at `c68d5d9d`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51435671201), [locked policy](capabilities/section-replay.md) covers all six proposals.
 - #327 at `cf380df1`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51439087234) on the [validation gate](validation.md). Plain notes and already marked nightly revisions avoid redundant builds.

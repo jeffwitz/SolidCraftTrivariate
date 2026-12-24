@@ -40,7 +40,15 @@ def run(k, h, mode="transfer", method="strip", axial=(3,), orders=(8,)):
 
 if __name__ == "__main__":
     for job in sys.argv[1:]:
-        if job == "M5":
+        if job == "M6":
+            from independent_layout import verify_body
+            from cycle import run as baseline
+
+            verify_body(job)
+            baseline(job, 6, 3, "transfer", 8, True)
+            run(job, 2, method="hybrid")
+            run(job, 1, method="hybrid", orders=(8, 12))
+        elif job == "M5":
             run(job, 2)
             run(job, 1, axial=(3, 5), orders=(8, 12))
             run(job, 0.5)

@@ -158,6 +158,14 @@ def run(
 
 
 for k in sys.argv[1:]:
+    if k == "M6:local":
+        from independent_layout import verify_body
+
+        verify_body("M6")
+        for size in (None, 0.9):
+            with ng.TaskManager():
+                run("M6", 10, 3, opening=4.5, local=1.5, short=size)
+        continue
     if k == "M5:short":
         from independent_layout import verify_body
 

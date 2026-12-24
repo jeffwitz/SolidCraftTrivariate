@@ -11,7 +11,7 @@ from pathlib import Path
 ng.SetNumThreads(3)
 
 
-def run(k, h):
+def run(k, h, degree=2, shoulder=False, wall=False):
     d = part(k)
     occ = OCCGeometry(k + ".step")
     assert len(occ.shape.solids) == 1 and abs(occ.shape.mass / d["V"] - 1) < 1e-6
@@ -23,12 +23,31 @@ def run(k, h):
         face.name = (
             "clamp" if abs(p) < 1e-7 else "end" if abs(p - end) < 1e-7 else "free"
         )
-    mesh = ng.Mesh(OCCGeometry(shape).GenerateMesh(maxh=h, grading=0.4))
-    mesh.Curve(2)
+    if shoulder:
+        rim = [
+            e
+            for e in shape.edges
+            if abs(e.center[2] - d["H"]) < 1e-7
+            and abs(e.mass - 2 * np.pi * d["r"]) < 1e-7
+        ]
+        assert rim
+        for e in rim:
+            e.maxh = h
+    if wall:
+        for face in shape.faces:
+            if d["H"] < face.center[2] < end - 1e-7:
+                face.maxh = 1.2
+        for e in shape.edges:
+            if abs(e.center[2] - end) < 1e-7:
+                e.maxh = 1.2
+    mesh = ng.Mesh(
+        OCCGeometry(shape).GenerateMesh(maxh=3.5 if shoulder else h, grading=0.4)
+    )
+    mesh.Curve(degree)
     assert (
         mesh.GetBoundaries().count("end") == mesh.GetBoundaries().count("clamp") == 1
     ), mesh.GetBoundaries()
-    V = ng.VectorH1(mesh, order=2, dirichlet="clamp")
+    V = ng.VectorH1(mesh, order=degree, dirichlet="clamp")
     u, v = V.TnT()
     mu = 210000 / 2.6
     lam = mu * 0.6 / 0.4
@@ -82,11 +101,36 @@ def run(k, h):
             reaction=reaction.tolist(),
         )
         print(json.dumps(row), flush=True)
+        if shoulder:
+            from shoulder_fields import sites, fields
+
+            points = [mesh(*map(float, p)) for p in sites(k)]
+            grad = ng.Grad(sol)
+            row.update(
+                fields(
+                    k,
+                    [sol(p) for p in points],
+                    np.array([grad(p) for p in points]).reshape(-1, 3, 3),
+                )
+            )
+            row["degree"] = degree
+            tag = "wall" if wall else f"{degree}-{h}"
+            Path(f"{k}-fem-{tag}.json").write_text(json.dumps(row, allow_nan=False))
+            return
         with open(k + ".fem.jsonl", "a") as out:
             print(json.dumps(row), file=out)
 
 
 for k in sys.argv[1:]:
+    if k.endswith(":wall"):
+        with ng.TaskManager():
+            run(k.split(":")[0], 0.45, 2, True, True)
+        continue
+    if k.endswith(":shoulder"):
+        for degree, h in [(2, 1.2), (2, 0.75), (2, 0.45), (3, 0.75)]:
+            with ng.TaskManager():
+                run(k.split(":")[0], h, degree, True)
+        continue
     if ":" in k:
         case, size = k.split(":")
         with ng.TaskManager():

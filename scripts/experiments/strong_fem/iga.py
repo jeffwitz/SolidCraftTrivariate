@@ -66,22 +66,24 @@ def section(p, order):
     return K, float(det.min()), float(wt.sum())
 
 
-def axial(length, n):
+def axial(length, n, breaks=None):
     w, b, d = quad(4)
-    dz = length / n
+    dz = np.diff(breaks) if breaks is not None else np.full(n, length / n)
     ids = 2 * np.arange(n)[:, None] + np.arange(3)
     return {
         (i, j): assemble(
-            ids, np.tile(a.T @ ((w * dz)[:, None] * c), (n, 1, 1)), 2 * n + 1
+            ids,
+            (a.T @ (w[:, None] * c))[None, :, :] * dz[:, None, None] ** (1 - i - j),
+            2 * n + 1,
         )
-        for i, a in enumerate((b, d / dz))
-        for j, c in enumerate((b, d / dz))
+        for i, a in enumerate((b, d))
+        for j, c in enumerate((b, d))
     }
 
 
-def slab(p, length, nz, order):
+def slab(p, length, nz, order, breaks=None):
     P, det, area = section(p, order)
-    A = axial(length, nz)
+    A = axial(length, nz, breaks)
     W = {
         (i, j): sp.kron(A[i == 2, j == 2], P[i, j], format="csr")
         for i in range(3)
@@ -125,21 +127,33 @@ def traction_side(p, L, H, n):
     )
 
 
-def setup(k, n, order):
+def z_nodes(breaks):
+    return np.sort(np.r_[breaks, (breaks[:-1] + breaks[1:]) / 2])
+
+
+def setup(k, n, order, study=None):
     d = part(k)
-    groups = json.loads(Path(k + ".tiles.json").read_text())
-    p = Plane(sum(groups, []), n)
-    stats = [p.stats]
     H = d["H"]
-    K, V, J, f = slab(p, H, n, order)
-    xy = np.tile(p.xy, (2 * n + 1, 1))
-    z = np.repeat(np.linspace(0, H, 2 * n + 1), len(p.free))
+    if study is None:
+        groups = json.loads(Path(k + ".tiles.json").read_text())
+        p = Plane(sum(groups, []), n)
+        lower = np.linspace(0, H, n + 1)
+    else:
+        p, q, lower, upper = study["layers"]
+    stats = [p.stats]
+    nb = len(lower) - 1
+    K, V, J, f = slab(p, H, nb, order, lower)
+    xy = np.tile(p.xy, (2 * nb + 1, 1))
+    z = np.repeat(z_nodes(lower), len(p.free))
     if k.startswith("M"):
         force, fixed = traction_side(p, d["L"], H, n)
     else:
-        q = Plane(groups[1], n)
+        if study is None:
+            q = Plane(groups[1], n)
+            upper = np.linspace(H, H + d["h"], n + 1)
+        nt = len(upper) - 1
         stats.append(q.stats)
-        U, vol, j, load = slab(q, d["h"], n, order)
+        U, vol, j, load = slab(q, d["h"], nt, order, upper)
         V += vol
         J = min(J, j)
         # Reuse the lower core displacement on the upper base without imposing
@@ -147,13 +161,15 @@ def setup(k, n, order):
         core = p.P[-len(q.nodes) :]
         T = core[q.free, :]
         assert abs(q.P @ T - core).max() < 1e-11
+        if study is not None:
+            study["T"] = T
         N = len(z)
         R = sp.hstack((sp.csr_matrix((T.shape[0], N - T.shape[1])), T))
-        Q = sp.block_diag((R, sp.eye(len(q.free) * 2 * n)), format="csr")
+        Q = sp.block_diag((R, sp.eye(len(q.free) * 2 * nt)), format="csr")
         Q3 = sp.block_diag([Q] * 3, format="csr")
         ids = (
             np.arange(3 * N).reshape(3, N)
-            + (len(q.free) * 2 * n) * np.arange(3)[:, None]
+            + (len(q.free) * 2 * nt) * np.arange(3)[:, None]
         )
         shape = Q3.shape[1]
         A = K.tocoo()
@@ -164,8 +180,8 @@ def setup(k, n, order):
             ).tocsr()
             + Q3.T @ U @ Q3
         )
-        xy = np.vstack((xy, np.tile(q.xy, (2 * n, 1))))
-        z = np.r_[z, np.repeat(np.linspace(H, H + d["h"], 2 * n + 1)[1:], len(q.free))]
+        xy = np.vstack((xy, np.tile(q.xy, (2 * nt, 1))))
+        z = np.r_[z, np.repeat(z_nodes(upper)[1:], len(q.free))]
         fixed = np.arange(len(p.free))
         force = np.zeros(len(z))
         force[-len(load) :] = load
@@ -173,9 +189,9 @@ def setup(k, n, order):
     return K, np.column_stack((xy, z)), force, fixed, stats, V, J
 
 
-def solve(k, n, order):
+def solve(k, n, order, study=None):
     start = time.time()
-    K, xyz, f, fixed, stats, vol, det = setup(k, n, order)
+    K, xyz, f, fixed, stats, vol, det = setup(k, n, order, study)
     N = len(f)
     constrained = (fixed[None, :] + N * np.arange(3)[:, None]).ravel()
     free = np.setdiff1d(np.arange(N * 3), constrained)
@@ -227,6 +243,8 @@ def solve(k, n, order):
             stats=stats,
             min_planar_det=det,
         )
+        if study is not None:
+            return row, xyz, u.reshape(3, N)
         with open(k + ".iga.jsonl", "a") as out:
             print(json.dumps(row), file=out)
         print(
@@ -240,11 +258,12 @@ def solve(k, n, order):
         )
 
 
-for arg in sys.argv[1:]:
-    k, *sizes = arg.split(":")
-    if not sizes:
-        Path(k + ".iga.jsonl").write_text("")
-    for n, order in (
-        [tuple(map(int, sizes))] if sizes else [(1, 8), (2, 8), (2, 12), (4, 8)]
-    ):
-        solve(k, n, order)
+if __name__ == "__main__":
+    for arg in sys.argv[1:]:
+        k, *sizes = arg.split(":")
+        if not sizes:
+            Path(k + ".iga.jsonl").write_text("")
+        for n, order in (
+            [tuple(map(int, sizes))] if sizes else [(1, 8), (2, 8), (2, 12), (4, 8)]
+        ):
+            solve(k, n, order)

@@ -3,6 +3,7 @@
 from collections import defaultdict
 from fractions import Fraction as F
 from itertools import combinations
+from bisect import bisect_right
 import numpy as np
 from scipy import sparse as sp
 
@@ -11,8 +12,12 @@ def lag(s):
     return ((1 - s) * (1 - 2 * s), 4 * s * (1 - s), s * (2 * s - 1))
 
 
+def nodes(grid):
+    return [s for a, b in zip(grid, grid[1:]) for s in (a, (a + b) / 2)] + [grid[-1]]
+
+
 class Edge:
-    def __init__(self, net, ids, index):
+    def __init__(self, net, ids, index, grid=None):
         self.ids, self.index = ids, index
         self.net = np.asarray(net, dtype=object)
         self.cover = []
@@ -22,7 +27,9 @@ class Edge:
             self.at(t) == tuple(a + t * (b - a) for a, b in zip(self.p, self.q))
             for t in (F(1, 3), F(2, 3))
         )
-        self.w = [self.eval(F(i, len(ids) - 1))[2] for i in range(len(ids))]
+        grid = grid or [F(0), F(1)]
+        self.grid = grid
+        self.w = [self.eval(t)[2] for t in nodes(grid)]
 
     def eval(self, t):
         b = [1 - t, t] if len(self.net) == 2 else [(1 - t) ** 2, 2 * t * (1 - t), t * t]
@@ -34,11 +41,13 @@ class Edge:
 
     def field(self, t):
         n = (len(self.ids) - 1) // 2
-        k = min(n - 1, int(t * n))
+        k = min(n - 1, bisect_right(self.grid, t) - 1)
         denom = self.eval(t)[2]
         return {
             int(self.ids[j + 2 * k]): a * self.w[j + 2 * k] / denom
-            for j, a in enumerate(lag(t * n - k))
+            for j, a in enumerate(
+                lag((t - self.grid[k]) / (self.grid[k + 1] - self.grid[k]))
+            )
             if a
         }
 
@@ -132,7 +141,7 @@ def basis1(d, t):
 
 
 class Plane:
-    def __init__(self, tiles, n):
+    def __init__(self, tiles, n, grids=None):
         self.tiles = tiles
         self.n = n
         width = 2 * n + 1
@@ -141,19 +150,27 @@ class Plane:
         self.ids = ids
         edges = []
         points = []
-        t = np.linspace(0, 1, width)
+        uniform = [F(i, n) for i in range(n + 1)]
+        self.grids = grids or [(uniform, uniform)] * len(tiles)
+        self.edges = edges
         for z, tile in enumerate(tiles):
             p, q, _ = tile["d"]
             net = np.array(tile["net"], dtype=object).reshape(p + 1, q + 1, 3)
+            u, v = [np.array(nodes(g), dtype=float) for g in self.grids[z]]
             points.append(
                 np.einsum(
-                    "ia,jb,abk->ijk", basis1(p, t), basis1(q, t), net.astype(float)
+                    "ia,jb,abk->ijk", basis1(p, u), basis1(q, v), net.astype(float)
                 )
             )
             for a in [0, 1]:
                 for b in [0, -1]:
                     edges.append(
-                        Edge(net.take(b, axis=a), ids[z].take(b, axis=a), len(edges))
+                        Edge(
+                            net.take(b, axis=a),
+                            ids[z].take(b, axis=a),
+                            len(edges),
+                            self.grids[z][1 - a],
+                        )
                     )
         self.nodes = np.array(points).reshape(-1, 3)
         xy = self.nodes[:, :2] / self.nodes[:, 2:]
@@ -165,11 +182,11 @@ class Plane:
             b.cover.append(sorted(bi))
             partial += int(abs(ai[1] - ai[0]) != 1 or abs(bi[1] - bi[0]) != 1)
             cuts = {F(0), F(1)}
-            for left, h in [ai, bi]:
+            for edge, (left, h) in [(a, ai), (b, bi)]:
                 cuts.update(
-                    (F(j, n) - left) / (h - left)
-                    for j in range(1, n)
-                    if min(left, h) < F(j, n) < max(left, h)
+                    (t - left) / (h - left)
+                    for t in edge.grid[1:-1]
+                    if min(left, h) < t < max(left, h)
                 )
             cuts = sorted(cuts)
             for left, h in zip(cuts, cuts[1:]):

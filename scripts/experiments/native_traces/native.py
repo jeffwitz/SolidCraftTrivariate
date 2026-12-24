@@ -164,18 +164,7 @@ def build(body, n, perturb):
             )
             change = edge.cell
             plan.remove(change)
-            for box in product(*(pairs(triple(*x)) for x in change.box)):
-                local = [
-                    tuple((v - a) / (b - a) for v in iv)
-                    for (a, b), iv in zip(change.box, box)
-                ]
-                h = change.h.transpose(2, 0, 1)
-                x, y = [np.array([lag(t) for t in triple(*ab)], object) for ab in local]
-                plan.append(
-                    Cell(
-                        change.pid, change.height, box, (x @ h @ y.T).transpose(1, 2, 0)
-                    )
-                )
+            plan.extend(children(change))
             break
         require(change is not None, "no joint")
     return plan, heights, change
@@ -187,3 +176,13 @@ def lines(plan):
         for e in c.edges.values():
             sides[e.line].append(e)
     return sides
+
+
+def children(change):
+    for box in product(*(pairs(triple(*x)) for x in change.box)):
+        local = [
+            tuple((v - a) / (b - a) for v in iv) for (a, b), iv in zip(change.box, box)
+        ]
+        h = change.h.transpose(2, 0, 1)
+        x, y = [np.array([lag(t) for t in triple(*ab)], object) for ab in local]
+        yield Cell(change.pid, change.height, box, (x @ h @ y.T).transpose(1, 2, 0))

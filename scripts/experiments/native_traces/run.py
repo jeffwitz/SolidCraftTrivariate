@@ -5,7 +5,6 @@ import hashlib
 import csv
 import json
 import math
-import sys
 import numpy as np
 from native import require
 from audit import inspect_case
@@ -78,11 +77,11 @@ def save(path, rows):
         writer.writerows(rows)
 
 
-def loaded(root, k, body):
+def loaded(root, k, body, local=False):
     ref = reference(root, k)
     runs = []
     for n, order in [(2, 8), (3, 8), (4, 8), (4, 12)]:
-        row, context, u = solve(body, n, order, theory(root, k))
+        row, context, u = solve(body, n, order, theory(root, k), local)
         print(k, n, order, row["work"], flush=True)
         if (n, order) == (4, 8):
             errors = compare(context, u, ref)
@@ -114,26 +113,36 @@ def loaded(root, k, body):
     return runs, gates
 
 
-def run(root, out):
+def run(root, out, local=False):
     inputs = corpus(root)
     check(inputs["diameter"])
     out.mkdir(parents=True)
-    records = []
-    for name, body in inputs.items():
-        records.append(inspect_case(name, body))
-    save(out / "traces.csv", records)
+    if not local:
+        records = []
+        for name, body in inputs.items():
+            records.append(inspect_case(name, body))
+        save(out / "traces.csv", records)
     results = []
     gates = []
     for k in HASHES:
-        rows, checks = loaded(root, k, inputs[k])
+        rows, checks = loaded(root, k, inputs[k], local)
         results.extend(rows)
         gates.extend(checks)
         save(out / "mechanics.csv", results)
         save(out / "gates.csv", gates)
     missed = [r for r in gates if not r["passed"]]
+    if local and not all(row["proper"] for row in results):
+        print("Failed locality gate: entire coarse grid marked", flush=True)
+        missed.append("proper subset")
     if missed:
         raise SystemExit(f"Missed gates: {missed}")
 
 
 if __name__ == "__main__":
-    run(*map(Path, sys.argv[1:]))
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("root", type=Path)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--local", action="store_true")
+    run(**vars(parser.parse_args()))

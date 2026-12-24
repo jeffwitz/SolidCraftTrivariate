@@ -178,8 +178,50 @@ def match(body, plan, heights, nodes):
     return records
 
 
-def setup(body, n, perturb=False):
+def mark(body, plan, heights):
+    from native import children
+
+    match(body, plan, heights, Nodes())
+    walls = [
+        face(w["region"])
+        for w in body["boundary_regions"]
+        if w["lineage"]["role"] == "through_wall"
+    ]
+
+    def touches(c):
+        return any(heights[p] != c.height for p, _ in c.neighbors) or any(
+            edge.line == line and edge.a < b and a < edge.b
+            for edge in c.edges.values()
+            for line, (a, b), _ in walls
+        )
+
+    seed = [c for c in plan if touches(c)]
+    marked = {(c.pid, c.box) for c in seed}
+    for c in seed:
+        marked.update(c.neighbors)
+    new = []
+    for c in plan:
+        if (c.pid, c.box) in marked:
+            new.extend(children(c))
+        else:
+            c.neighbors.clear()
+            for side in c.edges.values():
+                side.segments.clear()
+            new.append(c)
+    require(len(new) == len(plan) + 3 * len(marked), "refinement count")
+    return new, dict(
+        initial=len(plan),
+        seed=len(seed),
+        marked=len(marked),
+        proper=len(marked) < len(plan),
+    )
+
+
+def setup(body, n, perturb=False, local=False):
     plan, heights, change = build(body, n, perturb)
+    extra = {}
+    if local:
+        plan, extra = mark(body, plan, heights)
     nodes = Nodes()
     records = match(body, plan, heights, nodes)
     for c in plan:
@@ -201,6 +243,7 @@ def setup(body, n, perturb=False):
     )
     xy = np.array([nodes.points[k] for k in roots], float)
     stats = dict(
+        **extra,
         cells=len(plan),
         nodes=len(xy),
         interfaces=len(records),

@@ -1,6 +1,6 @@
 # Project status
 
-**24 December 2026 · Capability · complete native parts from SolidCraft histories.**
+**24 December 2026 · Claim · strong continuity on native column assemblies.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -20,6 +20,7 @@ and the unified section planner opt-in.
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
 | Lot 2 | [Physical-height columns](capabilities/layered-columns.md) and [transverse contour intersections](capabilities/transverse-contours.md) | Opt-in. Ordered through cut across a polygonal height change with two rational events. Field qualification remains open. |
+| Field | [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field. Direct rational Q2 identification fails. No default solver change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
 | P5–P6 | Curves, pockets and route retirement remain open | No removal before independent U0 coverage, host and mechanical gates. |
@@ -27,9 +28,12 @@ and the unified section planner opt-in.
 
 ## Current work
 
-- [Frozen offline study](results/native-column-traces/protocol.md) on the actual
-  PR 335 parents. Compare native and locally enriched trace spaces separately.
-  No host change or owner decision.
+- [Native column traces](results/native-column-traces/README.md) pass on 299 interfaces
+  across 22 bodies with shared trace nodes and element-local lifts. The primary
+  load screen missed one stress gate. After refinement all 54 mechanical
+  checks passed, but the one-ring marking rule covered one entire coarse grid.
+  Next control refinement cost before solver integration.
+  No owner decision.
 
 - [Layered replay](reviews/2026-12-24-corpus25/README.md#physical-height-columns)
   completes 21 of 22 layered histories, including raised material and the
@@ -38,11 +42,10 @@ and the unified section planner opt-in.
 - [22 crossing histories](reviews/2026-12-24-corpus25/crossings.csv) now build
   whole bodies from uncut profiles. Both SolidCraft STEP and independent
   FreeCAD constructions agree on material in the development replay.
-  This separate set adds no cases to the 25. Next verify [local strong continuity](reviews/2026-12-24-corpus25/README.md#local-strong-continuity)
-  on the actual native traces. Keep D8 and U0. No owner decision.
+  This separate set adds no cases to the 25. Keep D8 and U0.
 - Lot 0 rejects five unsafe removals and a previously accepted revision.
   All five are explicit CLI refusal tests after the first qualification failure.
-  Await the separate [overnight T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51674436416) before integration.
+  The separate [overnight T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51674436416) passed for #332 at `c4a4df872` only.
 - #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
 - #326 integrated #319–322 and #325 at `c68d5d9d`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51435671201), [locked policy](capabilities/section-replay.md) covers all six proposals.
 - #327 at `cf380df1`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51439087234) on the [validation gate](validation.md). Plain notes and already marked nightly revisions avoid redundant builds.

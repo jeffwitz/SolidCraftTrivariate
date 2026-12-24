@@ -63,8 +63,8 @@ def stiffness(planar, breaks):
     )
 
 
-def assemble(body, n, order):
-    cells, ids, xy, checks, _ = setup(body, n)
+def assemble(body, n, order, local=False):
+    cells, ids, xy, checks, _ = setup(body, n, local=local)
     lo, hi = sorted(set(c.height for c in cells))
     high_ids = {
         p["id"]
@@ -156,8 +156,8 @@ def wrench(x, f):
     return np.r_[f.sum(axis=0), np.cross(x, f).sum(axis=0)]
 
 
-def solve(body, n, order, theory):
-    K, x, force, volume, stats, context = assemble(body, n, order)
+def solve(body, n, order, theory, local=False):
+    K, x, force, volume, stats, context = assemble(body, n, order, local)
     v, expected = theory
     rigid, energy = audit(K, x, v)
     fixed = np.flatnonzero(x[:, 0] == 0)

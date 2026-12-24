@@ -1,0 +1,12 @@
+pocket: BodyStructure { parents: 5, spans: 5, controls: 40, compared_interface_cells: 8 } tensor closure Ok({"cell0": [3, 3, 1], "cell1": [3, 1, 1], "cell2": [3, 1, 1], "cell3": [1, 1, 1], "cell4": [1, 1, 1]})
+pocket {"Regular": 5}
+pocket 17 conforming cells
+pocket shape 1 1 True True
+pocket {'step': 22560.0, 'native_step': 22559.999999999993, 'missing': 0.0, 'extra': 0.0, 'bbox': [[24.0, 16.0, 8.0, 48.0, 32.0, 16.0], [24.0, 16.0, 8.0, 48.0, 32.0, 16.0]]}
+boss: BodyStructure { parents: 2, spans: 2, controls: 16, compared_interface_cells: 1 } tensor closure Ok({"cell0": [3, 3, 1], "cell1": [1, 1, 1]})
+boss {"Regular": 2}
+boss 10 conforming cells
+boss shape 1 1 True True
+boss {'step': 14304.0, 'native_step': 14303.999999999998, 'missing': 0.0, 'extra': 0.0, 'bbox': [[24.0, 16.0, 8.0, 48.0, 32.0, 16.0], [24.0, 16.0, 8.0, 48.0, 32.0, 16.0]]}
+{'L': 48, 'D': 32, 'H': 8, 'h': 8, 'foot': ((17, 35), (7, 21)), 'boxes': [((0, 48), (0, 32), (0, 8)), ((0, 48), (0, 7), (8, 16)), ((0, 48), (21, 32), (8, 16)), ((0, 17), (7, 21), (8, 16)), ((35, 48), (7, 21), (8, 16))], 'area': 252, 'load_z': 8, 'V': 22560}
+{'L': 48, 'D': 32, 'H': 8, 'h': 8, 'foot': ((19, 37), (11, 25)), 'boxes': [((0, 48), (0, 32), (0, 8)), ((19, 37), (11, 25), (8, 16))], 'area': 252, 'load_z': 16, 'V': 14304}

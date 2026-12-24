@@ -30,6 +30,7 @@ weakening certificates or repartitioning for an analysis target.
 - #327 at `cf380df1`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51439087234) on the [validation gate](validation.md). Plain notes and already marked nightly revisions avoid redundant builds.
 - #328 at `5a905a00`: [T2 + module checks](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51444142552), not T3. [Mixed openings](capabilities/section-bridges.md#reentrant-and-oblique-openings-in-separate-chambers): 19/20 A or B, one D8 refusal and a [conforming-view limitation](blockers/2026-12-23-contracting-section-view.md).
 - P1 can bound curved maps. P3 is polygonal. Next: curved search, then locked hole moves. Keep D8; no waiver requested.
+- Preserve the restricted local NURBS edge constructor as P5–P6 porting research; full-complex trace propagation and qualification remain open ([handoff](plans/2026-12-04-hard-problems-handoff.md#prior-parametric-nurbs-edge-prototype-to-preserve-for-p5p6)).
 - The 502 inputs and reviewer examples are development only. No reserved draw,
   host permissions, solver admission or default planner switch.
 

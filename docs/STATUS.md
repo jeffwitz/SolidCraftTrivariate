@@ -1,8 +1,8 @@
 # Project status
 
-**23 December 2026 · Capability · one section planner, not the default.**
-Reduce redundant construction routes without changing the saved design,
-weakening certificates or repartitioning for an analysis target.
+**24 December 2026 · Capability · complete native parts from SolidCraft histories.**
+Check the final material against an independent B-rep. Keep S7 separate
+and the unified section planner opt-in.
 
 ## Active contracts
 
@@ -18,6 +18,7 @@ weakening certificates or repartitioning for an analysis target.
 | Area | Available | Boundary / next proof |
 |---|---|---|
 | Material | [Regular sections](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
+| Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
 | P5–P6 | Curves, pockets and route retirement remain open | No removal before independent U0 coverage, host and mechanical gates. |
@@ -25,6 +26,11 @@ weakening certificates or repartitioning for an analysis target.
 
 ## Current work
 
+- Lot 0 rejects the five unsafe removals and a previously accepted revision.
+  Local targeted checks only. Run T3 overnight before integrating replay changes.
+- [Whole-part replay](reviews/2026-12-24-corpus25/README.md) reproduces the four development
+  baselines with no wrong completed body. Next decision for layered assembly
+  is whether to allow partial interfaces along shared curves. Keep D8.
 - #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
 - #326 integrated #319–322 and #325 at `c68d5d9d`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51435671201), [locked policy](capabilities/section-replay.md) covers all six proposals.
 - #327 at `cf380df1`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51439087234) on the [validation gate](validation.md). Plain notes and already marked nightly revisions avoid redundant builds.

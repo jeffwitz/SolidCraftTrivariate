@@ -106,7 +106,31 @@ pub(crate) fn certify_separate_cut_loops(recipe: &Json) -> Result<(), &'static s
 
 /// The exact refinement whose polygonal homotopy certifies loop orientation.
 pub(crate) fn separated_section(recipe: &Json) -> Result<Sketch, &'static str> {
-    let mut sketch = input::parse_section(recipe)?;
+    certify_separation(input::parse_section(recipe)?)
+}
+
+/// A partial removal needs an interior footprint before face probes can
+/// classify material by layer. Prove each footprint against the stock alone:
+/// other operations may be nested or occupy different height intervals.
+/// Only the proof copy is refined, preserving the authored spans for replay.
+pub(crate) fn certify_partial_removals(sketch: &Sketch) -> Result<(), &'static str> {
+    use num_traits::Zero;
+    for op in &sketch.operations {
+        if op.add || (op.z[0].is_zero() && op.z[1] == sketch.height) {
+            continue;
+        }
+        certify_separation(Sketch {
+            base_operation_id: sketch.base_operation_id.clone(),
+            outer: sketch.outer.clone(),
+            height: sketch.height.clone(),
+            operations: vec![op.clone()],
+        })
+        .map_err(|_| "section_partial_cut_not_certified_inside_stock")?;
+    }
+    Ok(())
+}
+
+fn certify_separation(mut sketch: Sketch) -> Result<Sketch, &'static str> {
     minimum_spans(&mut sketch)?;
     loop {
         let mut conflicts = validity::conflicts(&sketch);

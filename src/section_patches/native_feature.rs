@@ -996,6 +996,9 @@ impl NativeFeature {
                 history,
             });
         };
+        // A matching body digest only authenticates the stored geometry.
+        // Old revisions can contain a partial cut that escaped the stock.
+        super::section_input(&section.recipe()?)?;
         check_edits_present(&body, &edits)?;
         let mut history = NativeHistory::restore(edits, body)?;
         history.crossing_policy = crossing_policy;

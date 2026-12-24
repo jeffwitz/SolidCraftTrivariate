@@ -1,0 +1,60 @@
+# Whole-part development check · 24 December 2026
+
+Use the original owner archive and a Python interpreter that imports FreeCAD
+and Part. Supply a new directory. No Rust probe is installed in the checkout.
+The script verifies the archive digest before running its measurement code.
+It takes the 12 SolidCraft histories for recipe generation from the checkout.
+The other 13 parts are 12 synthetic cases and one approximate lateral opening.
+All reference STEP files are regenerated in FreeCAD. These are development
+checks on known parts, with no held-out or mechanical verdict.
+
+```sh
+python3 scripts/replay_corpus25.py CdC_et_corpus_25_pieces_pour_Astra.zip /home/jeff/Code/FreeCAD/.pixi/envs/default/bin/python /tmp/sct-corpus25-run
+```
+
+Read `corpus25/raw/complete_parts.csv` in the output directory first.
+`coverage.csv` adds per-route diagnostic details. A native pass requires the
+last operation to succeed, relative quadrature volume error below 1e-6,
+one valid exported solid and zero measured missing and extra material
+after frame placement. S7 uses its own two Boolean differences. The check
+fails on any lost baseline success, wrong completed body or accepted
+negative example. The probes can export the last successful prefix after
+a refusal. Never count that file as a completed part.
+
+| Route in isolation | Complete | Refused | Unavailable or untried | Wrong completed |
+|---|---:|---:|---:|---:|
+| S7 from STEP | 11 | 14 | 0 | 0 |
+| Whole recipe, ring planner | 15 | 5 | 5 | 0 |
+| Incremental, supplied order | 7 | 6 | 12 | 0 |
+| Incremental, blind first | 4 | 0 | 21 | 0 |
+
+The native union goes from 15 to 16 with the chamfer, then to 19 with
+three reordered counterbores. The step with two heights passes S7 only.
+Local replay used FreeCAD 26.3.0 with OCCT 7.8.1. The supplied baseline
+used OCCT 8.0.1. No inference about stiffness or solver admission follows
+from this table.
+
+## Where the next part comes from
+
+- Nine of the 14 S7 refusals already have a native route. Six are the
+  rounded plate, slot, rectangular pocket, two blind holes, through and
+  blind holes, and chamfer. The other three are the counterbores.
+- Target the boss and stepped shaft together with the two-height step.
+  Represent material by height interval, including additions above the
+  original stock. Join planar cells on a shared source curve with partial
+  interfaces. Check both operation orders and both Boolean differences.
+  This needs an owner decision on the [two-sided loop blocker](../../blockers/2026-11-30-two-sided-curved-loops.md).
+- All unit-height planar witnesses succeed on 21 of 22 layered examples.
+  The trace diagnostic covers 12 adjacent pairs across 11 parts. Its other
+  pair is two disjoint holes. Only 2 of 48 shared spans have matching
+  subdivisions. Samples of parameter affinity and summed interval lengths
+  cannot establish exact trace equality, gap-free coverage or 3D assembly.
+- Treat the arbitrary arc separately. The repository also has a SolidCraft
+  document at `plugins/solidcraft-trivariate/tests/edge-fillet-side-opening.sc`.
+  Keep the surrogate fixed for regression. The crossed holes and collector
+  need a separate 3D check. The existing crossing routes were not measured.
+- Reserve at least 20 unseen layered parts selected independently, including
+  at least one quarter with crossing contours between levels. The proposed
+  80% target and 2% compliance threshold still need owner approval. Retain
+  D8. Verify moment balance, two further refinements and an independent
+  FEM comparison before reporting accuracy for the offset pocket.

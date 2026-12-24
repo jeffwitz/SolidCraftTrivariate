@@ -19,7 +19,7 @@ and the unified section planner opt-in.
 |---|---|---|
 | Material | [Regular sections](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
-| Strong coupling pilot | Offline rational C⁰ trace elimination with independent STEP FEM | Refinement and stress checks open. No host route change. |
+| Strong coupling pilot | Offline rational C⁰ trace elimination with independent STEP FEM | [Boss bending probes](results/shoulder-bending/README.md) measured. Stability open. No host route change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
 | P5–P6 | Curves, pockets and route retirement remain open | No removal before independent U0 coverage, host and mechanical gates. |
@@ -36,8 +36,14 @@ and the unified section planner opt-in.
 - [Offline strong coupling comparison](results/strong-coupling-fem/README.md)
   assembled seven solids, including two widths of one contracting layout.
   Eleven work gaps below 2%, only one load passes all stability gates.
-  Keep the default unchanged. Next compare offset boss bending at equal
-  DOFs with local shoulder refinement. No production or stress qualification.
+  Keep the default unchanged. No production or peak stress qualification.
+- [Shoulder bending](results/shoulder-bending/README.md) compares strong
+  and propagated joins against independent STEP FEM on two bosses. Grading
+  helps at 62k DOFs. Neither route meets the 1% budget stability limit on
+  either part there. A separate 142k B2 pair meets the mechanical screens.
+  Keep partial joins experimental. Next verify adaptive
+  resolution on a layout where propagation fails, with a volume-controlled
+  STEP mesh and local fields. No owner decision required for that test.
 - #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
 - #326 integrated #319–322 and #325 at `c68d5d9d`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51435671201), [locked policy](capabilities/section-replay.md) covers all six proposals.
 - #327 at `cf380df1`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51439087234) on the [validation gate](validation.md). Plain notes and already marked nightly revisions avoid redundant builds.

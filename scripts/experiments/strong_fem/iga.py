@@ -133,7 +133,8 @@ def z_nodes(breaks):
 
 
 def setup(k, n, order, study=None):
-    d = part(k)
+    level = study is not None and "level" in study
+    d = study["level"] if level else part(k)
     H = d["H"]
     if study is None:
         groups = json.loads(Path(k + ".tiles.json").read_text())
@@ -159,11 +160,14 @@ def setup(k, n, order, study=None):
         J = min(J, j)
         # Reuse the lower core displacement on the upper base without imposing
         # any constraint on the exposed horizontal shoulder or the upper layers.
-        core = p.P[-len(q.nodes) :]
-        T = core[q.free, :]
-        assert abs(q.P @ T - core).max() < 1e-11
-        if study is not None:
-            study["T"] = T
+        if level:
+            T = study["T"]
+        else:
+            core = p.P[-len(q.nodes) :]
+            T = core[q.free, :]
+            assert abs(q.P @ T - core).max() < 1e-11
+            if study is not None:
+                study["T"] = T
         N = len(z)
         R = sp.hstack((sp.csr_matrix((T.shape[0], N - T.shape[1])), T))
         Q = sp.block_diag((R, sp.eye(len(q.free) * 2 * nt)), format="csr")
@@ -185,7 +189,12 @@ def setup(k, n, order, study=None):
         z = np.r_[z, np.repeat(z_nodes(upper)[1:], len(q.free))]
         fixed = np.arange(len(p.free))
         force = np.zeros(len(z))
-        force[-len(load) :] = load
+        if level:
+            fixed = np.flatnonzero(xy[:, 0] == 0)
+        if level and study["floor"] is not None:
+            force[N - len(p.free) : N] = study["floor"]
+        else:
+            force[-len(load) :] = load
     assert len(force) == len(z)
     return K, np.column_stack((xy, z)), force, fixed, stats, V, J
 
@@ -245,7 +254,8 @@ def solve(k, n, order, study=None):
     Ac = spmatrix(A.data, A.row.astype(np.int64), A.col.astype(np.int64), size=A.shape)
     factor = cholmod.symbolic(Ac)
     cholmod.numeric(Ac, factor)
-    for name in ["z"] if k.startswith("M") else ["x", "z"]:
+    level = study is not None and "level" in study
+    for name in ["z"] if k.startswith("M") or level else ["x", "z"]:
         F = np.zeros((3, N))
         F[0 if name == "x" else 2] = f if name == "x" else -f
         rhs = matrix(F.ravel()[free] if basis is None else basis.T @ F.ravel())
@@ -282,6 +292,9 @@ def solve(k, n, order, study=None):
             row["reduced"] = basis.shape[1]
             assert residual < 1e-6
         if study is not None:
+            if study.get("audit"):
+                row["patch_test"] = study["audit"](K, xyz)
+                row["strain_work"] = float(u @ (K @ u))
             if study.get("spectrum"):
                 row["spectrum"] = study["spectrum"](A, factor)
             return row, xyz, u.reshape(3, N)

@@ -89,18 +89,28 @@ pub fn verify(body: &NurbsBody) {
             continue;
         }
         assert!(!f.orientation.swap && !f.orientation.flip_second);
-        let a = Side::new(body, &f.first, false);
-        let b = Side::new(body, &f.second, f.orientation.flip_first);
-        let degree = a.parent.degrees[1 - a.side.axis].max(b.parent.degrees[1 - b.side.axis]);
-        let ratio = a.weight(&Q::zero()) / b.weight(&Q::zero());
-        let mut knots = BTreeSet::from([Q::zero(), Q::one()]);
-        knots.extend(a.marks());
-        knots.extend(b.marks());
-        for w in knots.into_iter().collect::<Vec<_>>().windows(2) {
-            for i in 0..=degree {
-                let t = &w[0] + (&w[1] - &w[0]) * Q::new(i.into(), degree.into());
-                assert_eq!(a.weight(&t), &ratio * b.weight(&t));
+        assert!(proportional(body, f));
+    }
+}
+
+pub fn proportional(
+    body: &NurbsBody,
+    f: &solidcraft_trivariate::nurbs_interface::VolumeInterface,
+) -> bool {
+    let a = Side::new(body, &f.first, false);
+    let b = Side::new(body, &f.second, f.orientation.flip_first);
+    let degree = a.parent.degrees[1 - a.side.axis].max(b.parent.degrees[1 - b.side.axis]);
+    let ratio = a.weight(&Q::zero()) / b.weight(&Q::zero());
+    let mut knots = BTreeSet::from([Q::zero(), Q::one()]);
+    knots.extend(a.marks());
+    knots.extend(b.marks());
+    for w in knots.into_iter().collect::<Vec<_>>().windows(2) {
+        for i in 0..=degree {
+            let t = &w[0] + (&w[1] - &w[0]) * Q::new(i.into(), degree.into());
+            if a.weight(&t) != &ratio * b.weight(&t) {
+                return false;
             }
         }
     }
+    true
 }

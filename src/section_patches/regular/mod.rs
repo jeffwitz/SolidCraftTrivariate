@@ -424,6 +424,29 @@ fn weighted_sketch(sketch: Sketch, align: bool, column: bool) -> Result<RegularS
         }
         seen.push(input);
     }
+    // A nonconvex opening need not admit a four-corner ring with
+    // another opening in the same section. Open the holes directly
+    // along their extreme supports, preserving all prior solutions.
+    if column && best.is_none() && cuts::has_inner_recess(&original) {
+        for mirror in [false, true] {
+            let mut contours = original.clone();
+            let Ok(cuts) = cuts::cuts(&mut contours, mirror) else {
+                continue;
+            };
+            let input = ArrangementInput {
+                contours,
+                cuts,
+                designated: Default::default(),
+            };
+            if let Ok(s) = candidate(&sketch, &reverse, &input, align, column) {
+                if quality::planar_angles(s.unit_prism())
+                    && best.as_ref().is_none_or(|b| s.ratio_bound < b.ratio_bound)
+                {
+                    best = Some(s);
+                }
+            }
+        }
+    }
     // A concave span need not end in a reflex corner. Extending its
     // tangents can duplicate a boundary edge. A single loop already
     // bounds a disk, so also try its intact chain if no layout survived.

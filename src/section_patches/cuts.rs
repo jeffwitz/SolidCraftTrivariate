@@ -253,6 +253,13 @@ fn concave_arcs(contours: &[Contour]) -> Vec<[(P, P); 2]> {
 
 /// Reentrant outline corners with the directions of their incoming and
 /// outgoing edges.
+pub(crate) fn has_inner_recess(contours: &[Contour]) -> bool {
+    contours.len() > 2
+        && contours[1..]
+            .iter()
+            .any(|hole| !reentrant_corner_edges(std::slice::from_ref(hole)).is_empty())
+}
+
 fn reentrant_corner_edges(contours: &[Contour]) -> Vec<(P, P, P)> {
     let outer = &contours[0];
     let n = outer.pieces.len();

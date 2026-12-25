@@ -21,6 +21,33 @@ See [status](../STATUS.md#current-work) for the corresponding runs.
   [curved P1 bound](../capabilities/section-refinement.md) alone does not
   certify the cuts. Locked hole moves, host and mechanical gates remain open.
 
+## Prior parametric NURBS edge prototype to preserve for P5–P6
+
+The local branch `campagne-nurbs-multiboucles` contains commit
+`7b9e4f97736e3bd528c261a7dafb9d632a080cba` (`Add parametric NURBS edge
+treatment constructor`). Keep it as a porting reference for the open curved
+edge work; its source is not part of the current production tree.
+
+Reusable parts: source-sweep normalization, extraction and audit of the edge
+frame, exact rational profile composition for fixed frames, and one common
+homogeneous scale across both output spans. The local constructor preserves
+one parent map. Its admitted source is narrow: a ruled Bezier volume of edge
+degree 1–3, two linear transverse axes, positive common row weights,
+parallelogram sections, and noncollapsed orthogonal frames. The variable
+circular-frame route fits and rationalizes a circle and checks sampled
+stations; its recorded `0.001 mm` limit is not an approved global `APPROX`
+policy or a continuous offset certificate.
+
+Evidence is deliberately split. A rational quadratic sweep and one published
+bracket edge accept local fillet/chamfer maps. The complete bracket selection
+test refuses because neighboring block-face traces are not propagated
+exactly. Preserve that refusal. Before admission, port the useful constructor
+parts to the current audited-complex path, then add generated admitted cases,
+rigid-motion/axis-permutation/scale invariance, near-miss and atomic-refusal
+coverage, and whole-complex interface and shell audits. Do not copy the older
+branch snapshots of `edge_treatment_complex` or the section planner over the
+current implementations.
+
 Earlier entries describe individual branches, not the current gate.
 
 **23 December 2026 · Capability · isolated P3/P4 compatibility check.**

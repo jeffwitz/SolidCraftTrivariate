@@ -120,19 +120,15 @@
         }
       },
       {
-        "name": "build-column-timeline",
-        "effect": "edit",
-        "input_schema": {
-          "type": "object",
-          "properties": {}
-        }
-      },
-      {
         "name": "snapshot-timeline",
         "effect": "edit",
         "input_schema": {
           "type": "object",
-          "properties": {}
+          "properties": {
+            "build_columns": {
+              "type": "boolean"
+            }
+          }
         }
       },
       {

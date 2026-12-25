@@ -30,7 +30,7 @@ and the unified section planner opt-in.
 
 ## Current work
 
-- [Timeline intake](capabilities/solidcraft-column-timeline.md) translates a restricted live history into an exact candidate. Keep 5–10 laboratory histories private. The external review of `a6abaa924` supersedes the contour-only inference. It reports 90/340 complete two-direction matches and 2,590/5,737 incompatible cross-column walls. These are exploratory external observations, not a local qualification.
+- [Timeline intake](capabilities/solidcraft-column-timeline.md) uses `snapshot-timeline` with `build_columns` to translate a restricted live history into an exact candidate. Keep 5–10 laboratory histories private. The external review of `a6abaa924` supersedes the contour-only inference. It reports 90/340 complete two-direction matches and 2,590/5,737 incompatible cross-column walls. These are exploratory external observations, not a local qualification.
 
 - [Projected gaps](capabilities/projected-hole-gaps.md) separate openings that overlap along both sketch axes. The two early grid failures pass in the original 50-case generator after ranking planar candidates before P1. Additional counterbores on round stock can still reach the level C cost limit. Keep geometry and IGA admission separate.
 

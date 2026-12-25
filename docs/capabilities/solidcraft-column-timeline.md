@@ -1,7 +1,7 @@
 # Capability · SolidCraft history to material columns
 
-Use the experimental plugin command `build-column-timeline` with an empty
-parameter object and a dedicated companion folder. It reads the live
+Use `snapshot-timeline` with `{"build_columns":true}` and a dedicated
+companion folder. The default snapshot is unchanged. It reads the live
 `timeline.export_script` response, runs the exact column builder and
 writes `columns.recipe.json`, `columns.body.json` and `columns.step`.
 A successful rerun replaces these exports. Only use the files from a

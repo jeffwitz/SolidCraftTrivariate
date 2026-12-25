@@ -46,8 +46,8 @@ impl Guest for Plugin {
         }
         match entry.as_str() {
             "drill" | "boolean" | "chamfer" | "fillet" => ribbon::apply(&entry, &params),
+            "snapshot-timeline" if params["build_columns"] == true => build_column_timeline(),
             "snapshot-timeline" => snapshot_timeline(),
-            "build-column-timeline" => build_column_timeline(),
             "show-sketch-stage" => set_sketch_stage(&params, true),
             "hide-sketch-stage" => set_sketch_stage(&params, false),
             "insert-result" => insert_result(),
@@ -112,7 +112,10 @@ fn build_column_timeline() -> Result<String, PluginError> {
     let export = parse(&raw).map_err(|e| invalid("timeline", e))?;
     let recipe = timeline_recipe(&export).map_err(|e| invalid("timeline", e))?;
     let answer = layered_section(&recipe).map_err(|e| invalid("columns", e))?;
-    let step = answer.body.export_step_split_edges().map_err(|e| invalid("step", e))?;
+    let step = answer
+        .body
+        .export_step_split_edges()
+        .map_err(|e| invalid("step", e))?;
     let body = answer.body.to_json().to_string();
     let recipe = recipe.to_string();
     files::write_file(GRANT, "columns.recipe.json", recipe.as_bytes())?;

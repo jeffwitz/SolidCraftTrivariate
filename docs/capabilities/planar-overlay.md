@@ -26,6 +26,8 @@ replace the two-event construction with one oriented boundary graph.
    restricted interval and its incident columns. A single authored span
    can be exposed on one interval and shared on another. Verify coverage
    separately on both sides, including orientation and partial heights.
+   Require every column reachable through paired positive-area regions.
+   Multiple valid but separated solids fail the single-body contract.
    Keep the physical-height P1, storage, interface and native body audits.
    No alternative route after a failed certificate.
 
@@ -38,4 +40,7 @@ Run `cargo test --profile iter --offline --locked --test layered_columns --test 
 The seeded overlay test checks 50 translated, turned and rescaled profiles
 against independent cut areas and material membership. Include nested bores,
 four crossings and atomic near misses. Use the existing transverse STEP
-comparison for the public history replay. No held-out coverage claim.
+comparison for the public history replay. With FreeCAD Python and
+SolidCraft CLI, run `python3 scripts/check_material_overlay.py target/iter/examples/layered_section /tmp/sct-overlay-check`
+on seven additional histories and their transformed copies. No held-out
+coverage claim.

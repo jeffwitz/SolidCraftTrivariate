@@ -1,6 +1,8 @@
 //! Reference measures on physical columns, independent of parameter subdivisions.
 #[path = "references/stations/mod.rs"]
 mod data;
+#[path = "regressions/disconnected_columns.rs"]
+mod disconnected_columns;
 use data::{circle, oracle::checked_moments, rect, sketch};
 use solidcraft_trivariate::{
     json::Json,

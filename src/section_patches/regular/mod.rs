@@ -4,6 +4,7 @@ mod chart;
 pub mod columns;
 pub mod quality;
 pub mod search;
+mod weights;
 use super::*;
 use crate::{
     curved_skeleton::{self, Sketch},
@@ -189,10 +190,24 @@ fn attempt(
     sketch: &Sketch,
     reverse: &[bool],
     input: &ArrangementInput,
-    mut reuse: Option<&mut chart::Cache>,
+    reuse: Option<&mut chart::Cache>,
     retained: Option<&[chart::Factorization]>,
 ) -> Result<RegularSection, String> {
-    let arr = faces::arrangement(&input.contours, &input.cuts);
+    plan_charts(sketch, reverse, input, reuse, retained, None)
+}
+
+fn plan_charts(
+    sketch: &Sketch,
+    reverse: &[bool],
+    input: &ArrangementInput,
+    mut reuse: Option<&mut chart::Cache>,
+    retained: Option<&[chart::Factorization]>,
+    anchor: Option<weights::Anchor>,
+) -> Result<RegularSection, String> {
+    let mut arr = faces::arrangement(&input.contours, &input.cuts);
+    if let Some(mode) = anchor {
+        weights::align(&mut arr, mode)?;
+    }
     let mut score = Q::zero();
     let mut maps = vec![];
     let mut edge = arr.edges.len();
@@ -204,7 +219,7 @@ fn attempt(
     for (i, face) in faces.iter().enumerate() {
         let (q, charts, how) = match reuse.as_deref_mut() {
             Some(cache) => cache.plan(face, edge),
-            None => chart::choose(face, edge, retained.map(|v| v[i])),
+            None => chart::with_weights(face, edge, retained.map(|v| v[i]), anchor.is_some()),
         }
         .map_err(|why| format!("face {i}: {why}"))?;
         choices.push(how);
@@ -275,6 +290,38 @@ fn proposals(
 }
 
 fn from_sketch(sketch: Sketch) -> Result<RegularSection, String> {
+    weighted_sketch(sketch, false)
+}
+// Select a common scale using only the certified planar distortion, before
+// the single P1 pass. A failed P1 or storage audit never selects a new gauge.
+fn candidate(
+    sketch: &Sketch,
+    reverse: &[bool],
+    input: &ArrangementInput,
+    align: bool,
+) -> Result<RegularSection, String> {
+    use weights::Anchor::*;
+    if !align {
+        return attempt(sketch, reverse, input, None, None);
+    }
+    let mut winner = None;
+    let mut failure = String::new();
+    for mode in [Mid, Low, High] {
+        match plan_charts(sketch, reverse, input, None, None, Some(mode)) {
+            Ok(s) => {
+                if winner
+                    .as_ref()
+                    .is_none_or(|b: &RegularSection| s.ratio_bound < b.ratio_bound)
+                {
+                    winner = Some(s)
+                }
+            }
+            Err(e) => failure = e,
+        }
+    }
+    winner.ok_or(failure)
+}
+fn weighted_sketch(sketch: Sketch, align: bool) -> Result<RegularSection, String> {
     let (original, reverse) = sections(&sketch)?;
     let mut seen = vec![];
     let mut refusal = None;
@@ -290,7 +337,7 @@ fn from_sketch(sketch: Sketch) -> Result<RegularSection, String> {
         if seen.contains(&input) {
             continue;
         }
-        match attempt(&sketch, &reverse, &input, None, None) {
+        match candidate(&sketch, &reverse, &input, align) {
             Ok(s) if s.within_limit() => return Ok(s),
             Ok(s) => {
                 if best.as_ref().is_none_or(|b| s.ratio_bound < b.ratio_bound) {
@@ -318,7 +365,7 @@ fn from_sketch(sketch: Sketch) -> Result<RegularSection, String> {
             cuts: vec![],
             designated: Default::default(),
         };
-        return attempt(&sketch, &reverse, &intact, None, None);
+        return candidate(&sketch, &reverse, &intact, align);
     }
     best.ok_or_else(|| refusal.unwrap_or_else(|| "no section arrangement".into()))
 }

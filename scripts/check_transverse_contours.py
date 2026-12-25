@@ -190,7 +190,7 @@ def check_sources(body, dimensions):
         raise ValueError(f"source intervals differ: {intervals}")
 
 
-def run(exe, out):
+def run(exe, out, aligned=False):
     frame = dict(origin=[0, 0, 0], x=[1, 0, 0], y=[0, 1, 0], normal=[0, 0, 1])
     cases = {}
     for line in (
@@ -211,7 +211,10 @@ def run(exe, out):
         stem = name + ("_placed" if transformed else "")
         src = out / (stem + ".json")
         src.write_text(json.dumps(moved(data) if transformed else data))
-        result = subprocess.run([exe, src, out / stem], capture_output=True, text=True)
+        flags = ["--aligned"] if aligned else []
+        result = subprocess.run(
+            [exe, src, out / stem, *flags], capture_output=True, text=True
+        )
         return name, stem, transformed, result
 
     rows = []
@@ -296,5 +299,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("exe", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--aligned", action="store_true")
     args = parser.parse_args()
-    replay.run(args.exe.resolve(), args.out)
+    replay.run(args.exe.resolve(), args.out, args.aligned)

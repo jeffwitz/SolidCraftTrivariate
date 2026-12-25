@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · bounded irrational intersections.**
+**25 December 2026 · Capability · internal column weights.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -19,7 +19,7 @@ and the unified section planner opt-in.
 |---|---|---|
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
-| Lot 2 | [Planar overlay](capabilities/planar-overlay.md) and explicitly [bounded events](capabilities/bounded-events.md) | Opt-in only. Independent review and analysis admission remain open. |
+| Lot 2 | [Planar overlay](capabilities/planar-overlay.md), [bounded events](capabilities/bounded-events.md) and [internal weights](capabilities/column-weights.md) | Opt-in only. Independent review and analysis admission remain open. |
 | Field | [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field. Direct rational Q2 identification fails. No default solver change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
@@ -27,6 +27,8 @@ and the unified section planner opt-in.
 | Delivery | [Native body and feature decisions](decisions/fixed-owner-decisions.md) | Active STEP or replay changes require full T3. CAD validity is not solver admission. |
 
 ## Current work
+
+- The optional common weights preserve internal cut clocks. The public development check still finds incompatible ratios between columns. Keep the strong trace method. The external draw is pending.
 
 - A through slot that disconnects the stock must refuse before export. The overlay checks connectivity across complete column incidence.
 

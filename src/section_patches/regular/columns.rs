@@ -78,7 +78,13 @@ fn prepare(sketch: &mut Sketch) -> Result<Sources> {
 /// Build a single regular native body. Adds may extend above the stock
 /// from its top plane. This entry point does not change ordinary replay.
 pub fn layered_section(recipe: &Json) -> Result<LayeredSection> {
-    construct(curved_skeleton::column_input(recipe)?)
+    construct(curved_skeleton::column_input(recipe)?, false)
+}
+
+/// Opt in to common endpoint weights within each physical column.
+/// An inconsistent ratio cycle or an unqualified chart is a refusal.
+pub fn aligned_layered_section(recipe: &Json) -> Result<LayeredSection> {
+    construct(curved_skeleton::column_input(recipe)?, true)
 }
 
 /// A rigid shift of one removal in the sketch frame. The squared
@@ -98,10 +104,10 @@ pub fn bounded_layered_section(
 ) -> Result<(LayeredSection, Option<TranslationCertificate>)> {
     let mut input = curved_skeleton::column_input(recipe)?;
     let cert = bounded::adapt(&mut input)?;
-    Ok((construct(input)?, cert))
+    Ok((construct(input, false)?, cert))
 }
 
-fn construct(mut input: Sketch) -> Result<LayeredSection> {
+fn construct(mut input: Sketch, align: bool) -> Result<LayeredSection> {
     // A cut through previously raised material must remain after its operand.
     if !input
         .operations
@@ -128,7 +134,7 @@ fn construct(mut input: Sketch) -> Result<LayeredSection> {
     let mut walls = BTreeMap::new();
     for (i, column) in columns.into_iter().enumerate() {
         append(
-            &mut out, &mut walls, &shared, &expected, &sources, i, column,
+            &mut out, &mut walls, &shared, &expected, &sources, i, column, align,
         )?;
     }
     out.shared_regions = join::connect(&mut out.body, walls, expected)?;
@@ -145,9 +151,10 @@ fn append(
     sources: &Sources,
     i: usize,
     column: Column,
+    align: bool,
 ) -> Result<()> {
     let Column { sketch, z, caps } = column;
-    let result = quality::refined_sketch(sketch).map_err(|e| format!("column {i}: {e:?}"))?;
+    let result = quality::weighted(sketch, align).map_err(|e| format!("column {i}: {e:?}"))?;
     out.reports.push(result.report);
     let name = |id: &str| format!("column{i}/{id}");
     for mut parent in result.body.parents {

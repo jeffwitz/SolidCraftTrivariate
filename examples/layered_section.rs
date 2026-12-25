@@ -3,7 +3,7 @@
 mod reference;
 use solidcraft_trivariate::{
     json::parse,
-    section_patches::columns::{bounded_layered_section, layered_section},
+    section_patches::columns::{aligned_layered_section, bounded_layered_section, layered_section},
 };
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
@@ -12,6 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let recipe = parse(&input)?;
     let (answer, cert) = match args.next().as_deref() {
         None => (layered_section(&recipe)?, None),
+        Some("--aligned") => (aligned_layered_section(&recipe)?, None),
         Some("--bounded") => bounded_layered_section(&recipe)?,
         _ => return Err("unknown mode".into()),
     };

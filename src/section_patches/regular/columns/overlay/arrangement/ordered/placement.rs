@@ -1,7 +1,7 @@
 //! A root is an isolating interval on each incident clock. Its midpoint
 //! is only a key and an interior witness delimiter, never a geometric snap.
 use super::*;
-use crate::tolerance::{APPROX, COLUMN_RELATIVE};
+use crate::tolerance::COLUMN_RELATIVE;
 
 type Key = (usize, usize);
 type Interval = [Q; 2];
@@ -178,14 +178,16 @@ impl Crossing {
         Ok((lo - hi).pow(2))
     }
 
-    fn choose(&self, loops: &[Loop], unit_mm: &Q) -> Result<Contact> {
+    fn choose(&self, loops: &[Loop], cap2: Option<&Q>) -> Result<Contact> {
         let local = self.local(loops)?;
         let rel = Q::new(
             COLUMN_RELATIVE.numerator.into(),
             COLUMN_RELATIVE.denominator.into(),
         );
-        let cap = Q::new(APPROX.numerator.into(), APPROX.denominator.into()) / unit_mm;
-        let limit = (rel.pow(2) * &local).min(cap.pow(2));
+        let mut limit = rel.pow(2) * &local;
+        if let Some(maximum) = cap2 {
+            limit = limit.min(maximum.clone());
+        }
         let arc = span(loops, self.arc);
         let line = span(loops, self.line);
         let tip = self.t.clone().map(|t| point(arc, &t));
@@ -388,7 +390,7 @@ impl Plan {
         self,
         loops: &[Loop],
         walls: &mut [Wall],
-        unit_mm: &Q,
+        cap2: Option<&Q>,
     ) -> Result<Vec<Contact>> {
         let mut active = BTreeMap::<usize, BTreeSet<Key>>::new();
         for (e, _, _) in walls.iter() {
@@ -402,7 +404,7 @@ impl Plan {
             if owners != BTreeSet::from([r.line, r.arc]) {
                 return Err("unresolved one-sided vertex".into());
             }
-            let c = r.choose(loops, unit_mm)?;
+            let c = r.choose(loops, cap2)?;
             let [lo, hi] = &self.windows[&k];
             if &c.arc_parameter <= lo || &c.arc_parameter >= hi {
                 return Err("arc trim leaves its isolating window".into());

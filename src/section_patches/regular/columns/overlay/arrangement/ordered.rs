@@ -245,7 +245,7 @@ fn boundary(
     history: &[Feature],
     loops: &[Loop],
     ids: &[usize],
-    contacts: Option<(&Q, &mut Vec<Contact>)>,
+    contacts: Option<(Option<&Q>, &mut Vec<Contact>)>,
 ) -> Result<(Groups, BTreeSet<String>)> {
     let levels: Vec<_> = history
         .iter()
@@ -298,8 +298,8 @@ fn boundary(
         }
         retained.push((edge, left, right));
     }
-    if let (Some(p), Some((unit_mm, out))) = (plan, contacts) {
-        *out = p.place(loops, &mut retained, unit_mm)?;
+    if let (Some(p), Some((cap2, out))) = (plan, contacts) {
+        *out = p.place(loops, &mut retained, cap2)?;
     }
     for (Edge { mut span, .. }, left, right) in retained {
         if !left.is_empty() && !right.is_empty() {
@@ -326,7 +326,7 @@ fn boundary(
 pub(in crate::section_patches::regular::columns) fn build(
     history: Vec<Feature>,
     bounded_events: bool,
-    contacts: Option<(&Q, &mut Vec<Contact>)>,
+    contacts: Option<(Option<&Q>, &mut Vec<Contact>)>,
 ) -> Result<(LayeredSection, Vec<TranslationCertificate>)> {
     let stock = &history[0];
     let mut skeleton = Sketch {

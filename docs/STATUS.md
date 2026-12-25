@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · certified line and circle contacts.**
+**25 December 2026 · Capability · Relative contact budget.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -32,7 +32,9 @@ and the unified section planner opt-in.
 
 ## Current work
 
-- [Individual placement](capabilities/material-cells.md) is available offline. The owner accepts declared bends within the local budget. Nine of twelve public histories assemble and pass both directed differences. [Hold the switch](blockers/2026-12-25-material-cell-switch.md) for the angle, tangency, width migration and remaining scale change. The checked 128-bit build is an isolated experiment. Preserve the 1 µm cap pending a separate decision on large parts. No blind qualification, laboratory models or IGA admission.
+- The default for individual contacts is exactly COLUMN_RELATIVE times local size. Use `--placed --cap-mm 0.001` or `placed_cells_with_cap` with a positive decimal in millimetres to tighten it. Check the ceiling during selection and after physical restoration. Legacy whole-tool translation retains its earlier policy. Replay the scale series and compare the two-flat disk with and without the explicit ceiling.
+
+- [Individual placement](capabilities/material-cells.md) is available offline. The owner accepts declared bends within the local budget. Nine of twelve public histories assemble and pass both directed differences. [Hold the switch](blockers/2026-12-25-material-cell-switch.md) for the angle, tangency, width migration and remaining scale change. The checked 128-bit build is an isolated experiment. An explicit ceiling is available for large parts. No blind qualification, laboratory models or IGA admission.
 
 - [Owner decisions](decisions/2026-12-25-ordered-cells.md) freeze individual shape fixes and set the relative column budget to 10⁻⁶. [Ordered cells](capabilities/material-cells.md) assemble all 22 in-scope gestures. The 50 mixed cases and two actual host frame exports passed both directed STEP differences. These are synthetic controls. [Hold the switch](blockers/2026-12-25-material-cell-switch.md) for native width, scale invariance, mixed placement and migration tests. Defer IGA work. Keep the laboratory set private.
 

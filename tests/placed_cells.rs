@@ -119,3 +119,16 @@ fn exact_subquantum_origin_and_dimensions() {
         }
     }
 }
+
+#[test]
+fn explicit_ceiling_must_be_positive_and_cannot_loosen_the_budget() {
+    use solidcraft_trivariate::section_patches::columns::placed_cells_with_cap;
+    let j = case(6);
+    for invalid in ["0", "-1", "false"] {
+        assert!(placed_cells_with_cap(&j, Some(&parse(invalid).unwrap())).is_err());
+    }
+    let (a, c) = placed_cells(&j).unwrap();
+    let (b, d) = placed_cells_with_cap(&j, Some(&parse("0.001").unwrap())).unwrap();
+    assert_eq!(a.body, b.body);
+    assert_eq!(c[0].position, d[0].position);
+}

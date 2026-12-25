@@ -147,12 +147,28 @@ pub use overlay::arrangement::ordered::Contact;
 
 /// Place only active irrational vertices. No translation fallback.
 pub fn placed_cells(export: &Json) -> Result<(LayeredSection, Vec<Contact>)> {
+    placed_cells_with_cap(export, None)
+}
+
+/// Optional extra ceiling, in literal decimal millimetres.
+pub fn placed_cells_with_cap(
+    export: &Json,
+    cap_mm: Option<&Json>,
+) -> Result<(LayeredSection, Vec<Contact>)> {
+    let cap = cap_mm.map(crate::curved_skeleton::decimal).transpose()?;
+    if cap.as_ref().is_some_and(|x| !x.is_positive()) {
+        return Err("expected positive contact limit in mm".into());
+    }
     let (input, frame) = crate::section_patches::solidcraft_columns::units::normalize(export)?;
     let features = crate::section_patches::solidcraft_columns::ordered(&input)?;
+    let limit = cap.as_ref().map(|x| (x / &frame.unit).pow(2));
     let mut contacts = vec![];
-    let (body, _) =
-        overlay::arrangement::ordered::build(features, false, Some((&frame.unit, &mut contacts)))?;
-    physical(body, contacts, frame)
+    let (body, _) = overlay::arrangement::ordered::build(
+        features,
+        false,
+        Some((limit.as_ref(), &mut contacts)),
+    )?;
+    physical(body, contacts, frame, cap)
 }
 
 /// Preserve the unit once during planning, then return the usual body in
@@ -161,6 +177,7 @@ fn physical(
     mut a: LayeredSection,
     mut contacts: Vec<Contact>,
     frame: crate::section_patches::solidcraft_columns::units::Frame,
+    cap: Option<Q>,
 ) -> Result<(LayeredSection, Vec<Contact>)> {
     let unit = frame.unit;
     let origin = frame.origin;
@@ -176,8 +193,7 @@ fn physical(
         restore(&mut c.position);
         c.bound_mm2 *= unit.pow(2);
         c.local_mm2 *= unit.pow(2);
-        let cap = crate::tolerance::APPROX;
-        if c.bound_mm2 > Q::new(cap.numerator.into(), cap.denominator.into()).pow(2) {
+        if cap.as_ref().is_some_and(|v| c.bound_mm2 > v.pow(2)) {
             return Err("physical placement exceeds absolute cap".into());
         }
     }

@@ -185,3 +185,7 @@ Check at least 50 assembled generated instances, half on round stock
 in this 60-case seed. Count refusals by stock, and require zero material
 disagreements on successes. Inspect the partition comparison across
 10⁻⁶, 10⁻³, 1 and 10³. No inference to held-out coverage.
+
+### Relative contact budget
+
+The default for individual contacts is exactly COLUMN_RELATIVE times local size. Use `--placed --cap-mm 0.001` or `placed_cells_with_cap` with a positive decimal in millimetres to tighten it. Check the ceiling during selection and after physical restoration. Legacy whole-tool translation retains its earlier policy. Replay the scale series and compare the two-flat disk with and without the explicit ceiling.

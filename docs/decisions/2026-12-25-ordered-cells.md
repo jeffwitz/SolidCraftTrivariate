@@ -37,3 +37,10 @@ route use the exact decimal input, without a physical grid floor.
 
 This decision does not switch the host route, approve a new file format,
 qualify a mechanical solve or discard legacy tests.
+
+## Relative default for individual contacts
+
+Under the owner's delegated choice, the individual placement route
+uses only the local relative budget by default. An explicit positive
+millimetre ceiling may tighten it. This supersedes the earlier extra
+cap for this route and allows the same rational clocks at every scale.

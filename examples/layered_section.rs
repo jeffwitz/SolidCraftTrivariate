@@ -5,7 +5,7 @@ use solidcraft_trivariate::{
     json::parse,
     section_patches::columns::{
         aligned_layered_section, bounded_columns, layered_section, material_cells,
-        normalize_clocks, placed_cells,
+        normalize_clocks, placed_cells_with_cap,
     },
     section_patches::solidcraft_columns::{decimal_recipe, timeline_recipe},
 };
@@ -15,6 +15,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let stem = args.next().ok_or("missing output stem")?;
     let recipe = parse(&input)?;
     let mode = args.next();
+    let cap = match args.next().as_deref() {
+        None => None,
+        Some("--cap-mm") if mode.as_deref() == Some("--placed") => {
+            Some(parse(&args.next().ok_or("missing contact limit")?)?)
+        }
+        _ => return Err("unexpected option".into()),
+    };
     if args.next().is_some() {
         return Err("only one mode is supported".into());
     }
@@ -37,7 +44,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut placements = String::new();
     let (answer, cert) = match mode.as_deref() {
         Some("--placed") => {
-            let (answer, contacts) = placed_cells(&recipe)?;
+            let (answer, contacts) = placed_cells_with_cap(&recipe, cap.as_ref())?;
             for c in contacts {
                 let [[x, y], [u, v]] = c.original_line;
                 let [a, b] = c.original_parameter;

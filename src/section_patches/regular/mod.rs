@@ -326,12 +326,42 @@ fn candidate(
     }
     winner.ok_or(failure)
 }
+fn chambers(original: &[Contour]) -> impl Iterator<Item = Result<ArrangementInput, &'static str>> {
+    cuts::chambers::layouts(original)
+        .into_iter()
+        .flat_map(|(base, chord)| {
+            ring_variants()
+                .filter(|v| !v.2)
+                .map(move |(from_hole, junctions, _, dyadic)| {
+                    let mut contours = base.clone();
+                    let (cuts, designated) = cuts::finish_ring(
+                        &mut contours,
+                        vec![chord.clone()],
+                        from_hole,
+                        junctions,
+                        dyadic,
+                        None,
+                        cuts::Placement::Rays,
+                    )?;
+                    Ok(ArrangementInput {
+                        contours,
+                        cuts,
+                        designated,
+                    })
+                })
+        })
+}
 fn weighted_sketch(sketch: Sketch, align: bool, column: bool) -> Result<RegularSection, String> {
     let (original, reverse) = sections(&sketch)?;
     let mut seen = vec![];
     let mut refusal = None;
     let mut best: Option<RegularSection> = None;
-    for proposal in proposals(&original, cuts::Placement::Rays) {
+    let extra = column
+        .then_some(&original)
+        .into_iter()
+        .flat_map(|c| chambers(c));
+    let initial = proposals(&original, cuts::Placement::Rays).map(|p| (p, false));
+    for (proposal, separator) in initial.chain(extra.map(|p| (p, true))) {
         let input = match proposal {
             Ok(input) => input,
             Err(e) => {
@@ -343,6 +373,9 @@ fn weighted_sketch(sketch: Sketch, align: bool, column: bool) -> Result<RegularS
             continue;
         }
         match candidate(&sketch, &reverse, &input, align, column) {
+            Ok(s) if separator && !quality::planar_angles(s.unit_prism()) => {
+                refusal.get_or_insert("uncertified separator angle".to_string());
+            }
             Ok(s) if s.within_limit() => return Ok(s),
             Ok(s) => {
                 if best.as_ref().is_none_or(|b| s.ratio_bound < b.ratio_bound) {

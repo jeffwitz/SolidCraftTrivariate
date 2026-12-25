@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · two-corner column faces.**
+**25 December 2026 · Capability · column separators.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -28,6 +28,8 @@ and the unified section planner opt-in.
 
 ## Current work
 
+- [Column separators](capabilities/column-separators.md) keep a curved outer chain intact while partitioning distant holes. Coverage and skew gates still apply.
+
 - [Two-corner faces](capabilities/two-corner-columns.md) use paired fans in optional columns. Independent volume checks include overlapping pockets at different depths. No owner decision.
 
 - Bounded mode now checks swept boxes against other curves and returns one certificate per translated tool. Unresolved pairs refuse.
@@ -38,7 +40,7 @@ and the unified section planner opt-in.
 
 - A through slot that disconnects the stock must refuse before export. The overlay checks connectivity across complete column incidence.
 
-- The owner requested an immediate [T3 for #337](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51761325178) on `71f6fc122` against `0d2f3c8c3` for #330–336. Review this run before merging. It excludes #338–341 and the pilot branches.
+- [T3 for #337](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51761325178) passed all ten groups and verification. #330–336 merged as `5fcf025a5` with the tested tree of `71f6fc122`. The next overnight T3 targets #338–340 at `16fd3a5e8`. It excludes #341, the follow-up fixes and pilot branches.
 
 - [Native column traces](results/native-column-traces/README.md) pass on 299 interfaces
   across 22 bodies with shared trace nodes and element-local lifts. The primary

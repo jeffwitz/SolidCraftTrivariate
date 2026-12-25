@@ -193,6 +193,14 @@ fn ceiling(mut ok: impl FnMut(usize) -> bool) -> Option<usize> {
     Some(hi)
 }
 
+// A planar change of axial scale or grid cannot repair skew.
+// Use this necessary condition while proposing new separators.
+pub(super) fn planar_angles(body: &NurbsBody) -> bool {
+    body.parents.iter().all(|p| {
+        spans(p, &Q::one()).is_ok_and(|cells| cells.iter().all(|c| angle_within(&c.skew, LIMIT)))
+    })
+}
+
 fn assess(
     body: &NurbsBody,
     grids: &[Grid],

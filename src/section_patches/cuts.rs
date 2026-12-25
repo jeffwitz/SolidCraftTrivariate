@@ -9,6 +9,7 @@
 //! straight piece the intersection is rational, on a curved piece the cut
 //! ends at the point of a nearby simple rational parameter.
 
+pub(crate) mod chambers;
 pub(crate) mod chords;
 use super::geometry::*;
 use super::{Contour, CornerPlan};
@@ -844,6 +845,26 @@ pub(crate) fn ring_cuts(
         }
         place_reentrant_cut(contours, &mut cuts, &options)?;
     }
+    finish_ring(
+        contours,
+        cuts,
+        from_hole,
+        junctions,
+        dyadic,
+        reverse_parity,
+        placement,
+    )
+}
+
+pub(crate) fn finish_ring(
+    contours: &mut [Contour],
+    mut cuts: Vec<Cut>,
+    from_hole: bool,
+    junctions: bool,
+    dyadic: bool,
+    reverse_parity: Option<CornerPlan>,
+    placement: Placement,
+) -> Result<(Vec<Cut>, std::collections::BTreeSet<P>), &'static str> {
     // Convex arcs of the outline are rounded convex corners: split at their
     // exact middle, which becomes a corner candidate (turns are measured on
     // chords below).

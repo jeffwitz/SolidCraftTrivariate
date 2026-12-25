@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · Source continuity at placed walls.**
+**25 December 2026 · Capability · Hidden circle crossings.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -31,6 +31,8 @@ and the unified section planner opt-in.
 | Delivery | [Native body and feature decisions](decisions/fixed-owner-decisions.md) | Active STEP or replay changes require full T3. CAD validity is not solver admission. |
 
 ## Current work
+
+- On the individual placement path isolate both radical-line quadratics exactly and pair by certified centre-line sign. Split the original membership witnesses and discard an irrational circle pair only when no incident boundary survives. Any retained endpoint or ambiguous order refuses. Check the short and long slot volume against rectangle plus disk and keep the exposed intersecting bores refusal.
 
 - For proposed cuts and column corners, two straight portions of one entity and source span with adjacent parameter ranges form a single design side. No angular tolerance is used. Retain the actual bend in every chart and certificate. Replay the 16 two-boss histories in tests/regressions/nominal_walls with the checked width experiment and the 60 seeded histories. Distinct sources remain distinct even at a small angle.
 

@@ -49,10 +49,62 @@ pub(super) struct Plan {
     roots: Vec<Crossing>,
     pins: BTreeMap<(Key, Q), usize>,
     windows: BTreeMap<usize, Interval>,
+    hidden: BTreeMap<(Key, Q), Interval>,
 }
 impl Plan {
     pub(super) fn pin(&self, key: Key, t: &Q) -> Option<usize> {
         self.pins.get(&(key, t.clone())).copied()
+    }
+
+    pub(super) fn marked(&self, key: Key, t: &Q) -> bool {
+        self.pin(key, t).is_some() || self.hidden.contains_key(&(key, t.clone()))
+    }
+    // The two roots on the radical line lie on opposite sides of the
+    // centre line. Its sign pairs the clocks without any distance test.
+    pub(super) fn circles(&mut self, loops: &[Loop], x: Key, y: Key) -> Result<Vec<[Q; 2]>> {
+        let (p, r) = support(span(loops, x))?;
+        let (q, s) = support(span(loops, y))?;
+        let intervals = |key| -> Result<Vec<(bool, Interval)>> {
+            let arc = span(loops, key);
+            let d: Vec<_> = arc
+                .controls
+                .iter()
+                .map(|h| {
+                    let a = affine(h);
+                    (distance(&a, &p) - &r - distance(&a, &q) + &s) * &h[2]
+                })
+                .collect();
+            let mut out = vec![];
+            for t in polynomial::irrational_intervals(&d, 128)? {
+                if !intersect(&t)? {
+                    continue;
+                }
+                let hull = bezier::restrict(&arc.controls, &t[0], &t[1])?;
+                let [lo, hi] = limits(
+                    hull.iter()
+                        .map(|h| planar::orient(&p, &q, &affine(h)))
+                        .collect(),
+                );
+                if !lo.is_positive() && !hi.is_negative() {
+                    return Err("unresolved circular root pair".into());
+                }
+                out.push((lo.is_positive(), t));
+            }
+            Ok(out)
+        };
+        let mut hits = vec![];
+        let second = intervals(y)?;
+        for (sign, a) in intervals(x)? {
+            for (_, b) in second.iter().filter(|(other, _)| *other == sign) {
+                for (key, t) in [(x, &a), (y, b)] {
+                    if self.hidden.insert((key, mid(t)), t.clone()).is_some() {
+                        return Err("multiple circular incidence".into());
+                    }
+                }
+                hits.push([mid(&a), mid(b)]);
+            }
+        }
+        Ok(hits)
     }
 
     pub(super) fn isolate(&mut self, loops: &[Loop], x: Key, y: Key) -> Result<Vec<[Q; 2]>> {
@@ -102,7 +154,9 @@ impl Plan {
             for (j, m) in l.iter().enumerate() {
                 let mut last: Option<(Q, Q)> = None;
                 for t in m {
-                    let [lo, hi] = if let Some(k) = self.pin((i, j), t) {
+                    let [lo, hi] = if let Some(bounds) = self.hidden.get(&((i, j), t.clone())) {
+                        bounds
+                    } else if let Some(k) = self.pin((i, j), t) {
                         let r = &self.roots[k];
                         if r.line == (i, j) {
                             &r.u
@@ -394,6 +448,12 @@ impl Plan {
     ) -> Result<Vec<Contact>> {
         let mut active = BTreeMap::<usize, BTreeSet<Key>>::new();
         for (e, _, _) in walls.iter() {
+            if e.range
+                .iter()
+                .any(|t| self.hidden.contains_key(&(e.source, t.clone())))
+            {
+                return Err("irrational event on retained circular boundary".into());
+            }
             for k in e.pins.into_iter().flatten() {
                 active.entry(k).or_default().insert(e.source);
             }

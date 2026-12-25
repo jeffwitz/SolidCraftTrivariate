@@ -158,6 +158,16 @@ fn atoms(
                                 .unwrap()
                                 .isolate(loops, (i, a), (j, b))?
                         }
+                        Err(e)
+                            if e == UNRESOLVED
+                                && x.controls.len() == 3
+                                && y.controls.len() == 3
+                                && plan.is_some() =>
+                        {
+                            plan.as_deref_mut()
+                                .unwrap()
+                                .circles(loops, (i, a), (j, b))?
+                        }
                         Err(e) => return Err(e),
                     };
                     for [u, v] in contacts {
@@ -166,7 +176,7 @@ fn atoms(
                         }
                         for ((k, h), t) in [((i, a), u), ((j, b), v)] {
                             if !marks[k][h].insert(t.clone())
-                                && plan.as_ref().is_some_and(|p| p.pin((k, h), &t).is_some())
+                                && plan.as_ref().is_some_and(|p| p.marked((k, h), &t))
                             {
                                 return Err("unresolved multiple contact".into());
                             }

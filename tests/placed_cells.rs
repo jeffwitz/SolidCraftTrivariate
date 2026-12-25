@@ -132,3 +132,28 @@ fn explicit_ceiling_must_be_positive_and_cannot_loosen_the_budget() {
     assert_eq!(a.body, b.body);
     assert_eq!(c[0].position, d[0].position);
 }
+
+#[test]
+fn erased_circle_crossings_leave_the_analytic_slot() {
+    use std::f64::consts::PI;
+    for (raw, length) in [
+        (
+            include_str!("regressions/hidden_circles/01_short_slot.export.json"),
+            6.0,
+        ),
+        (
+            include_str!("regressions/hidden_circles/02_long_slot_control.export.json"),
+            10.0,
+        ),
+    ] {
+        let source = parse(raw).unwrap();
+        let (section, contacts) = placed_cells(&source).unwrap();
+        assert!(contacts.is_empty());
+        section.body.validate_interface_orientation().unwrap();
+        let v = slot_oracle::oracle::checked_moments(&section.body, true, |_| true).unwrap()[0];
+        let reference = (80. * 50. - 8. * length - 16. * PI) * 10.;
+        assert!((v - reference).abs() < 1e-6);
+    }
+}
+#[path = "references/stations/mod.rs"]
+mod slot_oracle;

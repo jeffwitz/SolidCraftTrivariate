@@ -97,7 +97,7 @@ strictly ordered, disjoint intervals on both clocks with an intervening
 rational witness. The midpoint keys serve to label the original atoms.
 An event wholly inside a void never enters placement. Require both
 supports at retained crossings. Refuse unresolved order, one-sided
-vertices, ambiguous ownership and irrational circle/circle crossings.
+vertices, ambiguous ownership and retained irrational circle/circle crossings.
 
 For a retained vertex, bound local size below by the minimum incident
 radius, line length and distance to every other finite segment or
@@ -197,3 +197,30 @@ For proposed cuts and column corners, two straight portions of one entity and so
 ### Hidden circle crossings
 
 On the individual placement path isolate both radical-line quadratics exactly and pair by certified centre-line sign. Split the original membership witnesses and discard an irrational circle pair only when no incident boundary survives. Any retained endpoint or ambiguous order refuses. Check the short and long slot volume against rectangle plus disk and keep the exposed intersecting bores refusal.
+
+### Planar column symmetries
+
+For individual placement, retry a rejected column in the other seven
+signed permutations of the planar axes. Carry the oriented source
+intervals. Restore the physical coordinates and transpose U and V on
+reflection to preserve positive orientation. Transpose the knots, grids
+and side indices as well. Recheck the tensor body and assembled traces.
+
+Reversing a generated circular quadrant exchanges unequal endpoint
+weights. A geometric reflection alone cannot reproduce its opposite
+parametrization. If the first build fails, retry the whole arrangement
+with the reflected clock on all generated quadrants before splitting.
+For the quadratic net multiply control i by (w0/w2)^i. This positive
+projective change fixes both endpoints and preserves the circular locus.
+Recompute the events, contact bounds and assembly. The interval labels
+refer to the selected generated clock. Report it via
+`LayeredSection.reflected_clock` and `STEM.clock.txt` (direct or reflected).
+No input spline is reparametrized. If both builds fail return the first
+error. There is no relaxation of the angle, storage or cost checks.
+
+Run `python3 scripts/check_column_frames.py target/iter/examples/layered_section build/column-frames`
+in a fresh directory. Require one verdict per history over eight views
+of each of the 60 seeded histories, at least 50 successful histories and
+all four translated and rescaled public controls. Compare material with
+`check_placed_cells.compare` using the input and result directories.
+The gate compares acceptance. Equivalent plans can differ.

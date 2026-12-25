@@ -157,3 +157,18 @@ fn erased_circle_crossings_leave_the_analytic_slot() {
 }
 #[path = "references/stations/mod.rs"]
 mod slot_oracle;
+
+#[test]
+fn mirrored_hole_layouts_have_the_same_material() {
+    for raw in [
+        include_str!("regressions/column_frames/05_plate_orientation.export.json"),
+        include_str!("regressions/column_frames/06_plate_orientation_mirrored.export.json"),
+    ] {
+        let (section, contacts) = placed_cells(&parse(raw).unwrap()).unwrap();
+        assert!(contacts.is_empty());
+        section.body.validate_interface_orientation().unwrap();
+        let v = slot_oracle::oracle::checked_moments(&section.body, true, |_| true).unwrap()[0];
+        let reference = 80. * 52. * 18. - 6. * 52. * 9. - 4. * 9. * std::f64::consts::PI * 18.;
+        assert!((v - reference).abs() < 1e-6);
+    }
+}

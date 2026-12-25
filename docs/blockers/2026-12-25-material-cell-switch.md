@@ -49,7 +49,7 @@ the partition in a dimensionless frame. Extend certified event ordering
 and clearance to mixed profiles before changing the default route.
 No tolerance relaxation or isolated geometry workaround is requested.
 
-## Update after individual contact placement
+## Individual contact placement baseline at 150afc4cf
 
 These are capability checks on public and generated examples. The
 private histories have not been run. The old modes remain available.
@@ -95,6 +95,6 @@ This comparison does not imply equality with the undisplaced design.
 Next isolate checked wide controls from legacy integer inputs. A trial
 changing just four-component arrays had 366 compilation errors. A
 blanket width change is unsuitable for production. Audit read/write,
-products, ABI and downstream transforms before migration. Keep the
-absolute cap until the large-scale policy is resolved. Require the
+products, ABI and downstream transforms before migration. The [relative default decision](../decisions/2026-12-25-ordered-cells.md)
+now makes the absolute cap optional on this route. Require the
 remaining public gates and a new blind replay before route retirement.

@@ -336,6 +336,7 @@ fn boundary(
 pub(in crate::section_patches::regular::columns) fn build(
     history: Vec<Feature>,
     bounded_events: bool,
+    reverse_clock: bool,
     contacts: Option<(Option<&Q>, &mut Vec<Contact>)>,
 ) -> Result<(LayeredSection, Vec<TranslationCertificate>)> {
     let stock = &history[0];
@@ -389,9 +390,14 @@ pub(in crate::section_patches::regular::columns) fn build(
                 }
             } else {
                 support(s)?;
+                if reverse_clock {
+                    let lambda = &s.controls[0][2] / &s.controls[2][2];
+                    s.controls = crate::exact::speed::change_clock(&s.controls, &lambda);
+                }
             }
         }
     }
+    let retry = contacts.is_some();
     let (regions, shared) = boundary(&history, &loops, &ids, contacts)?;
     let mut columns = vec![];
     for (band, edges) in regions {
@@ -401,7 +407,7 @@ pub(in crate::section_patches::regular::columns) fn build(
         return Err("empty material".into());
     }
     Ok((
-        assemble_columns(columns, shared, sources, false, true)?,
+        assemble_columns(columns, shared, sources, false, true, retry)?,
         certs,
     ))
 }

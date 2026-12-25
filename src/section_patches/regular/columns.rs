@@ -2,6 +2,7 @@
 //! intact and restrict only regions on shared lateral faces.
 mod bounded;
 mod clocks;
+mod symmetry;
 pub use clocks::{normalize_clocks, ClockChange};
 mod join;
 mod overlay;
@@ -16,6 +17,8 @@ type Result<T> = std::result::Result<T, String>;
 
 #[derive(Debug)]
 pub struct LayeredSection {
+    /// All generated circular quadrants use the reflected half-angle clock.
+    pub reflected_clock: bool,
     pub body: NurbsBody,
     /// One physical-height P1 report per occupied planar cell.
     pub reports: Vec<quality::Report>,
@@ -131,7 +134,7 @@ fn construct(mut input: Sketch, align: bool) -> Result<LayeredSection> {
     }
     let sources = prepare(&mut input)?;
     let (columns, shared) = overlay::plan(input)?;
-    assemble_columns(columns, shared, sources, align, false)
+    assemble_columns(columns, shared, sources, align, false, false)
 }
 
 /// Experimental, ordered SolidCraft histories. No retry through a legacy route.
@@ -140,7 +143,7 @@ pub fn material_cells(
     relative: bool,
 ) -> Result<(LayeredSection, Vec<TranslationCertificate>)> {
     let features = crate::section_patches::solidcraft_columns::ordered(export)?;
-    overlay::arrangement::ordered::build(features, relative, None)
+    overlay::arrangement::ordered::build(features, relative, false, None)
 }
 
 pub use overlay::arrangement::ordered::Contact;
@@ -160,15 +163,20 @@ pub fn placed_cells_with_cap(
         return Err("expected positive contact limit in mm".into());
     }
     let (input, frame) = crate::section_patches::solidcraft_columns::units::normalize(export)?;
-    let features = crate::section_patches::solidcraft_columns::ordered(&input)?;
-    let limit = cap.as_ref().map(|x| (x / &frame.unit).pow(2));
-    let mut contacts = vec![];
-    let (body, _) = overlay::arrangement::ordered::build(
-        features,
-        false,
-        Some((limit.as_ref(), &mut contacts)),
-    )?;
-    physical(body, contacts, frame, cap)
+    let run = |reverse_clock: bool| {
+        let features = crate::section_patches::solidcraft_columns::ordered(&input)?;
+        let limit = cap.as_ref().map(|x| (x / &frame.unit).pow(2));
+        let mut contacts = vec![];
+        let (mut body, _) = overlay::arrangement::ordered::build(
+            features,
+            false,
+            reverse_clock,
+            Some((limit.as_ref(), &mut contacts)),
+        )?;
+        body.reflected_clock = reverse_clock;
+        physical(body, contacts, &frame, cap.clone())
+    };
+    run(false).or_else(|first| run(true).map_err(|_| first))
 }
 
 /// Preserve the unit once during planning, then return the usual body in
@@ -176,11 +184,11 @@ pub fn placed_cells_with_cap(
 fn physical(
     mut a: LayeredSection,
     mut contacts: Vec<Contact>,
-    frame: crate::section_patches::solidcraft_columns::units::Frame,
+    frame: &crate::section_patches::solidcraft_columns::units::Frame,
     cap: Option<Q>,
 ) -> Result<(LayeredSection, Vec<Contact>)> {
-    let unit = frame.unit;
-    let origin = frame.origin;
+    let unit = frame.unit.clone();
+    let origin = frame.origin.clone();
     let restore = |p: &mut [Q; 2]| {
         for i in 0..2 {
             p[i] = &p[i] * &unit + &origin[i]
@@ -229,6 +237,7 @@ fn assemble_columns(
     sources: Sources,
     align: bool,
     ordered: bool,
+    retry: bool,
 ) -> Result<LayeredSection> {
     let expected = join::domains(&columns, &shared, ordered)?;
     let mut out = LayeredSection {
@@ -240,11 +249,12 @@ fn assemble_columns(
         },
         reports: vec![],
         shared_regions: 0,
+        reflected_clock: false,
     };
     let mut walls = BTreeMap::new();
     for (i, column) in columns.into_iter().enumerate() {
         append(
-            &mut out, &mut walls, &shared, &expected, &sources, i, column, align,
+            &mut out, &mut walls, &shared, &expected, &sources, i, column, align, retry,
         )?;
     }
     out.shared_regions = join::connect(&mut out.body, walls, expected, ordered)?;
@@ -262,10 +272,10 @@ fn append(
     i: usize,
     column: Column,
     align: bool,
+    retry: bool,
 ) -> Result<()> {
     let Column { sketch, z, caps } = column;
-    let result =
-        quality::weighted(sketch, align, true).map_err(|e| format!("column {i}: {e:?}"))?;
+    let result = symmetry::plan(sketch, align, retry).map_err(|e| format!("column {i}: {e}"))?;
     out.reports.push(result.report);
     let name = |id: &str| format!("column{i}/{id}");
     for mut parent in result.body.parents {

@@ -83,6 +83,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let step = answer.body.export_step_split_edges()?;
     if mode.as_deref() == Some("--placed") {
+        let clock = if answer.reflected_clock {
+            "reflected"
+        } else {
+            "direct"
+        };
+        println!("generated quadrant clock {clock}");
+        std::fs::write(format!("{stem}.clock.txt"), clock)?;
         print!("{placements}");
         std::fs::write(format!("{stem}.contacts.txt"), placements)?;
     }

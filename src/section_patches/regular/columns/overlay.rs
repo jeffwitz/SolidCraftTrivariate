@@ -64,16 +64,16 @@ pub(super) fn plan(input: Sketch) -> Result<Plan> {
     {
         return Err("only additions above stock are supported".into());
     }
-    if input
-        .operations
-        .iter()
-        .any(|o| !o.add && o.z[1] > input.height)
-    {
-        return crossing::plan_crossing(input);
-    }
+    // Choose the topology before planning any chart. Never retry a failed
+    // regularity, storage or incidence check on a different partition.
     let input = match curved_skeleton::disjoint_boundaries(input.clone()) {
         Ok(s) => s,
-        Err(_) => return clip::strip(input),
+        Err(_) => {
+            if let Ok(plan) = clip::strip(input.clone()) {
+                return Ok(plan);
+            }
+            return arrangement::assemble(input);
+        }
     };
     let loops: Vec<_> = std::iter::once(&input.outer)
         .chain(input.operations.iter().map(|o| &o.contour))
@@ -131,5 +131,5 @@ pub(super) fn plan(input: Sketch) -> Result<Plan> {
     Ok((cells, shared))
 }
 
+mod arrangement;
 mod clip;
-mod crossing;

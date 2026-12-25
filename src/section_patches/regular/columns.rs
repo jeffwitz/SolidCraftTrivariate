@@ -103,7 +103,9 @@ pub fn layered_section(recipe: &Json) -> Result<LayeredSection> {
     };
     let mut walls = BTreeMap::new();
     for (i, column) in columns.into_iter().enumerate() {
-        append(&mut out, &mut walls, &shared, &sources, i, column)?;
+        append(
+            &mut out, &mut walls, &shared, &expected, &sources, i, column,
+        )?;
     }
     out.shared_regions = join::connect(&mut out.body, walls, expected)?;
     let total = out.reports.iter().map(|r| r.after).sum();
@@ -115,6 +117,7 @@ fn append(
     out: &mut LayeredSection,
     walls: &mut join::Walls,
     shared: &BTreeSet<String>,
+    expected: &join::Domains,
     sources: &Sources,
     i: usize,
     column: Column,
@@ -173,7 +176,7 @@ fn append(
                 format!("feature/{id}/wall")
             };
             if shared.contains(&entity) {
-                join::add(walls, wall, i, &z)?;
+                join::add(walls, expected, wall, i, &z)?;
                 continue;
             }
         }

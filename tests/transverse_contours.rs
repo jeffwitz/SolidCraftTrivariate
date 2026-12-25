@@ -126,7 +126,11 @@ fn unsafe_events_and_reordered_cuts_refuse_atomically() {
         data::circle("vertex", [17, 14], 5, 17),
         data::circle("outside", [20, 1], 5, 17),
         data::circle("overrun", [20, 20], 5, 18),
-        poly("four", &[[10, 14], [50, 14], [50, 26], [10, 26]], Some(17)),
+        poly(
+            "corner",
+            &[[10, 10], [50, 10], [50, 26], [10, 26]],
+            Some(17),
+        ),
         poly(
             "collinear",
             &[[12, 14], [20, 14], [20, 26], [12, 26]],

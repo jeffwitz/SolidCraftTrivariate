@@ -15,6 +15,7 @@ order and a count of the new interface rectangles.
   these effects commute on open height intervals. Sort this class by operation
   ID for deterministic output. A [through cut across a raised level](transverse-contours.md)
   extends to the new top and uses the original operation order.
+- Use the [material overlay](planar-overlay.md) for transverse intersections and allow through removals inside a raised level.
 - Require the common exact homotopy certificate for disjoint boundaries
   before computing nesting on endpoint polygons. Each child loop removes
   its footprint from the parent cell, regardless of occupancy. Classify

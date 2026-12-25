@@ -3,7 +3,7 @@
 mod reference;
 use solidcraft_trivariate::{
     json::parse,
-    section_patches::columns::{aligned_layered_section, bounded_layered_section, layered_section},
+    section_patches::columns::{aligned_layered_section, bounded_columns, layered_section},
 };
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
@@ -11,14 +11,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let stem = args.next().ok_or("missing output stem")?;
     let recipe = parse(&input)?;
     let (answer, cert) = match args.next().as_deref() {
-        None => (layered_section(&recipe)?, None),
-        Some("--aligned") => (aligned_layered_section(&recipe)?, None),
-        Some("--bounded") => bounded_layered_section(&recipe)?,
+        None => (layered_section(&recipe)?, vec![]),
+        Some("--aligned") => (aligned_layered_section(&recipe)?, vec![]),
+        Some("--bounded") => bounded_columns(&recipe)?,
         _ => return Err("unknown mode".into()),
     };
     let volume = reference::oracle::checked_moments(&answer.body, true, |_| true)?[0];
     println!("{volume}");
-    if let Some(c) = cert {
+    for c in cert {
         println!(
             "bounded translation {:?} {} {} events {} bound_mm2 {}",
             c.operation_id, c.shift[0], c.shift[1], c.events, c.bound_mm2

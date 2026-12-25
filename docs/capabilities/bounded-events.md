@@ -1,8 +1,10 @@
 # Capability · Bounded irrational trim events
 
-Call `columns::bounded_layered_section` explicitly. The exact entry point
+Call `columns::bounded_columns` explicitly. It returns one certificate per
+translated operation, in input order. The single-certificate compatibility
+API `bounded_layered_section` refuses multiple translations. The exact entry point
 keeps refusing nonrational intersections. Return the native body together
-with an optional translation certificate. Only absence of the certificate
+with its translation certificates. Only an empty certificate list
 denotes exact construction on the quantized input. The diagnostic example
 accepts `--bounded` and prints the operation, displacement in mm, event
 count and squared Euclidean bound in mm². Keep this evidence with the
@@ -10,14 +12,22 @@ diagnostic STEP. No change to production persistence, replay or the solver.
 
 ## Admitted class and proof
 
-One moving removal has a simple positive-weight rational contour. Every
-other contour has affine edges. Seek a common normal translation making
+Moving removals have simple positive-weight rational contours. For each
+profile seek a common normal translation against the fixed affine loops making
 the transverse quadratic events rational while preserving all source
 clocks. Try rational parameters in increasing denominator order up to
 1024. This is a search limit. All predicates and the comparison with
 `APPROX²` use rational arithmetic.
 
-For every fixed edge and moving span over the entire translation:
+For a moving profile and any other non-affine contour, require strictly
+disjoint swept control boxes for every span pair. Include the original
+and final controls on both sides. Positive weights bound each span by
+its control hull. Rigid translation keeps the entire sweep inside this
+box, including when both profiles move. Check the original nets before
+applying any shifts. Refuse an unresolved pair, including contact.
+The global displacement envelope is the maximum of the individual bounds.
+
+For every fixed affine edge and moving span over the entire translation:
 
 - Exclude contact by disjoint swept control boxes or a strict common
   half-plane, or require opposite endpoint signs on a quadratic with
@@ -51,6 +61,10 @@ python3 scripts/check_bounded_opening.py target/iter/examples/layered_section /t
 Use a FreeCAD Python environment and SolidCraft CLI. The 50 seeded tests
 compare with independent circular-segment measures, including translated,
 rotated and scaled placements. Check atomic contacts and the exact mode.
+The public examples in `tests/regressions/external_overlay` are transcribed
+from the external review archive, independent of the private draws.
+An additional 50 seeded two-motion cases check the cut area with the
+two certified translations, and a touching pair must refuse.
 The STEP comparison records differences against the original SolidCraft
 body and separately requires agreement with a FreeCAD construction using
 the certified displacement. Never count bounded results as exact.

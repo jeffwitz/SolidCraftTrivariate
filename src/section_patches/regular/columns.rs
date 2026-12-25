@@ -102,9 +102,18 @@ pub struct TranslationCertificate {
 pub fn bounded_layered_section(
     recipe: &Json,
 ) -> Result<(LayeredSection, Option<TranslationCertificate>)> {
+    let (result, mut certs) = bounded_columns(recipe)?;
+    if certs.len() > 1 {
+        return Err("multiple motions require bounded_columns".into());
+    }
+    Ok((result, certs.pop()))
+}
+
+/// One certificate per moving operation, in input order. Empty means exact.
+pub fn bounded_columns(recipe: &Json) -> Result<(LayeredSection, Vec<TranslationCertificate>)> {
     let mut input = curved_skeleton::column_input(recipe)?;
-    let cert = bounded::adapt(&mut input)?;
-    Ok((construct(input, false)?, cert))
+    let certs = bounded::adapt(&mut input)?;
+    Ok((construct(input, false)?, certs))
 }
 
 fn construct(mut input: Sketch, align: bool) -> Result<LayeredSection> {

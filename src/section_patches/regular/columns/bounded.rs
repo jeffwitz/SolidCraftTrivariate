@@ -1,4 +1,4 @@
-//! A single rational translation of a curved profile, with a swept
+//! Independent rational translations of curved profiles, with a swept
 //! certificate against every other operand. Never perturb endpoints alone.
 use super::*;
 use crate::{
@@ -119,21 +119,39 @@ fn certify_pair(line: &Line, s: &Span, delta: &P, limit: &Q) -> Result<Option<Q>
     }
     Ok(Some(bound))
 }
-// All fixed profiles are affine. Reject any other curved operand rather
-// than treating its chord polygon as the obstacle.
-fn obstacles(input: &Sketch, moving: usize) -> Result<Vec<Line>> {
-    std::iter::once(&input.outer)
-        .chain(
-            input
-                .operations
-                .iter()
-                .enumerate()
-                .filter(|(i, _)| *i != moving)
-                .map(|(_, o)| &o.contour),
-        )
-        .flat_map(|l| &l.spans)
-        .map(Line::new)
-        .collect()
+// Only fully affine profiles are stationary line obstacles. Every other
+// profile must pass the swept-box test below, including mixed profiles.
+fn affine_loop(l: &Loop) -> bool {
+    l.spans
+        .iter()
+        .all(|s| s.controls.len() == 2 && s.controls[0][2] == s.controls[1][2])
+}
+
+fn swept(span: &Span, delta: Option<&P>) -> Vec<P> {
+    let mut pts: Vec<_> = span.controls.iter().map(affine).collect();
+    if let Some(d) = delta {
+        pts.extend(span.controls.iter().map(|h| {
+            let p = affine(h);
+            [&p[0] + &d[0], &p[1] + &d[1]]
+        }));
+    }
+    pts
+}
+
+fn separate(a: &Loop, b: &Loop, x: Option<&P>, y: Option<&P>) -> Result<()> {
+    for s in &a.spans {
+        let p = swept(s, x);
+        for t in &b.spans {
+            let q = swept(t, y);
+            if !(0..2).any(|k| {
+                p.iter().all(|u| q.iter().all(|v| u[k] < v[k]))
+                    || p.iter().all(|u| q.iter().all(|v| u[k] > v[k]))
+            }) {
+                return Err("unproved separation of swept curved profiles".into());
+            }
+        }
+    }
+    Ok(())
 }
 
 fn certificate(lines: &[Line], spans: &[Span], delta: &P, limit: &Q) -> Result<(usize, Q)> {
@@ -176,52 +194,85 @@ fn candidate(line: &Line, span: &Span, lines: &[Line], spans: &[Span]) -> Result
     Err("no bounded common event clock".into())
 }
 
-pub(super) fn adapt(sketch: &mut Sketch) -> Result<Option<TranslationCertificate>> {
-    for i in 0..sketch.operations.len() {
-        let op = &sketch.operations[i];
-        if op.add || op.contour.spans.iter().all(|s| s.controls.len() == 2) {
-            continue;
+fn motion(op: &Operation, lines: &[Line]) -> Result<Option<TranslationCertificate>> {
+    let mut spans = op.contour.spans.clone();
+    for s in &mut spans {
+        s.controls = bezier::remove_common_factor(&s.controls);
+        if s.controls.len() < 2 || s.controls.iter().any(|h| !h[2].is_positive()) {
+            return Err("invalid curved tool".into());
         }
-        let Ok(lines) = obstacles(sketch, i) else {
-            continue;
-        };
-        let mut spans = op.contour.spans.clone();
-        for s in &mut spans {
-            s.controls = bezier::remove_common_factor(&s.controls);
-            if s.controls.len() < 2 || s.controls.iter().any(|h| !h[2].is_positive()) {
-                return Err("invalid curved tool".into());
+    }
+    for line in lines {
+        for s in &spans {
+            let net = &s.controls;
+            if net.len() != 3 || clear(line, net) {
+                continue;
             }
-        }
-        for line in &lines {
-            for s in &spans {
-                let net = &s.controls;
-                if net.len() != 3 || clear(line, net) {
-                    continue;
-                }
-                let d: Vec<_> = net.iter().map(|h| line.side(h)).collect();
-                if d[0].signum() == d[2].signum() || polynomial::rational_crossings(&d).is_some() {
-                    continue;
-                }
-                let [lo, hi] = bracket(line, net)?;
-                if bezier::restrict(net, &lo, &hi)?.iter().any(|h| {
-                    let u = line.projection(&affine(h));
-                    u <= Q::zero() || u >= Q::one()
-                }) {
-                    continue;
-                }
-                let (shift, events, bound_mm2) = candidate(line, s, &lines, &spans)?;
-                let operation_id = op.operation_id.clone();
-                for piece in &mut sketch.operations[i].contour.spans {
-                    translate(&mut piece.controls, &shift);
-                }
-                return Ok(Some(TranslationCertificate {
-                    operation_id,
-                    shift,
-                    events,
-                    bound_mm2,
-                }));
+            let d: Vec<_> = net.iter().map(|h| line.side(h)).collect();
+            if d[0].signum() == d[2].signum() || polynomial::rational_crossings(&d).is_some() {
+                continue;
             }
+            let [lo, hi] = bracket(line, net)?;
+            if bezier::restrict(net, &lo, &hi)?.iter().any(|h| {
+                let u = line.projection(&affine(h));
+                u <= Q::zero() || u >= Q::one()
+            }) {
+                continue;
+            }
+            let (shift, events, bound_mm2) = candidate(line, s, lines, &spans)?;
+            let operation_id = op.operation_id.clone();
+            return Ok(Some(TranslationCertificate {
+                operation_id,
+                shift,
+                events,
+                bound_mm2,
+            }));
         }
     }
     Ok(None)
+}
+
+pub(super) fn adapt(input: &mut Sketch) -> Result<Vec<TranslationCertificate>> {
+    let mut motions = BTreeMap::new();
+    let mut curved = vec![];
+    let mut lines = vec![];
+    for (i, l) in std::iter::once(&input.outer)
+        .chain(input.operations.iter().map(|o| &o.contour))
+        .enumerate()
+    {
+        if affine_loop(l) {
+            for s in &l.spans {
+                lines.push(Line::new(s)?);
+            }
+        } else {
+            curved.push((i, l))
+        }
+    }
+    for &(i, _) in &curved {
+        if i == 0 {
+            continue;
+        }
+        let op = &input.operations[i - 1];
+        if !op.add {
+            if let Some(m) = motion(op, &lines)? {
+                motions.insert(i, m);
+            }
+        }
+    }
+    // Prove simultaneous motions on the immutable original nets. Neither
+    // sequential translations nor endpoint-only boxes certify the sweep.
+    let shift = |i: usize| motions.get(&i).map(|m| &m.shift);
+    for (k, &(i, a)) in curved.iter().enumerate() {
+        for &(j, b) in &curved[k + 1..] {
+            if shift(i).is_some() || shift(j).is_some() {
+                separate(a, b, shift(i), shift(j))?
+            }
+        }
+    }
+    for (&i, m) in &motions {
+        for piece in &mut input.operations[i - 1].contour.spans {
+            translate(&mut piece.controls, &m.shift);
+        }
+    }
+    Ok(motions.into_values().collect())
 }

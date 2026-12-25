@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Claim · external exact replay passed.**
+**25 December 2026 · Capability · bounded neighboring curves.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -19,7 +19,7 @@ and the unified section planner opt-in.
 |---|---|---|
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
-| Lot 2 | [Planar overlay](capabilities/planar-overlay.md), [bounded events](capabilities/bounded-events.md) and [internal weights](capabilities/column-weights.md) | Opt-in only. Analysis admission remains open. |
+| Lot 2 | [Overlay](capabilities/planar-overlay.md), [bounded neighbors](capabilities/bounded-events.md) and [weights](capabilities/column-weights.md) | Opt-in only. Analysis admission remains open. |
 | Field | [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field. Direct rational Q2 identification fails. No default solver change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
@@ -28,7 +28,9 @@ and the unified section planner opt-in.
 
 ## Current work
 
-- [External exact replay](results/external-overlay-review.md) passed at `16fd3a5e8` with 42/50 complete and no false solids. The draw is spent. Keep the 200 exploratory cases separate. Next address remote curves, two-corner faces, cuts beside bores and explicit clock changes.
+- Bounded mode now checks swept boxes against other curves and returns one certificate per translated tool. Unresolved pairs refuse.
+
+- [External exact replay](results/external-overlay-review.md) passed at `16fd3a5e8` with 42/50 complete and no false solids. The draw is spent. Keep the 200 exploratory cases separate. Keep the seven public regressions separate from private data.
 
 - The optional common weights preserve internal cut clocks. The public development check still finds incompatible ratios between columns. Keep the strong trace method. No weak coupling or mechanical promotion.
 

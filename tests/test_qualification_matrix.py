@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -12,7 +13,29 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import qualification_matrix as matrix
 import qualification_suites as driver
+import qualification_rust as rust
 sys.path.pop(0)
+
+
+def cargo_plan():
+    def target(kind, name, path):
+        return dict(kind=[kind], name=name, src_path='/repo/' + path,
+                    test=kind != 'example', doctest=kind == 'lib')
+    return dict(packages=[dict(manifest_path='/repo/Cargo.toml', targets=[
+        target('lib', 'sample', 'src/lib.rs'), target('bin', 'tool', 'src/main.rs'),
+        target('test', 'cli', 'tests/cli.rs'), target('test', 'brand_new', 'tests/new.rs'),
+        target('example', 'demo', 'examples/example.rs')])])
+
+
+OK = 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.1s'
+EXAMPLE = '{"reason":"compiler-artifact","profile":{"test":false},"target":{"name":"demo","kind":["example"]}}'
+LOGS = {
+    't3-rust-a': '\n'.join(['     Running tests/cli.rs (exe)', OK, EXAMPLE]),
+    't3-rust-b': '\n'.join(['     Running unittests src/lib.rs (exe)', OK,
+                            '     Running unittests src/main.rs (exe)', OK,
+                            '     Running tests/new.rs (exe)', OK.replace('0 filtered', '6 filtered'),
+                            OK, '   Doc-tests sample', OK]),
+}
 
 
 class Matrix(unittest.TestCase):
@@ -25,7 +48,7 @@ class Matrix(unittest.TestCase):
 
     def generate(self, bad=None):
         def execute(root, folder, name):
-            (folder / f'{name}.log').write_text(name)
+            (folder / f'{name}.log').write_text(LOGS.get(name, name))
             return int(name == bad)
 
         with patch.object(driver, 'execute', execute), contextlib.redirect_stdout(io.StringIO()), \
@@ -36,7 +59,8 @@ class Matrix(unittest.TestCase):
                 self.assertEqual(code, int(bad in suites))
 
     def collect(self):
-        return matrix.collect(self.root, self.source, 'run-1', 'parent')
+        with patch.object(rust, 'discover', side_effect=cargo_plan):
+            return matrix.collect(self.root, self.source, 'run-1', 'parent')
 
     def test_exact_coverage(self):
         self.generate()
@@ -44,6 +68,10 @@ class Matrix(unittest.TestCase):
         self.assertEqual(report['status'], 'pass')
         self.assertEqual(tuple(report['results']), driver.SUITES)
         self.assertEqual(len(report['results']), 18)
+        shards = report['results']['t3-rust']['shards']
+        self.assertEqual(set(shards), set(rust.SHARDS))
+        self.assertEqual(sum(r['tests'] for r in shards.values()), 5)
+        self.assertEqual(sum(r['examples'] for r in shards.values()), 1)
         for group in matrix.GROUPS:
             path = self.root / group / 'summary.json'
             self.assertEqual(json.loads(path.read_text())['status'], 'part passed')
@@ -81,12 +109,12 @@ class Matrix(unittest.TestCase):
                 self.collect()
         for key, value in [('exit', 1), ('exit', False), ('seconds', -1), ('log_sha256', None)]:
             record = json.loads(original)
-            record['results']['t3-rust'][key] = value
+            record['results']['t3-rust-a'][key] = value
             path.write_text(json.dumps(record))
             with self.subTest(key=key), self.assertRaises(ValueError):
                 self.collect()
         path.write_text(original)
-        log = path.parent / 't3-rust.log'
+        log = path.parent / 't3-rust-a.log'
         log.write_text('substituted')
         with self.assertRaises(ValueError):
             self.collect()
@@ -97,5 +125,58 @@ class Matrix(unittest.TestCase):
     def test_attempt_cannot_be_completed_from_a_different_run(self):
         self.generate()
         (self.root / 'fields').rename(self.root / 'stale')
+        with self.assertRaises(ValueError):
+            self.collect()
+
+    def test_collection_requires_real_coverage_even_with_matching_digests(self):
+        self.generate()
+        for group, name, invalid in [
+            ('rust', 't3-rust-a', LOGS['t3-rust-a'].replace(EXAMPLE, '')),
+            ('rust', 't3-rust-a', LOGS['t3-rust-a'] + '\n' + EXAMPLE),
+            ('rust', 't3-rust-a', LOGS['t3-rust-a'].replace('0 filtered', '1 filtered')),
+            ('rust-extra', 't3-rust-b', LOGS['t3-rust-b'].split('   Doc-tests')[0]),
+            ('rust-extra', 't3-rust-b', LOGS['t3-rust-b'].replace('new.rs', 'cli.rs')),
+            ('rust-extra', 't3-rust-b', LOGS['t3-rust-b'] + '\n' + OK),
+        ]:
+            folder = self.root / group
+            summary = folder / 'summary.json'
+            original = summary.read_text()
+            log = folder / f'{name}.log'
+            log.write_text(invalid)
+            record = json.loads(original)
+            record['results'][name]['log_sha256'] = matrix.file_hash(log)
+            summary.write_text(json.dumps(record))
+            with self.subTest(group=group, invalid=invalid), self.assertRaises(ValueError):
+                self.collect()
+            log.write_text(LOGS[name])
+            summary.write_text(original)
+
+    def test_discovery_not_timing_history_controls_coverage(self):
+        a, b = [rust.plan(cargo_plan(), shard) for shard in rust.SHARDS]
+        common = ('cargo', 'test', '--locked', '--offline', '--profile', 'checked', '--no-fail-fast')
+        self.assertEqual(a.commands, ((*common, '--test', 'cli'),
+                                     ('cargo', 'build', '--locked', '--offline', '--profile',
+                                      'checked', '--examples', '--message-format=json-render-diagnostics')))
+        self.assertEqual(b.commands, ((*common, '--lib', '--bin', 'tool', '--test', 'brand_new'),
+                                      (*common, '--doc')))
+        self.assertEqual(b.tests, ('src/lib.rs', 'src/main.rs', 'tests/new.rs', 'Doc-tests sample'))
+        with patch.object(rust, 'discover', side_effect=cargo_plan), \
+                patch.object(rust.subprocess, 'run') as command, contextlib.redirect_stdout(io.StringIO()):
+            command.side_effect = [SimpleNamespace(returncode=code) for code in (1, 0)]
+            self.assertEqual(rust.run('t3-rust-b'), 1)
+            self.assertEqual([call.args[0] for call in command.call_args_list], list(b.commands))
+            for call in command.call_args_list:
+                self.assertEqual(call.kwargs['env']['T3_CHECKED_PROFILE'], '1')
+
+    def test_unhandled_build_selection_and_empty_shard_fail_closed(self):
+        for change in [{'required-features': ['extra']}, {'kind': ['custom-build']},
+                       {'name': 'not_previously_seen'}]:
+            data = cargo_plan()
+            data['packages'][0]['targets'][2].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                rust.plan(data, 't3-rust-a')
+
+    def test_second_shard_failure_is_binding(self):
+        self.generate('t3-rust-b')
         with self.assertRaises(ValueError):
             self.collect()

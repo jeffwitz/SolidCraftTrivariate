@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · internal column weights.**
+**25 December 2026 · Claim · independent overlay replay pending.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -28,7 +28,9 @@ and the unified section planner opt-in.
 
 ## Current work
 
-- The optional common weights preserve internal cut clocks. The public development check still finds incompatible ratios between columns. Keep the strong trace method. The external draw is pending.
+- [External protocol](plans/2026-12-25-external-overlay-review.md) freezes the ordinary exact path at `16fd3a5e8`. The reviewer holds the original 50 histories. No private result yet.
+
+- The optional common weights preserve internal cut clocks. The public development check still finds incompatible ratios between columns. Keep the strong trace method. No weak coupling or mechanical promotion.
 
 - A through slot that disconnects the stock must refuse before export. The overlay checks connectivity across complete column incidence.
 

@@ -131,5 +131,5 @@ pub(super) fn plan(input: Sketch) -> Result<Plan> {
     Ok((cells, shared))
 }
 
-mod arrangement;
+pub(super) mod arrangement;
 mod clip;

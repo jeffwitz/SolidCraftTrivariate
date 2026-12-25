@@ -35,7 +35,11 @@ fn coverage(mut ranges: Vec<[Q; 2]>) -> Result<Vec<[Q; 2]>> {
 
 // Record intended incidence before planning. Two equally truncated traces
 // must not certify each other. A clipped separator uses its actual subspan.
-pub(super) fn domains(columns: &[Column], shared: &BTreeSet<String>) -> Result<Domains> {
+pub(super) fn domains(
+    columns: &[Column],
+    shared: &BTreeSet<String>,
+    ordered: bool,
+) -> Result<Domains> {
     let mut domains = Domains::new();
     for (i, column) in columns.iter().enumerate() {
         let sketch = &column.sketch;
@@ -51,7 +55,7 @@ pub(super) fn domains(columns: &[Column], shared: &BTreeSet<String>) -> Result<D
                 t.sort();
                 let key = (s.entity_id.clone(), src.span_index, t);
                 let owners = domains.entry(key).or_default();
-                if !owners.insert(i) || owners.len() > 2 {
+                if !owners.insert(i) || (!ordered && owners.len() > 2) {
                     return Err("invalid source multiplicity".into());
                 }
             }
@@ -63,7 +67,7 @@ pub(super) fn domains(columns: &[Column], shared: &BTreeSet<String>) -> Result<D
         if previous.is_some_and(|p| p.0 == k.0 && p.1 == k.1 && p.2[1] > k.2[0]) {
             return Err("overlapping source atoms".into());
         }
-        if v.len() == 2 {
+        if v.len() >= 2 {
             paired.insert(k.0.clone());
         }
         previous = Some(k);
@@ -78,8 +82,15 @@ pub(super) fn domains(columns: &[Column], shared: &BTreeSet<String>) -> Result<D
     loop {
         let start = reached.len();
         for owners in domains.values() {
-            if !reached.is_disjoint(owners) {
-                reached.extend(owners.iter().copied());
+            for &i in owners {
+                if reached.contains(&i) {
+                    for &j in owners {
+                        if !ordered || overlap(columns[i].z.clone(), columns[j].z.clone()).is_some()
+                        {
+                            reached.insert(j);
+                        }
+                    }
+                }
             }
         }
         if reached.len() == columns.len() {
@@ -195,6 +206,10 @@ fn pair(body: &mut NurbsBody, left: &[Wall], right: &[Wall], expected: Vec<[Q; 2
             w.expose(body, &z)?;
         }
     }
+    stitch(body, left, right, &z)
+}
+
+fn stitch(body: &mut NurbsBody, left: &[Wall], right: &[Wall], z: &[Q; 2]) -> Result<()> {
     for a in left {
         for b in right {
             if let Some(t) = overlap(a.range(), b.range()) {
@@ -213,7 +228,44 @@ fn pair(body: &mut NurbsBody, left: &[Wall], right: &[Wall], expected: Vec<[Q; 2
     Ok(())
 }
 
-pub(super) fn connect(body: &mut NurbsBody, walls: Walls, mut expected: Domains) -> Result<usize> {
+// A planar atom may support more than two columns but at most two
+// owners at any open height. Check the entire source clock on each one.
+fn stack(body: &mut NurbsBody, sides: &BTreeMap<usize, Vec<Wall>>, expected: [Q; 2]) -> Result<()> {
+    let mut breaks = BTreeSet::new();
+    for walls in sides.values() {
+        if coverage(walls.iter().map(Wall::range).collect())? != vec![expected.clone()] {
+            return Err("uncovered stack source".into());
+        }
+        breaks.extend(walls[0].z.clone());
+    }
+    for w in breaks.into_iter().collect::<Vec<_>>().windows(2) {
+        let z = [w[0].clone(), w[1].clone()];
+        let owners = sides
+            .values()
+            .filter(|v| v[0].z[0] <= z[0] && z[1] <= v[0].z[1])
+            .collect::<Vec<_>>();
+        match owners.as_slice() {
+            [] => {}
+            [side] => {
+                for wall in *side {
+                    let mut part = wall.design.clone();
+                    part.region = wall.region(wall.range(), z.clone())?;
+                    body.boundary_regions.push(part);
+                }
+            }
+            [a, b] => stitch(body, a, b, &z)?,
+            _ => return Err("nonmanifold vertical atom".into()),
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn connect(
+    body: &mut NurbsBody,
+    walls: Walls,
+    mut expected: Domains,
+    ordered: bool,
+) -> Result<usize> {
     if walls.len() != expected.len() {
         return Err("missing column incidence".into());
     }
@@ -221,6 +273,10 @@ pub(super) fn connect(body: &mut NurbsBody, walls: Walls, mut expected: Domains)
     for (key, sides) in walls {
         if expected.remove(&key) != Some(sides.keys().copied().collect()) {
             return Err("unexpected column incidence".into());
+        }
+        if ordered {
+            stack(body, &sides, key.2)?;
+            continue;
         }
         let mut it = sides.into_values();
         let a = it.next().ok_or("missing source")?;

@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · local closure of height grids.**
+**25 December 2026 · Capability · ordered material cells.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -19,6 +19,7 @@ and the unified section planner opt-in.
 |---|---|---|
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
+| Ordered cells | [History, arrangement and assembly](capabilities/material-cells.md) | Explicit `--cells` and `--cells-relative`. General spline and plugin routes unchanged. |
 | SolidCraft columns | [History translator](capabilities/solidcraft-column-timeline.md) and decimal recipe intake | Candidate only. Require independent host verification. |
 | Lot 2 | [Overlay and curved separation](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md), [cavity supports](capabilities/cavity-supports.md), [oblique gaps](capabilities/projected-hole-gaps.md), [smooth rims](capabilities/smooth-stock-collar.md) and [bounded curved and straight tools](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
 | Column heights | [Local closure](capabilities/column-height-closure.md) for affine extrusions | Offline. No global field qualification. |
@@ -31,7 +32,9 @@ and the unified section planner opt-in.
 
 ## Current work
 
-- [Local height closure](capabilities/column-height-closure.md) checks both directions on the same side of each wall. On the public decimal input with normalized clocks it removes the opposite-direction obstruction. One contour obstruction remains. Do not infer solver admission. Next, close contour grids locally and check the global strong constraints before a new solve.
+- [Owner decisions](decisions/2026-12-25-ordered-cells.md) freeze individual shape fixes and set the relative column budget to 10⁻⁶. [Ordered cells](capabilities/material-cells.md) assemble all 22 in-scope gestures. The 50 mixed cases and two actual host frame exports passed both directed STEP differences. These are synthetic controls. [Hold the switch](blockers/2026-12-25-material-cell-switch.md) for native width, scale invariance, mixed placement and migration tests. Defer IGA work. Keep the laboratory set private.
+
+- [Local height closure](capabilities/column-height-closure.md) checks both directions on the same side of each wall. On the public decimal input with normalized clocks it removes the opposite-direction obstruction. One contour obstruction remains. Do not infer solver admission. Resume contour closure and global constraints only after the material switch.
 
 - [Recessed openings](capabilities/cavity-supports.md) reuse the extreme ray construction only if no ring or separator survives. Keep the two-pocket case exact and the crossing bore explicitly bounded.
 

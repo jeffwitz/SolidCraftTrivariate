@@ -171,13 +171,25 @@ fn certificate(lines: &[Line], spans: &[Span], delta: &P, limit: &Q) -> Result<(
     Ok((count, worst))
 }
 
-fn candidate(line: &Line, span: &Span, lines: &[Line], spans: &[Span]) -> Result<(P, usize, Q)> {
+fn candidate(
+    line: &Line,
+    span: &Span,
+    lines: &[Line],
+    spans: &[Span],
+    relative_limit: Option<&Q>,
+) -> Result<(P, usize, Q)> {
     let [t, _] = bracket(line, &span.controls)?;
     let limit = Q::new(APPROX.numerator.into(), APPROX.denominator.into()).pow(2);
+    let limit = relative_limit.map_or(limit.clone(), |v| limit.min(v.clone()));
+    let budget = if relative_limit.is_some() {
+        16384
+    } else {
+        1024
+    };
     // Enumerate in increasing denominator order. This is a search
     // budget only. All acceptance predicates are exact.
     let mut seen = BTreeSet::new();
-    for d in 1..=1024 {
+    for d in 1..=budget {
         let den = Q::from_integer(d.into());
         let r = (&t * &den).round() / den;
         if r.is_zero() || r.is_one() || !seen.insert(r.clone()) {
@@ -194,7 +206,12 @@ fn candidate(line: &Line, span: &Span, lines: &[Line], spans: &[Span]) -> Result
     Err("no bounded common event clock".into())
 }
 
-fn motion(contour: &Loop, id: &str, lines: &[Line]) -> Result<Option<TranslationCertificate>> {
+fn motion(
+    contour: &Loop,
+    id: &str,
+    lines: &[Line],
+    relative_limit: Option<&Q>,
+) -> Result<Option<TranslationCertificate>> {
     let mut spans = contour.spans.clone();
     for s in &mut spans {
         s.controls = bezier::remove_common_factor(&s.controls);
@@ -219,7 +236,7 @@ fn motion(contour: &Loop, id: &str, lines: &[Line]) -> Result<Option<Translation
             }) {
                 continue;
             }
-            let (shift, events, bound_mm2) = candidate(line, s, lines, &spans)?;
+            let (shift, events, bound_mm2) = candidate(line, s, lines, &spans, relative_limit)?;
             let operation_id = id.to_owned();
             return Ok(Some(TranslationCertificate {
                 operation_id,
@@ -233,6 +250,12 @@ fn motion(contour: &Loop, id: &str, lines: &[Line]) -> Result<Option<Translation
 }
 
 pub(super) fn adapt(input: &mut Sketch) -> Result<Vec<TranslationCertificate>> {
+    adapt_with_limit(input, None)
+}
+fn adapt_with_limit(
+    input: &mut Sketch,
+    relative_limit: Option<&Q>,
+) -> Result<Vec<TranslationCertificate>> {
     let mut motions = BTreeMap::new();
     let mut curved = vec![];
     let mut lines = vec![];
@@ -254,7 +277,7 @@ pub(super) fn adapt(input: &mut Sketch) -> Result<Vec<TranslationCertificate>> {
         }
         let op = &input.operations[i - 1];
         if !op.add {
-            if let Some(m) = motion(&op.contour, &op.operation_id, &lines)? {
+            if let Some(m) = motion(&op.contour, &op.operation_id, &lines, relative_limit)? {
                 motions.insert(i, m);
             }
         }
@@ -273,7 +296,7 @@ pub(super) fn adapt(input: &mut Sketch) -> Result<Vec<TranslationCertificate>> {
                 .iter()
                 .map(Line::new)
                 .collect::<Result<Vec<_>>>()?;
-            if let Some(mut m) = motion(&input.outer, &op.operation_id, &edges)? {
+            if let Some(mut m) = motion(&input.outer, &op.operation_id, &edges, relative_limit)? {
                 m.shift = m.shift.map(|v| -v);
                 motions.insert(i + 1, m);
             }
@@ -307,4 +330,64 @@ pub(super) fn adapt(input: &mut Sketch) -> Result<Vec<TranslationCertificate>> {
         }
     }
     Ok(motions.into_values().collect())
+}
+
+// For a single stock with mutually separated removal profiles, a lower
+// bound on the local scale follows from the quadrant radii, edge lengths,
+// and the largest separating coordinate gap between each pair of tools.
+pub(super) fn relative(input: &mut Sketch) -> Result<Vec<TranslationCertificate>> {
+    use crate::tolerance::COLUMN_RELATIVE;
+    let mut size = None;
+    let mut include = |d: Q| size = Some(size.take().map_or(d.clone(), |s: Q| s.min(d)));
+    for contour in std::iter::once(&input.outer).chain(input.operations.iter().map(|o| &o.contour))
+    {
+        for s in &contour.spans {
+            if s.controls.len() == 2 {
+                include(Line::new(s)?.len)
+            } else {
+                let net = bezier::remove_common_factor(&s.controls);
+                let [a, b, c] = net.as_slice() else {
+                    return Err("relative placement requires lines or quadrants".into());
+                };
+                let radius = distance2(&affine(a), &affine(b));
+                if radius != distance2(&affine(b), &affine(c)) {
+                    return Err("noncanonical quadrant".into());
+                }
+                include(radius);
+            }
+        }
+    }
+    for (i, op) in input.operations.iter().enumerate() {
+        if affine_loop(&op.contour) == affine_loop(&input.outer) || op.add {
+            return Err("relative placement requires straight against circular profiles".into());
+        }
+        for other in &input.operations[..i] {
+            let bounds = |l: &Loop, k: usize| {
+                let mut v = l
+                    .spans
+                    .iter()
+                    .flat_map(|s| s.controls.iter())
+                    .map(|h| affine(h)[k].clone())
+                    .collect::<Vec<_>>();
+                v.sort();
+                [v[0].clone(), v.last().unwrap().clone()]
+            };
+            let mut gap = Q::zero();
+            for k in 0..2 {
+                let [a, b] = bounds(&op.contour, k);
+                let [c, d] = bounds(&other.contour, k);
+                gap = gap.max(a - d).max(c - b);
+            }
+            if gap.is_zero() {
+                return Err("uncertified local clearance".into());
+            }
+            include(gap.pow(2));
+        }
+    }
+    let factor = Q::new(
+        COLUMN_RELATIVE.numerator.into(),
+        COLUMN_RELATIVE.denominator.into(),
+    );
+    let limit = size.ok_or("empty local scale")? * factor.pow(2);
+    adapt_with_limit(input, Some(&limit))
 }

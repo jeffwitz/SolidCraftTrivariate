@@ -4,7 +4,7 @@ mod reference;
 use solidcraft_trivariate::{
     json::parse,
     section_patches::columns::{
-        aligned_layered_section, bounded_columns, layered_section, normalize_clocks,
+        aligned_layered_section, bounded_columns, layered_section, material_cells, normalize_clocks,
     },
     section_patches::solidcraft_columns::{decimal_recipe, timeline_recipe},
 };
@@ -17,7 +17,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if args.next().is_some() {
         return Err("only one mode is supported".into());
     }
-    let recipe = if recipe.field("family").is_ok() {
+    let cells = matches!(mode.as_deref(), Some("--cells" | "--cells-relative"));
+    let recipe = if cells {
+        recipe
+    } else if recipe.field("family").is_ok() {
         decimal_recipe(&recipe)?
     } else {
         timeline_recipe(&recipe)?
@@ -28,6 +31,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let mut normalized = None;
     let (answer, cert) = match mode.as_deref() {
+        Some("--cells") => material_cells(&recipe, false)?,
+        Some("--cells-relative") => material_cells(&recipe, true)?,
         Some("--aligned-clocks") => {
             let (copy, changes) = normalize_clocks(&recipe)?;
             let result = aligned_layered_section(&copy)?;
@@ -48,7 +53,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
     let step = answer.body.export_step_split_edges()?;
-    std::fs::write(format!("{stem}.recipe.json"), recipe.to_string())?;
+    if !cells {
+        std::fs::write(format!("{stem}.recipe.json"), recipe.to_string())?;
+    }
     if let Some((copy, changes)) = normalized {
         std::fs::write(format!("{stem}.normalized.json"), copy.to_string())?;
         let mut record = String::new();

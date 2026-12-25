@@ -131,7 +131,26 @@ fn construct(mut input: Sketch, align: bool) -> Result<LayeredSection> {
     }
     let sources = prepare(&mut input)?;
     let (columns, shared) = overlay::plan(input)?;
-    let expected = join::domains(&columns, &shared)?;
+    assemble_columns(columns, shared, sources, align, false)
+}
+
+/// Experimental, ordered SolidCraft histories. No retry through a legacy route.
+pub fn material_cells(
+    export: &Json,
+    relative: bool,
+) -> Result<(LayeredSection, Vec<TranslationCertificate>)> {
+    let features = crate::section_patches::solidcraft_columns::ordered(export)?;
+    overlay::arrangement::ordered::build(features, relative)
+}
+
+fn assemble_columns(
+    columns: Vec<Column>,
+    shared: BTreeSet<String>,
+    sources: Sources,
+    align: bool,
+    ordered: bool,
+) -> Result<LayeredSection> {
+    let expected = join::domains(&columns, &shared, ordered)?;
     let mut out = LayeredSection {
         body: NurbsBody {
             parents: vec![],
@@ -148,7 +167,7 @@ fn construct(mut input: Sketch, align: bool) -> Result<LayeredSection> {
             &mut out, &mut walls, &shared, &expected, &sources, i, column, align,
         )?;
     }
-    out.shared_regions = join::connect(&mut out.body, walls, expected)?;
+    out.shared_regions = join::connect(&mut out.body, walls, expected, ordered)?;
     let total = out.reports.iter().map(|r| r.after).sum();
     quality::verify(&out.body, total, &Q::one()).map_err(|e| format!("column assembly: {e:?}"))?;
     Ok(out)

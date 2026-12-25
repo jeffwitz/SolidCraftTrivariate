@@ -3,6 +3,7 @@
 use super::*;
 use crate::exact::{bezier, polynomial};
 use curved_skeleton::Span;
+pub(in crate::section_patches::regular::columns) mod ordered;
 type Marks = Vec<Vec<BTreeSet<Q>>>;
 
 fn reverse(s: &mut Span) {

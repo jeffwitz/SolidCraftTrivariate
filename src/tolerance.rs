@@ -19,6 +19,12 @@ pub const SECTION_ANGLE_NORMAL: usize = 20;
 /// Maximum ratio of speeds along a regular section side.
 pub const SECTION_SPEED_RATIO: usize = 4;
 
+/// Dimensionless upper bound for relative placement of column events.
+pub const COLUMN_RELATIVE: RationalMeasure = RationalMeasure {
+    numerator: 1,
+    denominator: 1_000_000,
+};
+
 /// Default certified approximation envelope: one micrometer.
 pub const APPROX: RationalMeasure = RationalMeasure {
     numerator: 1,

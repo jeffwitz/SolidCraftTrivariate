@@ -3,7 +3,7 @@
 | ID | Decision |
 |---|---|
 | D1 — ownership | The kernel owns native bodies. The plugin refuses host construction, including host Booleans with native tools. Mechanical solves require a native body. |
-| D2 — approximation | Certified approximation defaults to `APPROX = 1 µm`. It is configurable per request. A value above 10 µm requires an explicit request field. |
+| D2 — approximation | For column events the owner approved a local relative limit of `10⁻⁶` on 25 December 2026. See [ordered cells](2026-12-25-ordered-cells.md) for scope and migration. Other certified approximations default to `APPROX = 1 µm`, configurable per request. A value above 10 µm requires an explicit request field. |
 | D3 — persistence | Store the native operand in a sidecar in the document companion directory, keyed by host feature identity and content hash. STEP carries only the key and hash. Continue reading legacy STEP-comment operands. |
 | D4 — geometry before analysis | Boundary-parametric singularities, including collapsed rows, rails, edges, vertices and complete faces, are admissible when physical geometry is certified: target error, exact interfaces, closed shell, full material coverage, and no fold, reversal, self-intersection or overlap. No strict positive Jacobian is required on the entire closed parameter domain and singularities are not limited to contact rails. Record their locus. IGA qualification is deferred and is not a CAD-construction gate. Prefer existing supports and fewer logical volumes; do not repartition solely for deferred simulation. See [decision](../decisions/2026-11-30-cad-first-singular-geometry.md). |
 | D5 — order | Qualify lines and circular arcs first, certified offsets of general rational curves next, and vertex junctions last. |

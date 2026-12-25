@@ -416,6 +416,25 @@ pub(crate) fn polynomial_square_root(p: &Polynomial) -> Option<Polynomial> {
     (mul(&root, &root) == p).then(|| trim(root))
 }
 
+/// All simple real roots for degree at most two. A non-rational, repeated
+/// or indeterminate root cannot certify transverse rational splitting.
+pub(crate) fn rational_crossings(bernstein: &[BigRational]) -> Option<Vec<BigRational>> {
+    match bernstein_to_power(bernstein).as_slice() {
+        [a] if !a.is_zero() => Some(vec![]),
+        [a, b] => Some(vec![-a / b]),
+        [a, b, c] => {
+            let d = b * b - a * c * BigInt::from(4);
+            if d.is_negative() {
+                return Some(vec![]);
+            }
+            let r = rational_sqrt(&d)?;
+            let den = c * BigInt::from(2);
+            Some(vec![(-b - &r) / &den, (-b + r) / den])
+        }
+        _ => None,
+    }
+}
+
 pub(crate) fn rational_sqrt(value: &BigRational) -> Option<BigRational> {
     if value <= &BigRational::zero() {
         return None;

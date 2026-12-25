@@ -1,6 +1,7 @@
 //! Opt-in station sections. Float arrangement candidates must reconstruct
 //! the exact oriented boundary chain before they may enter the native body.
 mod chart;
+pub mod columns;
 pub mod quality;
 pub mod search;
 use super::*;
@@ -303,6 +304,21 @@ fn from_sketch(sketch: Sketch) -> Result<RegularSection, String> {
             }
         }
         seen.push(input);
+    }
+    // A concave span need not end in a reflex corner. Extending its
+    // tangents can duplicate a boundary edge. A single loop already
+    // bounds a disk, so also try its intact chain if no layout survived.
+    // Keep every existing successful partition and the same face audit.
+    if best.is_none()
+        && original.len() == 1
+        && original[0].pieces.iter().any(|p| p.controls.len() > 2)
+    {
+        let intact = ArrangementInput {
+            contours: original,
+            cuts: vec![],
+            designated: Default::default(),
+        };
+        return attempt(&sketch, &reverse, &intact, None, None);
     }
     best.ok_or_else(|| refusal.unwrap_or_else(|| "no section arrangement".into()))
 }

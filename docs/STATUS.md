@@ -1,8 +1,8 @@
 # Project status
 
-**23 December 2026 · Capability · one section planner, not the default.**
-Reduce redundant construction routes without changing the saved design,
-weakening certificates or repartitioning for an analysis target.
+**25 December 2026 · Capability · native column integration.**
+Check the final material against an independent B-rep. Keep S7 separate
+and the unified section planner opt-in.
 
 ## Active contracts
 
@@ -17,7 +17,10 @@ weakening certificates or repartitioning for an analysis target.
 
 | Area | Available | Boundary / next proof |
 |---|---|---|
-| Material | [Regular sections](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
+| Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
+| Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
+| Lot 2 | [Physical-height columns](capabilities/layered-columns.md) and [transverse contour intersections](capabilities/transverse-contours.md) | Opt-in. Ordered through cut across a polygonal height change with two rational events. Field qualification remains open. |
+| Field | [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field. Direct rational Q2 identification fails. No default solver change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
 | P5–P6 | Curves, pockets and route retirement remain open | No removal before independent U0 coverage, host and mechanical gates. |
@@ -25,11 +28,33 @@ weakening certificates or repartitioning for an analysis target.
 
 ## Current work
 
+- Integration of #330–336 against `0d2f3c8c3` awaits one overnight T3 on the combined tree. Keep the pilot branches separate. No default planner change.
+
+- [Native column traces](results/native-column-traces/README.md) pass on 299 interfaces
+  across 22 bodies with shared trace nodes and element-local lifts. The primary
+  load screen missed one stress gate. After refinement all 54 mechanical
+  checks passed, but the one-ring marking rule covered one entire coarse grid.
+  Next control refinement cost before solver integration.
+  No owner decision.
+
+- [Layered replay](reviews/2026-12-24-corpus25/README.md#physical-height-columns)
+  completes 21 of 22 layered histories, including raised material and the
+  full-width step. The separate chamfer route brings the native union to
+  22 of 25 known examples. No default change. No owner decision.
+- [22 crossing histories](reviews/2026-12-24-corpus25/crossings.csv) now build
+  whole bodies from uncut profiles. Both SolidCraft STEP and independent
+  FreeCAD constructions agree on material in the development replay.
+  This separate set adds no cases to the 25. Keep D8 and U0.
+- Lot 0 rejects five unsafe removals and a previously accepted revision.
+  All five are explicit CLI refusal tests after the first qualification failure.
+  The separate [overnight T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51674436416) passed for #332 at `c4a4df872` only.
 - #324 integrated #309–318 at `77871e1d`, the tree qualified by [18/18 suites](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51415877930).
 - #326 integrated #319–322 and #325 at `c68d5d9d`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51435671201), [locked policy](capabilities/section-replay.md) covers all six proposals.
 - #327 at `cf380df1`: [18/18](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51439087234) on the [validation gate](validation.md). Plain notes and already marked nightly revisions avoid redundant builds.
 - #328 at `5a905a00`: [T2 + module checks](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51444142552), not T3. [Mixed openings](capabilities/section-bridges.md#reentrant-and-oblique-openings-in-separate-chambers): 19/20 A or B, one D8 refusal and a [conforming-view limitation](blockers/2026-12-23-contracting-section-view.md).
+- [Hosted T3](validation.md#independent-t3-verdicts) splits ordinary Rust targets across two runners. Both logs, examples and doctests are mandatory; the local command is unchanged.
 - P1 can bound curved maps. P3 is polygonal. Next: curved search, then locked hole moves. Keep D8; no waiver requested.
+- Preserve the restricted local NURBS edge constructor as P5–P6 porting research; full-complex trace propagation and qualification remain open ([handoff](plans/2026-12-04-hard-problems-handoff.md#prior-parametric-nurbs-edge-prototype-to-preserve-for-p5p6)).
 - The 502 inputs and reviewer examples are development only. No reserved draw,
   host permissions, solver admission or default planner switch.
 

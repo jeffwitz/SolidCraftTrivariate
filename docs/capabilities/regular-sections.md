@@ -66,3 +66,27 @@ transformed copies, a broken seam, source IDs, area and first moments,
 station replay and STEP. A four-span source may arrive as eight half-spans:
 the test compares the exact oriented union of intervals per authored knot
 span, not the number of wall pieces. Set `STATION_OCCT` and `STATION_OUT` for readback.
+
+## Concave spans on a disk
+
+A change in curvature and a reentrant vertex are different predicates.
+For example, prolonging the opposite end tangent of a quarter arc can
+duplicate the adjacent straight edge. The proposed cut then has no
+second material side. Never discard an unmatched half-edge to fix this.
+
+If every ring arrangement failed on one certified simple curved loop,
+also propose the intact loop without cuts. There are no holes to open.
+Use the same oriented coverage check, chart budget, exact side clocks,
+closed-span determinant and native interface checks. P1 still grades the
+physical-height extrusion separately. No new tolerance, new family,
+change to previously successful layouts or analysis admission. Refuse
+a returning tangent, an invalid loop or an unproved chart.
+
+Run `cargo test --profile iter --locked --offline --test concave_boundary`.
+The supplied corner and 50 seeded cuts include a rotated, scaled and
+translated copy. The 22 pairs in `tests/regressions/concave_cells.jsonl`
+store the controls from the reviewer's generic_crossing.py (seed 24122216)
+and the stock, pad and tool dimensions in millimetres. Check both cells
+and their transformed copies against analytic circular-segment volumes
+and material membership. These are development geometries. Their separate
+certificates do not certify an assembled part.

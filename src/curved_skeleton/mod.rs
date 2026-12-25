@@ -20,7 +20,12 @@ mod validity;
 use crate::json::Json;
 pub(crate) use cells::integral as integral_controls;
 pub(crate) use cells::{choose_scale, coons};
-pub(crate) use input::admits;
+pub(crate) use input::{admits, consistent_gauge, Operation, SourceRef};
+
+/// Column assembly alone accepts a raised addition. Keep ordinary intake strict.
+pub(crate) fn column_input(recipe: &Json) -> Result<Sketch, &'static str> {
+    input::parse_intervals(recipe, true)
+}
 pub(crate) use input::{decimal, parse_section, Loop, Sketch, Span};
 use std::collections::BTreeSet;
 
@@ -106,13 +111,43 @@ pub(crate) fn certify_separate_cut_loops(recipe: &Json) -> Result<(), &'static s
 
 /// The exact refinement whose polygonal homotopy certifies loop orientation.
 pub(crate) fn separated_section(recipe: &Json) -> Result<Sketch, &'static str> {
-    let mut sketch = input::parse_section(recipe)?;
+    certify_separation(input::parse_section(recipe)?)
+}
+
+/// A partial removal needs an interior footprint before face probes can
+/// classify material by layer. Prove each footprint against the stock alone:
+/// other operations may be nested or occupy different height intervals.
+/// Only the proof copy is refined, preserving the authored spans for replay.
+pub(crate) fn certify_partial_removals(sketch: &Sketch) -> Result<(), &'static str> {
+    use num_traits::Zero;
+    for op in &sketch.operations {
+        if op.add || (op.z[0].is_zero() && op.z[1] == sketch.height) {
+            continue;
+        }
+        certify_separation(Sketch {
+            base_operation_id: sketch.base_operation_id.clone(),
+            outer: sketch.outer.clone(),
+            height: sketch.height.clone(),
+            operations: vec![op.clone()],
+        })
+        .map_err(|_| "section_partial_cut_not_certified_inside_stock")?;
+    }
+    Ok(())
+}
+
+pub(crate) fn certify_separation(sketch: Sketch) -> Result<Sketch, &'static str> {
+    let sketch = disjoint_boundaries(sketch)?;
+    validity::separate_holes(&sketch)?;
+    Ok(sketch)
+}
+
+/// Prove the common homotopy before classifying a possibly nested arrangement.
+pub(crate) fn disjoint_boundaries(mut sketch: Sketch) -> Result<Sketch, &'static str> {
     minimum_spans(&mut sketch)?;
     loop {
         let mut conflicts = validity::conflicts(&sketch);
         conflicts.extend(validity::uncertified_simple_spans(&sketch));
         if conflicts.is_empty() {
-            validity::separate_holes(&sketch)?;
             return Ok(sketch);
         }
         bisect(&mut sketch, &conflicts)?;

@@ -236,7 +236,7 @@ pub fn native_body(recipe: &Json) -> Result<NurbsBody> {
 /// parents build; otherwise the refusal of the best plan.
 pub fn native_body_rings(recipe: &Json) -> Result<NurbsBody> {
     let mut refusal = None;
-    for plan in super::certified_ring_plans(recipe, &[]) {
+    for plan in super::certified_ring_plans(super::section_input(recipe)?) {
         match plan.and_then(checked) {
             Ok(body) => return Ok(body),
             Err(e) => refusal = refusal.or(Some(e)),
@@ -367,8 +367,11 @@ pub fn native_body_capped_reported(
     recipe: &Json,
     caps: &[super::caps::CapTreatment],
 ) -> Result<CappedBody> {
+    let sketch = super::section_input(recipe)?;
     let base = (0..super::ring_variant_count())
-        .find(|&k| super::ring_plan(recipe, k).is_some_and(|p| p.and_then(checked).is_ok()))
+        .find(|&k| {
+            super::ring_plan_once(&sketch, k, None).is_some_and(|p| p.and_then(checked).is_ok())
+        })
         .ok_or("section_patches_no_ring_plan")?;
     let mut refusal = None;
     let plans: Vec<usize> = std::iter::once(base)
@@ -376,7 +379,7 @@ pub fn native_body_capped_reported(
         .collect();
     let mut seen = Vec::new();
     for k in plans {
-        let Some(plan) = super::ring_plan_once(recipe, k, Some(&mut seen)) else {
+        let Some(plan) = super::ring_plan_once(&sketch, k, Some(&mut seen)) else {
             continue;
         };
         match plan.and_then(|p| checked_capped(p, caps, true)) {

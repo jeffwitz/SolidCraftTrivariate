@@ -1,0 +1,183 @@
+//! Opt-in layered sections. Keep every uninterrupted material column
+//! intact and restrict only regions on shared lateral faces.
+mod join;
+mod overlay;
+use super::*;
+use crate::{
+    curved_skeleton::{Loop, Operation, SourceRef},
+    nurbs_body::DesignBoundaryRegion,
+};
+use num_traits::Signed;
+
+type Result<T> = std::result::Result<T, String>;
+
+#[derive(Debug)]
+pub struct LayeredSection {
+    pub body: NurbsBody,
+    /// One physical-height P1 report per occupied planar cell.
+    pub reports: Vec<quality::Report>,
+    pub shared_regions: usize,
+}
+
+struct Column {
+    sketch: Sketch,
+    z: [Q; 2],
+    caps: [String; 2],
+}
+
+struct Sources {
+    owners: BTreeMap<String, String>,
+    // Original loop name and design role of each operation.
+    features: BTreeMap<String, (String, &'static str)>,
+}
+
+fn prepare(sketch: &mut Sketch) -> Result<Sources> {
+    let mut features = BTreeMap::new();
+    features.insert(
+        sketch.base_operation_id.clone(),
+        (sketch.outer.recipe_id.clone(), "lateral"),
+    );
+    for o in &sketch.operations {
+        let role = if o.add {
+            "lateral"
+        } else if o.z[0].is_zero() && o.z[1] >= sketch.height {
+            "through_wall"
+        } else {
+            "pocket_wall"
+        };
+        features.insert(o.operation_id.clone(), (o.contour.recipe_id.clone(), role));
+    }
+    let mut owners = BTreeMap::new();
+    let mut seen = BTreeSet::new();
+    for (name, outline) in std::iter::once((&sketch.base_operation_id, &mut sketch.outer)).chain(
+        sketch
+            .operations
+            .iter_mut()
+            .map(|o| (&o.operation_id, &mut o.contour)),
+    ) {
+        if !seen.insert(&outline.recipe_id) {
+            return Err("duplicate column loop".into());
+        }
+        for s in &mut outline.spans {
+            if owners
+                .insert(s.entity_id.clone(), name.clone())
+                .is_some_and(|p| p != *name)
+            {
+                return Err("ambiguous column source".into());
+            }
+            s.source.get_or_insert_with(|| SourceRef {
+                span_index: 0,
+                interval: unit(),
+            });
+        }
+    }
+    Ok(Sources { owners, features })
+}
+
+/// Build a single regular native body. Adds may extend above the stock
+/// from its top plane. This entry point does not change ordinary replay.
+pub fn layered_section(recipe: &Json) -> Result<LayeredSection> {
+    let mut input = curved_skeleton::column_input(recipe)?;
+    // A cut through previously raised material must remain after its operand.
+    if !input
+        .operations
+        .iter()
+        .any(|o| !o.add && o.z[1] > input.height)
+    {
+        input
+            .operations
+            .sort_by(|a, b| a.operation_id.cmp(&b.operation_id));
+    }
+    let sources = prepare(&mut input)?;
+    let (columns, shared) = overlay::plan(input)?;
+    let expected = join::domains(&columns, &shared)?;
+    let mut out = LayeredSection {
+        body: NurbsBody {
+            parents: vec![],
+            interfaces: vec![],
+            boundary_regions: vec![],
+            embedded_edges: vec![],
+        },
+        reports: vec![],
+        shared_regions: 0,
+    };
+    let mut walls = BTreeMap::new();
+    for (i, column) in columns.into_iter().enumerate() {
+        append(&mut out, &mut walls, &shared, &sources, i, column)?;
+    }
+    out.shared_regions = join::connect(&mut out.body, walls, expected)?;
+    let total = out.reports.iter().map(|r| r.after).sum();
+    quality::verify(&out.body, total, &Q::one()).map_err(|e| format!("column assembly: {e:?}"))?;
+    Ok(out)
+}
+
+fn append(
+    out: &mut LayeredSection,
+    walls: &mut join::Walls,
+    shared: &BTreeSet<String>,
+    sources: &Sources,
+    i: usize,
+    column: Column,
+) -> Result<()> {
+    let Column { sketch, z, caps } = column;
+    let result = quality::refined_sketch(sketch).map_err(|e| format!("column {i}: {e:?}"))?;
+    out.reports.push(result.report);
+    let name = |id: &str| format!("column{i}/{id}");
+    for mut parent in result.body.parents {
+        parent.id = name(&parent.id);
+        if !z[0].is_zero() {
+            let net = parent
+                .controls
+                .iter()
+                .map(|h| {
+                    let mut p = h.map(|v| Q::from_integer(v.into()));
+                    p[2] += &z[0] * &p[3].clone();
+                    p
+                })
+                .collect::<Vec<_>>();
+            parent = parent
+                .replace_controls_exact(&net)
+                .map_err(|e| format!("column storage: {e:?}"))?;
+        }
+        out.body.parents.push(parent);
+    }
+    for mut link in result.body.interfaces {
+        link.first.parent_id = name(&link.first.parent_id);
+        link.second.parent_id = name(&link.second.parent_id);
+        out.body.interfaces.push(link);
+    }
+    for mut wall in result.body.boundary_regions {
+        wall.region.parent_id = name(&wall.region.parent_id);
+        if wall.region.axis == 2 {
+            let end = wall.region.upper;
+            let author = &caps[usize::from(end)];
+            let (id, role) = &sources.features[author];
+            let label = if *role == "pocket_wall" {
+                let side = if end { "lower" } else { "upper" };
+                wall.feature = format!("feature/{id}/{side}");
+                "pocket_floor"
+            } else if end {
+                "cap_end"
+            } else {
+                "cap_start"
+            };
+            wall.lineage = native::lineage(author, label, None);
+        } else {
+            let entity = wall.lineage.field("sketch_entity_id")?.text()?.to_string();
+            let owner = sources.owners.get(&entity).ok_or("column source missing")?;
+            let (id, role) = &sources.features[owner];
+            wall.lineage = native::lineage(owner, role, Some(&entity));
+            wall.feature = if *role == "lateral" {
+                format!("outer/{id}")
+            } else {
+                format!("feature/{id}/wall")
+            };
+            if shared.contains(&entity) {
+                join::add(walls, wall, i, &z)?;
+                continue;
+            }
+        }
+        out.body.boundary_regions.push(wall);
+    }
+    Ok(())
+}

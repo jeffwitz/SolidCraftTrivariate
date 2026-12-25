@@ -34,7 +34,7 @@ and the unified section planner opt-in.
 
 - A through slot that disconnects the stock must refuse before export. The overlay checks connectivity across complete column incidence.
 
-- Integration of #330–336 against `0d2f3c8c3` awaits one overnight T3 on the combined tree. Keep the pilot branches separate. No default planner change.
+- The owner requested an immediate [T3 for #337](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51761325178) on `71f6fc122` against `0d2f3c8c3` for #330–336. Review this run before merging. It excludes #338–341 and the pilot branches.
 
 - [Native column traces](results/native-column-traces/README.md) pass on 299 interfaces
   across 22 bodies with shared trace nodes and element-local lifts. The primary

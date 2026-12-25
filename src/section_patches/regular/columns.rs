@@ -163,7 +163,8 @@ fn append(
     align: bool,
 ) -> Result<()> {
     let Column { sketch, z, caps } = column;
-    let result = quality::weighted(sketch, align).map_err(|e| format!("column {i}: {e:?}"))?;
+    let result =
+        quality::weighted(sketch, align, true).map_err(|e| format!("column {i}: {e:?}"))?;
     out.reports.push(result.report);
     let name = |id: &str| format!("column{i}/{id}");
     for mut parent in result.body.parents {

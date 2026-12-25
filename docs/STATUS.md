@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · bounded neighboring curves.**
+**25 December 2026 · Capability · two-corner column faces.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -27,6 +27,8 @@ and the unified section planner opt-in.
 | Delivery | [Native body and feature decisions](decisions/fixed-owner-decisions.md) | Active STEP or replay changes require full T3. CAD validity is not solver admission. |
 
 ## Current work
+
+- [Two-corner faces](capabilities/two-corner-columns.md) use paired fans in optional columns. Independent volume checks include overlapping pockets at different depths. No owner decision.
 
 - Bounded mode now checks swept boxes against other curves and returns one certificate per translated tool. Unresolved pairs refuse.
 

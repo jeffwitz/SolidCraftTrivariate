@@ -355,10 +355,15 @@ pub fn refined_section(recipe: &Json) -> Result<RefinedSection, Failure> {
 }
 
 pub(super) fn refined_sketch(sketch: Sketch) -> Result<RefinedSection, Failure> {
-    weighted(sketch, false)
+    weighted(sketch, false, false)
 }
-pub(super) fn weighted(sketch: Sketch, align: bool) -> Result<RefinedSection, Failure> {
-    let section = super::weighted_sketch(sketch.clone(), align).map_err(Failure::Section)?;
+pub(super) fn weighted(
+    sketch: Sketch,
+    align: bool,
+    column: bool,
+) -> Result<RefinedSection, Failure> {
+    let section =
+        super::weighted_sketch(sketch.clone(), align, column).map_err(Failure::Section)?;
     let mut body = section.witness;
     lift(&mut body, &sketch.height)?;
     refine(body, &sketch, &Q::one(), None).map(|(_, certified)| certified)

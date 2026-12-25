@@ -155,6 +155,38 @@ fn fan(parts: &[Part], corners: &[usize], edge: usize, align: bool) -> Result<Ch
     Ok((bound, maps))
 }
 
+// The two half-side points and either original corner form a
+// three-corner sector. Both fans use the same oriented chord clock.
+fn two_corners(parts: &[Part], corners: &[usize], edge: usize, align: bool) -> Result<Choice> {
+    let [a, b] = corners else {
+        return Err("expected two corners");
+    };
+    let other: Vec<_> = parts[*b..].iter().chain(&parts[..*a]).cloned().collect();
+    let sides = [halves(&parts[*a..*b])?, halves(&other)?];
+    let mut bound = Q::zero();
+    let mut maps = vec![];
+    for i in 0..2 {
+        let j = 1 - i;
+        let mut chain = sides[i].1.clone();
+        let k = chain.len();
+        chain.extend(sides[j].0.clone());
+        let l = chain.len();
+        let weight = |s: usize| {
+            if align {
+                sides[s].1[0].0[0][2].clone()
+            } else {
+                Q::one()
+            }
+        };
+        let chord = weights::straight(&sides[j].2, &sides[i].2, &weight(j), &weight(i))?;
+        chain.push((chord, 2 * edge + i, unit()));
+        let (q, charts) = fan(&chain, &[0, k, l], edge + 1 + 3 * i, align)?;
+        bound = bound.max(q);
+        maps.extend(charts);
+    }
+    Ok((bound, maps))
+}
+
 // A smooth rim has no place for a tensor corner between consecutive
 // exterior arcs. Terminate each side at an *internal* spoke instead.
 // Keep the source arcs (including their clocks and IDs) intact. Chords
@@ -229,13 +261,14 @@ pub(super) fn choose(
     edge: usize,
     locked: Option<Factorization>,
 ) -> Result<PlannedChart> {
-    with_weights(face, edge, locked, false)
+    with_weights(face, edge, locked, false, false)
 }
 pub(super) fn with_weights(
     face: &faces::Face,
     edge: usize,
     locked: Option<Factorization>,
     align: bool,
+    column: bool,
 ) -> Result<PlannedChart> {
     use Factorization::*;
     let parts: Vec<Part> = face
@@ -250,6 +283,9 @@ pub(super) fn with_weights(
     let n = corners.len();
     if n == 0 && locked.is_none_or(|f| f == Smooth) {
         return smooth(&parts, edge, align).map(|(q, m)| (q, m, Smooth));
+    }
+    if column && n == 2 && locked.is_none() {
+        return two_corners(&parts, &corners, edge, align).map(|(q, m)| (q, m, Fan));
     }
     if n < 3 {
         return Err("fewer than three true corners");

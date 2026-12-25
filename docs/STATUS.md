@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · oblique gaps between opening profiles.**
+**25 December 2026 · Capability · literal SolidCraft histories.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -19,6 +19,7 @@ and the unified section planner opt-in.
 |---|---|---|
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
+| SolidCraft columns | [History translator](capabilities/solidcraft-column-timeline.md) and decimal recipe intake | Candidate only. Require independent host verification. |
 | Lot 2 | [Overlay and curved separation](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md), [oblique gaps](capabilities/projected-hole-gaps.md), [smooth rims](capabilities/smooth-stock-collar.md) and [bounded neighbors](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
 | Field | [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field. Direct rational Q2 identification fails. No default solver change. |
@@ -28,6 +29,8 @@ and the unified section planner opt-in.
 | Delivery | [Native body and feature decisions](decisions/fixed-owner-decisions.md) | Active STEP or replay changes require full T3. CAD validity is not solver admission. |
 
 ## Current work
+
+- [Timeline intake](capabilities/solidcraft-column-timeline.md) translates a restricted live history into an exact candidate. Keep 5–10 laboratory histories private. The external review of `a6abaa924` supersedes the contour-only inference. It reports 90/340 complete two-direction matches and 2,590/5,737 incompatible cross-column walls. These are exploratory external observations, not a local qualification.
 
 - [Projected gaps](capabilities/projected-hole-gaps.md) separate openings that overlap along both sketch axes. The two early grid failures pass in the original 50-case generator after ranking planar candidates before P1. Additional counterbores on round stock can still reach the level C cost limit. Keep geometry and IGA admission separate.
 

@@ -208,7 +208,7 @@ fn profile_bounds(profile: &Json, k: usize) -> Result<[Q; 2]> {
     }
     limits(coords.into_iter())
 }
-fn decimals(x: &Q) -> Result<Json> {
+pub(super) fn decimals(x: &Q) -> Result<Json> {
     let q = crate::tolerance::QUANTUM;
     let ticks = x * Q::new(q.denominator.into(), q.numerator.into());
     if !ticks.is_integer() {

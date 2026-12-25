@@ -41,6 +41,7 @@ mod regular;
 pub use regular::{columns, quality, regular_section, search, RegularSection};
 pub mod side_exit;
 mod sketch_input;
+pub mod solidcraft_columns;
 mod through_cut;
 pub use circle_contact::{left_circle_contacts, CircleContact};
 pub use circular_rails::circular_crossing_rails;

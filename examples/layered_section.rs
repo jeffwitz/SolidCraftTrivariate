@@ -6,6 +6,7 @@ use solidcraft_trivariate::{
     section_patches::columns::{
         aligned_layered_section, bounded_columns, layered_section, normalize_clocks,
     },
+    section_patches::solidcraft_columns::{decimal_recipe, timeline_recipe},
 };
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
@@ -15,6 +16,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mode = args.next();
     if args.next().is_some() {
         return Err("only one mode is supported".into());
+    }
+    let recipe = if recipe.field("family").is_ok() {
+        decimal_recipe(&recipe)?
+    } else {
+        timeline_recipe(&recipe)?
+    };
+    if mode.as_deref() == Some("--translate") {
+        std::fs::write(format!("{stem}.recipe.json"), recipe.to_string())?;
+        return Ok(());
     }
     let mut normalized = None;
     let (answer, cert) = match mode.as_deref() {
@@ -38,6 +48,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
     let step = answer.body.export_step_split_edges()?;
+    std::fs::write(format!("{stem}.recipe.json"), recipe.to_string())?;
     if let Some((copy, changes)) = normalized {
         std::fs::write(format!("{stem}.normalized.json"), copy.to_string())?;
         let mut record = String::new();

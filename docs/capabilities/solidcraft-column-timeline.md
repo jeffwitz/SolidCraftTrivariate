@@ -1,0 +1,43 @@
+# Capability · SolidCraft history to material columns
+
+Use the experimental plugin command `build-column-timeline` with an empty
+parameter object and a dedicated companion folder. It reads the live
+`timeline.export_script` response, runs the exact column builder and
+writes `columns.recipe.json`, `columns.body.json` and `columns.step`.
+A successful rerun replaces these exports. Only use the files from a
+successful command. A file-system failure may leave partial output.
+It never imports a STEP, edits the host solid or promotes a candidate
+to a verified operand.
+
+Offline, run `cargo run --profile iter --example layered_section -- export.json out`.
+Use the last result of the SolidCraft script, the script itself, or a
+`sketch_layers_v2` recipe. Append `--translate` to isolate intake and
+write just `out.recipe.json`. This does not certify the Boolean sequence.
+All prior offline modes remain explicit. Use a fresh stem per run.
+
+## Scope
+
+- One active stock starting at z = 0. Literal vertical boxes, cylinders
+  and signed distance extrusions of one XY origin or offset sketch.
+  The latter uses all profiles, one ordered line loop with shared point
+  indices or one circle, excluding construction curves. The exported
+  point positions are the snapshot. No constraint solver is run.
+- A top addition starts on the stock cap. Cuts are within stock height
+  or through raised material. The column operator checks interval
+  coverage, overlay, regularity and topology. Its refusals still apply.
+- A translated loop retains feature identity. Sketch edges carry their
+  source IDs. Quadrants and primitive sides are generated subentities,
+  never a claim of host face identity. Suppressed steps are inactive.
+- Read literal numeric tokens and numeric strings exactly, refusing
+  dimensions off the host quantum. Encode each XYW control net with one
+  primitive integer scale. Decimal polygons use degree-one clamped edges.
+  Keep integer polygons and integer control nets unchanged in recipe intake.
+  Exponents, coefficient sizes and knots retain the existing kernel limits.
+- List unsupported active features by step and ID, including foreign
+  commands, design omissions, expression dimensions, other axes, selected
+  regions, additional stocks, edge treatments and unsupported used sketches.
+  No partial recipe on translation failure. No implicit displacement.
+- Geometry and closed-span certificates are those of the column operator.
+  Host comparison and actual two-direction analysis admission remain separate.
+  No mechanical solve. Tests use three actual SolidCraft 0.63 exports,
+  the public decimal pair and 50 seeded transformed block histories.

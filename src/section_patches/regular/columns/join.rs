@@ -71,6 +71,24 @@ pub(super) fn domains(columns: &[Column], shared: &BTreeSet<String>) -> Result<D
     if paired != *shared {
         return Err("unidentified shared source".into());
     }
+    // A history can remove a full-width strip. Closed boundary shells
+    // alone do not prove that the remaining solid is connected. Each
+    // link below must also pass the positive-height overlap check in pair.
+    let mut reached = BTreeSet::from([0]);
+    loop {
+        let start = reached.len();
+        for owners in domains.values() {
+            if !reached.is_disjoint(owners) {
+                reached.extend(owners.iter().copied());
+            }
+        }
+        if reached.len() == columns.len() {
+            break;
+        }
+        if start == reached.len() {
+            return Err("disconnected column material".into());
+        }
+    }
     Ok(domains)
 }
 

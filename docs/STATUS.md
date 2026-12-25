@@ -28,6 +28,8 @@ and the unified section planner opt-in.
 
 ## Current work
 
+- A through slot that disconnects the stock must refuse before export. The overlay checks connectivity across complete column incidence.
+
 - Integration of #330–336 against `0d2f3c8c3` awaits one overnight T3 on the combined tree. Keep the pilot branches separate. No default planner change.
 
 - [Native column traces](results/native-column-traces/README.md) pass on 299 interfaces

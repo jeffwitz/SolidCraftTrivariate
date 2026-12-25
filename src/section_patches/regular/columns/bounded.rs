@@ -1,4 +1,4 @@
-//! Independent rational translations of curved profiles, with a swept
+//! Independent rational translations of cutting profiles, with a swept
 //! certificate against every other operand. Never perturb endpoints alone.
 use super::*;
 use crate::{
@@ -194,8 +194,8 @@ fn candidate(line: &Line, span: &Span, lines: &[Line], spans: &[Span]) -> Result
     Err("no bounded common event clock".into())
 }
 
-fn motion(op: &Operation, lines: &[Line]) -> Result<Option<TranslationCertificate>> {
-    let mut spans = op.contour.spans.clone();
+fn motion(contour: &Loop, id: &str, lines: &[Line]) -> Result<Option<TranslationCertificate>> {
+    let mut spans = contour.spans.clone();
     for s in &mut spans {
         s.controls = bezier::remove_common_factor(&s.controls);
         if s.controls.len() < 2 || s.controls.iter().any(|h| !h[2].is_positive()) {
@@ -220,7 +220,7 @@ fn motion(op: &Operation, lines: &[Line]) -> Result<Option<TranslationCertificat
                 continue;
             }
             let (shift, events, bound_mm2) = candidate(line, s, lines, &spans)?;
-            let operation_id = op.operation_id.clone();
+            let operation_id = id.to_owned();
             return Ok(Some(TranslationCertificate {
                 operation_id,
                 shift,
@@ -254,8 +254,28 @@ pub(super) fn adapt(input: &mut Sketch) -> Result<Vec<TranslationCertificate>> {
         }
         let op = &input.operations[i - 1];
         if !op.add {
-            if let Some(m) = motion(op, &lines)? {
+            if let Some(m) = motion(&op.contour, &op.operation_id, &lines)? {
                 motions.insert(i, m);
+            }
+        }
+    }
+    // In the tool frame the stock translates by the opposite vector.
+    // The certificate already contains the full *untranslated* restricted
+    // stock net, hence also the event path in the world frame.
+    if !affine_loop(&input.outer) {
+        for (i, op) in input.operations.iter().enumerate() {
+            if op.add || !affine_loop(&op.contour) {
+                continue;
+            }
+            let edges = op
+                .contour
+                .spans
+                .iter()
+                .map(Line::new)
+                .collect::<Result<Vec<_>>>()?;
+            if let Some(mut m) = motion(&input.outer, &op.operation_id, &edges)? {
+                m.shift = m.shift.map(|v| -v);
+                motions.insert(i + 1, m);
             }
         }
     }
@@ -266,6 +286,18 @@ pub(super) fn adapt(input: &mut Sketch) -> Result<Vec<TranslationCertificate>> {
         for &(j, b) in &curved[k + 1..] {
             if shift(i).is_some() || shift(j).is_some() {
                 separate(a, b, shift(i), shift(j))?
+            }
+        }
+    }
+    // The relative certificate above covers only the stock. Every
+    // other tool must be clear of this moving affine loop for the sweep.
+    for (&i, m) in &motions {
+        let a = &input.operations[i - 1].contour;
+        if affine_loop(a) {
+            for (j, op) in input.operations.iter().enumerate() {
+                if j + 1 != i {
+                    separate(a, &op.contour, Some(&m.shift), shift(j + 1))?;
+                }
             }
         }
     }

@@ -19,7 +19,19 @@ clocks. Try rational parameters in increasing denominator order up to
 1024. This is a search limit. All predicates and the comparison with
 `APPROX²` use rational arithmetic.
 
-For a moving profile and any other non-affine contour, require strictly
+For an affine removal on curved stock, work in the tool frame. Certify the
+opposite motion of the stock against all of that tool's edges, then move
+only the tool in world coordinates. The two signed numerators and edge
+projections are identical under this change of frame. The original
+restricted stock hull already contains the world-space event path.
+The full displacement bounds the moving tool away from trims, and the same
+diameter bound covers both endpoints at the trim. Keep the stock fixed.
+Require strict swept separation from every other operation, including
+affine ones. Refuse tangency, ambiguous motion and uncertain separation.
+Exercise two public profiles and 50 seeded placements with quarter turns,
+rescaling and variable height. Preserve the regularity and analysis gates.
+
+For a moving curved tool and any other non-affine contour, require strictly
 disjoint swept control boxes for every span pair. Include the original
 and final controls on both sides. Positive weights bound each span by
 its control hull. Rigid translation keeps the entire sweep inside this

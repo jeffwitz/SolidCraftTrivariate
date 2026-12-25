@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · Planar column symmetries.**
+**25 December 2026 · Capability · Checked parent coefficients.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -17,7 +17,7 @@ and the unified section planner opt-in.
 
 | Area | Available | Boundary / next proof |
 |---|---|---|
-| Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
+| Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents and checked coefficient widths](capabilities/native-nurbs-volumes.md) | Wide storage covers individual parents. Body assembly still uses i64. No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
 | Ordered cells | [History, arrangement and assembly](capabilities/material-cells.md) | Explicit `--cells`, `--cells-relative` and `--placed` (relative contacts, source continuity, hidden events, planar retries). General spline and plugin routes unchanged. |
 | SolidCraft columns | [History translator](capabilities/solidcraft-column-timeline.md) and decimal recipe intake | Candidate only. Require independent host verification. |
@@ -31,6 +31,8 @@ and the unified section planner opt-in.
 | Delivery | [Native body and feature decisions](decisions/fixed-owner-decisions.md) | Active STEP or replay changes require full T3. CAD validity is not solver admission. |
 
 ## Current work
+
+- [Parent coefficients](capabilities/native-nurbs-volumes.md#checked-parent-coefficient-storage) support checked i128 and arbitrary integer control nets. The new reader round-tripped 506 parent records in 25 JSON files, including 112 outside i64. Exact extraction produced 1,376 spans. Inputs came from the checked width experiment (five limits, 16 two-boss histories) and the standard build (four public controls) at `5b0b3e497`. This checks individual volumes only. Keep the assembled route opt-in and its ordinary storage unchanged. Next migrate chart construction, incidence and STEP together before independent replay.
 
 - [Planar column symmetries](capabilities/material-cells.md#planar-column-symmetries) retry rejected columns in signed frames and disclose the generated quadrant clock on the individual placement path. A reflected clock requires a fresh arrangement and full contact checks. The seeded eight-view replay had no verdict changes. The standard build assembled 57 of 60 histories (three disk refusals in every view), the checked width experiment 60 of 60. All four public controls also assembled in eight translated and scaled views. These are engineering checks. Keep the blind draw separate.
 

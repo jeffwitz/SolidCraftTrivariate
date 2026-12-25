@@ -98,3 +98,22 @@ blanket width change is unsuitable for production. Audit read/write,
 products, ABI and downstream transforms before migration. The [relative default decision](../decisions/2026-12-25-ordered-cells.md)
 now makes the absolute cap optional on this route. Require the
 remaining public gates and a new blind replay before route retirement.
+
+## Parent storage boundary
+
+Changing only the component type in the existing parent exposed 90
+compiler errors in a disposable library check. In particular, chart
+construction, block edits, export, the shell splitter and incident
+curves consume the same nets. Narrowing them again would lose the
+expected gains. The generic parent and Bézier block now allow the
+same exact operations and token codec at multiple widths. Keep the
+existing assembly alias until its consumers have migrated. The checked
+width experiment also widens legacy dimensions and intermediates.
+It remains unsuitable for release.
+
+Continue with the chart builder and the incidence and STEP consumers.
+Keep recipe dimensions independent of storage. Check all cross products
+and restored translations in arbitrary precision before narrowing.
+Recheck directed material differences and round-trip the assembled
+JSON. Keep the old route until the new independent blind draw clears
+both gates (115 of 150 overall, 18 of 28 disks).

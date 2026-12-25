@@ -98,6 +98,25 @@ pub(crate) fn encode_at_origin(
     controls: &[[num_rational::BigRational; 4]],
     origin: [i64; 3],
 ) -> Result<Vec<[i64; 4]>, NetError> {
+    encode_controls(controls, origin)
+}
+
+/// Storage width is independent of the integer dimensions of a recipe.
+/// All intermediate arithmetic uses arbitrary precision before narrowing.
+pub trait Coefficient:
+    Clone + Ord + Zero + Into<BigInt> + TryFrom<BigInt> + std::str::FromStr + std::fmt::Display
+{
+}
+impl<
+        T: Clone + Ord + Zero + Into<BigInt> + TryFrom<BigInt> + std::str::FromStr + std::fmt::Display,
+    > Coefficient for T
+{
+}
+
+pub(crate) fn encode_controls<C: Coefficient>(
+    controls: &[[num_rational::BigRational; 4]],
+    origin: [i64; 3],
+) -> Result<Vec<[C; 4]>, NetError> {
     primitive_net(controls)?
         .into_iter()
         .map(|mut p| {
@@ -107,9 +126,9 @@ pub(crate) fn encode_at_origin(
                     p[i] -= shift;
                 }
             }
-            let mut out = [0; 4];
+            let mut out = std::array::from_fn(|_| C::zero());
             for (x, n) in out.iter_mut().zip(p) {
-                *x = n.to_i64().ok_or(NetError::Overflow)?;
+                *x = C::try_from(n).map_err(|_| NetError::Overflow)?;
             }
             Ok(out)
         })

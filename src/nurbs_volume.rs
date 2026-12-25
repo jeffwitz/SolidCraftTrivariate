@@ -3,30 +3,37 @@
 //! Operations are immutable and exact on the stored data. Structural validation
 //! is not a geometric injectivity certificate or an analysis qualification.
 
-use crate::exact::{bezier::Q, spline, spline_tensor as tensor, vector::encode_homogeneous_q};
-use crate::{bracket::BracketBlock, constraint_system::Ratio};
+use crate::exact::{
+    bezier::Q,
+    spline, spline_tensor as tensor,
+    vector::{encode_controls, Coefficient},
+};
+use crate::{bracket::BezierBlock, constraint_system::Ratio};
 use num_traits::{One, ToPrimitive, Zero};
 
 pub use crate::exact::spline::SplineError as NurbsVolumeError;
 type Result<T> = std::result::Result<T, NurbsVolumeError>;
 
+pub type NurbsVolume = TensorParent<i64>;
+pub type WideNurbsVolume = TensorParent<i128>;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NurbsVolume {
+pub struct TensorParent<C> {
     pub id: String,
     pub degrees: [usize; 3],
     pub knots: [Vec<Ratio>; 3],
     pub shape: [usize; 3],
     /// Homogeneous (wx, wy, wz, w), w parameter index fastest, then v, then u.
-    pub controls: Vec<[i64; 4]>,
+    pub controls: Vec<[C; 4]>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BezierCellView {
+pub struct BezierCellView<C = i64> {
     pub parent_id: String,
     /// Intervals in the original parent's parameter coordinates.
     pub domain: [[Ratio; 2]; 3],
     /// Derived identifier and local unit-cube controls, never a new parent.
-    pub block: BracketBlock,
+    pub block: BezierBlock<C>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,7 +69,7 @@ struct ExactNet {
 }
 
 impl ExactNet {
-    fn new(parent: &NurbsVolume) -> Self {
+    fn new<C: Coefficient>(parent: &TensorParent<C>) -> Self {
         Self {
             degrees: parent.degrees,
             knots: parent
@@ -73,7 +80,7 @@ impl ExactNet {
             controls: parent
                 .controls
                 .iter()
-                .map(|h| h.map(|x| Q::from_integer(x.into())))
+                .map(|h| std::array::from_fn(|i| Q::from_integer(h[i].clone().into())))
                 .collect(),
         }
     }
@@ -118,7 +125,7 @@ impl ExactNet {
         })
     }
 
-    fn stored(self, id: String) -> Result<NurbsVolume> {
+    fn stored<C: Coefficient>(self, id: String) -> Result<TensorParent<C>> {
         let knots = self
             .knots
             .into_iter()
@@ -126,12 +133,12 @@ impl ExactNet {
             .collect::<Result<Vec<_>>>()?
             .try_into()
             .map_err(|_| NurbsVolumeError::InvalidKnots)?;
-        NurbsVolume::from_exact(id, self.degrees, knots, self.shape, &self.controls)
+        TensorParent::from_exact(id, self.degrees, knots, self.shape, &self.controls)
     }
 }
 
-impl NurbsVolume {
-    pub fn from_bezier(block: &BracketBlock) -> Result<Self> {
+impl<C: Coefficient> TensorParent<C> {
+    pub fn from_bezier(block: &BezierBlock<C>) -> Result<Self> {
         if block
             .degrees
             .iter()
@@ -170,7 +177,7 @@ impl NurbsVolume {
             return Err(NurbsVolumeError::NonPositiveWeight);
         }
         let controls =
-            encode_homogeneous_q(controls).map_err(|_| NurbsVolumeError::CoefficientOverflow)?;
+            encode_controls(controls, [0; 3]).map_err(|_| NurbsVolumeError::CoefficientOverflow)?;
         let parent = Self {
             id,
             degrees,
@@ -199,7 +206,7 @@ impl NurbsVolume {
             let knots: Vec<_> = self.knots[axis].iter().copied().map(rational).collect();
             spline::validate_knots(self.degrees[axis], &knots, self.shape[axis])?;
         }
-        if self.controls.iter().any(|h| h[3] <= 0) {
+        if self.controls.iter().any(|h| h[3] <= C::zero()) {
             return Err(NurbsVolumeError::NonPositiveWeight);
         }
         Ok(())
@@ -288,7 +295,7 @@ impl NurbsVolume {
         exact.stored(self.id.clone())
     }
 
-    pub fn extract_bezier(&self) -> Result<Vec<BezierCellView>> {
+    pub fn extract_bezier(&self) -> Result<Vec<BezierCellView<C>>> {
         self.validate()?;
         let mut exact = ExactNet::new(self);
         let intervals: [Vec<[Q; 2]>; 3] = exact.knots.clone().map(|k| {
@@ -327,10 +334,10 @@ impl NurbsVolume {
             views.push(BezierCellView {
                 parent_id: self.id.clone(),
                 domain,
-                block: BracketBlock {
+                block: BezierBlock {
                     id: format!("{}::bezier:{}:{}:{}", self.id, cell[0], cell[1], cell[2]),
                     degrees: self.degrees,
-                    controls: encode_homogeneous_q(&controls)
+                    controls: encode_controls(&controls, [0; 3])
                         .map_err(|_| NurbsVolumeError::CoefficientOverflow)?,
                 },
             });

@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · column separators.**
+**25 December 2026 · Capability · explicit column parameter changes.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -19,7 +19,8 @@ and the unified section planner opt-in.
 |---|---|---|
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
-| Lot 2 | [Overlay](capabilities/planar-overlay.md), [bounded neighbors](capabilities/bounded-events.md) and [weights](capabilities/column-weights.md) | Opt-in only. Analysis admission remains open. |
+| Lot 2 | [Overlay](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md) and [bounded neighbors](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
+| Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
 | Field | [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field. Direct rational Q2 identification fails. No default solver change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
@@ -27,6 +28,10 @@ and the unified section planner opt-in.
 | Delivery | [Native body and feature decisions](decisions/fixed-owner-decisions.md) | Active STEP or replay changes require full T3. CAD validity is not solver admission. |
 
 ## Current work
+
+- [Public regression replay](reviews/2026-12-25-overlay/README.md) covers seven examples and their transforms. Ten exact comparisons use nominal SolidCraft STEP. Four use an independently displaced target. Next seek fresh laboratory histories and an independent new draw before making another coverage claim.
+
+- [Clock normalization](capabilities/column-clocks.md) works on a separate history. Retain the source maps. Fixed-clock alignment remains strict. No owner decision is needed for these optional experiments.
 
 - [Column separators](capabilities/column-separators.md) keep a curved outer chain intact while partitioning distant holes. Coverage and skew gates still apply.
 

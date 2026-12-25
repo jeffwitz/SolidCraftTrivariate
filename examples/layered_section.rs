@@ -3,14 +3,27 @@
 mod reference;
 use solidcraft_trivariate::{
     json::parse,
-    section_patches::columns::{aligned_layered_section, bounded_columns, layered_section},
+    section_patches::columns::{
+        aligned_layered_section, bounded_columns, layered_section, normalize_clocks,
+    },
 };
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
     let input = std::fs::read_to_string(args.next().ok_or("missing recipe")?)?;
     let stem = args.next().ok_or("missing output stem")?;
     let recipe = parse(&input)?;
-    let (answer, cert) = match args.next().as_deref() {
+    let mode = args.next();
+    if args.next().is_some() {
+        return Err("only one mode is supported".into());
+    }
+    let mut normalized = None;
+    let (answer, cert) = match mode.as_deref() {
+        Some("--aligned-clocks") => {
+            let (copy, changes) = normalize_clocks(&recipe)?;
+            let result = aligned_layered_section(&copy)?;
+            normalized = Some((copy, changes));
+            (result, vec![])
+        }
         None => (layered_section(&recipe)?, vec![]),
         Some("--aligned") => (aligned_layered_section(&recipe)?, vec![]),
         Some("--bounded") => bounded_columns(&recipe)?,
@@ -25,6 +38,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
     let step = answer.body.export_step_split_edges()?;
+    if let Some((copy, changes)) = normalized {
+        std::fs::write(format!("{stem}.normalized.json"), copy.to_string())?;
+        let mut record = String::new();
+        for c in changes {
+            let line = format!(
+                "clock {:?} {:?} span {} interval {} {} lambda {}\n",
+                c.operation_id, c.entity_id, c.span_index, c.interval[0], c.interval[1], c.lambda
+            );
+            print!("{line}");
+            record.push_str(&line);
+        }
+        std::fs::write(format!("{stem}.clocks.txt"), record)?;
+    }
     std::fs::write(format!("{stem}.step"), step)?;
     std::fs::write(
         format!("{stem}.body.json"),

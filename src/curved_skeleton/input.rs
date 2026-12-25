@@ -159,7 +159,7 @@ fn corner_treatment(value: &Json) -> Result<bool, &'static str> {
     }
 }
 
-fn nurbs_entity(value: &Json) -> Result<Vec<Span>, &'static str> {
+pub(crate) fn nurbs_entity(value: &Json) -> Result<Vec<Span>, &'static str> {
     let corner_profile = corner_treatment(value)?;
     let entity_id = identity(value.field("id")?, "curved_sketch_invalid_entity_id")?;
     let degree: usize = value.field("degree")?.number()?;

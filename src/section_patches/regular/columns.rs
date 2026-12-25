@@ -1,6 +1,8 @@
 //! Opt-in layered sections. Keep every uninterrupted material column
 //! intact and restrict only regions on shared lateral faces.
 mod bounded;
+mod clocks;
+pub use clocks::{normalize_clocks, ClockChange};
 mod join;
 mod overlay;
 use super::*;

@@ -91,7 +91,31 @@ fn intersections(line: &Span, curve: &Span, prev: &Span) -> Result<Vec<[Q; 2]>> 
     Ok(hits)
 }
 
-fn split_marks(loops: &[Loop]) -> Result<Marks> {
+// Two curved profiles with overlapping control boxes can still be disjoint,
+// for example a counterbore. Reuse the exact subdivision proof of nesting.
+fn disjoint(input: &Sketch, loops: &[Loop], i: usize, j: usize) -> bool {
+    // Only pay for a loop proof when the span path would refuse a pair.
+    let overlaps = loops[i].spans.iter().any(|a| {
+        a.controls.len() > 2
+            && loops[j]
+                .spans
+                .iter()
+                .any(|b| b.controls.len() > 2 && !separated(a, b))
+    });
+    overlaps
+        && curved_skeleton::disjoint_boundaries(Sketch {
+            outer: loops[i].clone(),
+            operations: vec![Operation {
+                contour: loops[j].clone(),
+                ..input.operations[j - 1].clone()
+            }],
+            height: input.height.clone(),
+            base_operation_id: input.base_operation_id.clone(),
+        })
+        .is_ok()
+}
+
+fn split_marks(input: &Sketch, loops: &[Loop]) -> Result<Marks> {
     let mut marks: Marks = loops
         .iter()
         .map(|l| vec![BTreeSet::from(unit()); l.spans.len()])
@@ -99,6 +123,9 @@ fn split_marks(loops: &[Loop]) -> Result<Marks> {
     let mut events = BTreeSet::new();
     for (i, a) in loops.iter().enumerate() {
         for (j, b) in loops.iter().enumerate().skip(i + 1) {
+            if disjoint(input, loops, i, j) {
+                continue;
+            }
             for (m, x) in a.spans.iter().enumerate() {
                 for (n, y) in b.spans.iter().enumerate() {
                     if separated(x, y) {
@@ -319,7 +346,7 @@ pub(super) fn assemble(input: Sketch) -> Result<Plan> {
             }
         }
     }
-    let marks = split_marks(&loops)?;
+    let marks = split_marks(&input, &loops)?;
     let (groups, shared) = boundaries(&input, &loops, marks)?;
     let mut columns = vec![];
     for (key, edges) in groups {

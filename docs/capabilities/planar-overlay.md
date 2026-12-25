@@ -7,7 +7,11 @@ replace the two-event construction with one oriented boundary graph.
 
 1. Certify simplicity and orientation separately for every source loop.
    Use reduced positive-weight rational spans. Discard strictly separated
-   control boxes. For remaining pairs require an affine line and a curve
+   control boxes. If two curved spans have overlapping control boxes,
+   also try the exact boundary separation proof on the two whole loops.
+   Only a successful subdivision certificate excludes all contacts.
+   Discard the refined proof copy and keep the original source parameters.
+   For remaining pairs require an affine line and a curve
    with rational, simple line roots of degree at most two. An event at a
    curved knot needs opposite one-sided signs. Reject vertex contacts,
    overlaps, triple events and unresolved pairs. No distance tolerance.
@@ -44,3 +48,14 @@ comparison for the public history replay. With FreeCAD Python and
 SolidCraft CLI, run `python3 scripts/check_material_overlay.py target/iter/examples/layered_section /tmp/sct-overlay-check`
 on seven additional histories and their transformed copies. No held-out
 coverage claim.
+
+## Combined operations
+
+`cargo test --test mixed_overlay` checks the three public removal
+histories from the review of `26737152c`, 50 seeded combinations of
+a crossing notch with nested curved tools under frame, depth, radius
+and scale changes, and internal contact, intersection and external
+contact refusals. Check material membership and volume independently.
+The prototype from the owner's review archive supplied the separation
+idea and patch. The production version limits it to overlapping nonlinear
+span boxes. No new approximation, replay or analysis policy.

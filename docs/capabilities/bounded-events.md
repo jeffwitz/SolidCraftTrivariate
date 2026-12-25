@@ -1,0 +1,56 @@
+# Capability · Bounded irrational trim events
+
+Call `columns::bounded_layered_section` explicitly. The exact entry point
+keeps refusing nonrational intersections. Return the native body together
+with an optional translation certificate. Only absence of the certificate
+denotes exact construction on the quantized input. The diagnostic example
+accepts `--bounded` and prints the operation, displacement in mm, event
+count and squared Euclidean bound in mm². Keep this evidence with the
+diagnostic STEP. No change to production persistence, replay or the solver.
+
+## Admitted class and proof
+
+One moving removal has a simple positive-weight rational contour. Every
+other contour has affine edges. Seek a common normal translation making
+the transverse quadratic events rational while preserving all source
+clocks. Try rational parameters in increasing denominator order up to
+1024. This is a search limit. All predicates and the comparison with
+`APPROX²` use rational arithmetic.
+
+For every fixed edge and moving span over the entire translation:
+
+- Exclude contact by disjoint swept control boxes or a strict common
+  half-plane, or require opposite endpoint signs on a quadratic with
+  both signs preserved. This gives one simple root throughout.
+- Enclose the two extreme roots by exact bisection. The signed numerator
+  is affine in the motion, so every intermediate root stays in the joint
+  parameter enclosure. Require the projected hull strictly inside the
+  finite edge. A simple moving profile under rigid translation cannot
+  change the order of its distinct crossings without a collision.
+- Restrict both extreme nets to this enclosure. Positive weights place
+  the swept trim tails in their joint convex hull. Its diameter bounds
+  both tails and motion of the fixed-edge endpoint. Untrimmed points
+  move by at most the translation length. Extrusion preserves the bound
+  at every fixed height. Take the maximum over all events and the shift.
+
+Refuse unresolved contacts, unsupported pairs, exhausted search or failed
+native checks. The usual [overlay](planar-overlay.md), regularity, storage,
+coverage and interface proofs apply to the translated history. This does
+not certify equality of material to the ideal B-rep, a volume tolerance,
+IGA admissibility or analysis error. Scaling may require a different
+rational shift under the same absolute mm limit.
+
+## Checks
+
+```sh
+cargo test --profile iter --offline --locked --test bounded_events
+cargo build --profile iter --offline --locked --example layered_section
+python3 scripts/check_bounded_opening.py target/iter/examples/layered_section /tmp/bounded-check
+```
+
+Use a FreeCAD Python environment and SolidCraft CLI. The 50 seeded tests
+compare with independent circular-segment measures, including translated,
+rotated and scaled placements. Check atomic contacts and the exact mode.
+The STEP comparison records differences against the original SolidCraft
+body and separately requires agreement with a FreeCAD construction using
+the certified displacement. Never count bounded results as exact.

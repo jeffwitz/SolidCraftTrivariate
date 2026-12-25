@@ -1,5 +1,6 @@
 //! Opt-in layered sections. Keep every uninterrupted material column
 //! intact and restrict only regions on shared lateral faces.
+mod bounded;
 mod join;
 mod overlay;
 use super::*;
@@ -77,7 +78,30 @@ fn prepare(sketch: &mut Sketch) -> Result<Sources> {
 /// Build a single regular native body. Adds may extend above the stock
 /// from its top plane. This entry point does not change ordinary replay.
 pub fn layered_section(recipe: &Json) -> Result<LayeredSection> {
+    construct(curved_skeleton::column_input(recipe)?)
+}
+
+/// A rigid shift of one removal in the sketch frame. The squared
+/// Euclidean envelope includes the moving trim endpoints on every level.
+#[derive(Debug)]
+pub struct TranslationCertificate {
+    pub operation_id: String,
+    pub shift: [Q; 2],
+    pub events: usize,
+    pub bound_mm2: Q,
+}
+
+/// Explicit bounded mode. None denotes an exact result on the input.
+/// No retry after chart construction or a failed regularity audit.
+pub fn bounded_layered_section(
+    recipe: &Json,
+) -> Result<(LayeredSection, Option<TranslationCertificate>)> {
     let mut input = curved_skeleton::column_input(recipe)?;
+    let cert = bounded::adapt(&mut input)?;
+    Ok((construct(input)?, cert))
+}
+
+fn construct(mut input: Sketch) -> Result<LayeredSection> {
     // A cut through previously raised material must remain after its operand.
     if !input
         .operations

@@ -23,3 +23,17 @@ regressions on the intended route. Keep general spline input outside this
 switch. Record width and scale failures before changing native storage.
 The eight earlier models were synthetic controls. Do not spend the
 laboratory holdout on development.
+
+## Individual vertex placement
+
+The owner accepts independent displacement of an active irrational
+line/circle intersection within the same local bound. The two endpoints
+of each retained straight side can move differently. Keep the circular
+support exact. Record the displaced points, error bounds and any change
+from one planar wall to several noncoplanar wall portions. A motion must
+preserve the topology of the retained boundaries. Refuse when this cannot
+be established. Never count the changed shape as exact. For this opt-in
+route use the exact decimal input, without a physical grid floor.
+
+This decision does not switch the host route, approve a new file format,
+qualify a mechanical solve or discard legacy tests.

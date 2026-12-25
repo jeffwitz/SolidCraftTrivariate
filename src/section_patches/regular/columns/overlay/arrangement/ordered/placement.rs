@@ -1,0 +1,467 @@
+//! A root is an isolating interval on each incident clock. Its midpoint
+//! is only a key and an interior witness delimiter, never a geometric snap.
+use super::*;
+use crate::tolerance::{APPROX, COLUMN_RELATIVE};
+
+type Key = (usize, usize);
+type Interval = [Q; 2];
+type Wall = (Edge, Vec<Band>, Vec<Band>);
+#[derive(Debug)]
+pub struct Contact {
+    pub line: String,
+    pub arc: String,
+    pub original_line: [P; 2],
+    pub original_parameter: Interval,
+    pub position: P,
+    pub arc_parameter: Q,
+    pub bound_mm2: Q,
+    pub local_mm2: Q,
+    pub split_plane: bool,
+}
+
+fn span(loops: &[Loop], (i, j): Key) -> &Span {
+    &loops[i].spans[j]
+}
+fn mid([a, b]: &Interval) -> Q {
+    (a + b) / Q::from_integer(2.into())
+}
+fn limits(mut x: Vec<Q>) -> Interval {
+    x.sort();
+    [x[0].clone(), x.pop().unwrap()]
+}
+fn intersect([lo, hi]: &Interval) -> Result<bool> {
+    if hi < &Q::zero() || lo > &Q::one() {
+        return Ok(false);
+    }
+    if lo <= &Q::zero() || hi >= &Q::one() {
+        return Err("unresolved contact at endpoint".into());
+    }
+    Ok(true)
+}
+struct Crossing {
+    line: Key,
+    arc: Key,
+    u: Interval,
+    t: Interval,
+}
+#[derive(Default)]
+pub(super) struct Plan {
+    roots: Vec<Crossing>,
+    pins: BTreeMap<(Key, Q), usize>,
+    windows: BTreeMap<usize, Interval>,
+}
+impl Plan {
+    pub(super) fn pin(&self, key: Key, t: &Q) -> Option<usize> {
+        self.pins.get(&(key, t.clone())).copied()
+    }
+
+    pub(super) fn isolate(&mut self, loops: &[Loop], x: Key, y: Key) -> Result<Vec<[Q; 2]>> {
+        let flip = span(loops, x).controls.len() != 2;
+        let (line, arc) = if flip { (y, x) } else { (x, y) };
+        let [a, b] = ends(span(loops, line));
+        let v = planar::sub(&b, &a);
+        let s = span(loops, arc);
+        let d: Vec<_> = s
+            .controls
+            .iter()
+            .map(|h| planar::orient(&a, &b, &affine(h)) * &h[2])
+            .collect();
+        let mut hits = vec![];
+        for t in polynomial::irrational_intervals(&d, 128)? {
+            if !intersect(&t)? {
+                continue;
+            }
+            // A linear functional on the positive rational arc lies
+            // between its values on the restricted affine control hull.
+            let net = bezier::restrict(&s.controls, &t[0], &t[1])?;
+            let u = limits(
+                net.iter()
+                    .map(|h| planar::dot(&planar::sub(&affine(h), &a), &v) / norm(&v))
+                    .collect(),
+            );
+            if !intersect(&u)? {
+                continue;
+            }
+            let mut pair = [mid(&u), mid(&t)];
+            for (key, value) in [line, arc].into_iter().zip(pair.clone()) {
+                if self.pins.insert((key, value), self.roots.len()).is_some() {
+                    return Err("multiple irrational incidence".into());
+                }
+            }
+            self.roots.push(Crossing { line, arc, u, t });
+            if flip {
+                pair.reverse()
+            }
+            hits.push(pair);
+        }
+        Ok(hits)
+    }
+
+    pub(super) fn check_order(&mut self, marks: &Marks) -> Result<()> {
+        for (i, l) in marks.iter().enumerate() {
+            for (j, m) in l.iter().enumerate() {
+                let mut last: Option<(Q, Q)> = None;
+                for t in m {
+                    let [lo, hi] = if let Some(k) = self.pin((i, j), t) {
+                        let r = &self.roots[k];
+                        if r.line == (i, j) {
+                            &r.u
+                        } else {
+                            &r.t
+                        }
+                    } else {
+                        &[t.clone(), t.clone()]
+                    };
+                    if let Some((prev, upper)) = last {
+                        let witness = mid(&[prev.clone(), t.clone()]);
+                        for (v, side) in [(&prev, 1), (t, 0)] {
+                            if let Some(k) = self.pin((i, j), v) {
+                                if self.roots[k].arc == (i, j) {
+                                    self.windows.entry(k).or_insert_with(unit)[side] =
+                                        witness.clone();
+                                }
+                            }
+                        }
+                        if upper >= witness || &witness >= lo {
+                            return Err("unresolved root order or interior witness".into());
+                        }
+                    }
+                    last = Some((t.clone(), hi.clone()));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn distance(a: &P, b: &P) -> Q {
+    norm(&planar::sub(a, b))
+}
+fn segment_gap(p: &P, [a, b]: [P; 2]) -> Q {
+    let v = planar::sub(&b, &a);
+    let u = (planar::dot(&planar::sub(p, &a), &v) / norm(&v))
+        .max(Q::zero())
+        .min(Q::one());
+    distance(p, &[&a[0] + &v[0] * &u, &a[1] + &v[1] * u])
+}
+impl Crossing {
+    fn local(&self, loops: &[Loop]) -> Result<Q> {
+        let [a, b] = ends(span(loops, self.line));
+        let (center, r) = support(span(loops, self.arc))?;
+        let p = point(span(loops, self.line), &mid(&self.u));
+        let error = distance(&a, &b) * (&self.u[1] - &self.u[0]).pow(2);
+        let mut size = r.clone().min(distance(&a, &b));
+        for (i, l) in loops.iter().enumerate() {
+            for (j, s) in l.spans.iter().enumerate() {
+                if (i, j) == self.line {
+                    continue;
+                }
+                let gap = if s.controls.len() == 2 {
+                    segment_gap(&p, ends(s))
+                } else {
+                    let (c, r2) = support(s)?;
+                    if c == center && r2 == r {
+                        continue;
+                    }
+                    let d = distance(&p, &c);
+                    // (d^0.5 + r)^2 <= 2(d+r^2).
+                    (&d - &r2).pow(2) / ((&d + r2) * Q::from_integer(2.into()))
+                };
+                size = size.min(gap)
+            }
+        }
+        let (lo, _) = polynomial::sqrt_enclosure(&size, 128)?;
+        let (_, hi) = polynomial::sqrt_enclosure(&error, 128)?;
+        if lo <= hi {
+            return Err("unproved local clearance".into());
+        }
+        Ok((lo - hi).pow(2))
+    }
+
+    fn choose(&self, loops: &[Loop], unit_mm: &Q) -> Result<Contact> {
+        let local = self.local(loops)?;
+        let rel = Q::new(
+            COLUMN_RELATIVE.numerator.into(),
+            COLUMN_RELATIVE.denominator.into(),
+        );
+        let cap = Q::new(APPROX.numerator.into(), APPROX.denominator.into()) / unit_mm;
+        let limit = (rel.pow(2) * &local).min(cap.pow(2));
+        let arc = span(loops, self.arc);
+        let line = span(loops, self.line);
+        let tip = self.t.clone().map(|t| point(arc, &t));
+        // Chord length on the quadrant increases with angular separation.
+        let mut interval = unit();
+        for (i, x) in interval.iter_mut().enumerate() {
+            let mut good = mid(&self.t);
+            let mut bad = x.clone();
+            for _ in 0..56 {
+                let m = mid(&[good.clone(), bad.clone()]);
+                if distance(&point(arc, &m), &tip[1 - i]) <= limit {
+                    good = m
+                } else {
+                    bad = m
+                }
+            }
+            *x = good;
+        }
+        let t = polynomial::simplest_between(interval[0].clone(), interval[1].clone())?;
+        let p = point(arc, &t);
+        let bound = tip.iter().map(|v| distance(v, &p)).max().unwrap();
+        if bound > limit || t.is_zero() || t.is_one() {
+            return Err("unproved displacement".into());
+        }
+        Ok(Contact {
+            line: line.entity_id.clone(),
+            arc: arc.entity_id.clone(),
+            original_line: ends(line),
+            original_parameter: self.u.clone(),
+            position: p,
+            arc_parameter: t,
+            bound_mm2: bound,
+            local_mm2: local,
+            split_plane: false,
+        })
+    }
+}
+
+// Hull of a moving endpoint for the whole continuous trim, including
+// the exact root. A straight side follows by convex interpolation.
+struct Ray {
+    p: P,
+    hull: Vec<P>,
+}
+type Segment = [Ray; 2];
+fn apart(a: &[P], b: &[P]) -> bool {
+    // A separating axis can be the normal of any hull edge (also try
+    // coordinate axes for point/point and degenerate segments).
+    let axes = [[Q::one(), Q::zero()], [Q::zero(), Q::one()]];
+    let all: Vec<_> = a.iter().chain(b).collect();
+    axes.into_iter()
+        .chain(all.iter().enumerate().flat_map(|(i, x)| {
+            all[i + 1..].iter().map(move |y| {
+                let [u, v] = planar::sub(x, y);
+                [-v, u]
+            })
+        }))
+        .any(|n| {
+            let bounds = |s: &[P]| limits(s.iter().map(|p| planar::dot(p, &n)).collect());
+            let ([x, y], [u, v]) = (bounds(a), bounds(b));
+            y < u || v < x
+        })
+}
+fn separate_lines(a: &Segment, b: &Segment) -> bool {
+    for i in 0..2 {
+        for j in 0..2 {
+            if a[i].p != b[j].p {
+                continue;
+            }
+            // Common point, disjoint open rays. Check a multi-affine
+            // orientation or negative scalar product on the control hulls.
+            let mut positive = true;
+            let mut negative = true;
+            let mut opposite = true;
+            for x in &a[i].hull {
+                for y in &a[1 - i].hull {
+                    for z in &b[1 - j].hull {
+                        let side = planar::orient(x, y, z);
+                        positive &= side.is_positive();
+                        negative &= side.is_negative();
+                        for w in &a[i].hull {
+                            opposite &=
+                                planar::dot(&planar::sub(y, x), &planar::sub(z, w)).is_negative();
+                        }
+                    }
+                }
+            }
+            return positive || negative || opposite;
+        }
+    }
+    let cover = |s: &Segment| s.iter().flat_map(|r| r.hull.clone()).collect::<Vec<_>>();
+    apart(&cover(a), &cover(b))
+}
+fn separate_disk(s: &Segment, c: &P, r: &Q) -> bool {
+    // A chord stays inside. An exterior ray at a shared endpoint
+    // must point strictly out. Otherwise certify the entire swept hull.
+    if s.iter()
+        .all(|x| distance(&x.p, c) == *r || x.hull.iter().all(|p| distance(p, c) < *r))
+    {
+        return true;
+    }
+    for i in 0..2 {
+        if distance(&s[i].p, c) == *r {
+            return s[i].hull.iter().all(|x| {
+                s[i].hull.iter().all(|y| {
+                    s[1 - i]
+                        .hull
+                        .iter()
+                        .all(|z| planar::dot(&planar::sub(x, c), &planar::sub(z, y)).is_positive())
+                })
+            });
+        }
+    }
+    let hull: Vec<_> = s.iter().flat_map(|x| x.hull.iter()).collect();
+    // Separate by the normal of a supporting line through one or two points.
+    hull.iter().all(|x| distance(x, c) > *r)
+        && hull.iter().any(|a| {
+            hull.iter().any(|b| {
+                let v = planar::sub(a, b);
+                let n = if a == b {
+                    planar::sub(a, c)
+                } else {
+                    [-&v[1], v[0].clone()]
+                };
+                let d = planar::dot(&n, &planar::sub(a, c));
+                d.pow(2) > r * norm(&n)
+                    && hull
+                        .iter()
+                        .all(|x| planar::dot(&n, &planar::sub(x, c)) >= d)
+                    && d.is_positive()
+            })
+        })
+}
+
+impl Plan {
+    fn sweep(
+        &self,
+        e: &Edge,
+        loops: &[Loop],
+        points: &BTreeMap<usize, Contact>,
+    ) -> Result<Segment> {
+        let mut rays = vec![];
+        for (p, pin) in ends(&e.span).into_iter().zip(e.pins) {
+            if let Some(k) = pin {
+                let r = &self.roots[k];
+                let t = &points[&k].arc_parameter;
+                let (lo, hi) = (t.min(&r.t[0]), t.max(&r.t[1]));
+                let h = bezier::restrict(&span(loops, r.arc).controls, lo, hi)?;
+                rays.push(Ray {
+                    p,
+                    hull: h.iter().map(affine).collect(),
+                });
+            } else {
+                rays.push(Ray {
+                    p: p.clone(),
+                    hull: vec![p],
+                })
+            }
+        }
+        Ok(rays.try_into().ok().unwrap())
+    }
+
+    fn certify(
+        &self,
+        loops: &[Loop],
+        walls: &[Wall],
+        points: &BTreeMap<usize, Contact>,
+    ) -> Result<()> {
+        let mut segments = vec![];
+        let mut disks = BTreeSet::new();
+        for (e, _, _) in walls {
+            if e.span.controls.len() == 2 {
+                segments.push((e, self.sweep(e, loops, points)?))
+            } else {
+                disks.insert(support(span(loops, e.source))?);
+            }
+        }
+        for (i, (e, s)) in segments.iter().enumerate() {
+            if e.pins == [None, None] {
+                continue;
+            }
+            if !apart(&s[0].hull, &s[1].hull) {
+                return Err("collapsed moving wall".into());
+            }
+            for (j, (_, t)) in segments.iter().enumerate() {
+                if i != j && !separate_lines(s, t) {
+                    return Err("unproved swept line separation".into());
+                }
+            }
+            for (c, r) in &disks {
+                if !separate_disk(s, c, r) {
+                    return Err("unproved swept circle separation".into());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn place(
+        self,
+        loops: &[Loop],
+        walls: &mut [Wall],
+        unit_mm: &Q,
+    ) -> Result<Vec<Contact>> {
+        let mut active = BTreeMap::<usize, BTreeSet<Key>>::new();
+        for (e, _, _) in walls.iter() {
+            for k in e.pins.into_iter().flatten() {
+                active.entry(k).or_default().insert(e.source);
+            }
+        }
+        let mut points = BTreeMap::new();
+        for (k, owners) in active {
+            let r = &self.roots[k];
+            if owners != BTreeSet::from([r.line, r.arc]) {
+                return Err("unresolved one-sided vertex".into());
+            }
+            let c = r.choose(loops, unit_mm)?;
+            let [lo, hi] = &self.windows[&k];
+            if &c.arc_parameter <= lo || &c.arc_parameter >= hi {
+                return Err("arc trim leaves its isolating window".into());
+            }
+            points.insert(k, c);
+        }
+        if points.is_empty() {
+            return Ok(vec![]);
+        }
+        let mut planes: BTreeMap<Key, Vec<[P; 2]>> = BTreeMap::new();
+        for (e, _, _) in walls.iter_mut() {
+            let src = span(loops, e.source);
+            if src.controls.len() == 2 {
+                if e.pins != [None, None] {
+                    // Line lineage follows the orthogonal projection of the
+                    // new endpoint, never the temporary isolation key.
+                    let [a, b] = ends(src);
+                    let v = planar::sub(&b, &a);
+                    let [l, h] = [0, 1].map(|i| {
+                        e.pins[i]
+                            .map(|k| {
+                                planar::dot(&planar::sub(&points[&k].position, &a), &v) / norm(&v)
+                            })
+                            .unwrap_or_else(|| e.range[i].clone())
+                    });
+                    if l.is_negative() || h > Q::one() || l >= h {
+                        return Err("reversed projected wall".into());
+                    }
+                    e.span = atom(src, &l, &h)?;
+                }
+                for (p, k) in e.span.controls.iter_mut().zip(e.pins) {
+                    if let Some(k) = k {
+                        let [x, y] = &points[&k].position;
+                        *p = [x * &p[2], y * &p[2], p[2].clone()];
+                        e.span.exact_line = false;
+                    }
+                }
+                planes.entry(e.source).or_default().push(ends(&e.span));
+            } else if e.pins != [None, None] {
+                let [a, b] = [0, 1].map(|i| {
+                    e.pins[i]
+                        .map(|k| points[&k].arc_parameter.clone())
+                        .unwrap_or_else(|| e.range[i].clone())
+                });
+                if a >= b {
+                    return Err("reversed circular trim".into());
+                }
+                e.span = atom(src, &a, &b)?;
+            }
+        }
+        for (k, c) in &mut points {
+            let edges = &planes[&self.roots[*k].line];
+            let [a, b] = &edges[0];
+            c.split_plane = edges
+                .iter()
+                .flatten()
+                .any(|x| !planar::orient(a, b, x).is_zero());
+        }
+        self.certify(loops, walls, &points)?;
+        Ok(points.into_values().collect())
+    }
+}

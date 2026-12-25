@@ -3,6 +3,9 @@
 use super::*;
 use crate::section_patches::solidcraft_columns::Feature;
 
+mod placement;
+pub use placement::Contact;
+
 fn point(s: &Span, t: &Q) -> P {
     affine(&bezier::evaluate(&s.controls, t))
 }
@@ -29,6 +32,7 @@ fn support(s: &Span) -> Result<(P, Q)> {
     }
     Ok(([&p[0] + &v[0], &p[1] + &v[1]], radius2))
 }
+const UNRESOLVED: &str = "irrational event or coincident support";
 fn roots(s: &Span, side: impl Fn(&P) -> Q) -> Result<Vec<Q>> {
     let d: Vec<_> = s
         .controls
@@ -38,8 +42,7 @@ fn roots(s: &Span, side: impl Fn(&P) -> Q) -> Result<Vec<Q>> {
     if d.iter().all(Signed::is_positive) || d.iter().all(Signed::is_negative) {
         return Ok(vec![]);
     }
-    let mut r =
-        polynomial::rational_contacts(&d).ok_or("irrational event or coincident support")?;
+    let mut r = polynomial::rational_contacts(&d).ok_or(UNRESOLVED)?;
     r.retain(|t| !t.is_negative() && *t <= Q::one());
     Ok(r)
 }
@@ -68,6 +71,18 @@ fn line_events(line: &Span, s: &Span) -> Result<Vec<[Q; 2]>> {
             }
         }
     } else {
+        // A finite segment that misses the whole support circle has no event,
+        // whatever the infinite line does. Both tests are exact.
+        if s.controls.len() == 3 {
+            let (c, r2) = support(s)?;
+            let zero = Q::zero();
+            let u = project(&c).max(zero).min(Q::one());
+            let foot = [&a[0] + &v[0] * &u, &a[1] + &v[1] * &u];
+            let d2 = |p: &P| norm(&planar::sub(p, &c));
+            if (d2(&a) < r2 && d2(&b) < r2) || d2(&foot) > r2 {
+                return Ok(hits);
+            }
+        }
         for t in roots(s, side)? {
             let u = project(&point(s, &t));
             if !u.is_negative() && u <= Q::one() {
@@ -112,8 +127,15 @@ fn events(a: &Span, b: &Span) -> Result<Vec<[Q; 2]>> {
 struct Edge {
     span: Span,
     owners: BTreeMap<usize, bool>,
+    pins: [Option<usize>; 2],
+    source: (usize, usize),
+    range: [Q; 2],
 }
-fn atoms(loops: &[Loop], groups: &[usize]) -> Result<Vec<Edge>> {
+fn atoms(
+    loops: &[Loop],
+    groups: &[usize],
+    mut plan: Option<&mut placement::Plan>,
+) -> Result<Vec<Edge>> {
     let mut marks: Marks = loops
         .iter()
         .map(|l| vec![BTreeSet::from(unit()); l.spans.len()])
@@ -122,16 +144,40 @@ fn atoms(loops: &[Loop], groups: &[usize]) -> Result<Vec<Edge>> {
         for (j, m) in loops.iter().enumerate().skip(i + 1) {
             for (a, x) in l.spans.iter().enumerate() {
                 for (b, y) in m.spans.iter().enumerate() {
-                    for [u, v] in events(x, y)? {
+                    let contacts = match events(x, y) {
+                        Ok(v) => v,
+                        Err(e)
+                            if e == UNRESOLVED
+                                && x.controls.len() != y.controls.len()
+                                && plan.is_some() =>
+                        {
+                            if groups[i] == groups[j] {
+                                return Err("ambiguous sketch contact".into());
+                            }
+                            plan.as_deref_mut()
+                                .unwrap()
+                                .isolate(loops, (i, a), (j, b))?
+                        }
+                        Err(e) => return Err(e),
+                    };
+                    for [u, v] in contacts {
                         if groups[i] == groups[j] {
                             return Err("intersecting regions within a single sketch".into());
                         }
-                        marks[i][a].insert(u);
-                        marks[j][b].insert(v);
+                        for ((k, h), t) in [((i, a), u), ((j, b), v)] {
+                            if !marks[k][h].insert(t.clone())
+                                && plan.as_ref().is_some_and(|p| p.pin((k, h), &t).is_some())
+                            {
+                                return Err("unresolved multiple contact".into());
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+    if let Some(p) = &mut plan {
+        p.check_order(&marks)?;
     }
     let mut edges = BTreeMap::new();
     for (i, outline) in marks.into_iter().enumerate() {
@@ -148,6 +194,9 @@ fn atoms(loops: &[Loop], groups: &[usize]) -> Result<Vec<Edge>> {
                     None
                 };
                 let edge = edges.entry((key, circle)).or_insert_with(|| Edge {
+                    pins: [&w[0], &w[1]].map(|t| plan.as_ref().and_then(|p| p.pin((i, j), t))),
+                    source: (i, j),
+                    range: [w[0].clone(), w[1].clone()],
                     span: s,
                     owners: BTreeMap::new(),
                 });
@@ -196,6 +245,7 @@ fn boundary(
     history: &[Feature],
     loops: &[Loop],
     ids: &[usize],
+    contacts: Option<(&Q, &mut Vec<Contact>)>,
 ) -> Result<(Groups, BTreeSet<String>)> {
     let levels: Vec<_> = history
         .iter()
@@ -205,7 +255,9 @@ fn boundary(
         .collect();
     let mut groups = Groups::new();
     let mut shared = BTreeSet::new();
-    let edges = atoms(loops, ids)?;
+    let mut plan = contacts.as_ref().map(|_| placement::Plan::default());
+    let edges = atoms(loops, ids, plan.as_mut())?;
+    let mut retained = vec![];
     // Within a sketch, disjoint or nested loops delimit selectable
     // regions. The innermost containing loop owns the open point.
     let selected: Vec<_> = history
@@ -223,8 +275,9 @@ fn boundary(
         order.push((depth, i));
     }
     order.sort();
-    for Edge { mut span, owners } in edges {
-        let mid = point(&span, &Q::new(1.into(), 2.into()));
+    for edge in edges {
+        let Edge { span, owners, .. } = &edge;
+        let mid = point(span, &Q::new(1.into(), 2.into()));
         let mut sides = [vec![false; history.len()], vec![false; history.len()]];
         for &(_, i) in &order {
             let l = &loops[i];
@@ -243,6 +296,12 @@ fn boundary(
         if left == right {
             continue;
         }
+        retained.push((edge, left, right));
+    }
+    if let (Some(p), Some((unit_mm, out))) = (plan, contacts) {
+        *out = p.place(loops, &mut retained, unit_mm)?;
+    }
+    for (Edge { mut span, .. }, left, right) in retained {
         if !left.is_empty() && !right.is_empty() {
             shared.insert(span.entity_id.clone());
         }
@@ -267,6 +326,7 @@ fn boundary(
 pub(in crate::section_patches::regular::columns) fn build(
     history: Vec<Feature>,
     bounded_events: bool,
+    contacts: Option<(&Q, &mut Vec<Contact>)>,
 ) -> Result<(LayeredSection, Vec<TranslationCertificate>)> {
     let stock = &history[0];
     let mut skeleton = Sketch {
@@ -322,7 +382,7 @@ pub(in crate::section_patches::regular::columns) fn build(
             }
         }
     }
-    let (regions, shared) = boundary(&history, &loops, &ids)?;
+    let (regions, shared) = boundary(&history, &loops, &ids, contacts)?;
     let mut columns = vec![];
     for (band, edges) in regions {
         columns.extend(cells(&skeleton, band, edges)?)

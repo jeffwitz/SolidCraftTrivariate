@@ -140,7 +140,71 @@ pub fn material_cells(
     relative: bool,
 ) -> Result<(LayeredSection, Vec<TranslationCertificate>)> {
     let features = crate::section_patches::solidcraft_columns::ordered(export)?;
-    overlay::arrangement::ordered::build(features, relative)
+    overlay::arrangement::ordered::build(features, relative, None)
+}
+
+pub use overlay::arrangement::ordered::Contact;
+
+/// Place only active irrational vertices. No translation fallback.
+pub fn placed_cells(export: &Json) -> Result<(LayeredSection, Vec<Contact>)> {
+    let (input, frame) = crate::section_patches::solidcraft_columns::units::normalize(export)?;
+    let features = crate::section_patches::solidcraft_columns::ordered(&input)?;
+    let mut contacts = vec![];
+    let (body, _) =
+        overlay::arrangement::ordered::build(features, false, Some((&frame.unit, &mut contacts)))?;
+    physical(body, contacts, frame)
+}
+
+/// Preserve the unit once during planning, then return the usual body in
+/// millimetres. No hidden unit dependency in the serialized net or STEP.
+fn physical(
+    mut a: LayeredSection,
+    mut contacts: Vec<Contact>,
+    frame: crate::section_patches::solidcraft_columns::units::Frame,
+) -> Result<(LayeredSection, Vec<Contact>)> {
+    let unit = frame.unit;
+    let origin = frame.origin;
+    let restore = |p: &mut [Q; 2]| {
+        for i in 0..2 {
+            p[i] = &p[i] * &unit + &origin[i]
+        }
+    };
+    for c in &mut contacts {
+        for p in &mut c.original_line {
+            restore(p)
+        }
+        restore(&mut c.position);
+        c.bound_mm2 *= unit.pow(2);
+        c.local_mm2 *= unit.pow(2);
+        let cap = crate::tolerance::APPROX;
+        if c.bound_mm2 > Q::new(cap.numerator.into(), cap.denominator.into()).pow(2) {
+            return Err("physical placement exceeds absolute cap".into());
+        }
+    }
+    for r in &mut a.reports {
+        for p in &mut r.design_corners {
+            restore(p)
+        }
+    }
+    for parent in &mut a.body.parents {
+        let net = parent
+            .controls
+            .iter()
+            .map(|h| {
+                let mut p = h.map(|x| Q::from_integer(x.into()));
+                for i in 0..3 {
+                    p[i] = &p[i] * &unit + &p[3] * &origin[i]
+                }
+                p
+            })
+            .collect::<Vec<_>>();
+        *parent = parent
+            .replace_controls_exact(&net)
+            .map_err(|e| format!("physical storage: {e:?}"))?;
+    }
+    let count = a.reports.iter().map(|r| r.after).sum();
+    quality::verify(&a.body, count, &Q::one()).map_err(|e| format!("physical assembly: {e:?}"))?;
+    Ok((a, contacts))
 }
 
 fn assemble_columns(

@@ -416,6 +416,47 @@ pub(crate) fn polynomial_square_root(p: &Polynomial) -> Option<Polynomial> {
     (mul(&root, &root) == p).then(|| trim(root))
 }
 
+/// Disjointness and clipping are the caller's responsibility. Only used
+/// after rational_contacts has ruled out rational and repeated roots.
+pub(crate) fn irrational_intervals(
+    data: &[BigRational],
+    bits: usize,
+) -> Result<[[BigRational; 2]; 2], &'static str> {
+    let power = bernstein_to_power(data);
+    let [a, b, c] = power.as_slice() else {
+        return Err("expected quadratic contact");
+    };
+    let d = b * b - a * c * BigInt::from(4);
+    let (lo, hi) = sqrt_enclosure(&d, bits)?;
+    let den = c * BigInt::from(2);
+    Ok([[-&hi, -&lo], [lo, hi]].map(|r| {
+        let mut pair = r.map(|v| (v - b) / &den);
+        pair.sort();
+        pair
+    }))
+}
+
+/// Least denominator in a closed nonnegative rational interval, by
+/// stripping common continued fraction terms.
+pub(crate) fn simplest_between(
+    mut a: BigRational,
+    mut b: BigRational,
+) -> Result<BigRational, &'static str> {
+    if a.is_negative() || a > b {
+        return Err("invalid rational interval");
+    }
+    let mut prefix = vec![];
+    while a.ceil() > b {
+        let n = a.floor();
+        (a, b) = ((b - &n).recip(), (a - &n).recip());
+        prefix.push(n);
+    }
+    Ok(prefix
+        .into_iter()
+        .rev()
+        .fold(a.ceil(), |x, n| n + x.recip()))
+}
+
 /// Rational intersections including a repeated quadratic root counted once.
 pub(crate) fn rational_contacts(bernstein: &[BigRational]) -> Option<Vec<BigRational>> {
     if let [a, b, c] = bernstein_to_power(bernstein).as_slice() {

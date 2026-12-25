@@ -148,11 +148,16 @@ pub fn decimal_recipe(input: &Json) -> Result<Json> {
     Ok(out)
 }
 
-fn literal(v: &Json) -> Result<Q> {
+pub(crate) mod units;
+fn raw_literal(v: &Json) -> Result<Q> {
     let x = match v {
         Json::String(s) => decimal(&parse(s).map_err(|_| "expected literal millimetres")?)?,
         _ => decimal(v)?,
     };
+    Ok(x)
+}
+fn literal(v: &Json) -> Result<Q> {
+    let x = raw_literal(v)?;
     decimals(&x).map_err(|_| "dimension outside the host quantum")?;
     Ok(x)
 }

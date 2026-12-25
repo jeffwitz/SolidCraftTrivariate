@@ -1,6 +1,6 @@
 # Project status
 
-**24 December 2026 · Claim · strong continuity on native column assemblies.**
+**25 December 2026 · Capability · native column integration.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -27,6 +27,8 @@ and the unified section planner opt-in.
 | Delivery | [Native body and feature decisions](decisions/fixed-owner-decisions.md) | Active STEP or replay changes require full T3. CAD validity is not solver admission. |
 
 ## Current work
+
+- Integration of #330–336 against `0d2f3c8c3` awaits one overnight T3 on the combined tree. Keep the pilot branches separate. No default planner change.
 
 - [Native column traces](results/native-column-traces/README.md) pass on 299 interfaces
   across 22 bodies with shared trace nodes and element-local lifts. The primary

@@ -30,6 +30,24 @@ def bore(x, y, r, z=0):
     )
 
 
+def with_seat(model):
+    """Add a larger-diameter pocket at the first pilot on a public disk."""
+    from copy import deepcopy
+
+    copy = deepcopy(model)
+    seat = deepcopy(copy["operations"][0])
+    seat.update(id="seat", operation_id="seat-op", z_interval_mm=[6, 12])
+    first = seat["nurbs_entities"][0]["controls"][0]
+    cx, cy = first[0] - 4, first[1]
+    for i, edge in enumerate(seat["nurbs_entities"]):
+        edge["id"] = f"seat-{i}"
+        for p in edge["controls"]:
+            x, y, w = p
+            p[:] = [3 * x - cx * w, 3 * y - cy * w, 2 * w]
+    copy["operations"].append(seat)
+    return copy
+
+
 def reference(case, out):
     # Authored from nominal dimensions independently of the NURBS controls.
     commands = [box(0, 0, 0, 80, 60, 12, "new")]
@@ -56,6 +74,8 @@ def reference(case, out):
         stock = bore(radius, radius, radius)
         stock["params"]["operation"] = "new"
         commands = [stock, bore(*first), bore(*second)]
+        if case.startswith("6_seat_"):
+            commands.append(bore(*first[:2], 6, 6))
     else:
         raise ValueError(case)
     if case.endswith("_plus_bore"):
@@ -113,9 +133,15 @@ def run(exe, out):
     paths = previous + mixed
     if len(previous) != 7 or len(mixed) != 7:
         raise ValueError("incomplete public corpus")
-    for path in paths:
-        case = path.stem
-        model = json.loads(path.read_text())
+    cases = {path.stem: json.loads(path.read_text()) for path in paths}
+    cases.update(
+        {
+            "6_seat_" + key[-1]: with_seat(model)
+            for key, model in cases.items()
+            if key.startswith("6_disc_")
+        }
+    )
+    for case, model in cases.items():
         ideal = Part.Shape()
         ideal.read(str(reference(case, out)))
         bounded = case.startswith("2_")

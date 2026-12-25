@@ -58,7 +58,7 @@ impl Frame {
             junctions,
             dyadic,
             None,
-            Placement::Rays,
+            Placement::Projected,
         )?;
         // The core separator and ring spokes can split polygon edges.
         // Install each resulting subinterval, never the unsplit surrogate.

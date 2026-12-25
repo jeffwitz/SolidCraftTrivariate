@@ -12,6 +12,7 @@
 pub(crate) mod chambers;
 pub(crate) mod chords;
 pub(crate) mod collar;
+mod projected;
 use super::geometry::*;
 use super::{Contour, CornerPlan};
 use crate::exact::bezier::Q;
@@ -496,6 +497,14 @@ pub(crate) fn separate(
         }
     }
     let Some((_, axis, lo, hi, left, right)) = best else {
+        if matches!(placement, Placement::Projected | Placement::Diagonal)
+            && contours[0]
+                .pieces
+                .iter()
+                .all(|p| p.controls.len() == 2 && p.controls[0][2] == p.controls[1][2])
+        {
+            return projected::split(contours, cuts, &group, &boxes, placement);
+        }
         return Err("section_patches_holes_not_separable");
     };
     let half = Q::new(1.into(), 2.into());
@@ -751,6 +760,8 @@ fn framed_ring(
 pub(crate) enum Placement {
     Rays,
     Chords,
+    Projected,
+    Diagonal,
 }
 
 /// Ring cuts: holes separated first, then four cuts per face with a hole,

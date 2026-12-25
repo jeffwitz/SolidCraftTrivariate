@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · smooth perforated stock.**
+**25 December 2026 · Capability · oblique gaps between opening profiles.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -19,7 +19,7 @@ and the unified section planner opt-in.
 |---|---|---|
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
-| Lot 2 | [Overlay and curved separation](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md), [smooth rims](capabilities/smooth-stock-collar.md) and [bounded neighbors](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
+| Lot 2 | [Overlay and curved separation](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md), [oblique gaps](capabilities/projected-hole-gaps.md), [smooth rims](capabilities/smooth-stock-collar.md) and [bounded neighbors](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
 | Field | [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field. Direct rational Q2 identification fails. No default solver change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
@@ -29,11 +29,13 @@ and the unified section planner opt-in.
 
 ## Current work
 
-- [Smooth stock](capabilities/smooth-stock-collar.md) has an internal polygonal core. [Independent STEP checks](reviews/2026-12-25-overlay/mixed.csv) include four disks and the combined counterbore case. Additional counterbores on two disks expose a missing oblique separation. Height knots and partial walls still need field checks.
+- [Projected gaps](capabilities/projected-hole-gaps.md) separate openings that overlap along both sketch axes. The two early grid failures pass in the original 50-case generator after ranking planar candidates before P1. Additional counterbores on round stock can still reach the level C cost limit. Keep geometry and IGA admission separate.
+
+- [Smooth stock](capabilities/smooth-stock-collar.md) has an internal polygonal core. [Independent STEP checks](reviews/2026-12-25-overlay/mixed.csv) include four disks and the combined counterbore case. Height knots and partial walls still need field checks.
 
 - [Planar overlay](capabilities/planar-overlay.md) now certifies disjoint curved loops in histories with other crossings. The public combined case and 50 variants pass. The private 300-case review is external exploratory evidence.
 
-- [Public regression replay](reviews/2026-12-25-overlay/README.md) covers seven examples and their transforms. Ten exact comparisons use nominal SolidCraft STEP. Four use an independently displaced target. Next seek fresh laboratory histories and an independent new draw before making another coverage claim.
+- [Public regression replay](reviews/2026-12-25-overlay/README.md) covers both archives and additional combined operations. Judge bounded geometry against a displaced reference. Reserve 5–10 laboratory histories for independent evaluation, including round stock and counterbores. Keep them out of development.
 
 - [Clock normalization](capabilities/column-clocks.md) works on a separate history. Retain the source maps. Fixed-clock alignment remains strict. No owner decision is needed for these optional experiments.
 
@@ -49,7 +51,7 @@ and the unified section planner opt-in.
 
 - A through slot that disconnects the stock must refuse before export. The overlay checks connectivity across complete column incidence.
 
-- [T3 for #337](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51761325178) passed all ten groups and verification. #330–336 merged as `5fcf025a5` with the tested tree of `71f6fc122`. The next overnight T3 targets #338–340 at `16fd3a5e8`. It excludes #341, the follow-up fixes and pilot branches.
+- [T3 for #337](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51761325178) passed all ten groups and verification. #330–336 merged as `5fcf025a5` with the tested tree of `71f6fc122`. The next overnight T3 targets #338–340 at `16fd3a5e8`. After that merge, qualify the external report and follow-up corrections together from this same base. Exclude the pilot branches.
 
 - [Native column traces](results/native-column-traces/README.md) pass on 299 interfaces
   across 22 bodies with shared trace nodes and element-local lifts. The primary

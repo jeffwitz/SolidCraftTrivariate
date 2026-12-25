@@ -378,8 +378,24 @@ fn weighted_sketch(sketch: Sketch, align: bool, column: bool) -> Result<RegularS
         .then_some(&original)
         .into_iter()
         .flat_map(|c| chambers(c).chain(collars(c)));
-    let initial = proposals(&original, cuts::Placement::Rays).map(|p| (p, false));
-    for (proposal, separator) in initial.chain(extra.map(|p| (p, true))) {
+    let oblique =
+        column && original.len() > 2 && original[0].pieces.iter().all(|p| p.controls.len() == 2);
+    let initial = proposals(&original, cuts::Placement::Rays).map(|p| (p, false, false));
+    // Oblique cuts can leave short, highly anisotropic spans. Rank all
+    // such candidates by certified planar distortion before the single P1.
+    let projected = oblique
+        .then_some(&original)
+        .into_iter()
+        .flat_map(|cs| {
+            [cuts::Placement::Projected, cuts::Placement::Diagonal]
+                .into_iter()
+                .flat_map(move |mode| proposals(cs, mode))
+        })
+        .map(|p| (p, true, true));
+    for (proposal, separator, rank) in initial
+        .chain(extra.map(|p| (p, true, false)))
+        .chain(projected)
+    {
         let input = match proposal {
             Ok(input) => input,
             Err(e) => {
@@ -394,7 +410,7 @@ fn weighted_sketch(sketch: Sketch, align: bool, column: bool) -> Result<RegularS
             Ok(s) if separator && !quality::planar_angles(s.unit_prism()) => {
                 refusal.get_or_insert("uncertified separator angle".to_string());
             }
-            Ok(s) if s.within_limit() => return Ok(s),
+            Ok(s) if !rank && s.within_limit() => return Ok(s),
             Ok(s) => {
                 if best.as_ref().is_none_or(|b| s.ratio_bound < b.ratio_bound) {
                     best = Some(s)

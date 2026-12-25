@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · separation in mixed profiles.**
+**25 December 2026 · Capability · smooth perforated stock.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -19,7 +19,7 @@ and the unified section planner opt-in.
 |---|---|---|
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
-| Lot 2 | [Overlay and curved separation](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md) and [bounded neighbors](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
+| Lot 2 | [Overlay and curved separation](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md), [smooth rims](capabilities/smooth-stock-collar.md) and [bounded neighbors](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
 | Field | [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field. Direct rational Q2 identification fails. No default solver change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
@@ -29,7 +29,9 @@ and the unified section planner opt-in.
 
 ## Current work
 
-- [Planar overlay](capabilities/planar-overlay.md) now certifies disjoint curved loops in histories with other crossings. The public combined case and 50 variants pass. The private 300-case review is external exploratory evidence. Next address smooth stock with multiple bores.
+- [Smooth stock](capabilities/smooth-stock-collar.md) has an internal polygonal core. [Independent STEP checks](reviews/2026-12-25-overlay/mixed.csv) include four disks and the combined counterbore case. Additional counterbores on two disks expose a missing oblique separation. Height knots and partial walls still need field checks.
+
+- [Planar overlay](capabilities/planar-overlay.md) now certifies disjoint curved loops in histories with other crossings. The public combined case and 50 variants pass. The private 300-case review is external exploratory evidence.
 
 - [Public regression replay](reviews/2026-12-25-overlay/README.md) covers seven examples and their transforms. Ten exact comparisons use nominal SolidCraft STEP. Four use an independently displaced target. Next seek fresh laboratory histories and an independent new draw before making another coverage claim.
 

@@ -50,7 +50,7 @@ volume analytically and the internal denominators on native knot grids.
 A separate history combines an ellipse and a circle in different loops.
 
 The last command needs a fresh output directory, SolidCraft CLI and
-Python with FreeCAD and Part available. It runs all seven public inputs
+Python with FreeCAD and Part available. It runs both sets of seven public inputs
 and their transformed copies. Use the unchanged SolidCraft STEP for exact
 modes. In bounded mode check displacement first, compare both directed
 material differences to the displaced FreeCAD construction and report

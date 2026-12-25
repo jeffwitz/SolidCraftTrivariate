@@ -11,6 +11,7 @@
 
 pub(crate) mod chambers;
 pub(crate) mod chords;
+pub(crate) mod collar;
 use super::geometry::*;
 use super::{Contour, CornerPlan};
 use crate::exact::bezier::Q;

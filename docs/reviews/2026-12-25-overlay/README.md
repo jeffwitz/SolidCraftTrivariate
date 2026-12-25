@@ -29,3 +29,12 @@ Run in a Python environment containing FreeCAD and Part with
 cargo build --profile iter --offline --locked --example layered_section
 python3 -c 'import sys; sys.path[:0]=[sys.prefix+"/lib","scripts"]; from pathlib import Path; from check_external_overlay import run as invoke; invoke(Path("target/iter/examples/layered_section").resolve(),Path("/tmp/overlay-public"))'
 ```
+
+## Mixed and round stock controls
+
+[Additional replay](mixed.csv) contains the seven public histories
+from `Revue_26737152c_pour_Astra.zip` and the same transformations.
+The command above now runs both sets. Group 5 combines an open cut
+and a counterbore. Group 6 has off-centre bores in a smooth disk.
+All use exact mode against nominal SolidCraft STEP. These are development
+cases. No private histories or estimates from the third draw enter the test.

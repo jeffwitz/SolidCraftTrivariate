@@ -326,6 +326,24 @@ fn candidate(
     }
     winner.ok_or(failure)
 }
+fn collars(
+    original: &[Contour],
+) -> impl Iterator<Item = Result<ArrangementInput, &'static str>> + '_ {
+    cuts::collar::frames(original)
+        .into_iter()
+        .flat_map(move |frame| {
+            ring_variants()
+                .filter(|v| !v.2)
+                .map(move |(outward, junctions, _, dyadic)| {
+                    let (contours, cuts) = frame.plan(original, outward, junctions, dyadic)?;
+                    Ok(ArrangementInput {
+                        contours,
+                        cuts,
+                        designated: Default::default(),
+                    })
+                })
+        })
+}
 fn chambers(original: &[Contour]) -> impl Iterator<Item = Result<ArrangementInput, &'static str>> {
     cuts::chambers::layouts(original)
         .into_iter()
@@ -359,7 +377,7 @@ fn weighted_sketch(sketch: Sketch, align: bool, column: bool) -> Result<RegularS
     let extra = column
         .then_some(&original)
         .into_iter()
-        .flat_map(|c| chambers(c));
+        .flat_map(|c| chambers(c).chain(collars(c)));
     let initial = proposals(&original, cuts::Placement::Rays).map(|p| (p, false));
     for (proposal, separator) in initial.chain(extra.map(|p| (p, true))) {
         let input = match proposal {

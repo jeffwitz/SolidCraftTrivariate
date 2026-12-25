@@ -41,6 +41,21 @@ def reference(case, out):
         commands.extend([box(50, -2, 7, 32, 64, 5), bore(50, 30, 5)])
     elif case.startswith("4_"):
         commands.extend([box(15, 15, 5, 30, 30, 7), bore(45, 30, 5, 8)])
+    elif case.startswith("5_"):
+        if "notch" in case:
+            commands.append(box(65, 20, 5, 17, 20, 7))
+        if "counterbore" in case:
+            commands.extend([bore(25, 30, 4), bore(25, 30, 7, 6)])
+    elif case.startswith("6_"):
+        radius, first, second = {
+            "a": (30, (24, 40, 4), (38, 46, 5)),
+            "b": (30, (30, 18, 4), (40, 24, 5)),
+            "c": (35, (20, 30, 4), (38, 46, 5)),
+            "d": (35, (30, 18, 4), (40, 24, 5)),
+        }[case[-1]]
+        stock = bore(radius, radius, radius)
+        stock["params"]["operation"] = "new"
+        commands = [stock, bore(*first), bore(*second)]
     else:
         raise ValueError(case)
     if case.endswith("_plus_bore"):
@@ -93,8 +108,10 @@ def run(exe, out):
     import Part
 
     out.mkdir(parents=True)
-    paths = sorted(CASES.glob("*.json"))
-    if len(paths) != 7:
+    previous = sorted(CASES.glob("*.json"))
+    mixed = sorted((CASES.parent / "mixed_columns").glob("*.json"))
+    paths = previous + mixed
+    if len(previous) != 7 or len(mixed) != 7:
         raise ValueError("incomplete public corpus")
     for path in paths:
         case = path.stem

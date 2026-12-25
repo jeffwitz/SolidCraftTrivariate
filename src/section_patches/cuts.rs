@@ -279,7 +279,12 @@ fn reentrant_corner_edges(contours: &[Contour]) -> Vec<(P, P, P)> {
             } else {
                 cross > Q::zero()
             };
-            reentrant.then_some((o, u, v))
+            let a = &outer.pieces[(i + n - 1) % n];
+            let b = &outer.pieces[i];
+            let continuation = incoming.len() == 2
+                && outgoing.len() == 2
+                && super::common_line((&a.entity, &a.source), (&b.entity, &b.source));
+            (reentrant && !continuation).then_some((o, u, v))
         })
         .collect()
 }

@@ -263,6 +263,34 @@ pub(super) fn choose(
 ) -> Result<PlannedChart> {
     with_weights(face, edge, locked, false, false)
 }
+fn continuation(face: &faces::Face, i: usize) -> bool {
+    use faces::Origin::Contour;
+    let n = face.sides.len();
+    let (
+        a,
+        Contour {
+            contour: x,
+            entity: p,
+            source: s,
+        },
+    ) = &face.sides[(i + n - 1) % n]
+    else {
+        return false;
+    };
+    let (
+        b,
+        Contour {
+            contour: y,
+            entity: q,
+            source: t,
+        },
+    ) = &face.sides[i]
+    else {
+        return false;
+    };
+    x == y && a.len() == 2 && b.len() == 2 && super::super::common_line((p, s), (q, t))
+}
+
 pub(super) fn with_weights(
     face: &faces::Face,
     edge: usize,
@@ -278,7 +306,7 @@ pub(super) fn with_weights(
         .map(|((p, _), h)| (p.clone(), *h, unit()))
         .collect();
     let corners: Vec<_> = (0..parts.len())
-        .filter(|&i| !coons::smooth_at(&parts, i))
+        .filter(|&i| !coons::smooth_at(&parts, i) && !(column && continuation(face, i)))
         .collect();
     let n = corners.len();
     if n == 0 && locked.is_none_or(|f| f == Smooth) {

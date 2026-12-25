@@ -114,6 +114,15 @@ pub(crate) struct Contour {
     pub pieces: Vec<Piece>,
 }
 
+// Two straight restrictions of one source span may have a certified
+// placement bend. Only use this predicate to propose the partition.
+fn common_line(a: (&str, &Option<(usize, [Q; 2])>), b: (&str, &Option<(usize, [Q; 2])>)) -> bool {
+    let (Some((i, t)), Some((j, u))) = (a.1, b.1) else {
+        return false;
+    };
+    a.0 == b.0 && i == j && (t.iter().max() == u.iter().min() || u.iter().max() == t.iter().min())
+}
+
 fn contour(l: &crate::curved_skeleton::Loop) -> Contour {
     Contour {
         pieces: l

@@ -9,7 +9,10 @@
 //! straight piece the intersection is rational, on a curved piece the cut
 //! ends at the point of a nearby simple rational parameter.
 
+pub(crate) mod chambers;
 pub(crate) mod chords;
+pub(crate) mod collar;
+mod projected;
 use super::geometry::*;
 use super::{Contour, CornerPlan};
 use crate::exact::bezier::Q;
@@ -250,6 +253,13 @@ fn concave_arcs(contours: &[Contour]) -> Vec<[(P, P); 2]> {
 
 /// Reentrant outline corners with the directions of their incoming and
 /// outgoing edges.
+pub(crate) fn has_inner_recess(contours: &[Contour]) -> bool {
+    contours.len() > 2
+        && contours[1..]
+            .iter()
+            .any(|hole| !reentrant_corner_edges(std::slice::from_ref(hole)).is_empty())
+}
+
 fn reentrant_corner_edges(contours: &[Contour]) -> Vec<(P, P, P)> {
     let outer = &contours[0];
     let n = outer.pieces.len();
@@ -269,7 +279,12 @@ fn reentrant_corner_edges(contours: &[Contour]) -> Vec<(P, P, P)> {
             } else {
                 cross > Q::zero()
             };
-            reentrant.then_some((o, u, v))
+            let a = &outer.pieces[(i + n - 1) % n];
+            let b = &outer.pieces[i];
+            let continuation = incoming.len() == 2
+                && outgoing.len() == 2
+                && super::common_line((&a.entity, &a.source), (&b.entity, &b.source));
+            (reentrant && !continuation).then_some((o, u, v))
         })
         .collect()
 }
@@ -494,6 +509,14 @@ pub(crate) fn separate(
         }
     }
     let Some((_, axis, lo, hi, left, right)) = best else {
+        if matches!(placement, Placement::Projected | Placement::Diagonal)
+            && contours[0]
+                .pieces
+                .iter()
+                .all(|p| p.controls.len() == 2 && p.controls[0][2] == p.controls[1][2])
+        {
+            return projected::split(contours, cuts, &group, &boxes, placement);
+        }
         return Err("section_patches_holes_not_separable");
     };
     let half = Q::new(1.into(), 2.into());
@@ -749,6 +772,8 @@ fn framed_ring(
 pub(crate) enum Placement {
     Rays,
     Chords,
+    Projected,
+    Diagonal,
 }
 
 /// Ring cuts: holes separated first, then four cuts per face with a hole,
@@ -844,6 +869,26 @@ pub(crate) fn ring_cuts(
         }
         place_reentrant_cut(contours, &mut cuts, &options)?;
     }
+    finish_ring(
+        contours,
+        cuts,
+        from_hole,
+        junctions,
+        dyadic,
+        reverse_parity,
+        placement,
+    )
+}
+
+pub(crate) fn finish_ring(
+    contours: &mut [Contour],
+    mut cuts: Vec<Cut>,
+    from_hole: bool,
+    junctions: bool,
+    dyadic: bool,
+    reverse_parity: Option<CornerPlan>,
+    placement: Placement,
+) -> Result<(Vec<Cut>, std::collections::BTreeSet<P>), &'static str> {
     // Convex arcs of the outline are rounded convex corners: split at their
     // exact middle, which becomes a corner candidate (turns are measured on
     // chords below).

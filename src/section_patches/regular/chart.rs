@@ -109,7 +109,7 @@ fn halves(parts: &[Part]) -> Result<(Vec<Part>, Vec<Part>, P)> {
 }
 
 type Choice = (Q, Vec<CoonsPatch>);
-fn fan(parts: &[Part], corners: &[usize], edge: usize) -> Result<Choice> {
+fn fan(parts: &[Part], corners: &[usize], edge: usize, align: bool) -> Result<Choice> {
     let n = corners.len();
     let mut sides = vec![];
     for (k, &a) in corners.iter().enumerate() {
@@ -135,8 +135,18 @@ fn fan(parts: &[Part], corners: &[usize], edge: usize) -> Result<Choice> {
         let j = (i + n - 1) % n;
         let mut p = sides[i].0.clone();
         let k = p.len();
-        p.push((segment(&sides[i].2, &centre), 2 * (edge + i), unit()));
-        p.push((segment(&centre, &sides[j].2), 2 * (edge + j) + 1, unit()));
+        let spoke = |m: usize| -> Result<Vec<H>> {
+            let w = if align {
+                sides[m].1[0].0[0][2].clone()
+            } else {
+                Q::one()
+            };
+            weights::straight(&sides[m].2, &centre, &w, &Q::one())
+        };
+        let mut back = spoke(j)?;
+        back.reverse();
+        p.push((spoke(i)?, 2 * (edge + i), unit()));
+        p.push((back, 2 * (edge + j) + 1, unit()));
         p.extend(sides[j].1.clone());
         let (score, map) = chart(&p, [0, k, k + 1, k + 2])?;
         maps.push(map);
@@ -145,11 +155,43 @@ fn fan(parts: &[Part], corners: &[usize], edge: usize) -> Result<Choice> {
     Ok((bound, maps))
 }
 
+// The two half-side points and either original corner form a
+// three-corner sector. Both fans use the same oriented chord clock.
+fn two_corners(parts: &[Part], corners: &[usize], edge: usize, align: bool) -> Result<Choice> {
+    let [a, b] = corners else {
+        return Err("expected two corners");
+    };
+    let other: Vec<_> = parts[*b..].iter().chain(&parts[..*a]).cloned().collect();
+    let sides = [halves(&parts[*a..*b])?, halves(&other)?];
+    let mut bound = Q::zero();
+    let mut maps = vec![];
+    for i in 0..2 {
+        let j = 1 - i;
+        let mut chain = sides[i].1.clone();
+        let k = chain.len();
+        chain.extend(sides[j].0.clone());
+        let l = chain.len();
+        let weight = |s: usize| {
+            if align {
+                sides[s].1[0].0[0][2].clone()
+            } else {
+                Q::one()
+            }
+        };
+        let chord = weights::straight(&sides[j].2, &sides[i].2, &weight(j), &weight(i))?;
+        chain.push((chord, 2 * edge + i, unit()));
+        let (q, charts) = fan(&chain, &[0, k, l], edge + 1 + 3 * i, align)?;
+        bound = bound.max(q);
+        maps.extend(charts);
+    }
+    Ok((bound, maps))
+}
+
 // A smooth rim has no place for a tensor corner between consecutive
 // exterior arcs. Terminate each side at an *internal* spoke instead.
 // Keep the source arcs (including their clocks and IDs) intact. Chords
 // between contracted endpoints bound the core in the opposite direction.
-fn smooth(parts: &[Part], edge: usize) -> Result<Choice> {
+fn smooth(parts: &[Part], edge: usize, align: bool) -> Result<Choice> {
     let n = parts.len();
     if !(3..=16).contains(&n) {
         return Err("smooth section span budget");
@@ -168,11 +210,21 @@ fn smooth(parts: &[Part], edge: usize) -> Result<Choice> {
     for i in 0..n {
         let j = (i + 1) % n;
         let chord = 2 * (edge + n + i);
+        let spoke = |m: usize| -> Result<Vec<H>> {
+            let w = if align {
+                parts[m].0[0][2].clone()
+            } else {
+                Q::one()
+            };
+            weights::straight(&rim[m], &inner[m], &w, &Q::one())
+        };
+        let mut back = spoke(i)?;
+        back.reverse();
         let ring = [
             parts[i].clone(),
-            (segment(&rim[j], &inner[j]), 2 * (edge + j) + 1, unit()),
+            (spoke(j)?, 2 * (edge + j) + 1, unit()),
             (segment(&inner[j], &inner[i]), chord + 1, unit()),
-            (segment(&inner[i], &rim[i]), 2 * (edge + i), unit()),
+            (back, 2 * (edge + i), unit()),
         ];
         let (q, m) = chart(&ring, [0, 1, 2, 3])?;
         maps.push(m);
@@ -183,7 +235,7 @@ fn smooth(parts: &[Part], edge: usize) -> Result<Choice> {
         let (q, m) = chart(&core, [0, 1, 2, 3])?;
         (q, vec![m])
     } else {
-        fan(&core, &(0..n).collect::<Vec<_>>(), edge + 2 * n)?
+        fan(&core, &(0..n).collect::<Vec<_>>(), edge + 2 * n, align)?
     };
     maps.extend(fill);
     Ok((bound.max(q), maps))
@@ -209,6 +261,43 @@ pub(super) fn choose(
     edge: usize,
     locked: Option<Factorization>,
 ) -> Result<PlannedChart> {
+    with_weights(face, edge, locked, false, false)
+}
+fn continuation(face: &faces::Face, i: usize) -> bool {
+    use faces::Origin::Contour;
+    let n = face.sides.len();
+    let (
+        a,
+        Contour {
+            contour: x,
+            entity: p,
+            source: s,
+        },
+    ) = &face.sides[(i + n - 1) % n]
+    else {
+        return false;
+    };
+    let (
+        b,
+        Contour {
+            contour: y,
+            entity: q,
+            source: t,
+        },
+    ) = &face.sides[i]
+    else {
+        return false;
+    };
+    x == y && a.len() == 2 && b.len() == 2 && super::super::common_line((p, s), (q, t))
+}
+
+pub(super) fn with_weights(
+    face: &faces::Face,
+    edge: usize,
+    locked: Option<Factorization>,
+    align: bool,
+    column: bool,
+) -> Result<PlannedChart> {
     use Factorization::*;
     let parts: Vec<Part> = face
         .sides
@@ -217,11 +306,14 @@ pub(super) fn choose(
         .map(|((p, _), h)| (p.clone(), *h, unit()))
         .collect();
     let corners: Vec<_> = (0..parts.len())
-        .filter(|&i| !coons::smooth_at(&parts, i))
+        .filter(|&i| !coons::smooth_at(&parts, i) && !(column && continuation(face, i)))
         .collect();
     let n = corners.len();
     if n == 0 && locked.is_none_or(|f| f == Smooth) {
-        return smooth(&parts, edge).map(|(q, m)| (q, m, Smooth));
+        return smooth(&parts, edge, align).map(|(q, m)| (q, m, Smooth));
+    }
+    if column && n == 2 && locked.is_none() {
+        return two_corners(&parts, &corners, edge, align).map(|(q, m)| (q, m, Fan));
     }
     if n < 3 {
         return Err("fewer than three true corners");
@@ -237,7 +329,7 @@ pub(super) fn choose(
             {
                 quad(c)?
             }
-            Fan => fan(&parts, &corners, edge)?,
+            Fan => fan(&parts, &corners, edge, align)?,
             _ => return Err("invalid retained chart corners"),
         };
         return Ok((q, maps, f));
@@ -271,7 +363,7 @@ pub(super) fn choose(
             .as_ref()
             .is_none_or(|(q, _, _)| q > &section_bound::limit())
     {
-        consider(fan(&parts, &corners, edge), Fan, &mut best);
+        consider(fan(&parts, &corners, edge, align), Fan, &mut best);
     }
     best.ok_or(reason)
 }

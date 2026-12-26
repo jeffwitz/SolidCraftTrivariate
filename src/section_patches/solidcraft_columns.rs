@@ -1,0 +1,557 @@
+//! Explicit, lossless intake for the optional layered-section operator.
+use super::transverse_profile::decimals;
+use crate::{
+    curved_skeleton::decimal,
+    exact::{bezier::Q, vector::encode_homogeneous_q},
+    json::{object, parse, Json},
+};
+use num_traits::{One, Signed, Zero};
+use std::collections::{BTreeMap, BTreeSet};
+
+type Result<T> = std::result::Result<T, &'static str>;
+type Point = [Q; 2];
+fn num(x: impl ToString) -> Json {
+    Json::Number(x.to_string())
+}
+fn string(x: impl ToString) -> Json {
+    Json::String(x.to_string())
+}
+fn array(v: &mut Json) -> Result<&mut Vec<Json>> {
+    match v {
+        Json::Array(a) => Ok(a),
+        _ => Err("expected array"),
+    }
+}
+fn fields(v: &mut Json) -> Result<&mut BTreeMap<String, Json>> {
+    match v {
+        Json::Object(o) => Ok(o),
+        _ => Err("expected object"),
+    }
+}
+fn net(rows: Vec<[Q; 4]>) -> Result<Json> {
+    Ok(Json::Array(
+        encode_homogeneous_q(&rows)?
+            .into_iter()
+            .map(|[x, y, _, w]| Json::Array(vec![num(x), num(y), num(w)]))
+            .collect(),
+    ))
+}
+fn entity(id: &str, points: &[Point], weights: &[i32]) -> Result<Json> {
+    let rows = points
+        .iter()
+        .zip(weights)
+        .map(|([x, y], &w)| {
+            let w = Q::from_integer(w.into());
+            [x * &w, y * &w, Q::zero(), w]
+        })
+        .collect();
+    let knots = [0, 1]
+        .into_iter()
+        .flat_map(|v| vec![num(v); points.len()])
+        .collect();
+    Ok(object([
+        ("id", string(id)),
+        ("degree", num(points.len() - 1)),
+        ("knots", Json::Array(knots)),
+        ("controls", net(rows)?),
+    ]))
+}
+fn polygon(points: &[Point], ids: &[String]) -> Result<Json> {
+    if points.len() < 3 || points.len() != ids.len() {
+        return Err("invalid polygon or missing edge lineage");
+    }
+    let mut entities = Vec::new();
+    for (i, id) in ids.iter().enumerate() {
+        entities.push(entity(
+            id,
+            &[points[i].clone(), points[(i + 1) % points.len()].clone()],
+            &[1, 1],
+        )?);
+    }
+    Ok(Json::Array(entities))
+}
+fn circle([x, y]: Point, r: Q, id: &str) -> Result<Json> {
+    if !r.is_positive() {
+        return Err("expected positive radius");
+    }
+    let mut u = [r, Q::zero()];
+    let mut curves = vec![];
+    for i in 0..4 {
+        let v = [-&u[1], u[0].clone()];
+        let p = [
+            [&x + &u[0], &y + &u[1]],
+            [&x + &u[0] + &v[0], &y + &u[1] + &v[1]],
+            [&x + &v[0], &y + &v[1]],
+        ];
+        curves.push(entity(&format!("{id}/{i}"), &p, &[1, 1, 2])?);
+        u = v;
+    }
+    Ok(Json::Array(curves))
+}
+fn xy(v: &Json) -> Result<Point> {
+    let [x, y] = v.items()? else {
+        return Err("expected XY");
+    };
+    Ok([decimal(x)?, decimal(y)?])
+}
+fn normalize_loop(input: &mut Json) -> Result<()> {
+    let o = fields(input)?;
+    if let Some(vertices) = o.get("vertices") {
+        let vs = vertices.items()?;
+        let points = vs.iter().map(xy).collect::<Result<Vec<_>>>()?;
+        if vs
+            .iter()
+            .all(|v| v.items().unwrap().iter().all(|x| x.number::<i64>().is_ok()))
+        {
+            return Ok(());
+        }
+        if o.contains_key("nurbs_entities") {
+            return Err("ambiguous loop");
+        }
+        let ids = o
+            .get("entity_ids")
+            .ok_or("missing entity_ids")?
+            .items()?
+            .iter()
+            .map(|x| Ok(x.text()?.to_owned()))
+            .collect::<Result<Vec<_>>>()?;
+        o.insert("nurbs_entities".into(), polygon(&points, &ids)?);
+        o.remove("vertices");
+        o.remove("entity_ids");
+    } else {
+        for e in array(o.get_mut("nurbs_entities").ok_or("missing entities")?)? {
+            let controls = fields(e)?.get_mut("controls").ok_or("missing controls")?;
+            let mut rows = vec![];
+            let mut integral = true;
+            for row in controls.items()? {
+                let [x, y, w] = row.items()? else {
+                    return Err("expected XYW");
+                };
+                integral &= row.items()?.iter().all(|v| v.number::<i64>().is_ok());
+                rows.push([decimal(x)?, decimal(y)?, Q::zero(), decimal(w)?]);
+            }
+            if !integral {
+                *controls = net(rows)?;
+            }
+        }
+    }
+    Ok(())
+}
+/// Convert decimal XY and XYW tokens using one integer scale per entity.
+pub fn decimal_recipe(input: &Json) -> Result<Json> {
+    let mut out = input.clone();
+    let o = fields(&mut out)?;
+    normalize_loop(o.get_mut("outer").ok_or("missing stock")?)?;
+    for op in array(o.get_mut("operations").ok_or("missing operations")?)? {
+        normalize_loop(op)?;
+    }
+    Ok(out)
+}
+
+pub(crate) mod units;
+fn raw_literal(v: &Json) -> Result<Q> {
+    let x = match v {
+        Json::String(s) => decimal(&parse(s).map_err(|_| "expected literal millimetres")?)?,
+        _ => decimal(v)?,
+    };
+    Ok(x)
+}
+fn literal(v: &Json) -> Result<Q> {
+    let x = raw_literal(v)?;
+    decimals(&x).map_err(|_| "dimension outside the host quantum")?;
+    Ok(x)
+}
+fn xyz(v: &Json) -> Result<[Q; 3]> {
+    let [x, y, z] = v.items()? else {
+        return Err("expected XYZ");
+    };
+    Ok([literal(x)?, literal(y)?, literal(z)?])
+}
+fn allowed(v: &Json, keys: &[&str]) -> Result<()> {
+    let Json::Object(o) = v else {
+        return Err("expected object");
+    };
+    if o.keys().any(|k| !keys.contains(&k.as_str())) {
+        return Err("unsupported fields");
+    }
+    Ok(())
+}
+fn selected(profiles: &Json, sets: &[BTreeSet<String>]) -> Result<Vec<bool>> {
+    if profiles.field("type")?.text()? == "all" {
+        profiles.keys(&["type"])?;
+        return Ok(vec![true; sets.len()]);
+    }
+    profiles.keys(&["type", "loops", "sides"])?;
+    if profiles.field("type")?.text()? != "curves" {
+        return Err("unsupported profile selection");
+    }
+    let loops = profiles.field("loops")?.items()?;
+    let sides = profiles.field("sides")?.items()?;
+    if loops.is_empty() || loops.len() != sides.len() {
+        return Err("missing selected regions");
+    }
+    let mut mask = vec![false; sets.len()];
+    for (row, uses) in loops.iter().zip(sides) {
+        let members = row
+            .items()?
+            .iter()
+            .map(|j| j.text().map(str::to_owned))
+            .collect::<Result<BTreeSet<_>>>()?;
+        let i = sets
+            .iter()
+            .position(|v| v == &members)
+            .ok_or("selection needs complete source loops")?;
+        if mask[i] || members.len() != row.items()?.len() || uses.items()?.len() != members.len() {
+            return Err("ambiguous profile selection");
+        }
+        let mut names = BTreeSet::new();
+        for entry in uses.items()? {
+            let key = entry.field("curve")?.text()?;
+            if !members.contains(key)
+                || !names.insert(key)
+                || !matches!(entry.field("side")?.text()?, "left" | "right" | "inside")
+            {
+                return Err("unresolved profile side");
+            }
+        }
+        mask[i] = true;
+    }
+    Ok(mask)
+}
+fn sketch(f: &Json, prefix: &str, profiles: &Json) -> Result<(Vec<Json>, Q, Vec<bool>)> {
+    let plane = f.field("plane")?;
+    let (base, z) = if plane.field("type")?.text()? == "offset" {
+        plane.keys(&["type", "base", "distance"])?;
+        (plane.field("base")?, literal(plane.field("distance")?)?)
+    } else {
+        (plane, Q::zero())
+    };
+    base.keys(&["type", "name"])?;
+    if base.field("type")?.text()? != "origin" || base.field("name")?.text()? != "XY" {
+        return Err("expected XY origin or offset plane");
+    }
+    let data = f.field("sketch")?;
+    allowed(data, &["curves", "points", "constraints", "counters"])?;
+    let points = data.field("points")?.items()?;
+    let point = |i: usize| -> Result<Point> {
+        let p = xy(points.get(i).ok_or("missing sketch point")?.field("pos")?)?;
+        for x in &p {
+            decimals(x).map_err(|_| "sketch point outside the host quantum")?;
+        }
+        Ok(p)
+    };
+    let mut curves = vec![];
+    for c in data.field("curves")?.items()? {
+        if !c.field("construction")?.bool()? {
+            curves.push(c);
+        }
+    }
+    let mut loops = vec![];
+    let mut sets = vec![];
+    let mut members = BTreeSet::new();
+    let mut names = BTreeSet::new();
+    let mut path = vec![];
+    let mut ids = vec![];
+    let mut next = None;
+    let mut seen = BTreeSet::new();
+    for c in curves {
+        let name = c.field("id")?.text()?.to_owned();
+        if name.is_empty() || !names.insert(name.clone()) {
+            return Err("ambiguous source curve");
+        }
+        if c.field("type")?.text()? == "circle" {
+            sets.push(BTreeSet::from([name]));
+            c.keys(&["id", "type", "construction", "c", "r"])?;
+            let id = format!("{prefix}/{}", c.field("id")?.text()?);
+            loops.push(circle(
+                point(c.field("c")?.number()?)?,
+                literal(c.field("r")?)?,
+                &id,
+            )?);
+            continue;
+        }
+        if c.field("type")?.text()? != "line" {
+            return Err("expected one circle or one ordered polygon");
+        }
+        c.keys(&["id", "type", "construction", "a", "b"])?;
+        let a = c.field("a")?.number::<usize>()?;
+        if next.is_some_and(|n| n != a) || !seen.insert(a) {
+            return Err("expected one ordered loop");
+        }
+        next = Some(c.field("b")?.number::<usize>()?);
+        members.insert(name);
+        path.push((a, point(a)?));
+        ids.push(format!("{prefix}/{}", c.field("id")?.text()?));
+
+        if next == path.first().map(|p| p.0) {
+            loops.push(polygon(
+                &path.drain(..).map(|p| p.1).collect::<Vec<_>>(),
+                &ids,
+            )?);
+            sets.push(std::mem::take(&mut members));
+            ids.clear();
+            next = None;
+        }
+    }
+    if next.is_some() || loops.is_empty() {
+        return Err("empty or open sketch");
+    }
+    Ok((loops, z, selected(profiles, &sets)?))
+}
+fn profile(
+    f: &Json,
+    id: &str,
+    sketches: &BTreeMap<u64, &Json>,
+) -> Result<(Vec<Json>, Q, Q, Vec<bool>)> {
+    let kind = f.field("type")?.text()?;
+    let mut keys = vec![
+        "id",
+        "name",
+        "operation",
+        "type",
+        "body_names",
+        "param_names",
+        "suppressed",
+    ];
+    let mut extra = match kind {
+        "box" => vec!["corner", "length", "width", "height"],
+        "cylinder" => vec!["base", "height", "axis", "radius"],
+        "extrude" => vec!["extent", "profiles", "sketch"],
+        _ => return Err("unsupported feature"),
+    };
+    keys.append(&mut extra);
+    allowed(f, &keys)?;
+    let mut selection = vec![true];
+    let (entities, z, d) = match kind {
+        "box" => {
+            let [x, y, z] = xyz(f.field("corner")?)?;
+            let l = literal(f.field("length")?)?;
+            let w = literal(f.field("width")?)?;
+            if !l.is_positive() || !w.is_positive() {
+                return Err("expected positive box dimensions");
+            }
+            let points = [
+                [x.clone(), y.clone()],
+                [&x + &l, y.clone()],
+                [&x + &l, &y + &w],
+                [x, &y + &w],
+            ];
+            let ids = (0..points.len())
+                .map(|i| format!("{id}/{i}"))
+                .collect::<Vec<_>>();
+            (
+                vec![polygon(&points, &ids)?],
+                z,
+                literal(f.field("height")?)?,
+            )
+        }
+        "cylinder" => {
+            let [x, y, z] = xyz(f.field("base")?)?;
+            let [a, b, c] = xyz(f.field("axis")?)?;
+            if !a.is_zero() || !b.is_zero() || !c.abs().is_one() {
+                return Err("expected vertical unit axis");
+            }
+            (
+                vec![circle([x, y], literal(f.field("radius")?)?, id)?],
+                z,
+                c * literal(f.field("height")?)?,
+            )
+        }
+        _ => {
+            let extent = f.field("extent")?;
+            extent.keys(&["direction", "convention", "distance"])?;
+            let profiles = f.field("profiles")?;
+            if extent.field("convention")?.text()? != "total_distance"
+                || extent.field("direction")?.text()? != "positive"
+            {
+                return Err("expected all profiles and signed distance");
+            }
+            let source = f.field("sketch")?.number::<u64>()?;
+            let (curves, z, mask) = sketch(
+                sketches.get(&source).ok_or("missing active sketch")?,
+                &format!("{id}/sketch-{source}"),
+                profiles,
+            )?;
+            selection = mask;
+            (curves, z, literal(extent.field("distance")?)?)
+        }
+    };
+    if d.is_zero() {
+        return Err("zero height");
+    }
+    let top = &z + &d;
+    if d.is_negative() {
+        Ok((entities, top, z, selection))
+    } else {
+        Ok((entities, z, top, selection))
+    }
+}
+
+pub(crate) struct Feature {
+    pub id: String,
+    pub add: bool,
+    pub z: [Q; 2],
+    pub loops: Vec<crate::curved_skeleton::Loop>,
+    pub selected: Vec<bool>,
+}
+#[derive(Default)]
+struct Timeline<'a> {
+    sketches: BTreeMap<u64, &'a Json>,
+    seen: BTreeSet<u64>,
+    base: Option<(String, Json, Q)>,
+    ops: Vec<Json>,
+    ordered: Option<Vec<Feature>>,
+}
+impl<'a> Timeline<'a> {
+    fn add(&mut self, c: &'a Json) -> Result<()> {
+        if c.field("command")?.text()? != "timeline.add" {
+            return Err("unsupported command");
+        }
+        let params = c.field("params")?;
+        params.keys(&["feature"])?;
+        let f = params.field("feature")?;
+        let key = f.field("id")?.number::<u64>()?;
+        if !self.seen.insert(key) {
+            return Err("duplicate feature id");
+        }
+        if f.field("suppressed")?.bool()? {
+            return Ok(());
+        }
+        if f.field("type")?.text()? == "sketch" {
+            allowed(
+                f,
+                &[
+                    "id",
+                    "type",
+                    "name",
+                    "plane",
+                    "sketch",
+                    "suppressed",
+                    "param_names",
+                ],
+            )?;
+            self.sketches.insert(key, f);
+            return Ok(());
+        }
+        let id = format!("feature-{key}");
+        let (curves, lo, hi, selected) = profile(f, &id, &self.sketches)?;
+        if let Some(history) = self.ordered.as_mut() {
+            let add = match (history.is_empty(), f.field("operation")?.text()?) {
+                (true, "new_body") | (false, "join") => true,
+                (false, "cut") => false,
+                _ => return Err("expected one initial stock, then joins or cuts"),
+            };
+            let loops = curves
+                .into_iter()
+                .enumerate()
+                .map(|(i, entities)| {
+                    let contour = object([
+                        ("id", string(format!("{id}/loop-{i}"))),
+                        ("nurbs_entities", entities),
+                    ]);
+                    crate::curved_skeleton::profile_loop(&contour)
+                })
+                .collect::<Result<Vec<_>>>()?;
+            history.push(Feature {
+                id,
+                add,
+                z: [lo, hi],
+                loops,
+                selected,
+            });
+            return Ok(());
+        }
+        if f.field("profiles")
+            .is_ok_and(|p| p.field("type").and_then(Json::text) != Ok("all"))
+        {
+            return Err("expected all profiles");
+        }
+        let [curves] = curves.try_into().map_err(|_| "expected a single profile")?;
+        let mut contour = object([("id", string(&id)), ("nurbs_entities", curves)]);
+        let op = f.field("operation")?.text()?;
+        if op == "new_body" {
+            if self.base.is_some() || !lo.is_zero() {
+                return Err("expected one stock starting at z=0");
+            }
+            self.base = Some((id, contour, hi));
+        } else {
+            let (_, _, h) = self.base.as_ref().ok_or("missing stock")?;
+            let material = match op {
+                "join" if &lo == h => "add",
+                "cut" if !lo.is_negative() && (&hi <= h || lo.is_zero()) => "remove",
+                _ => return Err("unsupported material operation or height interval"),
+            };
+            let o = fields(&mut contour)?;
+            o.insert("operation_id".into(), string(id));
+            o.insert("operation".into(), string(material));
+            o.insert(
+                "z_interval_mm".into(),
+                Json::Array(vec![decimals(&lo)?, decimals(&hi)?]),
+            );
+            self.ops.push(contour);
+        }
+        Ok(())
+    }
+}
+/// Translate a complete export or its script. Diagnostics are accumulated
+/// before returning, with no partial recipe on refusal.
+pub fn timeline_recipe(input: &Json) -> std::result::Result<Json, String> {
+    let timeline = read(input, false)?;
+    let (id, outer, h) = timeline.base.unwrap();
+    Ok(object([
+        ("family", string("sketch_layers_v2")),
+        ("base_operation_id", string(id)),
+        ("height_mm", decimals(&h)?),
+        ("outer", outer),
+        ("operations", Json::Array(timeline.ops)),
+    ]))
+}
+
+pub(crate) fn ordered(input: &Json) -> std::result::Result<Vec<Feature>, String> {
+    Ok(read(input, true)?.ordered.unwrap())
+}
+fn read(input: &Json, ordered: bool) -> std::result::Result<Timeline<'_>, String> {
+    let mut errors = vec![];
+    if let Ok(omitted) = input.field("omitted") {
+        for item in omitted.items()? {
+            if item.text() != Ok("the Home view") {
+                errors.push(format!("omitted {item}"))
+            }
+        }
+    }
+    let script = input.field("script").unwrap_or(input);
+    let commands = script.field("commands")?.items()?;
+    if let Ok(n) = input.field("steps") {
+        if n.number::<usize>()? != commands.len() {
+            errors.push("inconsistent step count".into())
+        }
+    }
+    let mut timeline = Timeline {
+        ordered: ordered.then(Vec::new),
+        ..Timeline::default()
+    };
+    for (i, c) in commands.iter().enumerate() {
+        if let Err(e) = timeline.add(c) {
+            let label = c
+                .field("params")
+                .and_then(|p| p.field("feature"))
+                .map(|f| {
+                    ["id", "type", "name"]
+                        .iter()
+                        .filter_map(|k| f.field(k).ok())
+                        .map(Json::to_string)
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                })
+                .unwrap_or_else(|_| c.field("command").map(Json::to_string).unwrap_or_default());
+            errors.push(format!("step {} {label}: {e}", i + 1))
+        }
+    }
+    if timeline.base.is_none() && timeline.ordered.as_ref().is_none_or(Vec::is_empty) {
+        errors.push("no supported stock".into())
+    }
+    if !errors.is_empty() {
+        return Err(errors.join("\n"));
+    }
+    Ok(timeline)
+}

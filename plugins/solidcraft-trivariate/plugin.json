@@ -124,7 +124,11 @@
         "effect": "edit",
         "input_schema": {
           "type": "object",
-          "properties": {}
+          "properties": {
+            "build_columns": {
+              "type": "boolean"
+            }
+          }
         }
       },
       {

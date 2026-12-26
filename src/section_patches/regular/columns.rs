@@ -1,5 +1,9 @@
 //! Opt-in layered sections. Keep every uninterrupted material column
 //! intact and restrict only regions on shared lateral faces.
+mod bounded;
+mod clocks;
+mod symmetry;
+pub use clocks::{normalize_clocks, ClockChange};
 mod join;
 mod overlay;
 use super::*;
@@ -13,6 +17,8 @@ type Result<T> = std::result::Result<T, String>;
 
 #[derive(Debug)]
 pub struct LayeredSection {
+    /// All generated circular quadrants use the reflected half-angle clock.
+    pub reflected_clock: bool,
     pub body: NurbsBody,
     /// One physical-height P1 report per occupied planar cell.
     pub reports: Vec<quality::Report>,
@@ -77,7 +83,45 @@ fn prepare(sketch: &mut Sketch) -> Result<Sources> {
 /// Build a single regular native body. Adds may extend above the stock
 /// from its top plane. This entry point does not change ordinary replay.
 pub fn layered_section(recipe: &Json) -> Result<LayeredSection> {
+    construct(curved_skeleton::column_input(recipe)?, false)
+}
+
+/// Opt in to common endpoint weights within each physical column.
+/// An inconsistent ratio cycle or an unqualified chart is a refusal.
+pub fn aligned_layered_section(recipe: &Json) -> Result<LayeredSection> {
+    construct(curved_skeleton::column_input(recipe)?, true)
+}
+
+/// A rigid shift of one removal in the sketch frame. The squared
+/// Euclidean envelope includes the moving trim endpoints on every level.
+#[derive(Debug)]
+pub struct TranslationCertificate {
+    pub operation_id: String,
+    pub shift: [Q; 2],
+    pub events: usize,
+    pub bound_mm2: Q,
+}
+
+/// Explicit bounded mode. None denotes an exact result on the input.
+/// No retry after chart construction or a failed regularity audit.
+pub fn bounded_layered_section(
+    recipe: &Json,
+) -> Result<(LayeredSection, Option<TranslationCertificate>)> {
+    let (result, mut certs) = bounded_columns(recipe)?;
+    if certs.len() > 1 {
+        return Err("multiple motions require bounded_columns".into());
+    }
+    Ok((result, certs.pop()))
+}
+
+/// One certificate per moving operation, in input order. Empty means exact.
+pub fn bounded_columns(recipe: &Json) -> Result<(LayeredSection, Vec<TranslationCertificate>)> {
     let mut input = curved_skeleton::column_input(recipe)?;
+    let certs = bounded::adapt(&mut input)?;
+    Ok((construct(input, false)?, certs))
+}
+
+fn construct(mut input: Sketch, align: bool) -> Result<LayeredSection> {
     // A cut through previously raised material must remain after its operand.
     if !input
         .operations
@@ -90,7 +134,112 @@ pub fn layered_section(recipe: &Json) -> Result<LayeredSection> {
     }
     let sources = prepare(&mut input)?;
     let (columns, shared) = overlay::plan(input)?;
-    let expected = join::domains(&columns, &shared)?;
+    assemble_columns(columns, shared, sources, align, false, false)
+}
+
+/// Experimental, ordered SolidCraft histories. No retry through a legacy route.
+pub fn material_cells(
+    export: &Json,
+    relative: bool,
+) -> Result<(LayeredSection, Vec<TranslationCertificate>)> {
+    let features = crate::section_patches::solidcraft_columns::ordered(export)?;
+    overlay::arrangement::ordered::build(features, relative, false, None)
+}
+
+pub use overlay::arrangement::ordered::Contact;
+
+/// Place only active irrational vertices. No translation fallback.
+pub fn placed_cells(export: &Json) -> Result<(LayeredSection, Vec<Contact>)> {
+    placed_cells_with_cap(export, None)
+}
+
+/// Optional extra ceiling, in literal decimal millimetres.
+pub fn placed_cells_with_cap(
+    export: &Json,
+    cap_mm: Option<&Json>,
+) -> Result<(LayeredSection, Vec<Contact>)> {
+    let cap = cap_mm.map(crate::curved_skeleton::decimal).transpose()?;
+    if cap.as_ref().is_some_and(|x| !x.is_positive()) {
+        return Err("expected positive contact limit in mm".into());
+    }
+    let (input, frame) = crate::section_patches::solidcraft_columns::units::normalize(export)?;
+    let run = |reverse_clock: bool| {
+        let features = crate::section_patches::solidcraft_columns::ordered(&input)?;
+        let limit = cap.as_ref().map(|x| (x / &frame.unit).pow(2));
+        let mut contacts = vec![];
+        let (mut body, _) = overlay::arrangement::ordered::build(
+            features,
+            false,
+            reverse_clock,
+            Some((limit.as_ref(), &mut contacts)),
+        )?;
+        body.reflected_clock = reverse_clock;
+        physical(body, contacts, &frame, cap.clone())
+    };
+    run(false).or_else(|first| run(true).map_err(|_| first))
+}
+
+/// Preserve the unit once during planning, then return the usual body in
+/// millimetres. No hidden unit dependency in the serialized net or STEP.
+fn physical(
+    mut a: LayeredSection,
+    mut contacts: Vec<Contact>,
+    frame: &crate::section_patches::solidcraft_columns::units::Frame,
+    cap: Option<Q>,
+) -> Result<(LayeredSection, Vec<Contact>)> {
+    let unit = frame.unit.clone();
+    let origin = frame.origin.clone();
+    let restore = |p: &mut [Q; 2]| {
+        for i in 0..2 {
+            p[i] = &p[i] * &unit + &origin[i]
+        }
+    };
+    for c in &mut contacts {
+        for p in &mut c.original_line {
+            restore(p)
+        }
+        restore(&mut c.position);
+        c.bound_mm2 *= unit.pow(2);
+        c.local_mm2 *= unit.pow(2);
+        if cap.as_ref().is_some_and(|v| c.bound_mm2 > v.pow(2)) {
+            return Err("physical placement exceeds absolute cap".into());
+        }
+    }
+    for r in &mut a.reports {
+        for p in &mut r.design_corners {
+            restore(p)
+        }
+    }
+    for parent in &mut a.body.parents {
+        let net = parent
+            .controls
+            .iter()
+            .map(|h| {
+                let mut p = h.map(|x| Q::from_integer(x.into()));
+                for i in 0..3 {
+                    p[i] = &p[i] * &unit + &p[3] * &origin[i]
+                }
+                p
+            })
+            .collect::<Vec<_>>();
+        *parent = parent
+            .replace_controls_exact(&net)
+            .map_err(|e| format!("physical storage: {e:?}"))?;
+    }
+    let count = a.reports.iter().map(|r| r.after).sum();
+    quality::verify(&a.body, count, &Q::one()).map_err(|e| format!("physical assembly: {e:?}"))?;
+    Ok((a, contacts))
+}
+
+fn assemble_columns(
+    columns: Vec<Column>,
+    shared: BTreeSet<String>,
+    sources: Sources,
+    align: bool,
+    ordered: bool,
+    retry: bool,
+) -> Result<LayeredSection> {
+    let expected = join::domains(&columns, &shared, ordered)?;
     let mut out = LayeredSection {
         body: NurbsBody {
             parents: vec![],
@@ -100,12 +249,15 @@ pub fn layered_section(recipe: &Json) -> Result<LayeredSection> {
         },
         reports: vec![],
         shared_regions: 0,
+        reflected_clock: false,
     };
     let mut walls = BTreeMap::new();
     for (i, column) in columns.into_iter().enumerate() {
-        append(&mut out, &mut walls, &shared, &sources, i, column)?;
+        append(
+            &mut out, &mut walls, &shared, &expected, &sources, i, column, align, retry,
+        )?;
     }
-    out.shared_regions = join::connect(&mut out.body, walls, expected)?;
+    out.shared_regions = join::connect(&mut out.body, walls, expected, ordered)?;
     let total = out.reports.iter().map(|r| r.after).sum();
     quality::verify(&out.body, total, &Q::one()).map_err(|e| format!("column assembly: {e:?}"))?;
     Ok(out)
@@ -115,12 +267,15 @@ fn append(
     out: &mut LayeredSection,
     walls: &mut join::Walls,
     shared: &BTreeSet<String>,
+    expected: &join::Domains,
     sources: &Sources,
     i: usize,
     column: Column,
+    align: bool,
+    retry: bool,
 ) -> Result<()> {
     let Column { sketch, z, caps } = column;
-    let result = quality::refined_sketch(sketch).map_err(|e| format!("column {i}: {e:?}"))?;
+    let result = symmetry::plan(sketch, align, retry).map_err(|e| format!("column {i}: {e}"))?;
     out.reports.push(result.report);
     let name = |id: &str| format!("column{i}/{id}");
     for mut parent in result.body.parents {
@@ -173,7 +328,7 @@ fn append(
                 format!("feature/{id}/wall")
             };
             if shared.contains(&entity) {
-                join::add(walls, wall, i, &z)?;
+                join::add(walls, expected, wall, i, &z)?;
                 continue;
             }
         }

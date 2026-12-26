@@ -1,6 +1,8 @@
 //! Reference measures on physical columns, independent of parameter subdivisions.
 #[path = "references/stations/mod.rs"]
 mod data;
+#[path = "regressions/disconnected_columns.rs"]
+mod disconnected_columns;
 use data::{circle, oracle::checked_moments, rect, sketch};
 use solidcraft_trivariate::{
     json::Json,
@@ -177,7 +179,7 @@ fn oblique_bottom_cut_retains_floor_identity() {
 fn refusal_is_atomic() {
     let stock = rect("stock", 0, 0, 20, 20, None);
     for tool in [
-        rect("two_edges", 19, 19, 6, 6, Some(6)),
+        rect("coincident", 18, 18, 2, 2, Some(6)),
         rect("touch", 20, 0, 5, 20, Some(6)),
         circle("tangent", [16, 0], 4, 12),
         circle("crossing", [18, 0], 4, 12),
@@ -187,7 +189,96 @@ fn refusal_is_atomic() {
     ] {
         let j = sketch(&stock, &[tool], 12);
         let bytes = j.to_string();
-        assert!(layered_section(&j).is_err());
+        assert!(layered_section(&j).is_err(), "{bytes}");
         assert_eq!(bytes, j.to_string());
+    }
+}
+#[test]
+fn seeded_material_overlay() {
+    let mut seed = 8997_u64;
+    let mut draw = |m| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 32) as i64 % m
+    };
+    for i in 0..50 {
+        let (x, y, s, h) = (draw(40) - 20, draw(40) - 20, 1 + draw(3), 10 + draw(4));
+        let turn = i % 2 == 1;
+        let box2 = |name, l, r, b, t, cut| {
+            let p = [[l, b], [r, b], [r, t], [l, t]].map(|[a, b]| {
+                if turn {
+                    [x - s * b, y + s * a]
+                } else {
+                    [x + s * a, y + s * b]
+                }
+            });
+            data::poly(name, &p, cut)
+        };
+        let stock = box2("stock", -20, 20, -20, 20, None);
+        let (l, b) = match i % 5 {
+            0 => (12, 12),
+            1 => (12, -8),
+            2 => (-8, -10),
+            3 => (-8, -5),
+            _ => (-24, -24),
+        };
+        let (r, t) = match i % 5 {
+            0 => (24, 24),
+            1 => (24, 8),
+            2 => (6, 4),
+            3 => (26, 7),
+            _ => (-10, 24),
+        };
+        let a = box2("a", l, r, b, t, Some(4 * s));
+        let both = i % 5 >= 2;
+        let mut ops = vec![a];
+        if both {
+            ops.push(box2("b", -14, 0, -2, 12, Some(6 * s)))
+        }
+        let j = sketch(&stock, &ops, h * s);
+        let area = (r.min(20) - l.max(-20)) * (t.min(20) - b.max(-20));
+        let overlap = (r.min(0) - l.max(-14)).max(0) * (t.min(12) - b.max(-2)).max(0);
+        let expected =
+            (1600 * h - 4 * area - if both { 196 * 6 - 4 * overlap } else { 0 }) * s.pow(3);
+        volume(&j, expected as f64, |[u, v, z]| {
+            let (u, v) = ((u - x as f64) / s as f64, (v - y as f64) / s as f64);
+            let (a, bp) = if turn { (v, -u) } else { (u, v) };
+            let in_a = a > l as f64 && a < r as f64 && bp > b as f64 && bp < t as f64;
+            let in_b = both && -14. < a && a < 0. && -2. < bp && bp < 12.;
+            (!in_a || z > (4 * s) as f64) && (!in_b || z > (6 * s) as f64)
+        });
+    }
+}
+#[test]
+fn drilled_level_and_four_events() {
+    for s in [1, 2] {
+        let stock = rect("plate", 0, 0, 30 * s, 20 * s, None);
+        let add = feature(
+            rect("level", 0, 0, 12 * s, 10 * s, Some(16 * s)),
+            true,
+            8 * s,
+            16 * s,
+        );
+        let bore = circle("hole", [0, 0], 4 * s, 16 * s);
+        let j = sketch(&stock, &[add.clone(), bore], 8 * s);
+        volume(
+            &j,
+            (2400. * 8. + 480. * 8. - PI * 16. * 16.) * s.pow(3) as f64,
+            |[x, y, z]| {
+                x.hypot(y) > (4 * s) as f64
+                    && (z < (8 * s) as f64
+                        || (x.abs() < (12 * s) as f64 && y.abs() < (10 * s) as f64))
+            },
+        );
+        let slot = rect("slot", 0, 0, 20 * s, 6 * s, Some(16 * s));
+        let j = sketch(&stock, &[add, slot], 8 * s);
+        volume(
+            &j,
+            ((2400 - 480 + 24 * 8) * 8 * s.pow(3)) as f64,
+            |[x, y, z]| {
+                (x.abs() > (20 * s) as f64 || y.abs() > (6 * s) as f64)
+                    && (z < (8 * s) as f64
+                        || (x.abs() < (12 * s) as f64 && y.abs() < (10 * s) as f64))
+            },
+        );
     }
 }

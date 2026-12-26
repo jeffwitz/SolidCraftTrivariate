@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · native column integration.**
+**26 December 2026 · Capability · Combined column qualification.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -17,9 +17,13 @@ and the unified section planner opt-in.
 
 | Area | Available | Boundary / next proof |
 |---|---|---|
-| Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents](capabilities/native-nurbs-volumes.md) | No internal cut becomes a design wall. |
+| Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents and checked coefficient widths](capabilities/native-nurbs-volumes.md) | Wide storage covers individual parents. Body assembly still uses i64. No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
-| Lot 2 | [Physical-height columns](capabilities/layered-columns.md) and [transverse contour intersections](capabilities/transverse-contours.md) | Opt-in. Ordered through cut across a polygonal height change with two rational events. Field qualification remains open. |
+| Ordered cells | [History, arrangement and assembly](capabilities/material-cells.md) | Explicit `--cells`, `--cells-relative` and `--placed` (relative contacts, source continuity, hidden events, planar retries). General spline and plugin routes unchanged. |
+| SolidCraft columns | [History translator](capabilities/solidcraft-column-timeline.md) and decimal recipe intake | Candidate only. Require independent host verification. |
+| Lot 2 | [Overlay and curved separation](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md), [cavity supports](capabilities/cavity-supports.md), [oblique gaps](capabilities/projected-hole-gaps.md), [smooth rims](capabilities/smooth-stock-collar.md) and [bounded curved and straight tools](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
+| Column heights | [Local closure](capabilities/column-height-closure.md) for affine extrusions | Offline. No global field qualification. |
+| Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
 | Field | [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field. Direct rational Q2 identification fails. No default solver change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
@@ -28,7 +32,54 @@ and the unified section planner opt-in.
 
 ## Current work
 
-- Integration of #330–336 against `0d2f3c8c3` awaits one overnight T3 on the combined tree. Keep the pilot branches separate. No default planner change.
+- [PR #359](https://github.com/jeffwitz/SolidCraftTrivariate/pull/359) targets main for #338–359. [Initial T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51921189742) at `6b9332d9a` failed the published recipe replay on 15 new opt-in fixtures. [Explicit column replay](validation.md#column-recipes-in-the-published-geometry-replay) requires their legacy refusals and positive native reconstruction. Local replay passed all 280 records, including 207 admissions and 73 intended refusals. Require a fresh full T3 on the corrected tree before merging. Use strict ancestor `71f6fc122` while its tree matches main at `5fcf025a5`.
+- The independent reviewer reports 117/150 and 11/32 disks in the standard build, 131/150 and 23/32 disks in the checked width experiment. The frozen draw required 115/150, 21/32 disks and zero incorrect solids. Only the experiment passed. Private histories were unavailable here. Replay this same draw after the production migration and check parity before changing defaults.
+
+- [Parent coefficients](capabilities/native-nurbs-volumes.md#checked-parent-coefficient-storage) support checked i128 and arbitrary integer control nets. The new reader round-tripped 506 parent records in 25 JSON files, including 112 outside i64. Exact extraction produced 1,376 spans. Inputs came from the checked width experiment (five limits, 16 two-boss histories) and the standard build (four public controls) at `5b0b3e497`. This checks individual volumes only. Keep the assembled route opt-in and its ordinary storage unchanged. Next migrate chart construction, incidence and STEP together before independent replay.
+
+- [Planar column symmetries](capabilities/material-cells.md#planar-column-symmetries) retry rejected columns in signed frames and disclose the generated quadrant clock on the individual placement path. A reflected clock requires a fresh arrangement and full contact checks. The seeded eight-view replay had no verdict changes. The standard build assembled 57 of 60 histories (three disk refusals in every view), the checked width experiment 60 of 60. All four public controls also assembled in eight translated and scaled views. These are engineering checks. Keep the blind draw separate.
+
+- On the individual placement path isolate both radical-line quadratics exactly and pair by certified centre-line sign. Split the original membership witnesses and discard an irrational circle pair only when no incident boundary survives. Any retained endpoint or ambiguous order refuses. Check the short and long slot volume against rectangle plus disk and keep the exposed intersecting bores refusal.
+
+- For proposed cuts and column corners, two straight portions of one entity and source span with adjacent parameter ranges form a single design side. No angular tolerance is used. Retain the actual bend in every chart and certificate. Replay the 16 two-boss histories in tests/regressions/nominal_walls with the checked width experiment and the 60 seeded histories. Distinct sources remain distinct even at a small angle.
+
+- The default for individual contacts is exactly COLUMN_RELATIVE times local size. Use `--placed --cap-mm 0.001` or `placed_cells_with_cap` with a positive decimal in millimetres to tighten it. Check the ceiling during selection and after physical restoration. Legacy whole-tool translation retains its earlier policy. Replay the scale series and compare the two-flat disk with and without the explicit ceiling.
+
+- [Individual placement](capabilities/material-cells.md) is available offline. The owner accepts declared bends within the local budget. Nine of twelve public histories assemble and pass both directed differences. [Hold the switch](blockers/2026-12-25-material-cell-switch.md) for the angle, tangency, width migration and remaining scale change. The checked 128-bit build is an isolated experiment. An explicit ceiling is available for large parts. No production qualification, laboratory models or IGA admission.
+
+- [Owner decisions](decisions/2026-12-25-ordered-cells.md) freeze individual shape fixes and set the relative column budget to 10⁻⁶. [Ordered cells](capabilities/material-cells.md) assemble all 22 in-scope gestures. The 50 mixed cases and two actual host frame exports passed both directed STEP differences. These are synthetic controls. [Hold the switch](blockers/2026-12-25-material-cell-switch.md) for native width, scale invariance, mixed placement and migration tests. Defer IGA work. Keep the laboratory set private.
+
+- [Local height closure](capabilities/column-height-closure.md) checks both directions on the same side of each wall. On the public decimal input with normalized clocks it removes the opposite-direction obstruction. One contour obstruction remains. Do not infer solver admission. Resume contour closure and global constraints only after the material switch.
+
+- [Recessed openings](capabilities/cavity-supports.md) reuse the extreme ray construction only if no ring or separator survives. Keep the two-pocket case exact and the crossing bore explicitly bounded.
+
+- [Bounded events](capabilities/bounded-events.md) can translate an affine removal relative to a fixed curved stock. Keep both the tool shift and event envelope. The exact path is unchanged.
+
+- [Timeline intake](capabilities/solidcraft-column-timeline.md) uses `snapshot-timeline` with `build_columns` to translate a restricted live history into an exact candidate. Keep 5–10 laboratory histories private. The external review of `a6abaa924` supersedes the contour-only inference. It reports 90/340 complete two-direction matches and 2,590/5,737 incompatible cross-column walls. These are exploratory external observations, not a local qualification.
+
+- [Projected gaps](capabilities/projected-hole-gaps.md) separate openings that overlap along both sketch axes. The two early grid failures pass in the original 50-case generator after ranking planar candidates before P1. Additional counterbores on round stock can still reach the level C cost limit. Keep geometry and IGA admission separate.
+
+- [Smooth stock](capabilities/smooth-stock-collar.md) has an internal polygonal core. [Independent STEP checks](reviews/2026-12-25-overlay/mixed.csv) include four disks and the combined counterbore case. Height knots and partial walls still need field checks.
+
+- [Planar overlay](capabilities/planar-overlay.md) now certifies disjoint curved loops in histories with other crossings. The public combined case and 50 variants pass. The private 300-case review is external exploratory evidence.
+
+- [Public regression replay](reviews/2026-12-25-overlay/README.md) covers both archives and additional combined operations. Judge bounded geometry against a displaced reference. Reserve 5–10 laboratory histories for independent evaluation, including round stock and counterbores. Keep them out of development.
+
+- [Clock normalization](capabilities/column-clocks.md) works on a separate history. Retain the source maps. Fixed-clock alignment remains strict. No owner decision is needed for these optional experiments.
+
+- [Column separators](capabilities/column-separators.md) keep a curved outer chain intact while partitioning distant holes. Coverage and skew gates still apply.
+
+- [Two-corner faces](capabilities/two-corner-columns.md) use paired fans in optional columns. Independent volume checks include overlapping pockets at different depths. No owner decision.
+
+- Bounded mode now checks swept boxes against other curves and returns one certificate per translated tool. Unresolved pairs refuse.
+
+- [External exact replay](results/external-overlay-review.md) passed at `16fd3a5e8` with 42/50 complete and no false solids. The draw is spent. Keep the 200 exploratory cases separate. Keep the seven public regressions separate from private data.
+
+- The optional common weights preserve internal cut clocks. The public development check still finds incompatible ratios between columns. Keep the strong trace method. No weak coupling or mechanical promotion.
+
+- A through slot that disconnects the stock must refuse before export. The overlay checks connectivity across complete column incidence.
+
+- [T3 for #337](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51761325178) passed all ten groups and verification. #330–336 merged as `5fcf025a5` with the tested tree of `71f6fc122`. The combined #359 qualification supersedes the earlier two-stage plan. Exclude the pilot branches.
 
 - [Native column traces](results/native-column-traces/README.md) pass on 299 interfaces
   across 22 bodies with shared trace nodes and element-local lifts. The primary

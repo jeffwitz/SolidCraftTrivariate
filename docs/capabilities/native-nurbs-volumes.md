@@ -248,3 +248,30 @@ cell counts across parents. A refusal reports the required lower bound;
 when a transported split exceeds the budget it also identifies the receiving
 parent and axis. Trace validation and homogeneous control encoding at
 extraction can still fail after a successful partition plan.
+
+## Checked parent coefficient storage
+
+`TensorParent<C>` and its derived `BezierBlock<C>` keep four integer
+components per control. Use `WideNurbsVolume` for checked signed i128
+or `TensorParent<num_bigint::BigInt>` for unbounded controls. The existing
+`NurbsVolume`, `BracketBlock` and body reader keep their i64 contract.
+The knot ratios and the legacy recipe dimensions retain their own types.
+
+Use `codec::parse_tensor_parent` with an explicit destination type.
+JSON uses the same integer tokens at every width. There is no floating
+conversion. A parsed parent must have valid shape, knots and positive
+weights. Keep the existing exact operations, including rational evaluation,
+knot insertion and removal, elevation, primitive normalization and
+extraction. Convert each primitive coefficient with a range check.
+Reject overflow, invalid weights and malformed records without changing
+the source. No geometric tolerance is involved. Validation is structural.
+No regularity, injectivity or field admission follows from storage.
+
+Run `cargo test --locked --test wide_parents --test nurbs_volume`.
+Check 60 seeded affine maps under signed axis changes, translations and
+scaling against analytic values and derivatives. Check a large integer
+token, a nonpositive weight and refinement overflow. Run
+`cargo run --locked --example read_tensor -- path/to/*.body.json`
+to re-encode, evaluate and extract each parent independently.
+This diagnostic does not read or certify incidence. The assembled
+planner and STEP path still need a separate migration.

@@ -3,11 +3,13 @@
 use std::convert::TryFrom;
 
 /// A persisted homogeneous block with one positive integer scale per block.
+pub type BracketBlock = BezierBlock<i64>;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BracketBlock {
+pub struct BezierBlock<C> {
     pub id: String,
     pub degrees: [usize; 3],
-    pub controls: Vec<[i64; 4]>,
+    pub controls: Vec<[C; 4]>,
 }
 
 const LAYERS: [(i64, i64); 3] = [(0, 10), (10, 30), (30, 40)];

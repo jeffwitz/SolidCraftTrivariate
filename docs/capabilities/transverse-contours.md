@@ -7,7 +7,7 @@ this order, even when the removal ID sorts first. This interval extension
 is local to the opt-in builder. Ordinary intake and stored features stay
 unchanged.
 
-## Admitted arrangement
+## Two-event subset of the [general overlay](planar-overlay.md)
 
 Both footprints must be certified simple and strictly inside the stock.
 Orient each boundary from its certified chord homotopy. The level edges
@@ -22,7 +22,7 @@ A strict one-sided hull excludes intersection. Otherwise solve the
 polynomial exactly and retain roots in the half-open source span whose
 image lies on the finite edge. At a knot require crossing on both sides.
 A repeated root, unresolved equation, vertex contact, coincident segment,
-unproved separation or unsupported event count refuses atomically.
+or unproved separation refuses atomically.
 Irrational intersections require a separate joint approximation certificate.
 There is no new numeric tolerance.
 
@@ -74,6 +74,6 @@ and doubling the native input, then applying the inverse transform.
 The Rust tests exercise 50 seeded cuts with varying heights, signed offsets,
 orientations and scales. Include a cut through two different edges, one
 closed polynomial quadratic spline with nonuniform knot spacing, and refusals
-for contacts, irrational events, incorrect order, invalid heights, excess
-crossings and unsupported intersections. These are development tests, with
+for contacts, irrational events, incorrect order, invalid heights and
+unsupported intersections. The overlay suite also admits four crossings. These are development tests, with
 no held-out claim.

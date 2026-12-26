@@ -46,6 +46,7 @@ impl Guest for Plugin {
         }
         match entry.as_str() {
             "drill" | "boolean" | "chamfer" | "fillet" => ribbon::apply(&entry, &params),
+            "snapshot-timeline" if params["build_columns"] == true => build_column_timeline(),
             "snapshot-timeline" => snapshot_timeline(),
             "show-sketch-stage" => set_sketch_stage(&params, true),
             "hide-sketch-stage" => set_sketch_stage(&params, false),
@@ -99,6 +100,31 @@ fn validate_timeline_export(export: &Value) -> Result<(), PluginError> {
         return Err(invalid("timeline", "host export did not return a script"));
     }
     Ok(())
+}
+
+/// Export a candidate without editing the host body or the native operand.
+fn build_column_timeline() -> Result<String, PluginError> {
+    use solidcraft_trivariate::{
+        json::parse,
+        section_patches::{columns::layered_section, solidcraft_columns::timeline_recipe},
+    };
+    let raw = commands::run("timeline.export_script", "{}")?;
+    let export = parse(&raw).map_err(|e| invalid("timeline", e))?;
+    let recipe = timeline_recipe(&export).map_err(|e| invalid("timeline", e))?;
+    let answer = layered_section(&recipe).map_err(|e| invalid("columns", e))?;
+    let step = answer
+        .body
+        .export_step_split_edges()
+        .map_err(|e| invalid("step", e))?;
+    let body = answer.body.to_json().to_string();
+    let recipe = recipe.to_string();
+    files::write_file(GRANT, "columns.recipe.json", recipe.as_bytes())?;
+    files::write_file(GRANT, "columns.body.json", body.as_bytes())?;
+    files::write_file(GRANT, "columns.step", step.as_bytes())?;
+    Ok(json!({
+        "recipe": "columns.recipe.json", "body": "columns.body.json", "step": "columns.step",
+        "parents": answer.body.parents.len(), "host_verified": false, "analysis_admitted": false
+    }).to_string())
 }
 
 fn snapshot_timeline() -> Result<String, PluginError> {

@@ -1,7 +1,10 @@
 //! Entire histories. No virtual planar cells, precomputed events or split arcs.
 #[path = "references/stations/mod.rs"]
 mod data;
+#[path = "references/column_weights.rs"]
+mod weights;
 use data::{oracle::checked_moments, poly, sketch};
+use solidcraft_trivariate::section_patches::columns::aligned_layered_section;
 use solidcraft_trivariate::{json::Json, section_patches::columns::layered_section};
 use std::f64::consts::PI;
 
@@ -15,7 +18,16 @@ fn raised(points: &[[i64; 2]], base: i64, top: i64) -> String {
 }
 
 fn check(recipe: &Json, volume: f64, inside: impl Fn([f64; 3]) -> bool) {
-    let result = layered_section(recipe).unwrap();
+    verify(recipe, volume, false, inside)
+}
+fn verify(recipe: &Json, volume: f64, aligned: bool, inside: impl Fn([f64; 3]) -> bool) {
+    let result = if aligned {
+        let r = aligned_layered_section(recipe).unwrap_or_else(|e| panic!("{recipe} {e}"));
+        weights::verify(&r.body);
+        r
+    } else {
+        layered_section(recipe).unwrap()
+    };
     assert!(result.shared_regions > 0);
     result.body.validate_structure().unwrap();
     result.body.validate_interface_orientation().unwrap();
@@ -25,6 +37,13 @@ fn check(recipe: &Json, volume: f64, inside: impl Fn([f64; 3]) -> bool) {
 
 #[test]
 fn seeded_transverse_cuts() {
+    generated(false)
+}
+#[test]
+fn seeded_weight_ratios() {
+    generated(true)
+}
+fn generated(aligned: bool) {
     let mut seed = 1245637_u64;
     let mut next = |m| {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -65,7 +84,7 @@ fn seeded_transverse_cuts() {
         let volume = (bottom as f64 * ((l * w) as f64 - PI * (r * r) as f64)
             + rise as f64 * (((b - a) * (e - c)) as f64 - segment))
             * (s as f64).powi(3);
-        check(&recipe, volume, |[u, v, z]| {
+        verify(&recipe, volume, aligned, |[u, v, z]| {
             let (u, v) = ((u - x as f64) / s as f64, (v - y as f64) / s as f64);
             let (u, v) = if i % 2 == 0 { (u, v) } else { (v, -u) };
             let inside = |m, n, t: f64| (m as f64) < t && t < n as f64;
@@ -126,7 +145,11 @@ fn unsafe_events_and_reordered_cuts_refuse_atomically() {
         data::circle("vertex", [17, 14], 5, 17),
         data::circle("outside", [20, 1], 5, 17),
         data::circle("overrun", [20, 20], 5, 18),
-        poly("four", &[[10, 14], [50, 14], [50, 26], [10, 26]], Some(17)),
+        poly(
+            "corner",
+            &[[10, 10], [50, 10], [50, 26], [10, 26]],
+            Some(17),
+        ),
         poly(
             "collinear",
             &[[12, 14], [20, 14], [20, 26], [12, 26]],
@@ -140,4 +163,16 @@ fn unsafe_events_and_reordered_cuts_refuse_atomically() {
         assert!(layered_section(&recipe).is_err(), "{before}");
         assert_eq!(before, recipe.to_string());
     }
+}
+
+#[test]
+fn inconsistent_closed_weight_cycle_refuses_without_changing_exact_history() {
+    let stock = data::rect("plate", 0, 0, 20, 20, None);
+    let bore = data::circle("hole", [0, 0], 4, 12);
+    let recipe = sketch(&stock, &[bore], 12);
+    let before = recipe.to_string();
+    let err = aligned_layered_section(&recipe).unwrap_err();
+    assert!(err.contains("incompatible closed weight cycle"), "{err}");
+    assert_eq!(before, recipe.to_string());
+    assert!(layered_section(&recipe).is_ok());
 }

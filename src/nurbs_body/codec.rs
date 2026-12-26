@@ -1,6 +1,7 @@
 //! Deterministic parent persistence; no audit-cell list is serialized.
 
 use super::*;
+use crate::{exact::vector::Coefficient, nurbs_volume::TensorParent};
 use crate::{incidence::Orientation, json::object};
 
 pub const SCHEMA: &str = "native_nurbs_body_v1";
@@ -52,7 +53,7 @@ pub(crate) fn tuple<T, const N: usize>(
         .map_err(|_| "invalid tuple size")
 }
 
-pub fn parent_json(parent: &NurbsVolume) -> Json {
+pub fn parent_json<C: Coefficient>(parent: &TensorParent<C>) -> Json {
     object([
         ("id", text(&parent.id)),
         ("degrees", array(parent.degrees, number)),
@@ -63,14 +64,19 @@ pub fn parent_json(parent: &NurbsVolume) -> Json {
         ("shape", array(parent.shape, number)),
         (
             "controls",
-            array(&parent.controls, |point| array(*point, number)),
+            array(&parent.controls, |point| array(point, number)),
         ),
     ])
 }
 
 pub fn parse_parent(value: &Json) -> Result<NurbsVolume> {
+    parse_tensor_parent(value)
+}
+
+/// Decode integer tokens directly at the selected storage width.
+pub fn parse_tensor_parent<C: Coefficient>(value: &Json) -> Result<TensorParent<C>> {
     value.keys(&["id", "degrees", "knots", "shape", "controls"])?;
-    let parent = NurbsVolume {
+    let parent = TensorParent {
         id: value.field("id")?.text()?.to_owned(),
         degrees: tuple(value.field("degrees")?, Json::number)?,
         knots: tuple(value.field("knots")?, |axis| {

@@ -7,7 +7,8 @@ use crate::{
     nurbs_volume::rational,
 };
 
-type Domains = BTreeMap<(String, usize), Vec<[Q; 2]>>;
+type Key = (String, usize, [Q; 2]);
+pub(super) type Domains = BTreeMap<Key, BTreeSet<usize>>;
 
 // A cutter can leave several disconnected pieces of a single source span.
 // Preserve all gaps, and reject even identical double coverage on both sides.
@@ -34,41 +35,75 @@ fn coverage(mut ranges: Vec<[Q; 2]>) -> Result<Vec<[Q; 2]>> {
 
 // Record intended incidence before planning. Two equally truncated traces
 // must not certify each other. A clipped separator uses its actual subspan.
-pub(super) fn domains(columns: &[Column], shared: &BTreeSet<String>) -> Result<Domains> {
+pub(super) fn domains(
+    columns: &[Column],
+    shared: &BTreeSet<String>,
+    ordered: bool,
+) -> Result<Domains> {
     let mut domains = Domains::new();
-    for column in columns {
-        let mut local = Domains::new();
-        for s in &column.sketch.outer.spans {
-            if !shared.contains(&s.entity_id) {
-                continue;
-            }
-            let source = s.source.as_ref().ok_or("column without source")?;
-            let mut range = source.interval.clone();
-            range.sort();
-            local
-                .entry((s.entity_id.clone(), source.span_index))
-                .or_default()
-                .push(range);
-        }
-        // A clipped separator belongs to two outer loops, whereas a
-        // nested column shares its outer loop with a hole.
-        for (key, ranges) in local {
-            let intervals = coverage(ranges)?;
-            if domains
-                .insert(key, intervals.clone())
-                .is_some_and(|other| other != intervals)
-            {
-                return Err("inconsistent separator domains".into());
+    for (i, column) in columns.iter().enumerate() {
+        let sketch = &column.sketch;
+        for outline in
+            std::iter::once(&sketch.outer).chain(sketch.operations.iter().map(|o| &o.contour))
+        {
+            for s in &outline.spans {
+                if !shared.contains(&s.entity_id) {
+                    continue;
+                }
+                let src = s.source.as_ref().ok_or("column without source")?;
+                let mut t = src.interval.clone();
+                t.sort();
+                let key = (s.entity_id.clone(), src.span_index, t);
+                let owners = domains.entry(key).or_default();
+                if !owners.insert(i) || (!ordered && owners.len() > 2) {
+                    return Err("invalid source multiplicity".into());
+                }
             }
         }
     }
-    if domains.keys().map(|k| k.0.clone()).collect::<BTreeSet<_>>() != *shared {
+    let mut paired = BTreeSet::new();
+    let mut previous: Option<&Key> = None;
+    for (k, v) in &domains {
+        if previous.is_some_and(|p| p.0 == k.0 && p.1 == k.1 && p.2[1] > k.2[0]) {
+            return Err("overlapping source atoms".into());
+        }
+        if v.len() >= 2 {
+            paired.insert(k.0.clone());
+        }
+        previous = Some(k);
+    }
+    if paired != *shared {
         return Err("unidentified shared source".into());
+    }
+    // A history can remove a full-width strip. Closed boundary shells
+    // alone do not prove that the remaining solid is connected. Each
+    // link below must also pass the positive-height overlap check in pair.
+    let mut reached = BTreeSet::from([0]);
+    loop {
+        let start = reached.len();
+        for owners in domains.values() {
+            for &i in owners {
+                if reached.contains(&i) {
+                    for &j in owners {
+                        if !ordered || overlap(columns[i].z.clone(), columns[j].z.clone()).is_some()
+                        {
+                            reached.insert(j);
+                        }
+                    }
+                }
+            }
+        }
+        if reached.len() == columns.len() {
+            break;
+        }
+        if start == reached.len() {
+            return Err("disconnected column material".into());
+        }
     }
     Ok(domains)
 }
 
-pub(super) type Walls = BTreeMap<(String, usize), BTreeMap<usize, Vec<Wall>>>;
+pub(super) type Walls = BTreeMap<Key, BTreeMap<usize, Vec<Wall>>>;
 pub(super) struct Wall {
     design: DesignBoundaryRegion,
     z: [Q; 2],
@@ -77,6 +112,7 @@ pub(super) struct Wall {
 
 pub(super) fn add(
     walls: &mut Walls,
+    domains: &Domains,
     design: DesignBoundaryRegion,
     i: usize,
     z: &[Q; 2],
@@ -103,8 +139,12 @@ pub(super) fn add(
     if t[0] == t[1] {
         return Err("empty source interval".into());
     }
+    let atom = domains
+        .keys()
+        .find(|k| k.0 == key.0 && k.1 == key.1 && t.iter().all(|u| k.2[0] <= *u && *u <= k.2[1]))
+        .ok_or("trace crosses source atom")?;
     walls
-        .entry(key)
+        .entry(atom.clone())
         .or_default()
         .entry(i)
         .or_default()
@@ -166,6 +206,10 @@ fn pair(body: &mut NurbsBody, left: &[Wall], right: &[Wall], expected: Vec<[Q; 2
             w.expose(body, &z)?;
         }
     }
+    stitch(body, left, right, &z)
+}
+
+fn stitch(body: &mut NurbsBody, left: &[Wall], right: &[Wall], z: &[Q; 2]) -> Result<()> {
     for a in left {
         for b in right {
             if let Some(t) = overlap(a.range(), b.range()) {
@@ -184,22 +228,67 @@ fn pair(body: &mut NurbsBody, left: &[Wall], right: &[Wall], expected: Vec<[Q; 2
     Ok(())
 }
 
-pub(super) fn connect(body: &mut NurbsBody, walls: Walls, mut expected: Domains) -> Result<usize> {
+// A planar atom may support more than two columns but at most two
+// owners at any open height. Check the entire source clock on each one.
+fn stack(body: &mut NurbsBody, sides: &BTreeMap<usize, Vec<Wall>>, expected: [Q; 2]) -> Result<()> {
+    let mut breaks = BTreeSet::new();
+    for walls in sides.values() {
+        if coverage(walls.iter().map(Wall::range).collect())? != vec![expected.clone()] {
+            return Err("uncovered stack source".into());
+        }
+        breaks.extend(walls[0].z.clone());
+    }
+    for w in breaks.into_iter().collect::<Vec<_>>().windows(2) {
+        let z = [w[0].clone(), w[1].clone()];
+        let owners = sides
+            .values()
+            .filter(|v| v[0].z[0] <= z[0] && z[1] <= v[0].z[1])
+            .collect::<Vec<_>>();
+        match owners.as_slice() {
+            [] => {}
+            [side] => {
+                for wall in *side {
+                    let mut part = wall.design.clone();
+                    part.region = wall.region(wall.range(), z.clone())?;
+                    body.boundary_regions.push(part);
+                }
+            }
+            [a, b] => stitch(body, a, b, &z)?,
+            _ => return Err("nonmanifold vertical atom".into()),
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn connect(
+    body: &mut NurbsBody,
+    walls: Walls,
+    mut expected: Domains,
+    ordered: bool,
+) -> Result<usize> {
     if walls.len() != expected.len() {
         return Err("missing column incidence".into());
     }
     let start = body.interfaces.len();
     for (key, sides) in walls {
-        let mut it = sides.values();
-        let (Some(a), Some(b), None) = (it.next(), it.next(), it.next()) else {
-            return Err("column source needs two owners".into());
-        };
-        pair(
-            body,
-            a,
-            b,
-            expected.remove(&key).ok_or("unexpected column incidence")?,
-        )?;
+        if expected.remove(&key) != Some(sides.keys().copied().collect()) {
+            return Err("unexpected column incidence".into());
+        }
+        if ordered {
+            stack(body, &sides, key.2)?;
+            continue;
+        }
+        let mut it = sides.into_values();
+        let a = it.next().ok_or("missing source")?;
+        if let Some(b) = it.next() {
+            pair(body, &a, &b, vec![key.2])?;
+        } else {
+            if coverage(a.iter().map(Wall::range).collect())? != vec![key.2] {
+                return Err("uncovered exposed source".into());
+            }
+            body.boundary_regions
+                .extend(a.into_iter().map(|w| w.design));
+        }
     }
     Ok(body.interfaces.len() - start)
 }

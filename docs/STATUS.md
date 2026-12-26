@@ -36,6 +36,8 @@ and the unified section planner opt-in.
 
 ## Current work
 
+- [Cubic transfer across partial walls](results/cubic-partial/README.md) · Two public vertical solids under the column load. Both pass sampled strong-trace and non-affine checks. The first 5 to 2.5 mm FEM control is unstable on the stacked bosses. The additional 2.5 to 2 mm work and displacement checks pass on both. Cut-boss stress remains unresolved. Port shared traces with variable degree to Rust, preserve Q2 and require a separate stress estimator. No host change or pending owner decision.
+
 - [Smooth cubic fields](results/concave-rails/cubic.md) · Four primary and four refinement comparisons pass on unchanged maps. Keep the three failed coarse rows. Pause the Q2-specific fillet port. Target degree-independent extraction and smooth cubics inside each span with strong traces, both contact rows and automatic grading. Preserve the existing vertical solver. Lateral load, ending rails and many-block lab data remain open. No product change or owner decision pending.
 
 - [Contact spacing replay](results/concave-rails/spacing.md) · The frozen graded grids pass the sampled limits, including transfer to the axial boss. The supplementary strip-only change reproduces the three reviewed loads while retaining quadratic neighbour refinement. Carry both grids into full-map Rust replay. Lateral loading, a terminating rail and automatic refinement remain open. No product change or owner decision pending.

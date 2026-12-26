@@ -1,5 +1,7 @@
 # General edge path: resumption guide
 
+**26 December · Claim.** [Partial wall transfer](../results/cubic-partial/README.md) uses a shared cubic trace and an endpoint lift. Added contact marks may introduce local derivative jumps. Vertical load comparisons and smooth fillet comparisons remain separate.
+
 **26 December · Claim.** [Smooth cubic replay](../results/concave-rails/cubic.md) passes the sampled gates on the original oblique step, pocket and axial boss. Preserve the Q2 controls. Target smooth cubics in the Rust field extension before specializing any quadratics.
 
 **26 December · Claim.** [Graded contact spacing](../results/concave-rails/spacing.md) adds the axial boss transfer and separates the primary recipe from the strip-only replay. Preserve both in Rust comparisons. The current column solver still requires vertical affine extrusion.

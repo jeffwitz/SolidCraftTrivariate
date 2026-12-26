@@ -1,5 +1,10 @@
 # General edge path: resumption guide
 
+**26 December · Claim.** [Oblique step and blind pocket](../results/concave-rails/README.md).
+The frozen fine-level comparisons include a genuinely 3D pressure variation
+along the straight rail. Preserve the failing coarse controls and the
+separate status of the earlier boss. No Rust analysis route changed.
+
 **26 December · Capability.** [U0-M](../decisions/2026-12-26-iga-treatment-cells.md) reserves added treatment cells for the IGA recipe. Keep the treatment in the generic design, retain its parent count and check all incident volumes. The external slot diagnostic does not change product coverage.
 
 **23 December 2026 · Capability · integrated through #328, opt-in.**

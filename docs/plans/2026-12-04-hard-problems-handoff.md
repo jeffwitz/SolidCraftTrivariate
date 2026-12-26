@@ -1,5 +1,7 @@
 # General edge path: resumption guide
 
+**26 December · Capability.** [U0-M](../decisions/2026-12-26-iga-treatment-cells.md) reserves added treatment cells for the IGA recipe. Keep the treatment in the generic design, retain its parent count and check all incident volumes. The external slot diagnostic does not change product coverage.
+
 **23 December 2026 · Capability · integrated through #328, opt-in.**
 The 18 suites passed on `46cdcaef` (#324), `b3ad5a50` (#326) and
 `62d7ed3e` (#327). The trees of merge commits `77871e1d`, `c68d5d9d`

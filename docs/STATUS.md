@@ -6,6 +6,7 @@ and the unified section planner opt-in.
 
 ## Active contracts
 
+- [Local IGA treatment cells](decisions/2026-12-26-iga-treatment-cells.md) · 26 December 2026, owner decision. Extra volumes belong exclusively to the meshing recipe. The design must contain the complete treatment independently. The public slot prototype remains external. General support construction and loaded concave qualification are open. No owner decision pending.
 - [Concave fillet stress decision](decisions/2026-12-26-concave-fillet-stress.md) · 26 December 2026. Check strip compatibility and both field conditions together. Probe every incident side and separate loads ending on contact. The three loaded 3D cases and the non-affine Rust field remain open. No product admission or further threshold decision.
 - [Fixed owner decisions D1–D10, U0 and U1](decisions/fixed-owner-decisions.md) remain binding.
   One native geometry per recipe revision; deform before repartitioning;

@@ -129,6 +129,16 @@ and require a separate reference and refinement study. Do not claim a
 whole-fillet peak from a finite probe set or assume the kernel row alone
 suffices for a physical stress singularity.
 
+## Refinement and neighbours
+
+Follow [U0-M](2026-12-26-iga-treatment-cells.md). Grade the incident
+neighbours as well as the strip. Keep the two strip equations. Do not
+add joint gradient rows between volumes by default. Check both one-sided
+values along the shared wall, including element corners, and distances
+up to 1 mm in the public 2 mm radius foot benchmark. Retain the maximum
+even when only a few points fail. Include one geometry with oblique
+internal walls in the loaded concave set.
+
 ## Before product integration
 
 Freeze and run three concave 3D cases under loads that stress the radius:

@@ -32,6 +32,10 @@ order, refinement or job limits. Budget may refuse a view, never influence
 which solid was built. Fields, including immersion as a control, are derived;
 no requirement to use geometry basis functions for displacement.
 
+[U0-M](2026-12-26-iga-treatment-cells.md) clarifies the scope of local
+analysis volumes at treated edges. They belong to the meshing recipe
+and must derive from the certified design revision.
+
 ## Dimensional edits
 
 [U0-E](2026-12-21-deform-before-repartition.md) governs changes to existing

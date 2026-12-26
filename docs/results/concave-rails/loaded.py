@@ -1,7 +1,7 @@
 """Full displacement solve with homogeneous roller constraints on the symmetry cuts."""
 
 from study import setup
-from recipe import build, eliminate
+from recipe import build, eliminate, distribution
 from mesh import digest, quadrature
 from cvxopt import cholmod, matrix, spmatrix
 from pathlib import Path
@@ -33,15 +33,15 @@ def factor(A, b):
     return y, np.linalg.norm(x) * np.linalg.norm(z)
 
 
-def solve(case, k, q):
+def solve(case, k, q, trial=False):
     t = time.time()
     label = case
     if label == "vary":
         case = "step"
     hashes = lambda: [digest(case + s) for s in (".body.json", ".step")]
     sha = hashes()
-    bg, a = LEVELS[k]
-    items, X, nodes = build(case, bg, 0, a, True, k, True)
+    bg, a = (8, 2) if trial else LEVELS[k]
+    items, X, nodes = build(case, bg, 0, a, True, k, True, distribution(trial))
     pocket = case == "pocket"
     mult = 4 if pocket else 1
     P, N, keep = eliminate(items, X, "boss", 2, True)
@@ -80,6 +80,7 @@ def solve(case, k, q):
     assert sha == hashes()
     out = dict(
         load=label,
+        trial=trial,
         case=case,
         local=k,
         along=a,
@@ -100,7 +101,7 @@ def solve(case, k, q):
         seconds=time.time() - t,
     )
     print(out, flush=True)
-    name = f"{label}-{k}-{q}"
+    name = f"{label}-{k}-{q}" + ("-strip" if trial == "strip" else "")
     np.savez_compressed(name + ".npz", X=X, U=U)
     Path(name + ".json").write_text(json.dumps(out, indent=2))
 

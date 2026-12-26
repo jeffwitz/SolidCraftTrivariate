@@ -6,7 +6,7 @@ from study import evaluate, vm, build
 from fem import Reference
 
 
-def probes(case):
+def probes(case, trial=False):
     groups = []
 
     def add(j, k, v, w, kind):
@@ -41,7 +41,7 @@ def probes(case):
         )
 
     # Include all transverse knot sides on the fillet.
-    from recipe import cuts, clustered
+    from recipe import cuts, clustered, candidate
 
     resolution = [(n, 2) for n in (1, 2, 3, 4, 6, 8)] + [
         (n, 3) for n in (6, 8, 16, 24, 32, 48)
@@ -53,6 +53,10 @@ def probes(case):
             [float(x) for n in (6, 8, 10, 12, 24, 36) for _, x in clustered(n, 0)],
         ]
     )
+    if trial:
+        knots = np.unique(
+            np.r_[knots, [float(x) for n in (8, 16, 20) for _, x in candidate(n, 0)]]
+        )
     s = np.unique(
         np.r_[
             np.tan(
@@ -130,8 +134,19 @@ def iga(prefix, data, stations=13):
     cfg = json.load(open(prefix + ".json"))
     solution = np.load(prefix + ".npz")
     case = cfg["case"]
-    pocket = case == "pocket"
-    parts, X, _ = build(case, cfg["n"], 0, cfg["along"], True, cfg["local"], True)
+    from recipe import distribution
+
+    pocket = case in ("boss", "pocket")
+    parts, X, _ = build(
+        case,
+        cfg["n"],
+        0,
+        cfg["along"],
+        True,
+        cfg["local"],
+        True,
+        distribution(cfg.get("trial", False)),
+    )
     assert np.max(abs(solution["X"] - X)) < 1e-11
     U = solution["U"]
     chunks = []
@@ -167,12 +182,12 @@ def iga(prefix, data, stations=13):
             rot[:, 0, :2] = P[:, :2] / rho[:, None]
             rot[:, 2, 0] = -rot[:, 0, 1]
             rot[:, 2, 1] = rot[:, 0, 0]
-            m = 20 - rho
+            m = 20 - rho if case == "pocket" else rho
         else:
             rot[:, 0, 0] = rot[:, 2, 1] = 1
             m = P[:, 0]
             rho = m
-        if not (pocket and j in [0, 3]):
+        if not (case == "pocket" and j in [0, 3]):
             assert abs(m - data[it, 4]).max() < 1e-9
         assert abs(P[:, 2] - data[it, 5]).max() < 1e-9
         isnew = ~seen[it, i, jt]
@@ -222,8 +237,8 @@ def report(S, T, rows, case):
     )
 
 
-def run(case, prefixes):
-    data = probes(case)
+def run(case, prefixes, trial=False):
+    data = probes(case, trial)
     pocket = case == "pocket"
     grid = data.copy()
     if pocket:
@@ -272,7 +287,7 @@ def run(case, prefixes):
 
 
 def metrics(case, prefix, data, it, u, S, v, xyz, station, U, T, fine):
-    frame = "rzt" if case == "pocket" else "xzy"
+    frame = "rzt" if case in ("pocket", "boss") else "xzy"
     out = report(S, T, data[it], case)
     region = data[it, 6] < 5
     pk = abs(T[region]).max()
@@ -325,6 +340,12 @@ def metrics(case, prefix, data, it, u, S, v, xyz, station, U, T, fine):
         iga=S[t, i, j],
         fem=T[t, i, j],
     )
+    if out["worst"]["group"] == 1:
+        adjacent = (
+            (data[it, 6] == 2) & (station == station[t]) & (np.abs(d - d[t]) < 1e-12)
+        )
+        assert np.any(adjacent) and np.max(np.abs(xyz[adjacent] - xyz[t])) < 1e-8
+        out["opposite_at_worst_pct"] = 100 * abs(S[adjacent] - T[adjacent]).max() / pk
     near = (data[it, 6] == 0) & (data[it, 5] >= 7 - 2 * np.sin(np.deg2rad(5)) - 1e-12)
     out["first5_tensor_pct"] = 100 * abs(S[near] - T[near]).max() / abs(T[region]).max()
     out["energy_pct"] = 100 * abs(
@@ -335,10 +356,10 @@ def metrics(case, prefix, data, it, u, S, v, xyz, station, U, T, fine):
     Path(prefix + ".report.json").write_text(json.dumps(out, indent=2))
 
 
-def varying(prefixes):
+def varying(prefixes, trial=False):
     from fourier import fields, reconstruct
 
-    data = probes("step")
+    data = probes("step", trial)
     refs = {}
     for h in (0.05, 0.025, 0.0125):
         refs[h] = (reference(h, data, "step"), fields(h, data[:, 4:6]))

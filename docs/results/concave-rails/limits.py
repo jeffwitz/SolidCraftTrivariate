@@ -4,7 +4,7 @@ import json, sys
 import numpy as np
 from pathlib import Path
 from study import sig, evaluate
-from recipe import build
+from recipe import build, distribution
 from fem import Reference
 
 
@@ -45,9 +45,20 @@ def strip(H, X, U, t):
 def limits(prefix):
     cfg = json.loads(Path(prefix + ".json").read_text())
     case = cfg["case"]
-    pocket = case == "pocket"
-    parts, X, _ = build(case, cfg["n"], 0, cfg["along"], True, cfg["local"], True)
-    U = np.load(prefix + ".npz")["U"]
+    pocket = case in ("boss", "pocket")
+    parts, X, _ = build(
+        case,
+        cfg["n"],
+        0,
+        cfg["along"],
+        True,
+        cfg["local"],
+        True,
+        distribution(cfg.get("trial", False)),
+    )
+    solution = np.load(prefix + ".npz")
+    assert np.max(abs(solution["X"] - X)) < 1e-11
+    U = solution["U"]
     assert len(X) == len(U)
     traces = {}
     for H, ids, x, corner, _, (i, j, k, u, v, w) in parts:

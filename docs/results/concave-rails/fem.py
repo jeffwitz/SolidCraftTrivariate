@@ -138,7 +138,7 @@ def solve(h, case):
 
 class Reference:
     def __init__(self, h, case):
-        self.pocket = case == "pocket"
+        self.pocket = case in ("pocket", "boss")
         m = np.load(case + "-fem-" + str(h) + ".npz")
         self.X = m["X"]
         self.T = m["T"]

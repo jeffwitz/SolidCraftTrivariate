@@ -34,17 +34,35 @@ def clustered(n, end=1):
     return tuple(zip(t, t[1:]))
 
 
-def build(stem, n, grade, along=None, quarter=False, local=0, graded=False):
+def candidate(n, end=1):
+    ts = [F(i, n) for i in range(n + 1)]
+    ts = [(t + 19 * t**4) / 20 for t in ts]
+    if end:
+        ts = [1 - x for x in ts[::-1]]
+    return tuple(zip(ts, ts[1:]))
+
+
+def strip_only(n, end=1):
+    return candidate(n) if end else clustered(n, 0)
+
+
+def distribution(trial):
+    return {False: clustered, True: candidate, "strip": strip_only}[trial]
+
+
+def build(
+    stem, n, grade, along=None, quarter=False, local=0, graded=False, spacing=clustered
+):
     assert n >= 1 and grade >= 0
     path = stem + ".body.json"
     before = digest(path)
     b = json.load(open(path))
-    if stem.startswith("slot-"):
-        return slot(stem, n, grade, along, quarter, local, graded)
+    if stem.startswith("slot-") or stem == "boss":
+        return slot(stem, n, grade, along, quarter, local, graded, spacing)
     pocket = stem == "pocket"
     assert n and local and along and graded
-    vgr = [cuts(n), clustered(local), clustered(n, 0), cuts(along)]
-    wgr = [cuts(n), clustered(local), clustered(n, 0)]
+    vgr = [cuts(n), spacing(local), spacing(n, 0), cuts(along)]
+    wgr = [cuts(n), spacing(local), spacing(n, 0)]
     assert stem in ("step", "pocket")
     ug = cuts(along or n)
     pieces = []
@@ -116,7 +134,7 @@ def build(stem, n, grade, along=None, quarter=False, local=0, graded=False):
     return pieces, X, nodes
 
 
-def slot(stem, n, grade, along=None, quarter=False, local=0, graded=False):
+def slot(stem, n, grade, along, quarter, local, graded, spacing):
     assert n >= 1 and grade >= 0
     path = stem + ".body.json"
     before = digest(path)
@@ -159,7 +177,7 @@ def slot(stem, n, grade, along=None, quarter=False, local=0, graded=False):
     if graded:
         assert local and boss and grade == 0
         for grid in (vgr, wgr):
-            grid[1:] = [clustered(local), clustered(n, 0)]
+            grid[1:] = [spacing(local), spacing(n, 0)]
     ug = cuts(along or n)
     pieces = []
     points = {}

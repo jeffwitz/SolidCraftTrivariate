@@ -19,7 +19,10 @@ pub fn shape(p: usize, x: f64) -> Vec<[f64; 2]> {
         })
         .collect()
 }
-fn rational<const N: usize>(r: &mut [[f64; N]], weights: impl Iterator<Item = f64>) -> Result<()> {
+pub(crate) fn rational<const N: usize>(
+    r: &mut [[f64; N]],
+    weights: impl Iterator<Item = f64>,
+) -> Result<()> {
     let mut sum = [0.; N];
     for (row, w) in r.iter_mut().zip(weights) {
         for i in 0..N {
@@ -164,15 +167,18 @@ impl<'a> Element<'a> {
                 a[1 + other] += l * dv
             }
         }
-        let [xy, [xu, yu], [xv, yv]] = geom;
-        let det = xu * yv - yu * xv;
-        if !det.is_finite() || det <= 0. {
-            return Err("nonpositive sampled planar determinant".into());
-        }
-        for a in &mut f {
-            let [v, du, dv] = *a;
-            *a = [(yv * du - yu * dv) / det, (xu * dv - xv * du) / det, v]
-        }
-        Ok(Sample { xy, det, basis: f })
+        physical(geom, f)
     }
+}
+pub(crate) fn physical(geom: [[f64; 2]; 3], mut f: Vec<[f64; 3]>) -> Result<Sample> {
+    let [xy, [xu, yu], [xv, yv]] = geom;
+    let det = xu * yv - yu * xv;
+    if !det.is_finite() || det <= 0. {
+        return Err("nonpositive sampled planar determinant".into());
+    }
+    for a in &mut f {
+        let [v, du, dv] = *a;
+        *a = [(yv * du - yu * dv) / det, (xu * dv - xv * du) / det, v]
+    }
+    Ok(Sample { xy, det, basis: f })
 }

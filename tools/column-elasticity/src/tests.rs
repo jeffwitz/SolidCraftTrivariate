@@ -123,3 +123,61 @@ fn reject_tilted_columns_and_unmatched_heights() {
     assert!(solve::run(&b, 3.).is_err());
     assert!(WideNurbsBody::from_json(&b.to_json()).is_err())
 }
+
+#[test]
+fn cubic_seeded_partial_heights() -> Result<()> {
+    let mut seed = 971u32;
+    for _ in 0..50 {
+        let dims: [i128; 3] = std::array::from_fn(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            i128::from(seed % 7 + 1)
+        });
+        for (s, rot, o) in [(1, false, 0), (3, true, -11)] {
+            let size = dims.map(|x| x * s);
+            let body = stepped(size, rot, o);
+            let old = body.to_json();
+            let r = solve::smooth(&body, 16. * s as f64)?;
+            assert_eq!(r.shared, 1);
+            // One cubic cell per direction per occupied level.
+            assert_eq!(r.displacement.len(), 3 * (16 * 7 + 12 * 4));
+            assert!((r.volume / (3 * size.iter().product::<i128>()) as f64 - 1.).abs() < 1e-12);
+            assert!(r.audit.affine < 1e-10 && r.audit.jump < 1e-12);
+            assert_eq!(body.to_json(), old);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn smooth_refusals_do_not_change_the_body() {
+    let mut b = stepped([2, 4, 3], false, 0);
+    for h in [0., -1., f64::NAN, f64::INFINITY, 1e-14] {
+        let old = b.to_json();
+        assert!(solve::smooth(&b, h).is_err());
+        assert_eq!(old, b.to_json());
+    }
+    b.parents[0].controls[1][0] += 1;
+    assert!(solve::smooth(&b, 4.).is_err());
+    b.parents[0].controls[1][0] -= 1;
+    b.interfaces[0].first.domain[1][1] = ratio(1, 3);
+    assert!(solve::smooth(&b, 4.).is_err());
+}
+
+#[test]
+fn simple_knots_reproduce_a_cubic_and_its_gradient() {
+    for n in 1..=16 {
+        let knots = |i: usize| i.saturating_sub(3).min(n) as f64 / n as f64;
+        for i in 0..=7 * n {
+            let x = i as f64 / (7 * n) as f64;
+            let mut jet = [0.; 2];
+            for (j, b) in cubic::basis(n, x).iter().enumerate() {
+                let c = knots(j + 1) * knots(j + 2) * knots(j + 3);
+                for k in 0..2 {
+                    jet[k] += b[k] * c;
+                }
+            }
+            assert!((jet[0] - x.powi(3)).abs() < 1e-12);
+            assert!((jet[1] - 3. * x * x).abs() < 1e-11);
+        }
+    }
+}

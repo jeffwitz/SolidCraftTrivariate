@@ -26,17 +26,20 @@ pub struct Solution {
     pub gauges: usize,
 }
 impl System {
-    fn add(&mut self, k: usize, h: f64, e: &Planar, ax: &Axial) -> Result<()> {
+    fn add<const N: usize>(
+        &mut self,
+        offset: usize,
+        h: f64,
+        e: &Planar,
+        ax: &Axial<N>,
+    ) -> Result<()> {
         self.volume += e.area * h;
         let n = e.ids.len();
         let mut ids = Vec::new();
-        if self.entries.len() + 45 * n * n > 32000000 {
-            return Err("sparse assembly budget".into());
-        }
-        for i in 0..3 {
+        for i in 0..N {
             for (j, &node) in e.ids.iter().enumerate() {
                 let next = self.rhs.len();
-                let id = *self.nodes.entry((2 * k + i, node)).or_insert(next);
+                let id = *self.nodes.entry((offset + i, node)).or_insert(next);
                 if id == next {
                     self.rhs.extend([0.; 3])
                 }
@@ -50,6 +53,9 @@ impl System {
                     continue;
                 }
                 let m = (a % n) * n + b % n;
+                if e.bed[m] == 0. && e.m[m] == [[0.; 3]; 3] {
+                    continue;
+                }
                 let g = ax.moment[a / n][b / n];
                 let tensor = |i: usize, j: usize| {
                     let r = usize::from(i == 2);
@@ -64,6 +70,9 @@ impl System {
                             let v = LAMBDA * tensor(i, j)
                                 + MU * tensor(j, i)
                                 + if i == j { lap } else { 0. };
+                            if self.entries.len() >= 32000000 {
+                                return Err("sparse assembly budget".into());
+                            }
                             self.entries.push(Triplet::new(row + i, col + j, v));
                         }
                     }
@@ -150,7 +159,7 @@ pub fn run(body: &WideNurbsBody, h: f64) -> Result<Solution> {
             audit.slab(real(&pair[0]) + dz * j as f64, dz)?;
             for (e, c) in planar.iter().zip(&cells) {
                 if c.z[0] <= pair[0] && pair[1] <= c.z[1] {
-                    system.add(k, len / n as f64, e, &ax)?
+                    system.add(2 * k, len / n as f64, e, &ax)?
                 }
             }
             k += 1
@@ -158,6 +167,70 @@ pub fn run(body: &WideNurbsBody, h: f64) -> Result<Solution> {
     }
     if audit.affine > 1e-8 || audit.jump > 1e-8 {
         return Err(format!("patch error {}, jump {}", audit.affine, audit.jump).into());
+    }
+    system.solve(audit, tr)
+}
+
+pub fn smooth(body: &WideNurbsBody, h: f64) -> Result<Solution> {
+    if !h.is_finite()
+        || h <= 0.
+        || body
+            .parents
+            .iter()
+            .any(|v| v.degrees.iter().any(|&p| p > 3))
+    {
+        return Err("expected finite positive spacing and at most cubic geometry".into());
+    }
+    body.validate_interface_orientation()?;
+    let cells = plan(body, 3, f64::MAX)?;
+    let tr = traces::Traces::build(body, &cells, 3)?;
+    let mut reg = cubic::Registry::new(&tr);
+    let bounds = tr
+        .nodes
+        .keys()
+        .fold([f64::INFINITY, f64::NEG_INFINITY], |[a, b], p| {
+            [a.min(real(&p[0])), b.max(real(&p[0]))]
+        });
+    let mut audit = Audit::default();
+    let mut levels = BTreeSet::new();
+    let mut planar = Vec::new();
+    let mut budget = 0;
+    for (i, c) in cells.iter().enumerate() {
+        levels.extend(c.z.clone());
+        let sides = &tr.edges[4 * i..4 * i + 4];
+        let patch = cubic::Patch::new(c, sides, h, &mut reg)?;
+        budget += patch.ids.len().pow(2);
+        if budget > 4000000 {
+            return Err("cubic integration budget".into());
+        }
+        audit.wall(&patch.ids, sides, |uv| patch.sample(uv))?;
+        planar.push(integration::integrate_basis(
+            &patch.ids,
+            &patch.cuts,
+            &reg.points,
+            bounds,
+            &mut audit,
+            6,
+            |uv| patch.sample(uv),
+        )?);
+    }
+    let mut system = System::default();
+    let mut offset = 0;
+    for pair in levels.into_iter().collect::<Vec<_>>().windows(2) {
+        let len = real(&(&pair[1] - &pair[0]));
+        let n = count(len, h)?;
+        for k in 0..n {
+            let ax = cubic::axial(n, k, &mut audit)?;
+            for (e, c) in planar.iter().zip(&cells) {
+                if c.z[0] <= pair[0] && pair[1] <= c.z[1] {
+                    system.add(offset + k, len / n as f64, e, &ax)?;
+                }
+            }
+        }
+        offset += n + 2;
+    }
+    if audit.affine > 1e-8 || audit.jump > 1e-8 {
+        return Err(format!("cubic patch error {}, jump {}", audit.affine, audit.jump).into());
     }
     system.solve(audit, tr)
 }

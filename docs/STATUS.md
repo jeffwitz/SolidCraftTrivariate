@@ -25,13 +25,15 @@ and the unified section planner opt-in.
 | Column heights | [Local closure](capabilities/column-height-closure.md) for affine extrusions | Offline. No global field qualification. |
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
 | Column mechanics | [Rust strong field](capabilities/column-elasticity.md) on vertical columns through cubic planar degree | Offline distributed support and load. Face conditions and FieldCraft remain open. |
-| Field | [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field. Direct rational Q2 identification fails. No default solver change. |
+| Field | [Optional cubic column solve](capabilities/column-elasticity.md#optional-smooth-cubic-field) and [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field. Direct rational Q2 identification fails. No default solver change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
 | P5–P6 | Curves, pockets and route retirement remain open | No removal before independent U0 coverage, host and mechanical gates. |
 | Delivery | [Native body and feature decisions](decisions/fixed-owner-decisions.md) | Active STEP or replay changes require full T3. CAD validity is not solver admission. |
 
 ## Current work
+
+- [Optional cubic field](capabilities/column-elasticity.md#optional-smooth-cubic-field) · Shared traces on partial vertical walls, with simple interior knots, affine and non-affine factor checks and Q2 retained. Five focused tests and the original 22 solves pass. No host change. Next add local stress-based refinement and keep the non-affine height work separate.
 
 - [Wide column construction](capabilities/material-cells.md#checked-wide-construction) runs the shared planner, native assembly, JSON and split-edge STEP with checked i128 controls. Use `wide_columns HISTORY STEM --placed` for the independent replay. The 11 public mechanics histories, 16 boss cases and five width probes matched the experimental native bytes, contacts, clocks and STEP data sections. Independent FreeCAD construction with the declared placements gave one valid solid and zero measured difference in both directions for each. The five width probes used `check_placed_cells.magnified_limits`. The seeded constructor test covers 50 boxes in two frames. These are engineering regressions. Keep ordinary storage and host defaults until the private replay and full T3. No new shape classes before the mechanics gates.
 

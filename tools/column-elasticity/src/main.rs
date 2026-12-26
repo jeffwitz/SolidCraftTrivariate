@@ -2,6 +2,7 @@ use num_traits::ToPrimitive;
 use solidcraft_trivariate::{exact::bezier::Q, json::parse, nurbs_body::WideNurbsBody};
 use std::collections::{BTreeMap, BTreeSet};
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+mod cubic;
 mod element;
 mod integration;
 mod mesh;
@@ -9,7 +10,8 @@ mod solve;
 mod traces;
 use mesh::*;
 fn main() -> Result<()> {
-    let mut args = std::env::args().skip(1);
+    let mut args = std::env::args().skip(1).peekable();
+    let cubic = args.next_if(|s| s == "--cubic").is_some();
     let h = args
         .next()
         .ok_or("expected spacing and native bodies")?
@@ -17,7 +19,11 @@ fn main() -> Result<()> {
     let mut files = 0;
     for file in args {
         let body = WideNurbsBody::from_json(&parse(&std::fs::read_to_string(&file)?)?)?;
-        let r = solve::run(&body, h)?;
+        let r = if cubic {
+            solve::smooth(&body, h)
+        } else {
+            solve::run(&body, h)
+        }?;
         println!(
             "{file} {} {} {} {} {} {} {} {}",
             r.displacement.len(),

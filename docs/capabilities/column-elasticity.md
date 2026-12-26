@@ -97,3 +97,40 @@ binary64 symmetric positive definite systems. Cargo.lock records exact
 dependency versions and checksums. Retain the MIT copyright and license
 notice with any redistributed copies and review transitive notices before
 distribution. The Python prototype remains an external regression oracle.
+
+## Optional smooth cubic field
+
+Use `column-elasticity --cubic H BODY...` for the same vertical input
+contract. Units, material, body force, support and output fields are as
+above. Keep the existing route without the flag. The cubic field uses
+the x range of the coarse cubic stations for the load. Check the same
+physical range before comparing different fields on curved boundaries.
+
+Use simple analysis knots within each original smooth span and each
+occupied height interval. Allow one cell per direction. Count from
+eight chords along each of three lines in each planar direction and
+independently on each common trace piece. The cubic Lagrange blossom
+converts the native homogeneous samples into spline coefficients.
+Each interior coefficient contributes its weighted numerator. Replace
+each boundary row by the endpoint function times its native side
+denominator times the common physical spline trace. Subtract the four
+corner contributions once, then divide by the native denominator.
+Restricting to a side cancels the two adjacent corner terms. The common
+rational trace remains with no multiplier. At contact marks a C0 break
+can extend into the first transverse cell. No global C2 guarantee.
+The field does not modify CAD controls or add parents.
+
+Keep the exact incidence graph, existing residual and patch limits,
+six-point planar quadrature over the union of breaks and four-point
+axial quadrature, including axial quadratic reproduction. Refuse nonpositive
+weights and sampled determinants, collapsed trace ranges, invalid spacing
+and excess assembly budgets. Limit the interior control grid to 2048 per
+span and the sum of squared planar basis counts to four million.
+No new regularity certificate or singular-map support.
+
+Run the 50 seeded stepped pairs, two frames, knot reproduction and negative
+controls with the Rust tests. Run `cubic_replay.py SOLVER --builder BUILDER`
+in this tool directory for the two public partial-wall cases at 6 and
+4 mm. The independent Python control values come from the frozen partial
+column study at c51029347. Both counts and work must agree. These checks
+are engineering regressions only.

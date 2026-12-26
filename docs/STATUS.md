@@ -1,6 +1,6 @@
 # Project status
 
-**26 December 2026 · Capability · Wide body incidence.**
+**26 December 2026 · Capability · Strong column field in Rust.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -24,6 +24,7 @@ and the unified section planner opt-in.
 | Lot 2 | [Overlay and curved separation](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md), [cavity supports](capabilities/cavity-supports.md), [oblique gaps](capabilities/projected-hole-gaps.md), [smooth rims](capabilities/smooth-stock-collar.md) and [bounded curved and straight tools](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
 | Column heights | [Local closure](capabilities/column-height-closure.md) for affine extrusions | Offline. No global field qualification. |
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
+| Column mechanics | [Rust strong field](capabilities/column-elasticity.md) on vertical columns through cubic planar degree | Offline distributed support and load. Face conditions and FieldCraft remain open. |
 | Field | [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field. Direct rational Q2 identification fails. No default solver change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |
@@ -31,6 +32,8 @@ and the unified section planner opt-in.
 | Delivery | [Native body and feature decisions](decisions/fixed-owner-decisions.md) | Active STEP or replay changes require full T3. CAD validity is not solver admission. |
 
 ## Current work
+
+- [Column elasticity](capabilities/column-elasticity.md) now reads checked native bodies offline. On the 11 public bodies at 4 and 6 mm the Rust regression matched every active count and the prototype work to within 4.33e-12 relative. The ordinary constructor supplied ten identical bodies. The two-flat disk still needs the checked-width snapshot. Keep the product migration and independent replay ahead of any switch. Next mechanics gate is a real clamp and face pressure against independent FEM. No host solve or private replay is implied.
 
 - [Wide body replay](capabilities/native-nurbs-volumes.md#checked-parent-coefficient-storage) checks complete coverage, declared interface maps, orientation and lossless JSON. On the eleven new public histories, sixteen step-through-boss cases and five width probes the checked experimental builder supplied 32 assembled inputs. The ordinary Rust library read all 596 volumes including 122 outside i64. Chart construction and STEP still need migration before production parity and the switch. Prioritize mechanics before new shape classes. The external field prototype uses volumetric loads and support. Its private solve results have not been independently replayed here.
 

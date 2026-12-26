@@ -3,26 +3,28 @@
 import json, sys
 import numpy as np
 from pathlib import Path
-from study import sig, evaluate
-from recipe import build, distribution
+from study import sig, evaluate, grid, element_controls
+from mesh import bern
 from fem import Reference
 
 
 def strip(H, X, U, t):
     # Combine the position and displacement with their common denominator.
     W = H[:, 3]
-    A = np.column_stack([X, U, np.ones(27)]) * W[:, None]
-    A = A.reshape(3, 3, 3, 7)[:, ::-1, ::-1]
-    B = np.array([(1 - t) ** 2, 2 * t * (1 - t), t * t])
-    G = np.array([-2 * (1 - t), 2 - 4 * t, 2 * t])
+    p = 3 if len(H) == 64 else 2
+    A = np.column_stack([X, U, np.ones(len(H))]) * W[:, None]
+    A = A.reshape(p + 1, p + 1, p + 1, 7)[:, ::-1, ::-1]
+    B = bern(np.array([t]), p)[0]
+    prev = bern(np.array([t]), p - 1)[0]
+    G = p * (np.r_[0, prev] - np.r_[prev, 0])
     a = np.einsum("i,ijkl->jkl", B, A)
     h = a[0, 0]
     d0 = G @ A[:, 0, 0]
-    da = 2 * (a[1, 0] - h)
-    db = 2 * (a[0, 1] - h)
-    daa = 2 * (a[2, 0] - 2 * a[1, 0] + h)
-    dbb = 2 * (a[0, 2] - 2 * a[0, 1] + h)
-    dab = 4 * (a[1, 1] - a[1, 0] - a[0, 1] + h)
+    da = p * (a[1, 0] - h)
+    db = p * (a[0, 1] - h)
+    daa = p * (p - 1) * (a[2, 0] - 2 * a[1, 0] + h)
+    dbb = p * (p - 1) * (a[0, 2] - 2 * a[0, 1] + h)
+    dab = p * p * (a[1, 1] - a[1, 0] - a[0, 1] + h)
 
     def first(d):
         return (d[:-1] - d[-1] * h[:-1] / h[-1]) / h[-1]
@@ -46,16 +48,7 @@ def limits(prefix):
     cfg = json.loads(Path(prefix + ".json").read_text())
     case = cfg["case"]
     pocket = case in ("boss", "pocket")
-    parts, X, _ = build(
-        case,
-        cfg["n"],
-        0,
-        cfg["along"],
-        True,
-        cfg["local"],
-        True,
-        distribution(cfg.get("trial", False)),
-    )
+    parts, X = grid(cfg)
     solution = np.load(prefix + ".npz")
     assert np.max(abs(solution["X"] - X)) < 1e-11
     U = solution["U"]
@@ -67,10 +60,11 @@ def limits(prefix):
         )
         if not (corner or side):
             continue
+        x, field = element_controls(H, x, U[ids])
         for t in np.linspace(0, 1, 13):
             out = traces.setdefault((i, u, t), {})
             if corner:
-                out["strip"] = strip(H, x, U[ids], t)
+                out["strip"] = strip(H, x, field, t)
             else:
                 P, _, S = evaluate(
                     H,
@@ -78,11 +72,11 @@ def limits(prefix):
                     np.array([t]),
                     np.array([0.0]),
                     np.array([float(k == 1)]),
-                    U[ids],
+                    field,
                 )
                 out[k] = S[0]
                 out["xyz"] = P[0]
-    assert len(traces) == 2 * cfg["along"] * 13
+    assert len(traces) == 2 * cfg.get("along", 2) * 13
     d = json.loads(Path(prefix + ".report.json").read_text())
     pk = max(abs(k["reference"]["signed_MPa"]) for k in d["components"].values())
     # Independent one-sided T6 field in the last element. Diagnostic only.

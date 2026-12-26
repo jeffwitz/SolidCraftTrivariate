@@ -20,7 +20,8 @@ def vm(S):
 
 
 def evaluate(h, xyz, u, v, w, U):
-    N, D = local(h.reshape(3, 3, 3, 4), u, v, w)
+    n = 4 if len(h) == 64 else 3
+    N, D = local(h.reshape(n, n, n, 4), u, v, w)
     G = D @ np.linalg.inv(xyz.T @ D)
     return N @ xyz, N @ U, sig(U.T @ G)
 
@@ -154,3 +155,31 @@ if __name__ == "__main__":
     stem = sys.argv[1]
     n, g, a, q, *modes = map(int, sys.argv[2:])
     run(stem, n, g, a, q, modes or [2])
+
+
+def grid(cfg):
+    from recipe import distribution
+
+    case = cfg["case"]
+    if "mult" in cfg:
+        from cubic import assemble_grid
+
+        parts, X, _, _, _ = assemble_grid(case, cfg["local"], cfg["mult"])
+    else:
+        parts, X, _ = build(
+            case,
+            cfg["n"],
+            0,
+            cfg["along"],
+            True,
+            cfg["local"],
+            True,
+            distribution(cfg.get("trial", False)),
+        )
+    return parts, X
+
+
+def element_controls(H, local, field):
+    if len(H) == 64:
+        return H[:, :3] / H[:, 3:], local @ field
+    return local, field

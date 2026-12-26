@@ -90,6 +90,7 @@ def solve(case, k, q, trial=False):
         rail=N,
         scalar_rows=2 * N,
         free=len(y),
+        nnz=A.nnz,
         cells=len(items),
         force=force,
         volume=mult * volume,

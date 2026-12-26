@@ -66,6 +66,7 @@ def sector(local, trial=True):
         along=a,
         q=q,
         free=len(y),
+        nnz=A.nnz,
         cells=len(pieces),
         scalar_rows=2 * N,
         scaled_condition_estimate=cond,

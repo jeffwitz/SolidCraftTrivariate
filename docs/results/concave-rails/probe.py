@@ -2,7 +2,7 @@
 
 import numpy as np, json, sys
 from pathlib import Path
-from study import evaluate, vm, build
+from study import evaluate, vm, element_controls, grid
 from fem import Reference
 
 
@@ -56,6 +56,12 @@ def probes(case, trial=False):
     if trial:
         knots = np.unique(
             np.r_[knots, [float(x) for n in (8, 16, 20) for _, x in candidate(n, 0)]]
+        )
+    if trial == "cubic":
+        from cubic import clustered as graded
+
+        knots = np.unique(
+            np.r_[knots, [float(x) for n in (4, 6, 8, 12, 16) for _, x in graded(n, 0)]]
         )
     s = np.unique(
         np.r_[
@@ -134,19 +140,9 @@ def iga(prefix, data, stations=13):
     cfg = json.load(open(prefix + ".json"))
     solution = np.load(prefix + ".npz")
     case = cfg["case"]
-    from recipe import distribution
 
     pocket = case in ("boss", "pocket")
-    parts, X, _ = build(
-        case,
-        cfg["n"],
-        0,
-        cfg["along"],
-        True,
-        cfg["local"],
-        True,
-        distribution(cfg.get("trial", False)),
-    )
+    parts, X = grid(cfg)
     assert np.max(abs(solution["X"] - X)) < 1e-11
     U = solution["U"]
     chunks = []
@@ -172,8 +168,9 @@ def iga(prefix, data, stations=13):
         it = np.repeat(take, len(ang))
         jt = np.tile(ang, len(take))
         us = (jt / (stations - 1) - start) / (end - start)
+        x, field = element_controls(H, x, U[ids])
         P, V, S = evaluate(
-            H, x, us, (data[it, 2] - a) / (b - a), (data[it, 3] - c) / (d - c), U[ids]
+            H, x, us, (data[it, 2] - a) / (b - a), (data[it, 3] - c) / (d - c), field
         )
         rot = np.zeros_like(S)
         rot[:, 1, 2] = 1
@@ -273,7 +270,9 @@ def run(case, prefixes, trial=False):
         a["displacement_pct"] = (
             100 * np.linalg.norm(u[ids] - U[ids]) / np.linalg.norm(U[ids])
         )
-        Path(f"{case}-ref-{h}.json").write_text(json.dumps(a, indent=2))
+        Path(
+            f"{case}-ref-{h}.json" if trial != "cubic" else f"{case}-p3-ref-{h}.json"
+        ).write_text(json.dumps(a, indent=2))
         print("FEM", h, a, flush=True)
     for prefix in prefixes:
         it, u, S, unique, xyz, station, rho = iga(prefix, data)
@@ -379,7 +378,11 @@ def varying(prefixes, trial=False):
                 a["displacement_pct"] = (
                     100 * np.linalg.norm((uc - U)[v]) / np.linalg.norm(U[v])
                 )
-                Path(f"vary-ref-{h}.json").write_text(json.dumps(a, indent=2))
+                Path(
+                    f"vary-ref-{h}.json"
+                    if trial != "cubic"
+                    else f"vary-p3-ref-{h}.json"
+                ).write_text(json.dumps(a, indent=2))
                 print("vary FEM", h, a, flush=True)
         metrics("step", prefix, data, it, u, S, v, xyz, station, U, T, energy(0.0125))
 

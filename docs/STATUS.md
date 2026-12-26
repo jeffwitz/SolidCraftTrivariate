@@ -36,6 +36,8 @@ and the unified section planner opt-in.
 
 ## Current work
 
+- [Smooth cubic fields](results/concave-rails/cubic.md) · Four primary and four refinement comparisons pass on unchanged maps. Keep the three failed coarse rows. Pause the Q2-specific fillet port. Target degree-independent extraction and smooth cubics inside each span with strong traces, both contact rows and automatic grading. Preserve the existing vertical solver. Lateral load, ending rails and many-block lab data remain open. No product change or owner decision pending.
+
 - [Contact spacing replay](results/concave-rails/spacing.md) · The frozen graded grids pass the sampled limits, including transfer to the axial boss. The supplementary strip-only change reproduces the three reviewed loads while retaining quadratic neighbour refinement. Carry both grids into full-map Rust replay. Lateral loading, a terminating rail and automatic refinement remain open. No product change or owner decision pending.
 
 - [Loaded concave rails](results/concave-rails/README.md) · Frozen step with an oblique partition and blind pocket, plus a nonuniform pressure check. The fine samples meet the numeric thresholds. Both preceding levels fail. The earlier boss remains exploratory. Local component errors approach 5% of the tensor peak and jumps across incident volumes remain measurable. Keep the two smooth-contact rows and whole-body field controls. Next port the full map, pressure, contact rows and automatic grading to Rust, then rerun the gates including the boss before product admission. No owner decision pending.

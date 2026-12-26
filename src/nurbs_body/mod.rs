@@ -23,7 +23,7 @@ use crate::{
     constraint_system::Ratio,
     json::Json,
     nurbs_interface::{BoundaryRegion, VolumeInterface},
-    nurbs_volume::NurbsVolume,
+    nurbs_volume::{NurbsVolume, TensorParent},
 };
 
 /// A semantic face region; geometry does not manufacture its source lineage.
@@ -56,9 +56,12 @@ pub struct EmbeddedDesignEdge {
     pub segments: Vec<FoldSegment>,
 }
 
+pub type NurbsBody = TensorBody<i64>;
+pub type WideNurbsBody = TensorBody<i128>;
+
 #[derive(Debug, Clone, PartialEq)]
-pub struct NurbsBody {
-    pub parents: Vec<NurbsVolume>,
+pub struct TensorBody<C> {
+    pub parents: Vec<TensorParent<C>>,
     pub interfaces: Vec<VolumeInterface>,
     pub boundary_regions: Vec<DesignBoundaryRegion>,
     pub embedded_edges: Vec<EmbeddedDesignEdge>,
@@ -73,14 +76,16 @@ pub struct BodyStructure {
     pub compared_interface_cells: usize,
 }
 
-impl NurbsBody {
-    pub fn parent(&self, id: &str) -> Result<&NurbsVolume, &'static str> {
+impl<C> TensorBody<C> {
+    pub fn parent(&self, id: &str) -> Result<&TensorParent<C>, &'static str> {
         self.parents
             .iter()
             .find(|parent| parent.id == id)
             .ok_or("unknown NURBS parent")
     }
+}
 
+impl NurbsBody {
     /// Read a regular legacy complex without changing any source parent ID.
     /// Legacy singular models keep their existing reader; this adapter refuses
     /// unrepresented collapsed-region metadata rather than discarding it.

@@ -1,6 +1,6 @@
 # Project status
 
-**26 December 2026 · Capability · Combined column integration.**
+**26 December 2026 · Capability · Wide body incidence.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -17,7 +17,7 @@ and the unified section planner opt-in.
 
 | Area | Available | Boundary / next proof |
 |---|---|---|
-| Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents and checked coefficient widths](capabilities/native-nurbs-volumes.md) | Wide storage covers individual parents. Body assembly still uses i64. No internal cut becomes a design wall. |
+| Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents and checked coefficient widths](capabilities/native-nurbs-volumes.md) | Wide storage now covers assembled incidence and JSON. Chart construction and STEP still use i64. No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
 | Ordered cells | [History, arrangement and assembly](capabilities/material-cells.md) | Explicit `--cells`, `--cells-relative` and `--placed` (relative contacts, source continuity, hidden events, planar retries). General spline and plugin routes unchanged. |
 | SolidCraft columns | [History translator](capabilities/solidcraft-column-timeline.md) and decimal recipe intake | Candidate only. Require independent host verification. |
@@ -31,6 +31,8 @@ and the unified section planner opt-in.
 | Delivery | [Native body and feature decisions](decisions/fixed-owner-decisions.md) | Active STEP or replay changes require full T3. CAD validity is not solver admission. |
 
 ## Current work
+
+- [Wide body replay](capabilities/native-nurbs-volumes.md#checked-parent-coefficient-storage) checks complete coverage, declared interface maps, orientation and lossless JSON. On the eleven new public histories, sixteen step-through-boss cases and five width probes the checked experimental builder supplied 32 assembled inputs. The ordinary Rust library read all 596 volumes including 122 outside i64. Chart construction and STEP still need migration before production parity and the switch. Prioritize mechanics before new shape classes. The external field prototype uses volumetric loads and support. Its private solve results have not been independently replayed here.
 
 - [PR #359](https://github.com/jeffwitz/SolidCraftTrivariate/pull/359) integrated #338–359 into main at `3d328109b`. All 22 PRs are merged. [Full T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51922395963) passed all ten groups and final verification on `08c557c75`. The merge has the identical tree `274768bfd9b1dc60d7f88b93123aad5cad08e897`. The [initial run](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51921189742) failed on 15 opt-in fixtures. [Explicit column replay](validation.md#column-recipes-in-the-published-geometry-replay) now requires their atomic legacy refusals and positive native reconstruction. All 280 records passed locally and in CI. The new route remains opt-in.
 - The independent reviewer reports 117/150 and 11/32 disks in the standard build, 131/150 and 23/32 disks in the checked width experiment. The frozen draw required 115/150, 21/32 disks and zero incorrect solids. Only the experiment passed. Private histories were unavailable here. Replay this same draw after the production migration and check parity before changing defaults.

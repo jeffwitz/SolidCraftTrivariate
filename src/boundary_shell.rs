@@ -1,22 +1,30 @@
 //! Exact boundary incidence and closed-shell components of certified whole-face blocks.
-use crate::{
-    bracket::BracketBlock, bracket_json::decode_blocks, incidence::BlockSide, interchange::audit,
-    json::Json,
-};
+use crate::{bracket_json::decode_blocks, incidence::BlockSide, interchange::audit, json::Json};
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::exact::vector::Coefficient;
+/// Exact shell operations need a lossless embedding into the vertex width.
+pub trait ShellControl: Coefficient + Copy {
+    fn wide(self) -> i128;
+}
+impl<C: Coefficient + Copy + Into<i128>> ShellControl for C {
+    fn wide(self) -> i128 {
+        self.into()
+    }
+}
+
 #[derive(Debug)]
-pub struct ShellEdge {
+pub struct ShellEdge<C = i64> {
     pub vertices: [usize; 2],
-    pub controls: Vec<[i64; 4]>,
+    pub controls: Vec<[C; 4]>,
 }
 #[derive(Debug)]
-pub struct ShellFace {
+pub struct ShellFace<C = i64> {
     pub feature: String,
     pub block: String,
     pub side: String,
     pub degrees: [usize; 2],
-    pub controls: Vec<[i64; 4]>,
+    pub controls: Vec<[C; 4]>,
     /// In exterior winding order; the boolean denotes traversal in edge direction.
     pub loop_edges: Vec<(usize, bool)>,
     /// Original tensor-side slot for each exterior coedge. Polar point sides
@@ -28,7 +36,7 @@ pub struct ShellFace {
     pub knots: Option<[Vec<crate::constraint_system::Ratio>; 2]>,
 }
 
-impl ShellFace {
+impl<C> ShellFace<C> {
     /// Number of controls along each parameter.
     pub fn net_shape(&self) -> [usize; 2] {
         match &self.knots {
@@ -41,25 +49,25 @@ impl ShellFace {
     }
 }
 #[derive(Debug)]
-pub struct BoundaryShell {
+pub struct BoundaryShell<C = i64> {
     pub vertices: Vec<[i128; 4]>,
-    pub edges: Vec<ShellEdge>,
-    pub faces: Vec<ShellFace>,
+    pub edges: Vec<ShellEdge<C>>,
+    pub faces: Vec<ShellFace<C>>,
     /// Number of material exterior shells, preceding the void shells.
     pub exterior_count: usize,
     /// Face indices of each connected boundary component.
     pub components: Vec<Vec<usize>>,
 }
 
-fn vertex(p: [i64; 4]) -> Result<[i128; 4], &'static str> {
-    let p = p.map(i128::from);
+fn vertex<C: ShellControl>(p: [C; 4]) -> Result<[i128; 4], &'static str> {
+    let p = p.map(ShellControl::wide);
     crate::exact::normalize_homogeneous(&[p])?
         .into_iter()
         .next()
         .ok_or("empty homogeneous vertex")
 }
-pub(crate) fn intern_vertex(
-    p: [i64; 4],
+pub(crate) fn intern_vertex<C: ShellControl>(
+    p: [C; 4],
     vertices: &mut Vec<[i128; 4]>,
     vertex_index: &mut BTreeMap<[i128; 4], usize>,
 ) -> Result<usize, &'static str> {
@@ -72,25 +80,26 @@ pub(crate) fn intern_vertex(
     vertex_index.insert(key, index);
     Ok(index)
 }
-pub(crate) fn canonical_edge(
-    points: &[[i64; 4]],
+pub(crate) fn canonical_edge<C: ShellControl>(
+    points: &[[C; 4]],
     size: usize,
 ) -> Result<Vec<[i128; 4]>, &'static str> {
     if points.is_empty() || size == 0 {
         return Err("empty homogeneous edge");
     }
-    let mut net: Vec<_> = points.iter().map(|p| p.map(i128::from)).collect();
-    while net.len() < size {
-        let n = net.len();
-        net = (0..=n)
-            .map(|i| {
-                std::array::from_fn(|c| {
-                    i as i128 * net[i.saturating_sub(1)][c] + (n - i) as i128 * net[i.min(n - 1)][c]
-                })
-            })
-            .collect();
+    let net: Vec<_> = points.iter().map(|p| p.map(ShellControl::wide)).collect();
+    if net.len() >= size {
+        return crate::exact::normalize_homogeneous(&net);
     }
-    crate::exact::normalize_homogeneous(&net)
+    // Elevation may require wider intermediates even when the primitive
+    // coefficients fit the shell. Remove the common gauge before storage.
+    let rational = net
+        .iter()
+        .map(|p| p.map(|v| crate::exact::bezier::Q::from_integer(v.into())))
+        .collect::<Vec<_>>();
+    let elevated = crate::exact::bezier::elevate(&rational, size - 1)?;
+    crate::exact::vector::encode_controls(&elevated, [0; 3])
+        .map_err(|_| "elevated edge exceeds shell storage")
 }
 
 fn edge_is_point(points: &[[i64; 4]]) -> Result<bool, &'static str> {
@@ -100,11 +109,11 @@ fn edge_is_point(points: &[[i64; 4]]) -> Result<bool, &'static str> {
     Ok(normalized.windows(2).all(|pair| pair[0] == pair[1]))
 }
 
-pub(crate) fn extract(
-    block: &BracketBlock,
+pub(crate) fn extract<C: Copy>(
+    block: &crate::bracket::BezierBlock<C>,
     axis: usize,
     upper: bool,
-) -> ([usize; 2], Vec<[i64; 4]>) {
+) -> ([usize; 2], Vec<[C; 4]>) {
     let other = match axis {
         0 => [1, 2],
         1 => [0, 2],

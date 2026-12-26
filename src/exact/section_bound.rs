@@ -2,6 +2,7 @@
 //! |N|_F² / det N = kappa + 1/kappa. All polynomials retain the original
 //! span clock, including on the leaves of the Bernstein proof.
 pub(crate) mod prism;
+use super::vector::{encode_controls, Coefficient};
 use super::{
     bezier::Q,
     sweep::Result,
@@ -48,12 +49,22 @@ fn bound(f: &Net, d: &Net, depth: usize, fuel: &mut usize) -> Result<Q> {
     Ok(lo.max(bound(&r, &b, depth - 1, fuel)?))
 }
 
-fn forms([a, b]: [usize; 2], points: &[[Q; 3]]) -> Result<(Net, Net, Vec<[i64; 4]>)> {
+fn forms<C: Coefficient + Copy>(
+    [a, b]: [usize; 2],
+    points: &[[Q; 3]],
+) -> Result<(Net, Net, Vec<[C; 4]>)> {
     let net = points
         .iter()
         .map(|[x, y, w]| [x.clone(), y.clone(), Q::zero(), w.clone()])
         .collect::<Vec<_>>();
-    let h = super::vector::encode_homogeneous_q(&net)?;
+    let h = encode_controls::<C>(&net, [0; 3]).map_err(|e| match e {
+        super::vector::NetError::Overflow
+            if std::mem::size_of::<C>() > std::mem::size_of::<i64>() =>
+        {
+            "planar net exceeds selected storage width"
+        }
+        e => e.message(),
+    })?;
     let xy = columns([a, b], &h)?;
     let [mut f, g, d] = metrics(&xy)?;
     f.add_signed(&g, 1)?;
@@ -61,8 +72,11 @@ fn forms([a, b]: [usize; 2], points: &[[Q; 3]]) -> Result<(Net, Net, Vec<[i64; 4
     Ok((net(f), net(d), h))
 }
 
-pub(crate) fn certify(degrees: [usize; 2], points: &[[Q; 3]]) -> Result<Q> {
-    let (f, d, _) = forms(degrees, points)?;
+pub(crate) fn certify_at_width<C: Coefficient + Copy>(
+    degrees: [usize; 2],
+    points: &[[Q; 3]],
+) -> Result<Q> {
+    let (f, d, _) = forms::<C>(degrees, points)?;
     bound(&f, &d, 12, &mut 256)
 }
 
@@ -70,7 +84,7 @@ pub(crate) fn certify(degrees: [usize; 2], points: &[[Q; 3]]) -> Result<Q> {
 /// squared and the inverse spectral norm squared are bounded by
 /// f/W⁴ and (f/d)(W⁴/d), respectively. Keep the original clock.
 pub(crate) fn sizes([a, b]: [usize; 2], points: &[[Q; 3]]) -> Result<[Q; 2]> {
-    let (f, d, h) = forms([a, b], points)?;
+    let (f, d, h) = forms::<i64>([a, b], points)?;
     let w4 = weight_fourth([a, b], &h)?;
     fn visit(f: &Net, d: &Net, w: &Net, depth: usize, fuel: &mut usize) -> Result<[Q; 2]> {
         if let (Some(k), Some(r), Some(m)) = (ratio(f, d), ratio(w, d), ratio(f, w)) {
@@ -91,7 +105,7 @@ pub(crate) fn sizes([a, b]: [usize; 2], points: &[[Q; 3]]) -> Result<[Q; 2]> {
 }
 
 /// Both L1 and the extrusion test use the *same* W²-scaled planar columns.
-fn columns([a, b]: [usize; 2], h: &[[i64; 4]]) -> Result<[B; 4]> {
+fn columns<C: Coefficient + Copy>([a, b]: [usize; 2], h: &[[C; 4]]) -> Result<[B; 4]> {
     let derivative = |axis, k| {
         let (d, v) = jac::homogeneous_coordinate_derivative_numerator([a, b, 0], h, k, axis)?;
         B::new(d, v)
@@ -119,7 +133,7 @@ fn metrics([x, y, u, v]: &[B; 4]) -> Result<[B; 3]> {
         det.product(&B::new([1, 1, 0], vec![Q::one(); 4])?)?,
     ])
 }
-fn weight_fourth([a, b]: [usize; 2], h: &[[i64; 4]]) -> Result<Net> {
+fn weight_fourth<C: Coefficient + Copy>([a, b]: [usize; 2], h: &[[C; 4]]) -> Result<Net> {
     let w = B::new(
         [a, b, 0],
         h.iter().map(|p| Q::from_integer(p[3].into())).collect(),

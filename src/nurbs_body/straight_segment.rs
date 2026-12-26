@@ -12,18 +12,19 @@
 //! predicates prove that the canonical endpoint line has the same physical
 //! locus, even though its parameterization differs.
 
+use crate::boundary_shell::ShellControl;
 use crate::exact::{bezier::Q, polynomial};
 use num_traits::{One, Zero};
 
 /// A certified physical segment and its affine degree-one representation.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct CanonicalStraightSegment {
+pub(crate) struct CanonicalStraightSegment<C = i64> {
     pub start: [Q; 3],
     pub end: [Q; 3],
-    pub controls: [[i64; 4]; 2],
+    pub controls: [[C; 4]; 2],
 }
 
-impl CanonicalStraightSegment {
+impl<C> CanonicalStraightSegment<C> {
     /// Return the exact affine parameter of a point on the closed segment.
     pub fn parameter_of(&self, point: &[Q; 3]) -> Option<Q> {
         let direction: [Q; 3] = std::array::from_fn(|axis| &self.end[axis] - &self.start[axis]);
@@ -48,15 +49,15 @@ impl CanonicalStraightSegment {
 /// canonical degree-one homogeneous net.
 ///
 /// `Ok(None)` means the controls are not exactly collinear. A degenerate or
-/// backtracking collinear net, invalid weights, and canonical `i64` storage
+/// backtracking collinear net, invalid weights, and canonical shell storage
 /// overflow are errors.
-pub(crate) fn canonical_straight_segment(
-    controls: &[[i64; 4]],
-) -> Result<Option<CanonicalStraightSegment>, &'static str> {
+pub(crate) fn canonical_straight_segment<C: ShellControl>(
+    controls: &[[C; 4]],
+) -> Result<Option<CanonicalStraightSegment<C>>, &'static str> {
     if controls.len() < 2 {
         return Err("straight curve requires at least two controls");
     }
-    if controls.iter().any(|point| point[3] <= 0) {
+    if controls.iter().any(|point| point[3] <= C::zero()) {
         return Err("straight curve controls require positive weights");
     }
 
@@ -107,8 +108,9 @@ pub(crate) fn canonical_straight_segment(
         ],
         [end[0].clone(), end[1].clone(), end[2].clone(), Q::one()],
     ];
-    let encoded = crate::exact::vector::encode_homogeneous_q(&homogeneous_endpoints)?;
-    let controls: [[i64; 4]; 2] = encoded
+    let encoded = crate::exact::vector::encode_controls::<C>(&homogeneous_endpoints, [0; 3])
+        .map_err(|e| e.message())?;
+    let controls: [[C; 4]; 2] = encoded
         .try_into()
         .map_err(|_| "canonical straight segment has invalid control count")?;
 
@@ -123,7 +125,7 @@ pub(crate) fn canonical_straight_segment(
 // controls of a perfectly affine line. After exact collinearity, a single
 // varying coordinate suffices to prove X = (start + t * direction) W on
 // the entire span. No cancellation, sampling or change of parent gauge.
-fn affine_trace(controls: &[[i64; 4]], start: &[Q; 3], direction: &[Q; 3]) -> bool {
+fn affine_trace<C: ShellControl>(controls: &[[C; 4]], start: &[Q; 3], direction: &[Q; 3]) -> bool {
     let Some(axis) = direction.iter().position(|v| !v.is_zero()) else {
         return false;
     };

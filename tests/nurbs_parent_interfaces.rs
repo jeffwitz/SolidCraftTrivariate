@@ -486,6 +486,22 @@ fn fifty_seeded_interfaces_preserve_parents_under_rigid_motion_and_scale() {
             .compare(&left, &right)
             .unwrap_or_else(|e| panic!("case {case}: {e:?}"));
         assert!(proof.compared_cells >= 4);
+        // Keep a large primitive scale on the stored lattice. Compare
+        // physical coordinates exactly, including one-unit perturbations.
+        use solidcraft_trivariate::nurbs_body::codec::{parent_json, parse_tensor_parent};
+        let widen = |p| {
+            let mut net = parse_tensor_parent::<i128>(&parent_json(p)).unwrap();
+            for x in net.controls.iter_mut().flatten() {
+                *x *= 1i128 << 70;
+            }
+            net
+        };
+        let (a, mut b) = (widen(&left), widen(&right));
+        assert_eq!(interface.compare(&a, &b).unwrap(), proof);
+        for h in &mut b.controls {
+            h[0] += 1;
+        }
+        assert!(interface.compare(&a, &b).is_err());
         assert_eq!([snapshot(&left), snapshot(&right)], before, "case {case}");
     }
 }

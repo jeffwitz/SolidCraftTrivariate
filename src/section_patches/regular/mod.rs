@@ -8,22 +8,23 @@ mod weights;
 use super::*;
 use crate::{
     curved_skeleton::{self, Sketch},
+    exact::vector::Coefficient,
     exact::{planar, section_bound},
-    nurbs_body::NurbsBody,
+    nurbs_body::{NurbsBody, TensorBody},
 };
 use faces::{Arrangement, Origin};
 use num_traits::One;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug)]
-pub struct RegularSection {
-    witness: NurbsBody,
+pub struct RegularSection<C = i64> {
+    witness: TensorBody<C>,
     ratio_bound: Q,
     charts: Vec<chart::Factorization>,
 }
-impl RegularSection {
+impl<C> RegularSection<C> {
     /// The unit-height witness carries the certified planar nets and partial interfaces.
-    pub fn unit_prism(&self) -> &NurbsBody {
+    pub fn unit_prism(&self) -> &TensorBody<C> {
         &self.witness
     }
     /// Upper bound for kappa + 1/kappa, not a sampled maximum.
@@ -75,11 +76,11 @@ fn subdivide(p: &coons::SidePiece, marks: &BTreeSet<Q>) -> Vec<coons::SidePiece>
         .collect()
 }
 
-fn assemble(
+fn assemble<C: Coefficient + Copy>(
     sketch: Sketch,
     arr: &Arrangement,
     maps: Vec<CoonsPatch>,
-) -> Result<NurbsBody, &'static str> {
+) -> Result<TensorBody<C>, &'static str> {
     let mut breaks: BTreeMap<usize, BTreeSet<Q>> = BTreeMap::new();
     for p in maps.iter().flat_map(|m| &m.layout) {
         for x in &p.fraction {
@@ -153,7 +154,7 @@ fn assemble(
         patches,
         inputs: vec![],
     };
-    let body = native::checked(plan)?;
+    let body = native::checked_prisms(plan)?;
     body.validate_interface_orientation()?;
     Ok(body)
 }
@@ -196,7 +197,7 @@ fn attempt(
     plan_charts(sketch, reverse, input, reuse, retained, None, false)
 }
 
-fn plan_charts(
+fn plan_charts<C: Coefficient + Copy>(
     sketch: &Sketch,
     reverse: &[bool],
     input: &ArrangementInput,
@@ -204,7 +205,7 @@ fn plan_charts(
     retained: Option<&[chart::Factorization]>,
     anchor: Option<weights::Anchor>,
     column: bool,
-) -> Result<RegularSection, String> {
+) -> Result<RegularSection<C>, String> {
     let mut arr = faces::arrangement(&input.contours, &input.cuts);
     if let Some(mode) = anchor {
         weights::align(&mut arr, mode)?;
@@ -220,9 +221,13 @@ fn plan_charts(
     for (i, face) in faces.iter().enumerate() {
         let (q, charts, how) = match reuse.as_deref_mut() {
             Some(cache) => cache.plan(face, edge),
-            None => {
-                chart::with_weights(face, edge, retained.map(|v| v[i]), anchor.is_some(), column)
-            }
+            None => chart::with_weights::<C>(
+                face,
+                edge,
+                retained.map(|v| v[i]),
+                anchor.is_some(),
+                column,
+            ),
         }
         .map_err(|why| format!("face {i}: {why}"))?;
         choices.push(how);
@@ -298,13 +303,13 @@ fn from_sketch(sketch: Sketch) -> Result<RegularSection, String> {
 }
 // Select a common scale using only the certified planar distortion, before
 // the single P1 pass. A failed P1 or storage audit never selects a new gauge.
-fn candidate(
+fn candidate<C: Coefficient + Copy>(
     sketch: &Sketch,
     reverse: &[bool],
     input: &ArrangementInput,
     align: bool,
     column: bool,
-) -> Result<RegularSection, String> {
+) -> Result<RegularSection<C>, String> {
     use weights::Anchor::*;
     if !align {
         return plan_charts(sketch, reverse, input, None, None, None, column);
@@ -316,7 +321,7 @@ fn candidate(
             Ok(s) => {
                 if winner
                     .as_ref()
-                    .is_none_or(|b: &RegularSection| s.ratio_bound < b.ratio_bound)
+                    .is_none_or(|b: &RegularSection<C>| s.ratio_bound < b.ratio_bound)
                 {
                     winner = Some(s)
                 }
@@ -369,11 +374,15 @@ fn chambers(original: &[Contour]) -> impl Iterator<Item = Result<ArrangementInpu
                 })
         })
 }
-fn weighted_sketch(sketch: Sketch, align: bool, column: bool) -> Result<RegularSection, String> {
+fn weighted_sketch<C: Coefficient + Copy>(
+    sketch: Sketch,
+    align: bool,
+    column: bool,
+) -> Result<RegularSection<C>, String> {
     let (original, reverse) = sections(&sketch)?;
     let mut seen = vec![];
     let mut refusal = None;
-    let mut best: Option<RegularSection> = None;
+    let mut best: Option<RegularSection<C>> = None;
     let extra = column
         .then_some(&original)
         .into_iter()
@@ -406,7 +415,7 @@ fn weighted_sketch(sketch: Sketch, align: bool, column: bool) -> Result<RegularS
         if seen.contains(&input) {
             continue;
         }
-        match candidate(&sketch, &reverse, &input, align, column) {
+        match candidate::<C>(&sketch, &reverse, &input, align, column) {
             Ok(s) if separator && !quality::planar_angles(s.unit_prism()) => {
                 refusal.get_or_insert("uncertified separator angle".to_string());
             }

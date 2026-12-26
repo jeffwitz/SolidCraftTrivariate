@@ -75,7 +75,7 @@ largest positive axis gap of the two control boxes. Refuse if separation
 cannot be established. This global minimum is conservative for every
 local event. Bound both translation and trimmed hull diameter by the
 smaller of `COLUMN_RELATIVE × size` and `APPROX`. No upward rounding.
-Unsupported combinations and failed searches refuse. Arbitrary subarcs and production storage beyond i64 remain open.
+Unsupported combinations and failed searches refuse. Arbitrary subarcs and wide plugin storage remain open.
 
 ## Individual contacts
 
@@ -131,12 +131,39 @@ are no longer coplanar. An empty record means exact. Straight source
 intervals use orthogonal projection. The original host wall must not be
 treated as a single plane when `split_plane` is true. No new IGA admission.
 
-The separate width experiment builds a disposable crate with checked
-overflow and signed 128-bit storage. Prism height comparisons use BigInt.
-It also widens signed intermediates outside storage. Use the same binary
-for reading its results. Do not feed wide files to the plugin or assume
-the ordinary reader can open them. This is a feasibility check pending a
-scoped migration of shared control types, arithmetic and persistence.
+### Checked wide construction
+
+Use `columns::placed_cells_wide(export, cap_mm)` or the explicit offline
+command below. The class, clocks, linear and circular placement contract,
+optional cap and regularity gates are the same as for `--placed`. Instantiate
+the same Rust planner with i128 controls from the first chart candidate
+through knot insertion, frame restoration and the final assembly audit.
+Use arbitrary precision for cross products of stored coordinates. Preserve
+the primitive net gauge and refuse overflow at each conversion. The
+ordinary i64 route is unchanged in width. The wide reader shares the
+existing JSON grammar. The plugin cannot yet consume out-of-range controls.
+
+```sh
+CARGO_PROFILE_ITER_OVERFLOW_CHECKS=true cargo build --profile iter --locked --example wide_columns
+target/iter/examples/wide_columns history.export.json out --placed
+cargo test --profile iter --locked --test wide_columns --test placed_cells
+```
+
+The example requires a lossless native round trip and a sewn STEP before
+writing the body, clock, contact evidence and STEP. Split exact boundary
+curves at native restrictions. Reuse the shared B-spline writer, group
+planar caps and retain the original ruled carriers. Refuse embedded edges
+on this wide export. STEP pole conversion uses binary64. A valid shell
+still requires an independent material check. Tiny-scale CAD comparisons
+use magnified coordinates and must disclose that change.
+
+The regression suite uses 50 seeded boxes in two frames with exact
+extrema, the five physical storage probes and the two-flat disk. Reject
+incomplete boundary coverage, invalid contact ceilings and horizontal
+cuts. A failed operation leaves its history unchanged. Replay the 16
+boss cases and check all declared displacements. The earlier global
+source rewrite is historical. Keep the route opt-in through independent
+replay of the frozen histories and full integration qualification.
 
 ## Reproduction
 
@@ -178,7 +205,7 @@ replay(exe, "build/generated-contacts", "build/seeded")
 replay(exe, "tests/regressions/material_cells", "build/scale", scale_series=True)
 PY
 PYTHONPATH=scripts "$FC_PY" -c 'import sys; sys.path.insert(0,sys.prefix+"/lib"); from check_placed_cells import compare; compare("tests/regressions/placed_cells","build/contacts"); compare("build/generated-contacts","build/seeded"); compare("tests/regressions/material_cells","build/scale","build/check-material-cells","_0")'
-python3 scripts/experiments/placed_cells_wide.py build/width-test
+CARGO_PROFILE_ITER_OVERFLOW_CHECKS=true cargo build --locked --profile iter --example wide_columns
 ```
 
 Check at least 50 assembled generated instances, half on round stock
@@ -192,7 +219,7 @@ The default for individual contacts is exactly COLUMN_RELATIVE times local size.
 
 ### Source continuity at placed walls
 
-For proposed cuts and column corners, two straight portions of one entity and source span with adjacent parameter ranges form a single design side. No angular tolerance is used. Retain the actual bend in every chart and certificate. Replay the 16 two-boss histories in tests/regressions/nominal_walls with the checked width experiment and the 60 seeded histories. Distinct sources remain distinct even at a small angle.
+For proposed cuts and column corners, two straight portions of one entity and source span with adjacent parameter ranges form a single design side. No angular tolerance is used. Retain the actual bend in every chart and certificate. Replay the 16 two-boss histories in tests/regressions/nominal_walls with the checked wide constructor and the 60 seeded histories. Distinct sources remain distinct even at a small angle.
 
 ### Hidden circle crossings
 

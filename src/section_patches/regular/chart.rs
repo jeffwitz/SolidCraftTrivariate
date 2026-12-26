@@ -48,7 +48,7 @@ fn clock(parts: &[Part]) -> Result<Vec<Q>> {
     }
     Ok(knots)
 }
-fn chart(parts: &[Part], c: [usize; 4]) -> Result<(Q, CoonsPatch)> {
+fn chart<C: Coefficient + Copy>(parts: &[Part], c: [usize; 4]) -> Result<(Q, CoonsPatch)> {
     let mut breaks = std::array::from_fn(|_| vec![]);
     for k in 0..4 {
         let mut side = vec![];
@@ -80,7 +80,7 @@ fn chart(parts: &[Part], c: [usize; 4]) -> Result<(Q, CoonsPatch)> {
     let patch = coons::nets_forced(parts, c, &unit(), &params)?;
     let mut bound = Q::zero();
     for (d, net) in &patch.nets {
-        bound = bound.max(section_bound::certify(*d, net)?)
+        bound = bound.max(section_bound::certify_at_width::<C>(*d, net)?)
     }
     Ok((bound, patch))
 }
@@ -109,7 +109,12 @@ fn halves(parts: &[Part]) -> Result<(Vec<Part>, Vec<Part>, P)> {
 }
 
 type Choice = (Q, Vec<CoonsPatch>);
-fn fan(parts: &[Part], corners: &[usize], edge: usize, align: bool) -> Result<Choice> {
+fn fan<C: Coefficient + Copy>(
+    parts: &[Part],
+    corners: &[usize],
+    edge: usize,
+    align: bool,
+) -> Result<Choice> {
     let n = corners.len();
     let mut sides = vec![];
     for (k, &a) in corners.iter().enumerate() {
@@ -148,7 +153,7 @@ fn fan(parts: &[Part], corners: &[usize], edge: usize, align: bool) -> Result<Ch
         p.push((spoke(i)?, 2 * (edge + i), unit()));
         p.push((back, 2 * (edge + j) + 1, unit()));
         p.extend(sides[j].1.clone());
-        let (score, map) = chart(&p, [0, k, k + 1, k + 2])?;
+        let (score, map) = chart::<C>(&p, [0, k, k + 1, k + 2])?;
         maps.push(map);
         bound = bound.max(score);
     }
@@ -157,7 +162,12 @@ fn fan(parts: &[Part], corners: &[usize], edge: usize, align: bool) -> Result<Ch
 
 // The two half-side points and either original corner form a
 // three-corner sector. Both fans use the same oriented chord clock.
-fn two_corners(parts: &[Part], corners: &[usize], edge: usize, align: bool) -> Result<Choice> {
+fn two_corners<C: Coefficient + Copy>(
+    parts: &[Part],
+    corners: &[usize],
+    edge: usize,
+    align: bool,
+) -> Result<Choice> {
     let [a, b] = corners else {
         return Err("expected two corners");
     };
@@ -180,7 +190,7 @@ fn two_corners(parts: &[Part], corners: &[usize], edge: usize, align: bool) -> R
         };
         let chord = weights::straight(&sides[j].2, &sides[i].2, &weight(j), &weight(i))?;
         chain.push((chord, 2 * edge + i, unit()));
-        let (q, charts) = fan(&chain, &[0, k, l], edge + 1 + 3 * i, align)?;
+        let (q, charts) = fan::<C>(&chain, &[0, k, l], edge + 1 + 3 * i, align)?;
         bound = bound.max(q);
         maps.extend(charts);
     }
@@ -191,7 +201,7 @@ fn two_corners(parts: &[Part], corners: &[usize], edge: usize, align: bool) -> R
 // exterior arcs. Terminate each side at an *internal* spoke instead.
 // Keep the source arcs (including their clocks and IDs) intact. Chords
 // between contracted endpoints bound the core in the opposite direction.
-fn smooth(parts: &[Part], edge: usize, align: bool) -> Result<Choice> {
+fn smooth<C: Coefficient + Copy>(parts: &[Part], edge: usize, align: bool) -> Result<Choice> {
     let n = parts.len();
     if !(3..=16).contains(&n) {
         return Err("smooth section span budget");
@@ -226,16 +236,16 @@ fn smooth(parts: &[Part], edge: usize, align: bool) -> Result<Choice> {
             (segment(&inner[j], &inner[i]), chord + 1, unit()),
             (back, 2 * (edge + i), unit()),
         ];
-        let (q, m) = chart(&ring, [0, 1, 2, 3])?;
+        let (q, m) = chart::<C>(&ring, [0, 1, 2, 3])?;
         maps.push(m);
         bound = bound.max(q);
         core.push((segment(&inner[i], &inner[j]), chord, unit()));
     }
     let (q, fill) = if n == 4 {
-        let (q, m) = chart(&core, [0, 1, 2, 3])?;
+        let (q, m) = chart::<C>(&core, [0, 1, 2, 3])?;
         (q, vec![m])
     } else {
-        fan(&core, &(0..n).collect::<Vec<_>>(), edge + 2 * n, align)?
+        fan::<C>(&core, &(0..n).collect::<Vec<_>>(), edge + 2 * n, align)?
     };
     maps.extend(fill);
     Ok((bound.max(q), maps))
@@ -261,7 +271,7 @@ pub(super) fn choose(
     edge: usize,
     locked: Option<Factorization>,
 ) -> Result<PlannedChart> {
-    with_weights(face, edge, locked, false, false)
+    with_weights::<i64>(face, edge, locked, false, false)
 }
 fn continuation(face: &faces::Face, i: usize) -> bool {
     use faces::Origin::Contour;
@@ -291,7 +301,7 @@ fn continuation(face: &faces::Face, i: usize) -> bool {
     x == y && a.len() == 2 && b.len() == 2 && super::super::common_line((p, s), (q, t))
 }
 
-pub(super) fn with_weights(
+pub(super) fn with_weights<C: Coefficient + Copy>(
     face: &faces::Face,
     edge: usize,
     locked: Option<Factorization>,
@@ -310,10 +320,10 @@ pub(super) fn with_weights(
         .collect();
     let n = corners.len();
     if n == 0 && locked.is_none_or(|f| f == Smooth) {
-        return smooth(&parts, edge, align).map(|(q, m)| (q, m, Smooth));
+        return smooth::<C>(&parts, edge, align).map(|(q, m)| (q, m, Smooth));
     }
     if column && n == 2 && locked.is_none() {
-        return two_corners(&parts, &corners, edge, align).map(|(q, m)| (q, m, Fan));
+        return two_corners::<C>(&parts, &corners, edge, align).map(|(q, m)| (q, m, Fan));
     }
     if n < 3 {
         return Err("fewer than three true corners");
@@ -321,7 +331,7 @@ pub(super) fn with_weights(
     if n > 16 {
         return Err("section corner search budget");
     }
-    let quad = |indices| chart(&parts, indices).map(|(q, m)| (q, vec![m]));
+    let quad = |indices| chart::<C>(&parts, indices).map(|(q, m)| (q, vec![m]));
     if let Some(f) = locked {
         let (q, maps) = match f {
             Quad(c)
@@ -329,7 +339,7 @@ pub(super) fn with_weights(
             {
                 quad(c)?
             }
-            Fan => fan(&parts, &corners, edge, align)?,
+            Fan => fan::<C>(&parts, &corners, edge, align)?,
             _ => return Err("invalid retained chart corners"),
         };
         return Ok((q, maps, f));
@@ -363,7 +373,7 @@ pub(super) fn with_weights(
             .as_ref()
             .is_none_or(|(q, _, _)| q > &section_bound::limit())
     {
-        consider(fan(&parts, &corners, edge, align), Fan, &mut best);
+        consider(fan::<C>(&parts, &corners, edge, align), Fan, &mut best);
     }
     best.ok_or(reason)
 }

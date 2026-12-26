@@ -1,6 +1,7 @@
 //! Exact coverage of parent sides by semantic and interface rectangles.
 
 use super::*;
+use crate::exact::vector::Coefficient;
 use crate::nurbs_interface::{Traces, DEFAULT_INTERFACE_CELL_BUDGET};
 use std::{
     cmp::Ordering,
@@ -16,8 +17,8 @@ fn contains(outer: [Ratio; 2], inner: [Ratio; 2]) -> bool {
     !less(inner[0], outer[0]) && !less(outer[1], inner[1])
 }
 
-fn cover_side(
-    parent: &NurbsVolume,
+fn cover_side<C: Coefficient>(
+    parent: &TensorParent<C>,
     axis: usize,
     upper: bool,
     regions: &[&BoundaryRegion],
@@ -57,7 +58,7 @@ fn cover_side(
     Ok(())
 }
 
-impl NurbsBody {
+impl<C: Coefficient> TensorBody<C> {
     /// Checks the combinatorial coorientation of every parent interface.
     /// With positive interior map orientation, this ensures adjacent parent
     /// interiors occupy opposite sides of the shared face. Trace equality and

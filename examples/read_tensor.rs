@@ -1,25 +1,18 @@
-//! Replay native parent records at checked 128-bit width.
-//! Parent evaluation and extraction do not qualify body incidence or STEP.
-use solidcraft_trivariate::{
-    json::parse,
-    nurbs_body::codec::{parent_json, parse_tensor_parent},
-    nurbs_volume::WideNurbsVolume,
-};
+//! Check complete native incidence and tensor records at signed 128-bit width.
+//! Structural checks alone do not qualify injectivity or STEP.
+use solidcraft_trivariate::{json::parse, nurbs_body::WideNurbsBody};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut files = 0;
     for file in std::env::args().skip(1) {
         let doc = parse(&std::fs::read_to_string(&file)?)?;
-        let records = doc.field("parents")?.items()?;
-        if records.is_empty() {
-            return Err("empty body".into());
+        let body = WideNurbsBody::from_json(&doc)?;
+        body.validate_interface_orientation()?;
+        if body.to_json() != doc {
+            return Err("changed native body".into());
         }
         let (mut spans, mut wide) = (0, 0);
-        for item in records {
-            let p: WideNurbsVolume = parse_tensor_parent(item)?;
-            if &parent_json(&p) != item {
-                return Err("changed parent".into());
-            }
+        for p in &body.parents {
             if p.controls
                 .iter()
                 .flatten()
@@ -34,7 +27,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         println!(
             "{file} {} parents {wide} above i64 {spans} spans",
-            records.len()
+            body.parents.len()
         );
         files += 1;
     }

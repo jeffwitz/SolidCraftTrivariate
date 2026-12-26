@@ -46,8 +46,11 @@ impl Prism {
     /// `axial_ratio` is squared physical Z scale divided by squared XY
     /// scale. Multiply the entire Gram matrix by its denominator. No
     /// square root is needed even for an oblique primitive lattice.
-    pub fn from_controls(c: &[[i64; 4]], axial_ratio: &Q) -> Result<Self, &'static str> {
-        if c.len() != 8 || c[0][3] <= 0 || !axial_ratio.is_positive() {
+    pub fn from_controls<C: crate::exact::vector::Coefficient + Copy>(
+        c: &[[C; 4]],
+        axial_ratio: &Q,
+    ) -> Result<Self, &'static str> {
+        if c.len() != 8 || c[0][3] <= C::zero() || !axial_ratio.is_positive() {
             return Err("expected a trilinear span");
         }
         let (w, low, high) = (c[0][3], c[0][2], c[1][2]);
@@ -78,10 +81,10 @@ impl Prism {
                 b: planar::dot(&b, &b).to_integer() * planar_scale,
                 dot: dot * planar_scale,
                 det: det * planar_scale,
-                axial: (Z::from(high) - low).pow(2) * axial_ratio.numer(),
+                axial: (Into::<Z>::into(high) - Into::<Z>::into(low)).pow(2) * axial_ratio.numer(),
             });
         }
-        let points = xy.map(|p| p.map(|x| x / Z::from(w)));
+        let points = xy.map(|p| p.map(|x| x / Into::<Z>::into(w)));
         Ok(Self {
             bounds: corners,
             points,

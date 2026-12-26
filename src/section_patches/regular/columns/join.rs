@@ -175,7 +175,7 @@ impl Wall {
         Ok(reg)
     }
 
-    fn expose(&self, body: &mut NurbsBody, [a, b]: &[Q; 2]) -> Result<()> {
+    fn expose<C>(&self, body: &mut TensorBody<C>, [a, b]: &[Q; 2]) -> Result<()> {
         for z in [
             [self.z[0].clone(), a.clone()],
             [b.clone(), self.z[1].clone()],
@@ -195,7 +195,12 @@ fn overlap([a, b]: [Q; 2], [c, d]: [Q; 2]) -> Option<[Q; 2]> {
     (lo < hi).then_some([lo, hi])
 }
 
-fn pair(body: &mut NurbsBody, left: &[Wall], right: &[Wall], expected: Vec<[Q; 2]>) -> Result<()> {
+fn pair<C>(
+    body: &mut TensorBody<C>,
+    left: &[Wall],
+    right: &[Wall],
+    expected: Vec<[Q; 2]>,
+) -> Result<()> {
     let z = overlap(left[0].z.clone(), right[0].z.clone()).ok_or("disconnected column heights")?;
 
     for side in [left, right] {
@@ -209,7 +214,7 @@ fn pair(body: &mut NurbsBody, left: &[Wall], right: &[Wall], expected: Vec<[Q; 2
     stitch(body, left, right, &z)
 }
 
-fn stitch(body: &mut NurbsBody, left: &[Wall], right: &[Wall], z: &[Q; 2]) -> Result<()> {
+fn stitch<C>(body: &mut TensorBody<C>, left: &[Wall], right: &[Wall], z: &[Q; 2]) -> Result<()> {
     for a in left {
         for b in right {
             if let Some(t) = overlap(a.range(), b.range()) {
@@ -230,7 +235,11 @@ fn stitch(body: &mut NurbsBody, left: &[Wall], right: &[Wall], z: &[Q; 2]) -> Re
 
 // A planar atom may support more than two columns but at most two
 // owners at any open height. Check the entire source clock on each one.
-fn stack(body: &mut NurbsBody, sides: &BTreeMap<usize, Vec<Wall>>, expected: [Q; 2]) -> Result<()> {
+fn stack<C>(
+    body: &mut TensorBody<C>,
+    sides: &BTreeMap<usize, Vec<Wall>>,
+    expected: [Q; 2],
+) -> Result<()> {
     let mut breaks = BTreeSet::new();
     for walls in sides.values() {
         if coverage(walls.iter().map(Wall::range).collect())? != vec![expected.clone()] {
@@ -260,8 +269,8 @@ fn stack(body: &mut NurbsBody, sides: &BTreeMap<usize, Vec<Wall>>, expected: [Q;
     Ok(())
 }
 
-pub(super) fn connect(
-    body: &mut NurbsBody,
+pub(super) fn connect<C>(
+    body: &mut TensorBody<C>,
     walls: Walls,
     mut expected: Domains,
     ordered: bool,

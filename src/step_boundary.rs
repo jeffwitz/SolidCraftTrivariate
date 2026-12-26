@@ -1,5 +1,6 @@
 //! AP214 exchange of a certified rational B-rep with optional interior voids.
 
+use crate::boundary_shell::ShellControl;
 use crate::{
     boundary_shell::{boundary_shell, BoundaryShell},
     json::Json,
@@ -120,9 +121,9 @@ fn knots(degree: usize, n: usize) -> String {
         .join(",");
     format!("({mult}),({values})")
 }
-fn curve_entity(
+fn curve_entity<C: ShellControl>(
     w: &mut Writer,
-    controls: &[[i64; 4]],
+    controls: &[[C; 4]],
     joined: Option<usize>,
 ) -> Result<usize, &'static str> {
     let degree = joined.unwrap_or_else(|| controls.len().saturating_sub(1));
@@ -130,21 +131,21 @@ fn curve_entity(
         || degree > crate::exact::spline::MAX_DEGREE
         || controls.len() < 2
         || (controls.len() - 1) % degree != 0
-        || controls.iter().any(|p| p[3] <= 0)
+        || controls.iter().any(|p| p[3].wide() <= 0)
     {
         return Err("unsupported_boundary_curve");
     }
     let unit_weights = joined.is_some() || ruled::balance_segment(controls);
-    let max_weight = controls.iter().map(|p| p[3]).max().unwrap() as f64;
+    let max_weight = controls.iter().map(|p| p[3].wide()).max().unwrap() as f64;
     let mut poles = Vec::new();
     let mut weights = Vec::new();
     for p in controls {
-        let xyz = point4(p.map(i128::from), w.local_origin)?;
+        let xyz = point4(p.map(ShellControl::wide), w.local_origin)?;
         poles.push(cartesian(w, xyz));
         weights.push(number(if unit_weights {
             1.
         } else {
-            p[3] as f64 / max_weight
+            p[3].wide() as f64 / max_weight
         }));
     }
 
@@ -177,6 +178,12 @@ fn surface_entity(
             )));
         }
     }
+    spline_surface(w, face)
+}
+fn spline_surface<C: ShellControl>(
+    w: &mut Writer,
+    face: &crate::boundary_shell::ShellFace<C>,
+) -> Result<usize, &'static str> {
     let [du, dv] = face.degrees;
     let [nu, nv] = face.net_shape();
     if du > crate::exact::spline::MAX_DEGREE
@@ -186,7 +193,7 @@ fn surface_entity(
         return Err("unsupported_boundary_surface");
     }
     let controls = face.controls.chunks(nv).collect::<Vec<_>>();
-    if face.controls.iter().any(|p| p[3] <= 0) {
+    if face.controls.iter().any(|p| p[3].wide() <= 0) {
         return Err("invalid_boundary_weight");
     }
     let max_weight = face.controls.iter().map(|p| p[3]).max().unwrap();
@@ -197,7 +204,7 @@ fn surface_entity(
         let mut poles = Vec::new();
         let mut weights = Vec::new();
         for (v, p) in row.iter().enumerate() {
-            let xyz = point4(p.map(i128::from), w.local_origin)?;
+            let xyz = point4(p.map(ShellControl::wide), w.local_origin)?;
             poles.push(format!("#{}", cartesian(w, xyz)));
             weights.push(number(gauge.weight(u, v, p[3])));
         }
@@ -297,6 +304,33 @@ fn write_edges(
     share_points: bool,
     local_origin: [i64; 3],
 ) -> Result<String, &'static str> {
+    write_tensor_edges(
+        shell,
+        origin_z_mm,
+        planes,
+        degrees,
+        share_points,
+        local_origin,
+        |w, f| surface_entity(w, f, compact),
+    )
+}
+
+pub(crate) fn write_wide(
+    shell: &BoundaryShell<i128>,
+    planes: &std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
+) -> Result<String, &'static str> {
+    write_tensor_edges(shell, 0, planes, &[], false, [0; 3], spline_surface)
+}
+
+fn write_tensor_edges<C: ShellControl>(
+    shell: &BoundaryShell<C>,
+    origin_z_mm: i64,
+    planes: &std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
+    degrees: &[Option<usize>],
+    share_points: bool,
+    local_origin: [i64; 3],
+    surface: impl Fn(&mut Writer, &crate::boundary_shell::ShellFace<C>) -> Result<usize, &'static str>,
+) -> Result<String, &'static str> {
     let mut w = Writer {
         shared: share_points.then(std::collections::BTreeMap::new),
         origin_z_mm,
@@ -387,7 +421,7 @@ fn write_edges(
             }
             let origin = cartesian(
                 &mut w,
-                point4(face.controls[0].map(i128::from), local_origin)?,
+                point4(face.controls[0].map(ShellControl::wide), local_origin)?,
             );
             let mut n = [0.; 3];
             n[axis] = if positive { 1. } else { -1. };
@@ -400,7 +434,7 @@ fn write_edges(
             ));
             w.entity(format!("PLANE('',#{placement})"))
         } else {
-            surface_entity(&mut w, face, compact)?
+            surface(&mut w, face)?
         };
         let label = step_text(&format!("{}:{}:{}", face.feature, face.block, face.side));
         face_refs.push(w.entity(format!(

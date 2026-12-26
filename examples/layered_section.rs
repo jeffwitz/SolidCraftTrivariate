@@ -1,4 +1,5 @@
 //! Offline diagnostic. Store a complete body and STEP only on success.
+mod column_record;
 #[path = "../tests/references/stations/mod.rs"]
 mod reference;
 use solidcraft_trivariate::{
@@ -45,12 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (answer, cert) = match mode.as_deref() {
         Some("--placed") => {
             let (answer, contacts) = placed_cells_with_cap(&recipe, cap.as_ref())?;
-            for c in contacts {
-                let [[x, y], [u, v]] = c.original_line;
-                let [a, b] = c.original_parameter;
-                let [px, py] = c.position;
-                placements.push_str(&format!("contact {:?} {:?} line {x} {y} {u} {v} root {a} {b} point {px} {py} arc_t {} bound_mm2 {} local_mm2 {} split_plane {}\n",c.line,c.arc,c.arc_parameter,c.bound_mm2,c.local_mm2,c.split_plane));
-            }
+            placements = column_record::text(contacts);
             (answer, vec![])
         }
         Some("--cells") => material_cells(&recipe, false)?,

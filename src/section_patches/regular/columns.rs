@@ -16,10 +16,10 @@ use num_traits::Signed;
 type Result<T> = std::result::Result<T, String>;
 
 #[derive(Debug)]
-pub struct LayeredSection {
+pub struct LayeredSection<C = i64> {
     /// All generated circular quadrants use the reflected half-angle clock.
     pub reflected_clock: bool,
-    pub body: NurbsBody,
+    pub body: TensorBody<C>,
     /// One physical-height P1 report per occupied planar cell.
     pub reports: Vec<quality::Report>,
     pub shared_regions: usize,
@@ -158,6 +158,21 @@ pub fn placed_cells_with_cap(
     export: &Json,
     cap_mm: Option<&Json>,
 ) -> Result<(LayeredSection, Vec<Contact>)> {
+    place(export, cap_mm)
+}
+
+/// Construct ordered columns with checked signed 128-bit controls.
+/// Keep all contact evidence and the same physical-frame verification.
+pub fn placed_cells_wide(
+    export: &Json,
+    cap_mm: Option<&Json>,
+) -> Result<(LayeredSection<i128>, Vec<Contact>)> {
+    place(export, cap_mm)
+}
+fn place<C: Coefficient + Copy>(
+    export: &Json,
+    cap_mm: Option<&Json>,
+) -> Result<(LayeredSection<C>, Vec<Contact>)> {
     let cap = cap_mm.map(crate::curved_skeleton::decimal).transpose()?;
     if cap.as_ref().is_some_and(|x| !x.is_positive()) {
         return Err("expected positive contact limit in mm".into());
@@ -181,12 +196,12 @@ pub fn placed_cells_with_cap(
 
 /// Preserve the unit once during planning, then return the usual body in
 /// millimetres. No hidden unit dependency in the serialized net or STEP.
-fn physical(
-    mut a: LayeredSection,
+fn physical<C: Coefficient + Copy>(
+    mut a: LayeredSection<C>,
     mut contacts: Vec<Contact>,
     frame: &crate::section_patches::solidcraft_columns::units::Frame,
     cap: Option<Q>,
-) -> Result<(LayeredSection, Vec<Contact>)> {
+) -> Result<(LayeredSection<C>, Vec<Contact>)> {
     let unit = frame.unit.clone();
     let origin = frame.origin.clone();
     let restore = |p: &mut [Q; 2]| {
@@ -231,17 +246,17 @@ fn physical(
     Ok((a, contacts))
 }
 
-fn assemble_columns(
+fn assemble_columns<C: Coefficient + Copy>(
     columns: Vec<Column>,
     shared: BTreeSet<String>,
     sources: Sources,
     align: bool,
     ordered: bool,
     retry: bool,
-) -> Result<LayeredSection> {
+) -> Result<LayeredSection<C>> {
     let expected = join::domains(&columns, &shared, ordered)?;
     let mut out = LayeredSection {
-        body: NurbsBody {
+        body: TensorBody {
             parents: vec![],
             interfaces: vec![],
             boundary_regions: vec![],
@@ -263,8 +278,8 @@ fn assemble_columns(
     Ok(out)
 }
 
-fn append(
-    out: &mut LayeredSection,
+fn append<C: Coefficient + Copy>(
+    out: &mut LayeredSection<C>,
     walls: &mut join::Walls,
     shared: &BTreeSet<String>,
     expected: &join::Domains,
@@ -275,7 +290,8 @@ fn append(
     retry: bool,
 ) -> Result<()> {
     let Column { sketch, z, caps } = column;
-    let result = symmetry::plan(sketch, align, retry).map_err(|e| format!("column {i}: {e}"))?;
+    let result =
+        symmetry::plan::<C>(sketch, align, retry).map_err(|e| format!("column {i}: {e}"))?;
     out.reports.push(result.report);
     let name = |id: &str| format!("column{i}/{id}");
     for mut parent in result.body.parents {

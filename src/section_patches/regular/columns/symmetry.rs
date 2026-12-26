@@ -65,7 +65,10 @@ impl Frame {
         Ok(sketch)
     }
 
-    fn restore(&self, mut out: quality::RefinedSection) -> Result<quality::RefinedSection> {
+    fn restore<C: Coefficient + Copy>(
+        &self,
+        mut out: quality::RefinedSection<C>,
+    ) -> Result<quality::RefinedSection<C>> {
         let r = &mut out.report;
         for p in &mut r.design_corners {
             self.apply(p, true)
@@ -124,7 +127,11 @@ impl Frame {
     }
 }
 
-pub(super) fn plan(sketch: Sketch, align: bool, retry: bool) -> Result<quality::RefinedSection> {
+pub(super) fn plan<C: Coefficient + Copy>(
+    sketch: Sketch,
+    align: bool,
+    retry: bool,
+) -> Result<quality::RefinedSection<C>> {
     let error = match quality::weighted(sketch.clone(), align, true) {
         Ok(a) => return Ok(a),
         Err(e) => format!("{e:?}"),

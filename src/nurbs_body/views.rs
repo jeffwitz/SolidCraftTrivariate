@@ -751,38 +751,7 @@ impl NurbsBody {
         if fit {
             super::ruled_skin::group(self, &mut shell, &mut regions);
         }
-        let owners: Vec<Option<String>> = regions
-            .iter()
-            .map(|&r| {
-                let region = &self.boundary_regions[r];
-                if region.region.axis == 2 {
-                    Some(region.feature.clone())
-                } else if fit {
-                    Some(format!("{}:{}", region.feature, region.lineage))
-                } else {
-                    None
-                }
-            })
-            .collect();
-        let (mut planes, kept) = crate::host_planar_faces::group_indexed(&mut shell, &owners)?;
-        for (i, face) in shell.faces.iter_mut().enumerate() {
-            if planes.contains_key(&i) {
-                continue;
-            }
-            if let Some((axis, _, positive)) = crate::host_planar_faces::exact_axis_plane(face) {
-                let outward = positive == face.same_sense;
-                face.same_sense = true;
-                planes.insert(
-                    i,
-                    crate::host_planar_faces::PlanePresentation {
-                        normal: (axis, outward),
-                        holes: Vec::new(),
-                    },
-                );
-            }
-        }
-        let regions = kept.into_iter().map(|i| regions[i]).collect();
-        Ok((shell, planes, regions))
+        plane_presentation(self, shell, regions, fit)
     }
 
     /// Exact stored boundary in world coordinates; parents remain byte-identical.
@@ -1022,4 +991,68 @@ fn restrict_source_domain(
         region.domain[local].map(|t| (q(t) - &a) / (&b - &a)),
     )
     .map_err(str::to_owned)
+}
+
+fn plane_presentation<C: crate::boundary_shell::ShellControl>(
+    body: &super::TensorBody<C>,
+    mut shell: BoundaryShell<C>,
+    regions: Vec<usize>,
+    fit: bool,
+) -> std::result::Result<
+    (
+        BoundaryShell<C>,
+        std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
+        Vec<usize>,
+    ),
+    &'static str,
+> {
+    let owners: Vec<Option<String>> = regions
+        .iter()
+        .map(|&r| {
+            let region = &body.boundary_regions[r];
+            if region.region.axis == 2 {
+                Some(region.feature.clone())
+            } else if fit {
+                Some(format!("{}:{}", region.feature, region.lineage))
+            } else {
+                None
+            }
+        })
+        .collect();
+    let (mut planes, kept) = crate::host_planar_faces::group_indexed(&mut shell, &owners)?;
+    for (i, face) in shell.faces.iter_mut().enumerate() {
+        if planes.contains_key(&i) {
+            continue;
+        }
+        if let Some((axis, _, positive)) = crate::host_planar_faces::exact_axis_plane(face) {
+            let outward = positive == face.same_sense;
+            face.same_sense = true;
+            planes.insert(
+                i,
+                crate::host_planar_faces::PlanePresentation {
+                    normal: (axis, outward),
+                    holes: Vec::new(),
+                },
+            );
+        }
+    }
+    let regions = kept.into_iter().map(|i| regions[i]).collect();
+    Ok((shell, planes, regions))
+}
+
+impl super::WideNurbsBody {
+    /// Export the unmodified native split shell with cap grouping. Retain
+    /// individual ruled surfaces, without rim fitting or analytic compaction.
+    pub fn export_step_wide(&self) -> Result<String> {
+        self.validate_structure().map_err(str::to_owned)?;
+        self.validate_interface_orientation()
+            .map_err(str::to_owned)?;
+        if !self.embedded_edges.is_empty() {
+            return Err("wide embedded shell unsupported".into());
+        }
+        let (shell, regions) = self.split_edge_shell_regions().map_err(str::to_owned)?;
+        let (shell, planes, _) =
+            plane_presentation(self, shell, regions, false).map_err(str::to_owned)?;
+        crate::step_boundary::write_wide(&shell, &planes).map_err(str::to_owned)
+    }
 }

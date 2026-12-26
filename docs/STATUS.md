@@ -1,6 +1,6 @@
 # Project status
 
-**26 December 2026 · Capability · Combined column qualification.**
+**26 December 2026 · Capability · Combined column integration.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -32,7 +32,7 @@ and the unified section planner opt-in.
 
 ## Current work
 
-- [PR #359](https://github.com/jeffwitz/SolidCraftTrivariate/pull/359) targets main for #338–359. [Initial T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51921189742) at `6b9332d9a` failed the published recipe replay on 15 new opt-in fixtures. [Explicit column replay](validation.md#column-recipes-in-the-published-geometry-replay) requires their legacy refusals and positive native reconstruction. Local replay passed all 280 records, including 207 admissions and 73 intended refusals. Require a fresh full T3 on the corrected tree before merging. Use strict ancestor `71f6fc122` while its tree matches main at `5fcf025a5`.
+- [PR #359](https://github.com/jeffwitz/SolidCraftTrivariate/pull/359) integrated #338–359 into main at `3d328109b`. All 22 PRs are merged. [Full T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51922395963) passed all ten groups and final verification on `08c557c75`. The merge has the identical tree `274768bfd9b1dc60d7f88b93123aad5cad08e897`. The [initial run](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51921189742) failed on 15 opt-in fixtures. [Explicit column replay](validation.md#column-recipes-in-the-published-geometry-replay) now requires their atomic legacy refusals and positive native reconstruction. All 280 records passed locally and in CI. The new route remains opt-in.
 - The independent reviewer reports 117/150 and 11/32 disks in the standard build, 131/150 and 23/32 disks in the checked width experiment. The frozen draw required 115/150, 21/32 disks and zero incorrect solids. Only the experiment passed. Private histories were unavailable here. Replay this same draw after the production migration and check parity before changing defaults.
 
 - [Parent coefficients](capabilities/native-nurbs-volumes.md#checked-parent-coefficient-storage) support checked i128 and arbitrary integer control nets. The new reader round-tripped 506 parent records in 25 JSON files, including 112 outside i64. Exact extraction produced 1,376 spans. Inputs came from the checked width experiment (five limits, 16 two-boss histories) and the standard build (four public controls) at `5b0b3e497`. This checks individual volumes only. Keep the assembled route opt-in and its ordinary storage unchanged. Next migrate chart construction, incidence and STEP together before independent replay.

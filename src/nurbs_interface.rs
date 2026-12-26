@@ -12,11 +12,12 @@ use num_traits::{One, ToPrimitive, Zero};
 
 use crate::{
     constraint_system::Ratio,
+    exact::vector::Coefficient,
     exact::{
         bezier, projective::rational_tensor_equal, spline::SplineError, spline_tensor::map_axis,
     },
     incidence::Orientation,
-    nurbs_volume::{BezierCellView, NurbsVolume},
+    nurbs_volume::{BezierCellView, TensorParent},
 };
 
 pub const DEFAULT_INTERFACE_CELL_BUDGET: usize = 4_096;
@@ -133,7 +134,11 @@ pub(crate) const IDENTITY: Orientation = Orientation {
 };
 
 impl BoundaryRegion {
-    pub fn whole(parent: &NurbsVolume, axis: usize, upper: bool) -> Result<Self> {
+    pub fn whole<C: Coefficient>(
+        parent: &TensorParent<C>,
+        axis: usize,
+        upper: bool,
+    ) -> Result<Self> {
         validate_parent(parent)?;
         if axis >= 3 {
             return Err(InterfaceError::InvalidAxis);
@@ -151,7 +156,7 @@ impl BoundaryRegion {
         })
     }
 
-    pub fn validate(&self, parent: &NurbsVolume) -> Result<()> {
+    pub fn validate<C: Coefficient>(&self, parent: &TensorParent<C>) -> Result<()> {
         validate_parent(parent)?;
         if self.parent_id != parent.id {
             return Err(InterfaceError::ParentIdentityMismatch);
@@ -174,7 +179,7 @@ impl BoundaryRegion {
     }
 }
 
-fn validate_parent(parent: &NurbsVolume) -> Result<()> {
+fn validate_parent<C: Coefficient>(parent: &TensorParent<C>) -> Result<()> {
     parent
         .validate()
         .map_err(|error| InterfaceError::InvalidParent {
@@ -193,9 +198,9 @@ pub(crate) fn normalized(value: &Q, interval: &[Ratio; 2], reverse: bool) -> Q {
     }
 }
 
-fn common_knots(
-    first: &NurbsVolume,
-    second: &NurbsVolume,
+fn common_knots<C: Coefficient>(
+    first: &TensorParent<C>,
+    second: &TensorParent<C>,
     interface: &VolumeInterface,
     degree: [usize; 2],
 ) -> [BTreeMap<Q, usize>; 2] {
@@ -241,18 +246,18 @@ struct FacePiece {
 
 /// One immutable parent, one validation. No cache key can outlive the
 /// borrow, and even a periodic interface can reuse its own extraction.
-pub(crate) struct Traces<'a> {
-    parent: &'a NurbsVolume,
-    cells: OnceCell<Result<Vec<BezierCellView>>>,
+pub(crate) struct Traces<'a, C> {
+    parent: &'a TensorParent<C>,
+    cells: OnceCell<Result<Vec<BezierCellView<C>>>>,
 }
-impl<'a> Traces<'a> {
-    pub(crate) fn new(parent: &'a NurbsVolume) -> Self {
+impl<'a, C: Coefficient> Traces<'a, C> {
+    pub(crate) fn new(parent: &'a TensorParent<C>) -> Self {
         Self {
             parent,
             cells: OnceCell::new(),
         }
     }
-    fn cells(&self) -> Result<&[BezierCellView]> {
+    fn cells(&self) -> Result<&[BezierCellView<C>]> {
         self.cells
             .get_or_init(|| {
                 self.parent
@@ -264,8 +269,8 @@ impl<'a> Traces<'a> {
     }
 }
 
-fn face_pieces(
-    traces: &Traces<'_>,
+fn face_pieces<C: Coefficient>(
+    traces: &Traces<'_, C>,
     region: &BoundaryRegion,
     orientation: Orientation,
 ) -> Result<Vec<FacePiece>> {
@@ -317,7 +322,11 @@ fn face_pieces(
                 let index = (at[0] * (view.block.degrees[1] + 1) + at[1])
                     * (view.block.degrees[2] + 1)
                     + at[2];
-                controls.push(view.block.controls[index].map(|v| Q::from_integer(v.into())));
+                controls.push(
+                    view.block.controls[index]
+                        .clone()
+                        .map(|v| Q::from_integer(v.into())),
+                );
             }
         }
         pieces.push(FacePiece {
@@ -391,27 +400,27 @@ fn encoded_domain(domain: &[[Q; 2]; 2]) -> Result<[[Ratio; 2]; 2]> {
 }
 
 impl VolumeInterface {
-    pub fn compare(
+    pub fn compare<C: Coefficient>(
         &self,
-        first: &NurbsVolume,
-        second: &NurbsVolume,
+        first: &TensorParent<C>,
+        second: &TensorParent<C>,
     ) -> Result<InterfaceCertificate> {
         self.compare_with_budget(first, second, DEFAULT_INTERFACE_CELL_BUDGET)
     }
 
-    pub fn compare_with_budget(
+    pub fn compare_with_budget<C: Coefficient>(
         &self,
-        first: &NurbsVolume,
-        second: &NurbsVolume,
+        first: &TensorParent<C>,
+        second: &TensorParent<C>,
         max_cells: usize,
     ) -> Result<InterfaceCertificate> {
         self.compare_traces(&Traces::new(first), &Traces::new(second), max_cells)
     }
 
-    pub(crate) fn compare_traces(
+    pub(crate) fn compare_traces<C: Coefficient>(
         &self,
-        a: &Traces<'_>,
-        b: &Traces<'_>,
+        a: &Traces<'_, C>,
+        b: &Traces<'_, C>,
         max_cells: usize,
     ) -> Result<InterfaceCertificate> {
         let (first, second) = (a.parent, b.parent);

@@ -211,7 +211,7 @@ fn parse_edge(value: &Json) -> Result<EmbeddedDesignEdge> {
     })
 }
 
-impl NurbsBody {
+impl<C: Coefficient> TensorBody<C> {
     pub fn to_json(&self) -> Json {
         object([
             ("schema", text(SCHEMA)),
@@ -248,7 +248,7 @@ impl NurbsBody {
                 .field("parents")?
                 .items()?
                 .iter()
-                .map(parse_parent)
+                .map(parse_tensor_parent)
                 .collect::<Result<_>>()?,
             interfaces: value
                 .field("interfaces")?

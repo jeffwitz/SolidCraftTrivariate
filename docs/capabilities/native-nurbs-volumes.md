@@ -272,6 +272,12 @@ Check 60 seeded affine maps under signed axis changes, translations and
 scaling against analytic values and derivatives. Check a large integer
 token, a nonpositive weight and refinement overflow. Run
 `cargo run --locked --example read_tensor -- path/to/*.body.json`
-to re-encode, evaluate and extract each parent independently.
-This diagnostic does not read or certify incidence. The assembled
-planner and STEP path still need a separate migration.
+to validate the complete body and re-encode, evaluate and extract each
+parent. `WideNurbsBody` stores checked i128 controls. `TensorBody<C>`
+shares the native codec and exact interface validator with the legacy
+alias. Require full side coverage, structural incidence, consistent
+orientation and unchanged JSON in the diagnostic. Refuse mismatched
+traces, missing side regions and extraction overflow. Run the existing
+50 seeded interfaces with wide gauges and single-unit perturbations via
+`cargo test --locked --test nurbs_parent_interfaces`. Chart construction
+and STEP are still separate migration steps.

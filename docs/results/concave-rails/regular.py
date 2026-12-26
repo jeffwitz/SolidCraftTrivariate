@@ -54,7 +54,7 @@ def sign(deg, ctrl):
 
 
 results = {}
-for stem in ["step", "pocket"]:
+for stem in ["step", "pocket", "end", "boss"]:
     spans = []
     for p in json.load(open(stem + ".body.json"))["parents"]:
         deg = tuple(p["degrees"])
@@ -64,7 +64,7 @@ for stem in ["step", "pocket"]:
         for ix in product(*(range(0, n - 1, d) for n, d in zip(p["shape"], deg))):
             ctrl = net[tuple(slice(i, i + d + 1) for i, d in zip(ix, deg))]
             cert = sign(deg, tuple(map(tuple, ctrl.reshape(-1, 4))))
-            assert cert["zero_rail"] == (p["id"][0] == "L" and ix[1:] == (2, 1))
+            assert cert["zero_rail"] == (deg[1] == 2 and ix[1:] == (2, 1))
             spans.append(dict(parent=p["id"], start=ix, **cert))
     results[stem] = spans
     print(stem, len(spans), sum(r["zero_rail"] for r in spans), flush=True)

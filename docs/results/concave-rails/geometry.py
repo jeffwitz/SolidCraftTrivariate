@@ -154,11 +154,28 @@ def make(case, treated):
     else:
         for p in "LH":
             join(region(p + "0", 0, 1), region(p + "1", 0, 0))
+    if case == "end":
+        # Separate design material below z=3, present before treatment too.
+        for high, name, z in [(False, "L", limit), (True, "H", 11)]:
+            h = ring(1, high)[:, :, :2].copy()
+            for u, y in enumerate((10, 14)):
+                h[u, ..., 1] = h[u, ..., 3] * y
+            shelf = name + "2"
+            parent(shelf, h, (1, 1), [[], [] if high else [half], []])
+            base = region(name + "1", 0, 1)
+            (end_face,) = [w["region"] for w in walls if w["region"] == base]
+            end_face["domain"][1][0] = ratio(F(3, z))
+            join(region(name + "1", 0, 1, 0, 1, 0, F(3, z)), region(shelf, 0, 0))
+            wall("base", shelf, 2, 0)
+            wall("shelf", shelf, 2, 1)
+            wall("end", shelf, 0, 1)
+            wall("side", shelf, 1, int(high))
+        join(region("L2", 1, 1), region("H2", 1, 0))
     return body
 
 
 if __name__ == "__main__":
-    for c in ("step", "pocket"):
+    for c in ("step", "pocket", "end"):
         for active in (False, True):
             b = make(c, active)
             Path(c + ("" if active else "-sharp") + ".body.json").write_text(

@@ -2,6 +2,8 @@
 
 See the [smooth cubic comparison](cubic.md) for all four load cases.
 
+See the [nonmatching rail and free-end comparison](transfer.md).
+
 See the [subsequent spacing replay](spacing.md) for a separate protocol and boss transfer.
 
 Finite study on two synthetic solids. See the [frozen protocol](protocol.md)

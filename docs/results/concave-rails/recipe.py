@@ -63,7 +63,7 @@ def build(
     assert n and local and along and graded
     vgr = [cuts(n), spacing(local), spacing(n, 0), cuts(along)]
     wgr = [cuts(n), spacing(local), spacing(n, 0)]
-    assert stem in ("step", "pocket")
+    assert stem in ("step", "pocket", "end")
     ug = cuts(along or n)
     pieces = []
     points = {}

@@ -148,6 +148,8 @@ def iga(prefix, data, stations=13):
     chunks = []
     seen = np.zeros((len(data), 2, stations), bool)
     for H, ids, x, corner, load, (i, j, k, u, v, w) in parts:
+        if case == "end" and i == 2:
+            continue
         a, b = map(float, v)
         c, d = map(float, w)
         take = np.flatnonzero(
@@ -165,6 +167,8 @@ def iga(prefix, data, stations=13):
             (np.arange(stations) / (stations - 1) >= start - 1e-13)
             & (np.arange(stations) / (stations - 1) <= end + 1e-13)
         )
+        if not len(ang):
+            continue
         it = np.repeat(take, len(ang))
         jt = np.tile(ang, len(take))
         us = (jt / (stations - 1) - start) / (end - start)

@@ -61,8 +61,13 @@ def limits(prefix):
         if not (corner or side):
             continue
         x, field = element_controls(H, x, U[ids])
-        for t in np.linspace(0, 1, 13):
-            out = traces.setdefault((i, u, t), {})
+        for t in np.linspace(0, 1, 7 if side and "transfer" in cfg else 13):
+            key = (
+                (i, round(24 * (float(u[0]) + t * float(u[1] - u[0]))))
+                if "transfer" in cfg
+                else (i, u, t)
+            )
+            out = traces.setdefault(key, {})
             if corner:
                 out["strip"] = strip(H, x, field, t)
             else:
@@ -76,24 +81,41 @@ def limits(prefix):
                 )
                 out[k] = S[0]
                 out["xyz"] = P[0]
-    assert len(traces) == 2 * cfg.get("along", 2) * 13
+    assert len(traces) == (50 if "transfer" in cfg else 2 * cfg.get("along", 2) * 13)
     d = json.loads(Path(prefix + ".report.json").read_text())
     pk = max(abs(k["reference"]["signed_MPa"]) for k in d["components"].values())
     # Independent one-sided T6 field in the last element. Diagnostic only.
-    _, T = Reference(0.0125, case)(np.array([[10.0, 7.0]]))
-    xx, zz, yy, xz = T[0]
-    ref = np.array([[xx, 0, xz], [0, yy, 0], [xz, 0, zz]])
-    if prefix.startswith("vary"):
+    if case != "end" and not prefix.startswith("transfer-boss"):
+        _, T = Reference(0.0125, case)(np.array([[10.0, 7.0]]))
+        xx, zz, yy, xz = T[0]
+        ref = np.array([[xx, 0, xz], [0, yy, 0], [xz, 0, zz]])
+    if prefix.startswith(("vary", "transfer-step")):
         from fourier import fields, reconstruct
 
         mode = fields(0.0125, np.array([[10.0, 7.0]]))
+    if prefix.startswith("transfer-boss"):
+        import side
+
+        lateral = side.fields(0.0125, np.array([[10.0, 7.0]]))
+    if case == "end":
+        from end_tet import generate, locate
+
+        refdata = np.load("end-fem-0.5-field.npz")
+        x, t, _, lookup = generate(0.5)
+        assert np.array_equal(x, refdata["X"]) and np.array_equal(t, refdata["T"])
+        _, end, inside, _ = locate(
+            np.array([o["xyz"] for o in traces.values()]), lookup, x, refdata["U"], t
+        )
+        import gmsh
+
+        gmsh.finalize()
     err = []
     gap = []
     spread = []
-    for o in traces.values():
+    for j, o in enumerate(traces.values()):
         x, y, _ = o["xyz"]
         R = np.array([[x, -y, 0], [y, x, 0], [0, 0, 10]]) / 10 if pocket else np.eye(3)
-        if prefix.startswith("vary"):
+        if prefix.startswith(("vary", "transfer-step")):
             _, extra = reconstruct(
                 (np.zeros((1, 3)), np.zeros((1, 3, 3))),
                 mode,
@@ -101,6 +123,11 @@ def limits(prefix):
                 np.array([y]),
             )
             target = ref + extra[0][[0, 2, 1]][:, [0, 2, 1]]
+        elif prefix.startswith("transfer-boss"):
+            _, extra = side.reconstruct(lateral, np.array([0]), o["xyz"][None])
+            target = R @ extra[0][[0, 2, 1]][:, [0, 2, 1]] @ R.T
+        elif case == "end":
+            target = end[j]
         else:
             target = R @ ref @ R.T
         a, b = o["strip"]
@@ -116,6 +143,13 @@ def limits(prefix):
         versus_fem_contact_pct=100 * max(err) / pk,
         worst_jump_xyz=worst["xyz"].tolist(),
     )
+    if case == "end":
+        results["outside"] = int(sum(~inside))
+        results["at_end_pct"] = (
+            100
+            * max(v for v, o in zip(err, traces.values()) if o["xyz"][1] > 10 - 1e-8)
+            / pk
+        )
     print(prefix, results, flush=True)
     Path(prefix + ".limits.json").write_text(json.dumps(results, indent=2))
 

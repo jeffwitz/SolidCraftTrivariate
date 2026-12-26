@@ -75,10 +75,15 @@ def rows(ids, net, B, C):
             )
 
 
-def assemble_grid(case, m, mult):
+def assemble_grid(case, m, mult, along=2, trace_weights=None, height=None):
     pieces, _, _ = build(case, 1, 0, 1, True, 1, True)
     n = m // 2
-    g = [cuts(n), clustered(m), clustered(n, 0), cuts(2)]
+    g = [
+        cuts(n),
+        clustered(m),
+        clustered(n, 0),
+        cuts(along) if isinstance(along, int) else along,
+    ]
     sizes = [len(axis(x, mult)[0]) - 1 for x in g]
     a = sizes[-1]
     nodes = {}
@@ -88,7 +93,10 @@ def assemble_grid(case, m, mult):
     faces = {}
     for H, _, _, _, _, addr in pieces:
         i, j, k = addr[:3]
-        grids = [axis(x, mult) for x in (g[-1], g[j], g[k])]
+        grids = [
+            axis(x, mult)
+            for x in (g[-1], g[j], height.get(k, g[k]) if height else g[k])
+        ]
         (A, B, C), spans = zip(*grids)
         h = np.einsum(
             "ai,bj,ck,ijkd->abcd", A, B, C, H.reshape(3, 3, 3, 4), optimize=True
@@ -98,6 +106,8 @@ def assemble_grid(case, m, mult):
             t = tag(pos, (i, j, k), (a, sizes, sizes))
             node = nodes.setdefault(t, len(nodes))
             ids[pos] = node
+            if trace_weights is not None and j == 2 and pos[1] == 0:
+                trace_weights[i, t[2], pos[0]] = h[pos][3]
             x = h[pos][:3] / h[pos][3]
             if node == len(pts):
                 pts.append(x)
@@ -149,6 +159,10 @@ def prolong(case, X, nodes, deps, a):
     V = []
     fixed = np.zeros(X.shape, bool)
     fixed[abs(X[:, 2]) < 1e-10] = True
+    if case in ("side", "end"):
+        fixed[abs(X[:, 1]) < 1e-10, 1] = True
+    if case == "side":
+        fixed[abs(X[:, 0]) < 1e-10, 1:] = True
     if case == "step":
         fixed[(abs(X[:, 1]) < 1e-10) | (abs(X[:, 1] - 10) < 1e-10), 1] = True
     if case == "pocket":

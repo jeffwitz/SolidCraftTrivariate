@@ -161,6 +161,9 @@ def grid(cfg):
     from recipe import distribution
 
     case = cfg["case"]
+    if "transfer" in cfg:
+        from transfer import nested
+        return nested(case, cfg["local"], 2, cfg.get("graded", False))[:2]
     if "mult" in cfg:
         from cubic import assemble_grid
 

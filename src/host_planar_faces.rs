@@ -1,6 +1,6 @@
 //! Build a host presentation from kernel-approved planar face memberships.
 //! The audited block shell and its STEP exchange representation stay available.
-use crate::boundary_shell::{BoundaryShell, ShellFace};
+use crate::boundary_shell::{BoundaryShell, ShellControl, ShellFace};
 use crate::constraint_system::Ratio;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,20 +13,22 @@ pub(crate) struct PlanePresentation {
 /// Return the exact axis-aligned carrier and the sign of the parameterized
 /// surface normal. Rank is established from any nondegenerate control-grid
 /// rectangle, so a collapsed first corner does not hide a planar flank.
-pub(crate) fn exact_axis_plane(face: &ShellFace) -> Option<(usize, Ratio, bool)> {
+pub(crate) fn exact_axis_plane<C: ShellControl>(
+    face: &ShellFace<C>,
+) -> Option<(usize, Ratio, bool)> {
     let [nu, nv] = face.net_shape();
     let (p, q) = (nu - 1, nv - 1);
     let points = face
         .controls
         .iter()
         .map(|h| {
-            if h[3] <= 0 {
+            if h[3].wide() <= 0 {
                 return None;
             }
             Some([
-                Ratio::new(i128::from(h[0]), i128::from(h[3])).ok()?,
-                Ratio::new(i128::from(h[1]), i128::from(h[3])).ok()?,
-                Ratio::new(i128::from(h[2]), i128::from(h[3])).ok()?,
+                Ratio::new(h[0].wide(), h[3].wide()).ok()?,
+                Ratio::new(h[1].wide(), h[3].wide()).ok()?,
+                Ratio::new(h[2].wide(), h[3].wide()).ok()?,
             ])
         })
         .collect::<Option<Vec<_>>>()?;
@@ -95,12 +97,15 @@ pub(crate) fn exact_axis_plane(face: &ShellFace) -> Option<(usize, Ratio, bool)>
     Some((axis, coordinate, orientation?))
 }
 
-fn plane(face: &ShellFace) -> Option<(usize, bool)> {
+fn plane<C: ShellControl>(face: &ShellFace<C>) -> Option<(usize, bool)> {
     let (axis, _, positive) = exact_axis_plane(face)?;
     Some((axis, positive == face.same_sense))
 }
 
-fn perimeter(shell: &BoundaryShell, members: &[usize]) -> Option<(Loop, Vec<Loop>)> {
+fn perimeter<C: ShellControl>(
+    shell: &BoundaryShell<C>,
+    members: &[usize],
+) -> Option<(Loop, Vec<Loop>)> {
     let mut directions = BTreeMap::<usize, Vec<bool>>::new();
     for &f in members {
         for &(e, d) in &shell.faces[f].loop_edges {
@@ -157,8 +162,8 @@ fn perimeter(shell: &BoundaryShell, members: &[usize]) -> Option<(Loop, Vec<Loop
                             .flat_map(|(_, r)| r.iter())
                             .flat_map(|&(other, _)| shell.edges[other].controls.iter())
                             .all(|h| {
-                                let a = vertex[axis] * i128::from(h[3]);
-                                let b = vertex[3] * i128::from(h[axis]);
+                                let a = num_bigint::BigInt::from(vertex[axis]) * h[3].wide();
+                                let b = num_bigint::BigInt::from(vertex[3]) * h[axis].wide();
                                 if high {
                                     a > b
                                 } else {
@@ -185,6 +190,12 @@ pub struct DesignFaceGroup {
 
 pub fn design_face_groups(
     shell: &BoundaryShell,
+    owners: &[Option<String>],
+) -> Result<Vec<DesignFaceGroup>, &'static str> {
+    groups(shell, owners)
+}
+fn groups<C: ShellControl>(
+    shell: &BoundaryShell<C>,
     owners: &[Option<String>],
 ) -> Result<Vec<DesignFaceGroup>, &'static str> {
     if owners.len() != shell.faces.len() {
@@ -251,13 +262,13 @@ pub(crate) fn group(
 
 /// `group`, also returning the original index of every remaining face (a
 /// merged face keeps the index of its first member).
-pub(crate) fn group_indexed(
-    shell: &mut BoundaryShell,
+pub(crate) fn group_indexed<C: ShellControl>(
+    shell: &mut BoundaryShell<C>,
     owners: &[Option<String>],
 ) -> Result<(BTreeMap<usize, PlanePresentation>, Vec<usize>), &'static str> {
     let mut replacements = BTreeMap::new();
     let mut drop = BTreeSet::new();
-    for group in design_face_groups(shell, owners)? {
+    for group in groups(shell, owners)? {
         let f = group.member_faces[0];
         shell.faces[f].loop_edges = group.outer;
         shell.faces[f].loop_sides.clear();

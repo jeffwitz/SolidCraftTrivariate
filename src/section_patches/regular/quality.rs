@@ -3,14 +3,15 @@
 mod grid;
 use crate::{
     curved_skeleton::{self, Sketch},
+    exact::vector::Coefficient,
     exact::{
         bezier::Q,
         planar,
         section_bound::prism::{angle_within, Prism},
     },
     json::Json,
-    nurbs_body::NurbsBody,
-    nurbs_volume::{rational, stored_ratio, NurbsVolume, NurbsVolumeError},
+    nurbs_body::TensorBody,
+    nurbs_volume::{rational, stored_ratio, NurbsVolumeError, TensorParent},
     tolerance::{SECTION_ANGLE_NORMAL, SECTION_ANGLE_TARGET, SHARED_MAX_KAPPA as LIMIT},
 };
 use grid::Grid;
@@ -92,8 +93,8 @@ pub struct Report {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct RefinedSection {
-    pub body: NurbsBody,
+pub struct RefinedSection<C = i64> {
+    pub body: TensorBody<C>,
     pub report: Report,
 }
 
@@ -129,7 +130,7 @@ fn authored(sketch: &Sketch) -> Result<Corners, Failure> {
     Ok(corners)
 }
 
-fn lift(body: &mut NurbsBody, height: &Q) -> Result<(), Failure> {
+fn lift<C: Coefficient + Copy>(body: &mut TensorBody<C>, height: &Q) -> Result<(), Failure> {
     for p in &mut body.parents {
         let net = p
             .controls
@@ -145,7 +146,10 @@ fn lift(body: &mut NurbsBody, height: &Q) -> Result<(), Failure> {
     Ok(())
 }
 
-fn spans(parent: &NurbsVolume, axial_ratio: &Q) -> Result<Vec<Prism>, Failure> {
+fn spans<C: Coefficient + Copy>(
+    parent: &TensorParent<C>,
+    axial_ratio: &Q,
+) -> Result<Vec<Prism>, Failure> {
     parent
         .extract_bezier()?
         .into_iter()
@@ -156,7 +160,11 @@ fn spans(parent: &NurbsVolume, axial_ratio: &Q) -> Result<Vec<Prism>, Failure> {
         .collect()
 }
 
-fn insert(parent: &mut NurbsVolume, plan: &ParentGrid, axial: usize) -> Result<(), Failure> {
+fn insert<C: Coefficient + Copy>(
+    parent: &mut TensorParent<C>,
+    plan: &ParentGrid,
+    axial: usize,
+) -> Result<(), Failure> {
     for (axis, factors) in [plan.u.as_slice(), &plan.v, &[axial]]
         .into_iter()
         .enumerate()
@@ -195,14 +203,14 @@ fn ceiling(mut ok: impl FnMut(usize) -> bool) -> Option<usize> {
 
 // A planar change of axial scale or grid cannot repair skew.
 // Use this necessary condition while proposing new separators.
-pub(super) fn planar_angles(body: &NurbsBody) -> bool {
+pub(super) fn planar_angles<C: Coefficient + Copy>(body: &TensorBody<C>) -> bool {
     body.parents.iter().all(|p| {
         spans(p, &Q::one()).is_ok_and(|cells| cells.iter().all(|c| angle_within(&c.skew, LIMIT)))
     })
 }
 
-fn assess(
-    body: &NurbsBody,
+fn assess<C: Coefficient + Copy>(
+    body: &TensorBody<C>,
     grids: &[Grid],
     corners: &Corners,
     locked: Option<(&[ParentGrid], usize)>,
@@ -292,12 +300,12 @@ fn assess(
     })
 }
 
-pub(super) fn refine(
-    mut body: NurbsBody,
+pub(super) fn refine<C: Coefficient + Copy>(
+    mut body: TensorBody<C>,
     sketch: &Sketch,
     axial_ratio: &Q,
     locked: Option<(&[ParentGrid], usize)>,
-) -> Result<(NurbsBody, RefinedSection), Failure> {
+) -> Result<(TensorBody<C>, RefinedSection<C>), Failure> {
     let corners = authored(sketch)?;
     let mut grids = Vec::new();
     for p in &body.parents {
@@ -329,7 +337,11 @@ pub(super) fn refine(
 
 /// Re-audit the tensor result, not a per-cell prediction. Also used in
 /// world coordinates once the planner has chosen a storable winner.
-pub(super) fn verify(body: &NurbsBody, after: usize, axial_ratio: &Q) -> Result<usize, Failure> {
+pub(super) fn verify<C: Coefficient + Copy>(
+    body: &TensorBody<C>,
+    after: usize,
+    axial_ratio: &Q,
+) -> Result<usize, Failure> {
     let mut volume = 1;
     for p in &body.parents {
         for (span, c) in spans(p, axial_ratio)?.iter().enumerate() {
@@ -365,11 +377,11 @@ pub fn refined_section(recipe: &Json) -> Result<RefinedSection, Failure> {
 pub(super) fn refined_sketch(sketch: Sketch) -> Result<RefinedSection, Failure> {
     weighted(sketch, false, false)
 }
-pub(super) fn weighted(
+pub(super) fn weighted<C: Coefficient + Copy>(
     sketch: Sketch,
     align: bool,
     column: bool,
-) -> Result<RefinedSection, Failure> {
+) -> Result<RefinedSection<C>, Failure> {
     let section =
         super::weighted_sketch(sketch.clone(), align, column).map_err(Failure::Section)?;
     let mut body = section.witness;

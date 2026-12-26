@@ -12,12 +12,13 @@
 //! sides use the common knot partition of their certified incident interfaces.
 
 use super::straight_segment::canonical_straight_segment;
-use super::NurbsBody;
+use super::TensorBody;
+use crate::boundary_shell::ShellControl;
 use crate::boundary_shell::{
     canonical_edge, extract, intern_vertex, reachable, BoundaryShell, ShellEdge, ShellFace,
 };
 use crate::exact::bezier::{split, Q};
-use num_traits::{One, ToPrimitive, Zero};
+use num_traits::{One, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Result<T> = std::result::Result<T, &'static str>;
@@ -26,7 +27,7 @@ fn affine(h: &[i128; 4]) -> [Q; 3] {
     std::array::from_fn(|k| Q::new(h[k].into(), h[3].into()))
 }
 
-fn to_q(points: &[[i64; 4]]) -> Vec<[Q; 4]> {
+fn to_q<C: ShellControl>(points: &[[C; 4]]) -> Vec<[Q; 4]> {
     points
         .iter()
         .map(|p| p.map(|v| Q::from_integer(v.into())))
@@ -34,41 +35,12 @@ fn to_q(points: &[[i64; 4]]) -> Vec<[Q; 4]> {
 }
 
 /// Primitive integer homogeneous controls of an exact curve.
-fn to_integers(points: &[[Q; 4]]) -> Result<Vec<[i64; 4]>> {
-    use num_integer::Integer;
-    let scale = points
-        .iter()
-        .flatten()
-        .fold(num_bigint::BigInt::one(), |l, q| l.lcm(q.denom()));
-    let ints: Vec<[num_bigint::BigInt; 4]> = points
-        .iter()
-        .map(|p| {
-            p.clone()
-                .map(|q| (q * Q::from_integer(scale.clone())).to_integer())
-        })
-        .collect();
-    let divisor = ints
-        .iter()
-        .flatten()
-        .fold(num_bigint::BigInt::zero(), |g, v| g.gcd(v));
-    if divisor.is_zero() {
-        return Err("zero edge net");
-    }
-    ints.iter()
-        .map(|p| {
-            let mut out = [0i64; 4];
-            for k in 0..4 {
-                out[k] = (&p[k] / &divisor)
-                    .to_i64()
-                    .ok_or("split edge storage overflow")?;
-            }
-            Ok(out)
-        })
-        .collect()
+fn to_integers<C: ShellControl>(points: &[[Q; 4]]) -> Result<Vec<[C; 4]>> {
+    crate::exact::vector::encode_controls(points, [0; 3]).map_err(|_| "split edge storage overflow")
 }
 
 /// Split a curve at increasing interior parameters.
-fn pieces(curve: &[[i64; 4]], cuts: &[Q]) -> Result<Vec<Vec<[i64; 4]>>> {
+fn pieces<C: ShellControl>(curve: &[[C; 4]], cuts: &[Q]) -> Result<Vec<Vec<[C; 4]>>> {
     let mut out = Vec::new();
     let mut rest = to_q(curve);
     let mut start = Q::zero();
@@ -83,15 +55,15 @@ fn pieces(curve: &[[i64; 4]], cuts: &[Q]) -> Result<Vec<Vec<[i64; 4]>>> {
     Ok(out)
 }
 
-struct RawFace {
+struct RawFace<C> {
     /// Index of the design boundary region in `NurbsBody::boundary_regions`.
     region: usize,
     feature: String,
     block: String,
     side: String,
     degrees: [usize; 2],
-    controls: Vec<[i64; 4]>,
-    ring: Vec<Vec<[i64; 4]>>,
+    controls: Vec<[C; 4]>,
+    ring: Vec<Vec<[C; 4]>>,
     /// Tensor side (0-3) of each ring curve.
     slots: Vec<usize>,
     same_sense: bool,
@@ -102,15 +74,15 @@ struct RawFace {
 /// the knot-aligned rectangle `domain` of its two tangent parameters
 /// (ascending axes): bounds raised to full multiplicity by exact knot
 /// insertion, then sliced.
-fn region_surface(
-    parent: &crate::nurbs_volume::NurbsVolume,
+fn region_surface<C: ShellControl>(
+    parent: &crate::nurbs_volume::TensorParent<C>,
     axis: usize,
     upper: bool,
     tangents: [usize; 2],
     domain: &[[crate::constraint_system::Ratio; 2]; 2],
 ) -> Result<(
     [usize; 2],
-    Vec<[i64; 4]>,
+    Vec<[C; 4]>,
     [Vec<crate::constraint_system::Ratio>; 2],
 )> {
     use crate::nurbs_volume::rational;
@@ -156,10 +128,10 @@ fn region_surface(
 /// Refine a temporary parent so every boundary-region rectangle is aligned
 /// with extracted Bezier cells. Persistent parents and their interfaces are
 /// left unchanged.
-fn refine_boundary_region_limits(
-    parent: &crate::nurbs_volume::NurbsVolume,
+fn refine_boundary_region_limits<C: ShellControl>(
+    parent: &crate::nurbs_volume::TensorParent<C>,
     regions: &[&super::DesignBoundaryRegion],
-) -> Result<crate::nurbs_volume::NurbsVolume> {
+) -> Result<crate::nurbs_volume::TensorParent<C>> {
     use crate::nurbs_volume::rational;
     let mut refined = parent.clone();
     let domain = refined.domain().map_err(|_| "parent domain")?;
@@ -197,9 +169,9 @@ fn refine_boundary_region_limits(
 /// Split a boundary curve at interior knots on the corresponding neighbour
 /// trace. `fixed` gives the two constant parent parameters of this edge.
 /// All intervals refer to the original parent chart, even after extraction.
-fn interface_edge_cuts(
-    body: &NurbsBody,
-    parent: &crate::nurbs_volume::NurbsVolume,
+fn interface_edge_cuts<C: ShellControl>(
+    body: &TensorBody<C>,
+    parent: &crate::nurbs_volume::TensorParent<C>,
     domain: &[[crate::constraint_system::Ratio; 2]; 3],
     along: usize,
     fixed: &[Q; 3],
@@ -261,16 +233,16 @@ fn interface_edge_cuts(
     Ok(cuts.into_iter().collect())
 }
 
-impl NurbsBody {
+impl<C: ShellControl> TensorBody<C> {
     /// Closed boundary shell of the design regions, one face per Bézier
     /// cell of each region's parent, T junctions split on straight sides.
-    pub(crate) fn split_edge_shell(&self) -> Result<BoundaryShell> {
+    pub(crate) fn split_edge_shell(&self) -> Result<BoundaryShell<C>> {
         Ok(self.split_edge_shell_regions()?.0)
     }
 
     /// The split-edge shell (before cap faces are grouped) and the design
     /// boundary region of each of its faces.
-    pub(crate) fn split_edge_shell_regions(&self) -> Result<(BoundaryShell, Vec<usize>)> {
+    pub(crate) fn split_edge_shell_regions(&self) -> Result<(BoundaryShell<C>, Vec<usize>)> {
         let raw = self.split_raw_faces()?;
         let regions = raw.iter().map(|f| f.region).collect();
         let mut shell = sew(raw)?;
@@ -283,7 +255,7 @@ impl NurbsBody {
     // A connected material domain has one exterior. A vertex lying strictly
     // beyond every other component's control hull cannot be on a cavity.
     // The test is sufficient only. Refuse ambiguous nested shells.
-    fn classify_shells(&self, shell: &mut BoundaryShell) -> Result<()> {
+    fn classify_shells(&self, shell: &mut BoundaryShell<C>) -> Result<()> {
         let ids = self
             .parents
             .iter()
@@ -316,7 +288,9 @@ impl NurbsBody {
                     let bound = c
                         .iter()
                         .flat_map(|&f| &shell.faces[f].controls)
-                        .map(|p| Q::new((i128::from(p[axis]) * sign).into(), p[3].into()))
+                        .map(|p| {
+                            Q::new(num_bigint::BigInt::from(p[axis].wide()) * sign, p[3].into())
+                        })
                         .max()
                         .ok_or("empty shell component")?;
                     bounds.push((bound, i));
@@ -342,7 +316,7 @@ impl NurbsBody {
         Err("exterior shell not separated by control bounds")
     }
 
-    fn split_raw_faces(&self) -> Result<Vec<RawFace>> {
+    fn split_raw_faces(&self) -> Result<Vec<RawFace<C>>> {
         use crate::nurbs_volume::rational;
         let mut raw = Vec::new();
         for parent in &self.parents {
@@ -412,7 +386,7 @@ impl NurbsBody {
                     for (_, d, (degrees, controls)) in on {
                         let [p, q] = *degrees;
                         let at = |i: usize, j: usize| controls[i * (q + 1) + j];
-                        let curve: Vec<[i64; 4]> = match side {
+                        let curve: Vec<[C; 4]> = match side {
                             0 => (0..=p).map(|i| at(i, 0)).collect(),
                             1 => (0..=q).map(|j| at(p, j)).collect(),
                             2 => (0..=p).rev().map(|i| at(i, q)).collect(),
@@ -487,7 +461,7 @@ impl NurbsBody {
     }
 }
 
-fn sew(raw: Vec<RawFace>) -> Result<BoundaryShell> {
+fn sew<C: ShellControl>(raw: Vec<RawFace<C>>) -> Result<BoundaryShell<C>> {
     let mut vertices = Vec::new();
     let mut vertex_index = BTreeMap::new();
     for face in &raw {
@@ -509,7 +483,7 @@ fn sew(raw: Vec<RawFace>) -> Result<BoundaryShell> {
         }
     }
     let all: Vec<_> = (0..points.len()).collect();
-    let mut edges: Vec<ShellEdge> = Vec::new();
+    let mut edges: Vec<ShellEdge<C>> = Vec::new();
     let mut by_ends: BTreeMap<[usize; 2], Vec<usize>> = BTreeMap::new();
     let mut uses: Vec<Vec<(usize, bool)>> = Vec::new();
     let mut faces = Vec::new();

@@ -25,13 +25,18 @@ not establish bounded surface stress.
 Apply each limit separately to every specimen, load, fillet and observable.
 Before solving, freeze the independent CAD construction, loads, material,
 support, probe coordinates, refinement sequences and stress extraction.
-Use signed stress tangent to the cross-sectional arc and, in 3D, also
-von Mises stress. Compare raw one-sided stresses at common physical
-positions. Retain both traces at field breaks. Record peak locations and
+Use signed stress tangent to the cross-sectional arc, all six independent
+stress components in a frozen physical frame and von Mises stress. Include
+the out-of-plane normal stress in plane strain. Compare raw one-sided
+stresses at common physical positions. Retain both traces at field breaks. Record peak locations and
 signs. No post hoc smoothing or averaging across a discontinuity.
 
 Let P be the maximum absolute fine reference value for the observable.
-A zero or unresolved peak makes a relative test indeterminate.
+For the tensor use the largest absolute reference component over the
+frozen set as a shared scale, including for errors in nominally zero
+components. Apply the peak test to the tensor maximum and report each
+component extremum. Tangential and von Mises stresses each use their
+own peak. A zero or unresolved scale makes a relative test indeterminate.
 
 | Quantity | Requirement |
 |---|---|
@@ -57,14 +62,72 @@ grid, knot sides and refined extrema. Include these stations in the gate.
 Resolve variation along the rail as well. A moving first sample defined by
 element size is insufficient.
 
-Establish boundedness of the recovered physical gradient up to the rail
-and check the relevant one-sided limits against FEM. When the map loses
-one direction, test whether the displacement derivative annihilates the
-map kernel there. This is a candidate compatibility condition. It needs a
-proof for the chosen map and field, including variation along the rail.
-Never advertise a whole-fillet peak from a finite probe set alone. If a
-physical load or corner creates a true singular stress, define a separate
-distance-based observable before testing and withhold peak qualification.
+Probe the material on every incident side, including neighbouring regular
+blocks and both sides of their artificial seams. Record actual distances
+to the rail. A fraction of an element or a parameter increment is not a
+physical distance. Include several approach paths within the narrowing
+fillet strip, separate paths through adjacent material, and stations
+along the rail. Report the directional spread, the worst one-sided gap
+and its location. Check the end sections separately.
+
+For a smooth load and a single homogeneous material require a bounded,
+direction-independent gradient limit within each incident smooth piece.
+Compare the limits across artificial seams and demonstrate convergence
+to the same physical limit. A common displacement alone does not ensure
+this. Do not prescribe global C1 continuity across material interfaces.
+
+## Joint geometry and field check
+
+The first target is a strip whose rail has rank two and a first-order
+Jacobian zero. Let u run along it and a,b point into its transverse
+parameter square. For this restricted profile, certify X_a = q X_b on
+the entire rail with constant nonzero q, no X_u contribution and
+independent X_u and X_b. Verify rational identities by clearing positive
+denominators and checking coefficients. This is a sufficient construction
+restriction, not a necessity for every conceivable IGA space. A failed
+strip may be rebuilt with renewed material, interface, regularity and
+lineage checks. Otherwise refuse this analysis profile.
+
+Let D = d/da - q d/db, X the physical map and f one displacement
+component. Require Df = 0 on the rail. For a common gradient limit g
+also require the following equations there.
+
+    g . X_u = f_u                    g . X_b = f_b
+    g . (D X)_a = (D f)_a            g . (D X)_b = (D f)_b
+
+The first pair fixes the tangential gradient. Eliminating the remaining
+normal component from the second pair supplies one more linear constraint
+when the projected derivatives are nondegenerate. For smooth rational
+pieces with a determinant bounded below in magnitude by c(a+b), c > 0,
+the residual in the D direction after subtracting g is O((a+b)^2).
+The other two residuals are O(a+b). In the basis (u,b,D), the last
+geometry column is O(a+b), so inversion leaves an O(a+b) gradient
+error within that piece. This local argument requires the identities
+along the rail and gives no agreement between different pieces by itself.
+
+Require exact coefficient and rank checks before numerical assembly.
+For a tensor strip with n independent rail functions per scalar field,
+expect n independent kernel rows and 2n rows in total. Check the actual
+trace space, pivots, affine reproduction and compatibility with boundary
+conditions. Eliminate free arc and interior coefficients while protecting
+the shared trace. No tolerance-based rank decision in the product.
+Recheck after refinement. Ends, symmetry restrictions and corners need
+their own rank accounting.
+
+The 2011 [stiffness paper](https://ag.jku.at/pubs/2011tj.pdf) and the
+2012 [regularity paper](https://www.ag.jku.at/pubs/2012tj.pdf) by Takacs
+and Jüttler motivate separate checks. The latter explicitly excludes the
+zero-angle fillet case in section 4 after Example 4.7. Its sweep argument
+does not certify these circular strips or pointwise stresses.
+
+## Discontinuous traction
+
+If a load stops at the contact, withhold this smooth-load qualification.
+Do not enforce a unique gradient there without a physical justification.
+Retain finite-energy checks, define one-sided or distance-based observables
+and require a separate reference and refinement study. Do not claim a
+whole-fillet peak from a finite probe set or assume the kernel row alone
+suffices for a physical stress singularity.
 
 ## Before product integration
 

@@ -6,7 +6,7 @@ and the unified section planner opt-in.
 
 ## Active contracts
 
-- [Concave fillet stress decision](decisions/2026-12-26-concave-fillet-stress.md) · 26 December 2026. Limits set under delegated authority. The three loaded 3D cases and the non-affine Rust field remain open. No product admission or further threshold decision.
+- [Concave fillet stress decision](decisions/2026-12-26-concave-fillet-stress.md) · 26 December 2026. Check strip compatibility and both field conditions together. Probe every incident side and separate loads ending on contact. The three loaded 3D cases and the non-affine Rust field remain open. No product admission or further threshold decision.
 - [Fixed owner decisions D1–D10, U0 and U1](decisions/fixed-owner-decisions.md) remain binding.
   One native geometry per recipe revision; deform before repartitioning;
   keep design identities. Rust production only. No fallback around D8.

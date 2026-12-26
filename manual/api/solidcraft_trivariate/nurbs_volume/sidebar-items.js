@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["BezierCellView","ExactVolumeEvaluation","NurbsVolume"]};
+window.SIDEBAR_ITEMS = {"struct":["BezierCellView","ExactVolumeEvaluation","TensorParent"],"type":["NurbsVolume","WideNurbsVolume"]};

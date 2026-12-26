@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["bracket_blocks"],"struct":["BracketBlock"]};
+window.SIDEBAR_ITEMS = {"fn":["bracket_blocks"],"struct":["BezierBlock"],"type":["BracketBlock"]};

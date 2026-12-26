@@ -196,171 +196,187 @@
 <a href=#193 id=193 data-nosnippet>193</a>    <span class="prelude-val">Some</span>(hi)
 <a href=#194 id=194 data-nosnippet>194</a>}
 <a href=#195 id=195 data-nosnippet>195</a>
-<a href=#196 id=196 data-nosnippet>196</a><span class="kw">fn </span>assess(
-<a href=#197 id=197 data-nosnippet>197</a>    body: <span class="kw-2">&amp;</span>NurbsBody,
-<a href=#198 id=198 data-nosnippet>198</a>    grids: <span class="kw-2">&amp;</span>[Grid],
-<a href=#199 id=199 data-nosnippet>199</a>    corners: <span class="kw-2">&amp;</span>Corners,
-<a href=#200 id=200 data-nosnippet>200</a>    locked: <span class="prelude-ty">Option</span>&lt;(<span class="kw-2">&amp;</span>[ParentGrid], usize)&gt;,
-<a href=#201 id=201 data-nosnippet>201</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Report, Failure&gt; {
-<a href=#202 id=202 data-nosnippet>202</a>    <span class="kw">let </span><span class="kw-2">mut </span>worst = Q::zero();
-<a href=#203 id=203 data-nosnippet>203</a>    <span class="kw">let </span><span class="kw-2">mut </span>free = Q::zero();
-<a href=#204 id=204 data-nosnippet>204</a>    <span class="kw">let </span><span class="kw-2">mut </span>warning = <span class="prelude-val">None</span>;
-<a href=#205 id=205 data-nosnippet>205</a>    <span class="kw">let </span><span class="kw-2">mut </span>design_corners = Vec::new();
-<a href=#206 id=206 data-nosnippet>206</a>    <span class="kw">for </span>(p, g) <span class="kw">in </span>body.parents.iter().zip(grids) {
-<a href=#207 id=207 data-nosnippet>207</a>        <span class="kw">for </span>(span, c) <span class="kw">in </span>g.cells.iter().enumerate() {
-<a href=#208 id=208 data-nosnippet>208</a>            <span class="kw">if </span>!angle_within(<span class="kw-2">&amp;</span>c.skew, LIMIT) {
-<a href=#209 id=209 data-nosnippet>209</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(Failure::Angle {
-<a href=#210 id=210 data-nosnippet>210</a>                    parent: p.id.clone(),
-<a href=#211 id=211 data-nosnippet>211</a>                    span,
-<a href=#212 id=212 data-nosnippet>212</a>                });
-<a href=#213 id=213 data-nosnippet>213</a>            }
-<a href=#214 id=214 data-nosnippet>214</a>            worst = worst.max(c.skew.clone());
-<a href=#215 id=215 data-nosnippet>215</a>            <span class="kw">if </span>!angle_within(<span class="kw-2">&amp;</span>c.skew, SECTION_ANGLE_TARGET) {
-<a href=#216 id=216 data-nosnippet>216</a>                <span class="kw">if let </span><span class="prelude-val">Some</span>(point) = c
-<a href=#217 id=217 data-nosnippet>217</a>                    .points
-<a href=#218 id=218 data-nosnippet>218</a>                    .iter()
-<a href=#219 id=219 data-nosnippet>219</a>                    .find(|pt| corners.get(<span class="kw-2">*</span>pt).is_some_and(|s| s &gt;= <span class="kw-2">&amp;</span>c.skew))
-<a href=#220 id=220 data-nosnippet>220</a>                {
-<a href=#221 id=221 data-nosnippet>221</a>                    design_corners.push(point.clone());
-<a href=#222 id=222 data-nosnippet>222</a>                    <span class="kw">continue</span>;
-<a href=#223 id=223 data-nosnippet>223</a>                }
-<a href=#224 id=224 data-nosnippet>224</a>            }
-<a href=#225 id=225 data-nosnippet>225</a>            <span class="kw">if </span>c.skew &gt; free {
-<a href=#226 id=226 data-nosnippet>226</a>                free = c.skew.clone();
-<a href=#227 id=227 data-nosnippet>227</a>                <span class="kw">if </span>!angle_within(<span class="kw-2">&amp;</span>free, SECTION_ANGLE_NORMAL) {
-<a href=#228 id=228 data-nosnippet>228</a>                    warning = <span class="prelude-val">Some</span>((p.id.clone(), span));
-<a href=#229 id=229 data-nosnippet>229</a>                }
-<a href=#230 id=230 data-nosnippet>230</a>            }
-<a href=#231 id=231 data-nosnippet>231</a>        }
-<a href=#232 id=232 data-nosnippet>232</a>    }
-<a href=#233 id=233 data-nosnippet>233</a>    <span class="kw">let </span>before = grids.iter().map(|g| g.cells.len()).sum();
-<a href=#234 id=234 data-nosnippet>234</a>    <span class="kw">let </span>(after, axial, plans) = <span class="kw">match </span>locked {
-<a href=#235 id=235 data-nosnippet>235</a>        <span class="prelude-val">None </span>=&gt; grid::minimize(grids, before)<span class="question-mark">?</span>,
-<a href=#236 id=236 data-nosnippet>236</a>        <span class="prelude-val">Some</span>((plans, axial)) =&gt; {
-<a href=#237 id=237 data-nosnippet>237</a>            <span class="comment">// Only a sealed realization of this exact normalized section
-<a href=#238 id=238 data-nosnippet>238</a>            // supplies these counts. Insert checks each interval count;
-<a href=#239 id=239 data-nosnippet>239</a>            // verify certifies the actual refined result at the new height.
-<a href=#240 id=240 data-nosnippet>240</a>            </span><span class="kw">if </span>plans.len() != grids.len() {
-<a href=#241 id=241 data-nosnippet>241</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(Failure::Indeterminate(<span class="string">"retained parent count mismatch"</span>));
-<a href=#242 id=242 data-nosnippet>242</a>            }
-<a href=#243 id=243 data-nosnippet>243</a>            (
-<a href=#244 id=244 data-nosnippet>244</a>                plans.iter().map(|plan| plan.spans(axial)).sum(),
-<a href=#245 id=245 data-nosnippet>245</a>                axial,
-<a href=#246 id=246 data-nosnippet>246</a>                plans.to_vec(),
-<a href=#247 id=247 data-nosnippet>247</a>            )
-<a href=#248 id=248 data-nosnippet>248</a>        }
-<a href=#249 id=249 data-nosnippet>249</a>    };
-<a href=#250 id=250 data-nosnippet>250</a>    <span class="kw">let </span>(index, peak_spans) = plans
-<a href=#251 id=251 data-nosnippet>251</a>        .iter()
-<a href=#252 id=252 data-nosnippet>252</a>        .enumerate()
-<a href=#253 id=253 data-nosnippet>253</a>        .map(|(i, g)| (i, g.spans(axial)))
-<a href=#254 id=254 data-nosnippet>254</a>        .max_by_key(|<span class="kw-2">&amp;</span>(<span class="kw">_</span>, n)| n)
-<a href=#255 id=255 data-nosnippet>255</a>        .ok_or(Failure::Indeterminate(<span class="string">"empty section"</span>))<span class="question-mark">?</span>;
-<a href=#256 id=256 data-nosnippet>256</a>    <span class="kw">let </span>peak_parent = body.parents[index].id.clone();
-<a href=#257 id=257 data-nosnippet>257</a>    <span class="kw">let </span>level = <span class="kw">if </span>before == after &amp;&amp; angle_within(<span class="kw-2">&amp;</span>free, SECTION_ANGLE_TARGET) {
-<a href=#258 id=258 data-nosnippet>258</a>        Level::A
-<a href=#259 id=259 data-nosnippet>259</a>    } <span class="kw">else if </span>after &lt;= <span class="number">4 </span>* before &amp;&amp; warning.is_none() {
-<a href=#260 id=260 data-nosnippet>260</a>        Level::B
-<a href=#261 id=261 data-nosnippet>261</a>    } <span class="kw">else if </span>after &lt;= <span class="number">16 </span>* before {
-<a href=#262 id=262 data-nosnippet>262</a>        Level::C
-<a href=#263 id=263 data-nosnippet>263</a>    } <span class="kw">else </span>{
-<a href=#264 id=264 data-nosnippet>264</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(Failure::Cost {
-<a href=#265 id=265 data-nosnippet>265</a>            before,
-<a href=#266 id=266 data-nosnippet>266</a>            minimum: after,
-<a href=#267 id=267 data-nosnippet>267</a>            peak: peak_parent,
-<a href=#268 id=268 data-nosnippet>268</a>            peak_spans,
-<a href=#269 id=269 data-nosnippet>269</a>        });
-<a href=#270 id=270 data-nosnippet>270</a>    };
-<a href=#271 id=271 data-nosnippet>271</a>    <span class="prelude-val">Ok</span>(Report {
-<a href=#272 id=272 data-nosnippet>272</a>        level,
-<a href=#273 id=273 data-nosnippet>273</a>        before,
-<a href=#274 id=274 data-nosnippet>274</a>        after,
-<a href=#275 id=275 data-nosnippet>275</a>        axial,
-<a href=#276 id=276 data-nosnippet>276</a>        grids: plans,
-<a href=#277 id=277 data-nosnippet>277</a>        peak_parent,
-<a href=#278 id=278 data-nosnippet>278</a>        peak_spans,
-<a href=#279 id=279 data-nosnippet>279</a>        angle_ceiling: ceiling(|k| angle_within(<span class="kw-2">&amp;</span>worst, k))
-<a href=#280 id=280 data-nosnippet>280</a>            .ok_or(Failure::Indeterminate(<span class="string">"final angle condition failed"</span>))<span class="question-mark">?</span>,
-<a href=#281 id=281 data-nosnippet>281</a>        volume_ceiling: LIMIT,
-<a href=#282 id=282 data-nosnippet>282</a>        design_corners,
-<a href=#283 id=283 data-nosnippet>283</a>        angular_warning: warning,
-<a href=#284 id=284 data-nosnippet>284</a>    })
-<a href=#285 id=285 data-nosnippet>285</a>}
-<a href=#286 id=286 data-nosnippet>286</a>
-<a href=#287 id=287 data-nosnippet>287</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>refine(
-<a href=#288 id=288 data-nosnippet>288</a>    <span class="kw-2">mut </span>body: NurbsBody,
-<a href=#289 id=289 data-nosnippet>289</a>    sketch: <span class="kw-2">&amp;</span>Sketch,
-<a href=#290 id=290 data-nosnippet>290</a>    axial_ratio: <span class="kw-2">&amp;</span>Q,
-<a href=#291 id=291 data-nosnippet>291</a>    locked: <span class="prelude-ty">Option</span>&lt;(<span class="kw-2">&amp;</span>[ParentGrid], usize)&gt;,
-<a href=#292 id=292 data-nosnippet>292</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(NurbsBody, RefinedSection), Failure&gt; {
-<a href=#293 id=293 data-nosnippet>293</a>    <span class="kw">let </span>corners = authored(sketch)<span class="question-mark">?</span>;
-<a href=#294 id=294 data-nosnippet>294</a>    <span class="kw">let </span><span class="kw-2">mut </span>grids = Vec::new();
-<a href=#295 id=295 data-nosnippet>295</a>    <span class="kw">for </span>p <span class="kw">in </span><span class="kw-2">&amp;</span>body.parents {
-<a href=#296 id=296 data-nosnippet>296</a>        <span class="kw">let </span>cells = spans(p, axial_ratio)<span class="question-mark">?</span>;
-<a href=#297 id=297 data-nosnippet>297</a>        <span class="comment">// Count nonempty intervals, not interior control points. They differ
-<a href=#298 id=298 data-nosnippet>298</a>        // for elevated degrees and repeated authored knots.
-<a href=#299 id=299 data-nosnippet>299</a>        </span><span class="kw">let </span>[a, b, z] = p
-<a href=#300 id=300 data-nosnippet>300</a>            .knots
-<a href=#301 id=301 data-nosnippet>301</a>            .each_ref()
-<a href=#302 id=302 data-nosnippet>302</a>            .map(|k| k.windows(<span class="number">2</span>).filter(|w| w[<span class="number">0</span>] != w[<span class="number">1</span>]).count());
-<a href=#303 id=303 data-nosnippet>303</a>        <span class="kw">if </span>z != <span class="number">1 </span>|| cells.len() != a * b {
-<a href=#304 id=304 data-nosnippet>304</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(Failure::Indeterminate(
-<a href=#305 id=305 data-nosnippet>305</a>                <span class="string">"expected one initial height interval"</span>,
-<a href=#306 id=306 data-nosnippet>306</a>            ));
-<a href=#307 id=307 data-nosnippet>307</a>        }
-<a href=#308 id=308 data-nosnippet>308</a>        grids.push(Grid {
-<a href=#309 id=309 data-nosnippet>309</a>            shape: [a, b],
-<a href=#310 id=310 data-nosnippet>310</a>            cells,
-<a href=#311 id=311 data-nosnippet>311</a>        });
-<a href=#312 id=312 data-nosnippet>312</a>    }
-<a href=#313 id=313 data-nosnippet>313</a>    <span class="kw">let </span><span class="kw-2">mut </span>report = assess(<span class="kw-2">&amp;</span>body, <span class="kw-2">&amp;</span>grids, <span class="kw-2">&amp;</span>corners, locked)<span class="question-mark">?</span>;
-<a href=#314 id=314 data-nosnippet>314</a>    <span class="kw">let </span>coarse = body.clone();
-<a href=#315 id=315 data-nosnippet>315</a>    <span class="kw">for </span>(p, g) <span class="kw">in </span>body.parents.iter_mut().zip(<span class="kw-2">&amp;</span>report.grids) {
-<a href=#316 id=316 data-nosnippet>316</a>        insert(p, g, report.axial)<span class="question-mark">?</span>;
-<a href=#317 id=317 data-nosnippet>317</a>    }
-<a href=#318 id=318 data-nosnippet>318</a>    report.volume_ceiling = verify(<span class="kw-2">&amp;</span>body, report.after, axial_ratio)<span class="question-mark">?</span>;
-<a href=#319 id=319 data-nosnippet>319</a>    <span class="prelude-val">Ok</span>((coarse, RefinedSection { body, report }))
-<a href=#320 id=320 data-nosnippet>320</a>}
-<a href=#321 id=321 data-nosnippet>321</a>
-<a href=#322 id=322 data-nosnippet>322</a><span class="doccomment">/// Re-audit the tensor result, not a per-cell prediction. Also used in
-<a href=#323 id=323 data-nosnippet>323</a>/// world coordinates once the planner has chosen a storable winner.
-<a href=#324 id=324 data-nosnippet>324</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>verify(body: <span class="kw-2">&amp;</span>NurbsBody, after: usize, axial_ratio: <span class="kw-2">&amp;</span>Q) -&gt; <span class="prelude-ty">Result</span>&lt;usize, Failure&gt; {
-<a href=#325 id=325 data-nosnippet>325</a>    <span class="kw">let </span><span class="kw-2">mut </span>volume = <span class="number">1</span>;
-<a href=#326 id=326 data-nosnippet>326</a>    <span class="kw">for </span>p <span class="kw">in </span><span class="kw-2">&amp;</span>body.parents {
-<a href=#327 id=327 data-nosnippet>327</a>        <span class="kw">for </span>(span, c) <span class="kw">in </span>spans(p, axial_ratio)<span class="question-mark">?</span>.iter().enumerate() {
-<a href=#328 id=328 data-nosnippet>328</a>            <span class="kw">if </span>!c.fits([<span class="number">1</span>; <span class="number">3</span>], volume) {
-<a href=#329 id=329 data-nosnippet>329</a>                <span class="kw">let </span>bound =
-<a href=#330 id=330 data-nosnippet>330</a>                    ceiling(|k| c.fits([<span class="number">1</span>; <span class="number">3</span>], k)).ok_or_else(|| Failure::UncertifiedVolume {
-<a href=#331 id=331 data-nosnippet>331</a>                        parent: p.id.clone(),
-<a href=#332 id=332 data-nosnippet>332</a>                        span,
-<a href=#333 id=333 data-nosnippet>333</a>                    })<span class="question-mark">?</span>;
-<a href=#334 id=334 data-nosnippet>334</a>                volume = volume.max(bound);
-<a href=#335 id=335 data-nosnippet>335</a>            }
-<a href=#336 id=336 data-nosnippet>336</a>        }
-<a href=#337 id=337 data-nosnippet>337</a>    }
-<a href=#338 id=338 data-nosnippet>338</a>    <span class="kw">let </span>actual = body
-<a href=#339 id=339 data-nosnippet>339</a>        .validate_structure()
-<a href=#340 id=340 data-nosnippet>340</a>        .map_err(|e| Failure::Audit(e.into()))<span class="question-mark">?</span>;
-<a href=#341 id=341 data-nosnippet>341</a>    body.validate_interface_orientation()
-<a href=#342 id=342 data-nosnippet>342</a>        .map_err(|e| Failure::Audit(e.into()))<span class="question-mark">?</span>;
-<a href=#343 id=343 data-nosnippet>343</a>    <span class="kw">if </span>actual.spans != after {
-<a href=#344 id=344 data-nosnippet>344</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(Failure::Indeterminate(<span class="string">"refinement count mismatch"</span>));
+<a href=#196 id=196 data-nosnippet>196</a><span class="comment">// A planar change of axial scale or grid cannot repair skew.
+<a href=#197 id=197 data-nosnippet>197</a>// Use this necessary condition while proposing new separators.
+<a href=#198 id=198 data-nosnippet>198</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>planar_angles(body: <span class="kw-2">&amp;</span>NurbsBody) -&gt; bool {
+<a href=#199 id=199 data-nosnippet>199</a>    body.parents.iter().all(|p| {
+<a href=#200 id=200 data-nosnippet>200</a>        spans(p, <span class="kw-2">&amp;</span>Q::one()).is_ok_and(|cells| cells.iter().all(|c| angle_within(<span class="kw-2">&amp;</span>c.skew, LIMIT)))
+<a href=#201 id=201 data-nosnippet>201</a>    })
+<a href=#202 id=202 data-nosnippet>202</a>}
+<a href=#203 id=203 data-nosnippet>203</a>
+<a href=#204 id=204 data-nosnippet>204</a><span class="kw">fn </span>assess(
+<a href=#205 id=205 data-nosnippet>205</a>    body: <span class="kw-2">&amp;</span>NurbsBody,
+<a href=#206 id=206 data-nosnippet>206</a>    grids: <span class="kw-2">&amp;</span>[Grid],
+<a href=#207 id=207 data-nosnippet>207</a>    corners: <span class="kw-2">&amp;</span>Corners,
+<a href=#208 id=208 data-nosnippet>208</a>    locked: <span class="prelude-ty">Option</span>&lt;(<span class="kw-2">&amp;</span>[ParentGrid], usize)&gt;,
+<a href=#209 id=209 data-nosnippet>209</a>) -&gt; <span class="prelude-ty">Result</span>&lt;Report, Failure&gt; {
+<a href=#210 id=210 data-nosnippet>210</a>    <span class="kw">let </span><span class="kw-2">mut </span>worst = Q::zero();
+<a href=#211 id=211 data-nosnippet>211</a>    <span class="kw">let </span><span class="kw-2">mut </span>free = Q::zero();
+<a href=#212 id=212 data-nosnippet>212</a>    <span class="kw">let </span><span class="kw-2">mut </span>warning = <span class="prelude-val">None</span>;
+<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">let </span><span class="kw-2">mut </span>design_corners = Vec::new();
+<a href=#214 id=214 data-nosnippet>214</a>    <span class="kw">for </span>(p, g) <span class="kw">in </span>body.parents.iter().zip(grids) {
+<a href=#215 id=215 data-nosnippet>215</a>        <span class="kw">for </span>(span, c) <span class="kw">in </span>g.cells.iter().enumerate() {
+<a href=#216 id=216 data-nosnippet>216</a>            <span class="kw">if </span>!angle_within(<span class="kw-2">&amp;</span>c.skew, LIMIT) {
+<a href=#217 id=217 data-nosnippet>217</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(Failure::Angle {
+<a href=#218 id=218 data-nosnippet>218</a>                    parent: p.id.clone(),
+<a href=#219 id=219 data-nosnippet>219</a>                    span,
+<a href=#220 id=220 data-nosnippet>220</a>                });
+<a href=#221 id=221 data-nosnippet>221</a>            }
+<a href=#222 id=222 data-nosnippet>222</a>            worst = worst.max(c.skew.clone());
+<a href=#223 id=223 data-nosnippet>223</a>            <span class="kw">if </span>!angle_within(<span class="kw-2">&amp;</span>c.skew, SECTION_ANGLE_TARGET) {
+<a href=#224 id=224 data-nosnippet>224</a>                <span class="kw">if let </span><span class="prelude-val">Some</span>(point) = c
+<a href=#225 id=225 data-nosnippet>225</a>                    .points
+<a href=#226 id=226 data-nosnippet>226</a>                    .iter()
+<a href=#227 id=227 data-nosnippet>227</a>                    .find(|pt| corners.get(<span class="kw-2">*</span>pt).is_some_and(|s| s &gt;= <span class="kw-2">&amp;</span>c.skew))
+<a href=#228 id=228 data-nosnippet>228</a>                {
+<a href=#229 id=229 data-nosnippet>229</a>                    design_corners.push(point.clone());
+<a href=#230 id=230 data-nosnippet>230</a>                    <span class="kw">continue</span>;
+<a href=#231 id=231 data-nosnippet>231</a>                }
+<a href=#232 id=232 data-nosnippet>232</a>            }
+<a href=#233 id=233 data-nosnippet>233</a>            <span class="kw">if </span>c.skew &gt; free {
+<a href=#234 id=234 data-nosnippet>234</a>                free = c.skew.clone();
+<a href=#235 id=235 data-nosnippet>235</a>                <span class="kw">if </span>!angle_within(<span class="kw-2">&amp;</span>free, SECTION_ANGLE_NORMAL) {
+<a href=#236 id=236 data-nosnippet>236</a>                    warning = <span class="prelude-val">Some</span>((p.id.clone(), span));
+<a href=#237 id=237 data-nosnippet>237</a>                }
+<a href=#238 id=238 data-nosnippet>238</a>            }
+<a href=#239 id=239 data-nosnippet>239</a>        }
+<a href=#240 id=240 data-nosnippet>240</a>    }
+<a href=#241 id=241 data-nosnippet>241</a>    <span class="kw">let </span>before = grids.iter().map(|g| g.cells.len()).sum();
+<a href=#242 id=242 data-nosnippet>242</a>    <span class="kw">let </span>(after, axial, plans) = <span class="kw">match </span>locked {
+<a href=#243 id=243 data-nosnippet>243</a>        <span class="prelude-val">None </span>=&gt; grid::minimize(grids, before)<span class="question-mark">?</span>,
+<a href=#244 id=244 data-nosnippet>244</a>        <span class="prelude-val">Some</span>((plans, axial)) =&gt; {
+<a href=#245 id=245 data-nosnippet>245</a>            <span class="comment">// Only a sealed realization of this exact normalized section
+<a href=#246 id=246 data-nosnippet>246</a>            // supplies these counts. Insert checks each interval count;
+<a href=#247 id=247 data-nosnippet>247</a>            // verify certifies the actual refined result at the new height.
+<a href=#248 id=248 data-nosnippet>248</a>            </span><span class="kw">if </span>plans.len() != grids.len() {
+<a href=#249 id=249 data-nosnippet>249</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(Failure::Indeterminate(<span class="string">"retained parent count mismatch"</span>));
+<a href=#250 id=250 data-nosnippet>250</a>            }
+<a href=#251 id=251 data-nosnippet>251</a>            (
+<a href=#252 id=252 data-nosnippet>252</a>                plans.iter().map(|plan| plan.spans(axial)).sum(),
+<a href=#253 id=253 data-nosnippet>253</a>                axial,
+<a href=#254 id=254 data-nosnippet>254</a>                plans.to_vec(),
+<a href=#255 id=255 data-nosnippet>255</a>            )
+<a href=#256 id=256 data-nosnippet>256</a>        }
+<a href=#257 id=257 data-nosnippet>257</a>    };
+<a href=#258 id=258 data-nosnippet>258</a>    <span class="kw">let </span>(index, peak_spans) = plans
+<a href=#259 id=259 data-nosnippet>259</a>        .iter()
+<a href=#260 id=260 data-nosnippet>260</a>        .enumerate()
+<a href=#261 id=261 data-nosnippet>261</a>        .map(|(i, g)| (i, g.spans(axial)))
+<a href=#262 id=262 data-nosnippet>262</a>        .max_by_key(|<span class="kw-2">&amp;</span>(<span class="kw">_</span>, n)| n)
+<a href=#263 id=263 data-nosnippet>263</a>        .ok_or(Failure::Indeterminate(<span class="string">"empty section"</span>))<span class="question-mark">?</span>;
+<a href=#264 id=264 data-nosnippet>264</a>    <span class="kw">let </span>peak_parent = body.parents[index].id.clone();
+<a href=#265 id=265 data-nosnippet>265</a>    <span class="kw">let </span>level = <span class="kw">if </span>before == after &amp;&amp; angle_within(<span class="kw-2">&amp;</span>free, SECTION_ANGLE_TARGET) {
+<a href=#266 id=266 data-nosnippet>266</a>        Level::A
+<a href=#267 id=267 data-nosnippet>267</a>    } <span class="kw">else if </span>after &lt;= <span class="number">4 </span>* before &amp;&amp; warning.is_none() {
+<a href=#268 id=268 data-nosnippet>268</a>        Level::B
+<a href=#269 id=269 data-nosnippet>269</a>    } <span class="kw">else if </span>after &lt;= <span class="number">16 </span>* before {
+<a href=#270 id=270 data-nosnippet>270</a>        Level::C
+<a href=#271 id=271 data-nosnippet>271</a>    } <span class="kw">else </span>{
+<a href=#272 id=272 data-nosnippet>272</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(Failure::Cost {
+<a href=#273 id=273 data-nosnippet>273</a>            before,
+<a href=#274 id=274 data-nosnippet>274</a>            minimum: after,
+<a href=#275 id=275 data-nosnippet>275</a>            peak: peak_parent,
+<a href=#276 id=276 data-nosnippet>276</a>            peak_spans,
+<a href=#277 id=277 data-nosnippet>277</a>        });
+<a href=#278 id=278 data-nosnippet>278</a>    };
+<a href=#279 id=279 data-nosnippet>279</a>    <span class="prelude-val">Ok</span>(Report {
+<a href=#280 id=280 data-nosnippet>280</a>        level,
+<a href=#281 id=281 data-nosnippet>281</a>        before,
+<a href=#282 id=282 data-nosnippet>282</a>        after,
+<a href=#283 id=283 data-nosnippet>283</a>        axial,
+<a href=#284 id=284 data-nosnippet>284</a>        grids: plans,
+<a href=#285 id=285 data-nosnippet>285</a>        peak_parent,
+<a href=#286 id=286 data-nosnippet>286</a>        peak_spans,
+<a href=#287 id=287 data-nosnippet>287</a>        angle_ceiling: ceiling(|k| angle_within(<span class="kw-2">&amp;</span>worst, k))
+<a href=#288 id=288 data-nosnippet>288</a>            .ok_or(Failure::Indeterminate(<span class="string">"final angle condition failed"</span>))<span class="question-mark">?</span>,
+<a href=#289 id=289 data-nosnippet>289</a>        volume_ceiling: LIMIT,
+<a href=#290 id=290 data-nosnippet>290</a>        design_corners,
+<a href=#291 id=291 data-nosnippet>291</a>        angular_warning: warning,
+<a href=#292 id=292 data-nosnippet>292</a>    })
+<a href=#293 id=293 data-nosnippet>293</a>}
+<a href=#294 id=294 data-nosnippet>294</a>
+<a href=#295 id=295 data-nosnippet>295</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>refine(
+<a href=#296 id=296 data-nosnippet>296</a>    <span class="kw-2">mut </span>body: NurbsBody,
+<a href=#297 id=297 data-nosnippet>297</a>    sketch: <span class="kw-2">&amp;</span>Sketch,
+<a href=#298 id=298 data-nosnippet>298</a>    axial_ratio: <span class="kw-2">&amp;</span>Q,
+<a href=#299 id=299 data-nosnippet>299</a>    locked: <span class="prelude-ty">Option</span>&lt;(<span class="kw-2">&amp;</span>[ParentGrid], usize)&gt;,
+<a href=#300 id=300 data-nosnippet>300</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(NurbsBody, RefinedSection), Failure&gt; {
+<a href=#301 id=301 data-nosnippet>301</a>    <span class="kw">let </span>corners = authored(sketch)<span class="question-mark">?</span>;
+<a href=#302 id=302 data-nosnippet>302</a>    <span class="kw">let </span><span class="kw-2">mut </span>grids = Vec::new();
+<a href=#303 id=303 data-nosnippet>303</a>    <span class="kw">for </span>p <span class="kw">in </span><span class="kw-2">&amp;</span>body.parents {
+<a href=#304 id=304 data-nosnippet>304</a>        <span class="kw">let </span>cells = spans(p, axial_ratio)<span class="question-mark">?</span>;
+<a href=#305 id=305 data-nosnippet>305</a>        <span class="comment">// Count nonempty intervals, not interior control points. They differ
+<a href=#306 id=306 data-nosnippet>306</a>        // for elevated degrees and repeated authored knots.
+<a href=#307 id=307 data-nosnippet>307</a>        </span><span class="kw">let </span>[a, b, z] = p
+<a href=#308 id=308 data-nosnippet>308</a>            .knots
+<a href=#309 id=309 data-nosnippet>309</a>            .each_ref()
+<a href=#310 id=310 data-nosnippet>310</a>            .map(|k| k.windows(<span class="number">2</span>).filter(|w| w[<span class="number">0</span>] != w[<span class="number">1</span>]).count());
+<a href=#311 id=311 data-nosnippet>311</a>        <span class="kw">if </span>z != <span class="number">1 </span>|| cells.len() != a * b {
+<a href=#312 id=312 data-nosnippet>312</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(Failure::Indeterminate(
+<a href=#313 id=313 data-nosnippet>313</a>                <span class="string">"expected one initial height interval"</span>,
+<a href=#314 id=314 data-nosnippet>314</a>            ));
+<a href=#315 id=315 data-nosnippet>315</a>        }
+<a href=#316 id=316 data-nosnippet>316</a>        grids.push(Grid {
+<a href=#317 id=317 data-nosnippet>317</a>            shape: [a, b],
+<a href=#318 id=318 data-nosnippet>318</a>            cells,
+<a href=#319 id=319 data-nosnippet>319</a>        });
+<a href=#320 id=320 data-nosnippet>320</a>    }
+<a href=#321 id=321 data-nosnippet>321</a>    <span class="kw">let </span><span class="kw-2">mut </span>report = assess(<span class="kw-2">&amp;</span>body, <span class="kw-2">&amp;</span>grids, <span class="kw-2">&amp;</span>corners, locked)<span class="question-mark">?</span>;
+<a href=#322 id=322 data-nosnippet>322</a>    <span class="kw">let </span>coarse = body.clone();
+<a href=#323 id=323 data-nosnippet>323</a>    <span class="kw">for </span>(p, g) <span class="kw">in </span>body.parents.iter_mut().zip(<span class="kw-2">&amp;</span>report.grids) {
+<a href=#324 id=324 data-nosnippet>324</a>        insert(p, g, report.axial)<span class="question-mark">?</span>;
+<a href=#325 id=325 data-nosnippet>325</a>    }
+<a href=#326 id=326 data-nosnippet>326</a>    report.volume_ceiling = verify(<span class="kw-2">&amp;</span>body, report.after, axial_ratio)<span class="question-mark">?</span>;
+<a href=#327 id=327 data-nosnippet>327</a>    <span class="prelude-val">Ok</span>((coarse, RefinedSection { body, report }))
+<a href=#328 id=328 data-nosnippet>328</a>}
+<a href=#329 id=329 data-nosnippet>329</a>
+<a href=#330 id=330 data-nosnippet>330</a><span class="doccomment">/// Re-audit the tensor result, not a per-cell prediction. Also used in
+<a href=#331 id=331 data-nosnippet>331</a>/// world coordinates once the planner has chosen a storable winner.
+<a href=#332 id=332 data-nosnippet>332</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>verify(body: <span class="kw-2">&amp;</span>NurbsBody, after: usize, axial_ratio: <span class="kw-2">&amp;</span>Q) -&gt; <span class="prelude-ty">Result</span>&lt;usize, Failure&gt; {
+<a href=#333 id=333 data-nosnippet>333</a>    <span class="kw">let </span><span class="kw-2">mut </span>volume = <span class="number">1</span>;
+<a href=#334 id=334 data-nosnippet>334</a>    <span class="kw">for </span>p <span class="kw">in </span><span class="kw-2">&amp;</span>body.parents {
+<a href=#335 id=335 data-nosnippet>335</a>        <span class="kw">for </span>(span, c) <span class="kw">in </span>spans(p, axial_ratio)<span class="question-mark">?</span>.iter().enumerate() {
+<a href=#336 id=336 data-nosnippet>336</a>            <span class="kw">if </span>!c.fits([<span class="number">1</span>; <span class="number">3</span>], volume) {
+<a href=#337 id=337 data-nosnippet>337</a>                <span class="kw">let </span>bound =
+<a href=#338 id=338 data-nosnippet>338</a>                    ceiling(|k| c.fits([<span class="number">1</span>; <span class="number">3</span>], k)).ok_or_else(|| Failure::UncertifiedVolume {
+<a href=#339 id=339 data-nosnippet>339</a>                        parent: p.id.clone(),
+<a href=#340 id=340 data-nosnippet>340</a>                        span,
+<a href=#341 id=341 data-nosnippet>341</a>                    })<span class="question-mark">?</span>;
+<a href=#342 id=342 data-nosnippet>342</a>                volume = volume.max(bound);
+<a href=#343 id=343 data-nosnippet>343</a>            }
+<a href=#344 id=344 data-nosnippet>344</a>        }
 <a href=#345 id=345 data-nosnippet>345</a>    }
-<a href=#346 id=346 data-nosnippet>346</a>    <span class="prelude-val">Ok</span>(volume)
-<a href=#347 id=347 data-nosnippet>347</a>}
-<a href=#348 id=348 data-nosnippet>348</a>
-<a href=#349 id=349 data-nosnippet>349</a><span class="doccomment">/// Refine the L1 candidate without changing dispatch, editing a stored body,
-<a href=#350 id=350 data-nosnippet>350</a>/// accepting analysis, or making a claim about alternative arrangements.
-<a href=#351 id=351 data-nosnippet>351</a></span><span class="kw">pub fn </span>refined_section(recipe: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;RefinedSection, Failure&gt; {
-<a href=#352 id=352 data-nosnippet>352</a>    <span class="kw">let </span>sketch =
-<a href=#353 id=353 data-nosnippet>353</a>        curved_skeleton::separated_section(recipe).map_err(|e| Failure::Section(e.into()))<span class="question-mark">?</span>;
-<a href=#354 id=354 data-nosnippet>354</a>    refined_sketch(sketch)
+<a href=#346 id=346 data-nosnippet>346</a>    <span class="kw">let </span>actual = body
+<a href=#347 id=347 data-nosnippet>347</a>        .validate_structure()
+<a href=#348 id=348 data-nosnippet>348</a>        .map_err(|e| Failure::Audit(e.into()))<span class="question-mark">?</span>;
+<a href=#349 id=349 data-nosnippet>349</a>    body.validate_interface_orientation()
+<a href=#350 id=350 data-nosnippet>350</a>        .map_err(|e| Failure::Audit(e.into()))<span class="question-mark">?</span>;
+<a href=#351 id=351 data-nosnippet>351</a>    <span class="kw">if </span>actual.spans != after {
+<a href=#352 id=352 data-nosnippet>352</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(Failure::Indeterminate(<span class="string">"refinement count mismatch"</span>));
+<a href=#353 id=353 data-nosnippet>353</a>    }
+<a href=#354 id=354 data-nosnippet>354</a>    <span class="prelude-val">Ok</span>(volume)
 <a href=#355 id=355 data-nosnippet>355</a>}
 <a href=#356 id=356 data-nosnippet>356</a>
-<a href=#357 id=357 data-nosnippet>357</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>refined_sketch(sketch: Sketch) -&gt; <span class="prelude-ty">Result</span>&lt;RefinedSection, Failure&gt; {
-<a href=#358 id=358 data-nosnippet>358</a>    <span class="kw">let </span>section = <span class="kw">super</span>::from_sketch(sketch.clone()).map_err(Failure::Section)<span class="question-mark">?</span>;
-<a href=#359 id=359 data-nosnippet>359</a>    <span class="kw">let </span><span class="kw-2">mut </span>body = section.witness;
-<a href=#360 id=360 data-nosnippet>360</a>    lift(<span class="kw-2">&amp;mut </span>body, <span class="kw-2">&amp;</span>sketch.height)<span class="question-mark">?</span>;
-<a href=#361 id=361 data-nosnippet>361</a>    refine(body, <span class="kw-2">&amp;</span>sketch, <span class="kw-2">&amp;</span>Q::one(), <span class="prelude-val">None</span>).map(|(<span class="kw">_</span>, certified)| certified)
-<a href=#362 id=362 data-nosnippet>362</a>}
+<a href=#357 id=357 data-nosnippet>357</a><span class="doccomment">/// Refine the L1 candidate without changing dispatch, editing a stored body,
+<a href=#358 id=358 data-nosnippet>358</a>/// accepting analysis, or making a claim about alternative arrangements.
+<a href=#359 id=359 data-nosnippet>359</a></span><span class="kw">pub fn </span>refined_section(recipe: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;RefinedSection, Failure&gt; {
+<a href=#360 id=360 data-nosnippet>360</a>    <span class="kw">let </span>sketch =
+<a href=#361 id=361 data-nosnippet>361</a>        curved_skeleton::separated_section(recipe).map_err(|e| Failure::Section(e.into()))<span class="question-mark">?</span>;
+<a href=#362 id=362 data-nosnippet>362</a>    refined_sketch(sketch)
+<a href=#363 id=363 data-nosnippet>363</a>}
+<a href=#364 id=364 data-nosnippet>364</a>
+<a href=#365 id=365 data-nosnippet>365</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>refined_sketch(sketch: Sketch) -&gt; <span class="prelude-ty">Result</span>&lt;RefinedSection, Failure&gt; {
+<a href=#366 id=366 data-nosnippet>366</a>    weighted(sketch, <span class="bool-val">false</span>, <span class="bool-val">false</span>)
+<a href=#367 id=367 data-nosnippet>367</a>}
+<a href=#368 id=368 data-nosnippet>368</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>weighted(
+<a href=#369 id=369 data-nosnippet>369</a>    sketch: Sketch,
+<a href=#370 id=370 data-nosnippet>370</a>    align: bool,
+<a href=#371 id=371 data-nosnippet>371</a>    column: bool,
+<a href=#372 id=372 data-nosnippet>372</a>) -&gt; <span class="prelude-ty">Result</span>&lt;RefinedSection, Failure&gt; {
+<a href=#373 id=373 data-nosnippet>373</a>    <span class="kw">let </span>section =
+<a href=#374 id=374 data-nosnippet>374</a>        <span class="kw">super</span>::weighted_sketch(sketch.clone(), align, column).map_err(Failure::Section)<span class="question-mark">?</span>;
+<a href=#375 id=375 data-nosnippet>375</a>    <span class="kw">let </span><span class="kw-2">mut </span>body = section.witness;
+<a href=#376 id=376 data-nosnippet>376</a>    lift(<span class="kw-2">&amp;mut </span>body, <span class="kw-2">&amp;</span>sketch.height)<span class="question-mark">?</span>;
+<a href=#377 id=377 data-nosnippet>377</a>    refine(body, <span class="kw-2">&amp;</span>sketch, <span class="kw-2">&amp;</span>Q::one(), <span class="prelude-val">None</span>).map(|(<span class="kw">_</span>, certified)| certified)
+<a href=#378 id=378 data-nosnippet>378</a>}
 </code></pre></div></section></main></body></html>

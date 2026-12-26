@@ -67,16 +67,16 @@
 <a href=#64 id=64 data-nosnippet>64</a>    {
 <a href=#65 id=65 data-nosnippet>65</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"only additions above stock are supported"</span>.into());
 <a href=#66 id=66 data-nosnippet>66</a>    }
-<a href=#67 id=67 data-nosnippet>67</a>    <span class="kw">if </span>input
-<a href=#68 id=68 data-nosnippet>68</a>        .operations
-<a href=#69 id=69 data-nosnippet>69</a>        .iter()
-<a href=#70 id=70 data-nosnippet>70</a>        .any(|o| !o.add &amp;&amp; o.z[<span class="number">1</span>] &gt; input.height)
-<a href=#71 id=71 data-nosnippet>71</a>    {
-<a href=#72 id=72 data-nosnippet>72</a>        <span class="kw">return </span>crossing::plan_crossing(input);
-<a href=#73 id=73 data-nosnippet>73</a>    }
-<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">let </span>input = <span class="kw">match </span>curved_skeleton::disjoint_boundaries(input.clone()) {
-<a href=#75 id=75 data-nosnippet>75</a>        <span class="prelude-val">Ok</span>(s) =&gt; s,
-<a href=#76 id=76 data-nosnippet>76</a>        <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; <span class="kw">return </span>clip::strip(input),
+<a href=#67 id=67 data-nosnippet>67</a>    <span class="comment">// Choose the topology before planning any chart. Never retry a failed
+<a href=#68 id=68 data-nosnippet>68</a>    // regularity, storage or incidence check on a different partition.
+<a href=#69 id=69 data-nosnippet>69</a>    </span><span class="kw">let </span>input = <span class="kw">match </span>curved_skeleton::disjoint_boundaries(input.clone()) {
+<a href=#70 id=70 data-nosnippet>70</a>        <span class="prelude-val">Ok</span>(s) =&gt; s,
+<a href=#71 id=71 data-nosnippet>71</a>        <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; {
+<a href=#72 id=72 data-nosnippet>72</a>            <span class="kw">if let </span><span class="prelude-val">Ok</span>(plan) = clip::strip(input.clone()) {
+<a href=#73 id=73 data-nosnippet>73</a>                <span class="kw">return </span><span class="prelude-val">Ok</span>(plan);
+<a href=#74 id=74 data-nosnippet>74</a>            }
+<a href=#75 id=75 data-nosnippet>75</a>            <span class="kw">return </span>arrangement::assemble(input);
+<a href=#76 id=76 data-nosnippet>76</a>        }
 <a href=#77 id=77 data-nosnippet>77</a>    };
 <a href=#78 id=78 data-nosnippet>78</a>    <span class="kw">let </span>loops: Vec&lt;<span class="kw">_</span>&gt; = std::iter::once(<span class="kw-2">&amp;</span>input.outer)
 <a href=#79 id=79 data-nosnippet>79</a>        .chain(input.operations.iter().map(|o| <span class="kw-2">&amp;</span>o.contour))
@@ -134,6 +134,6 @@
 <a href=#131 id=131 data-nosnippet>131</a>    <span class="prelude-val">Ok</span>((cells, shared))
 <a href=#132 id=132 data-nosnippet>132</a>}
 <a href=#133 id=133 data-nosnippet>133</a>
-<a href=#134 id=134 data-nosnippet>134</a><span class="kw">mod </span>clip;
-<a href=#135 id=135 data-nosnippet>135</a><span class="kw">mod </span>crossing;
+<a href=#134 id=134 data-nosnippet>134</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">mod </span>arrangement;
+<a href=#135 id=135 data-nosnippet>135</a><span class="kw">mod </span>clip;
 </code></pre></div></section></main></body></html>

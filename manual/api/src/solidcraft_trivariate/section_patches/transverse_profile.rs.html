@@ -211,7 +211,7 @@
 <a href=#208 id=208 data-nosnippet>208</a>    }
 <a href=#209 id=209 data-nosnippet>209</a>    limits(coords.into_iter())
 <a href=#210 id=210 data-nosnippet>210</a>}
-<a href=#211 id=211 data-nosnippet>211</a><span class="kw">fn </span>decimals(x: <span class="kw-2">&amp;</span>Q) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
+<a href=#211 id=211 data-nosnippet>211</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>decimals(x: <span class="kw-2">&amp;</span>Q) -&gt; <span class="prelude-ty">Result</span>&lt;Json&gt; {
 <a href=#212 id=212 data-nosnippet>212</a>    <span class="kw">let </span>q = <span class="kw">crate</span>::tolerance::QUANTUM;
 <a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">let </span>ticks = x * Q::new(q.denominator.into(), q.numerator.into());
 <a href=#214 id=214 data-nosnippet>214</a>    <span class="kw">if </span>!ticks.is_integer() {

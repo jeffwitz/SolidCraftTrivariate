@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["layered_section"],"struct":["LayeredSection"]};
+window.SIDEBAR_ITEMS = {"fn":["aligned_layered_section","bounded_columns","bounded_layered_section","layered_section","material_cells","normalize_clocks","placed_cells","placed_cells_with_cap"],"struct":["ClockChange","Contact","LayeredSection","TranslationCertificate"]};

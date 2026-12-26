@@ -29,11 +29,24 @@ it atomically and retain the prior valid revision. A solver band cannot add
 the missing fillet, replace the native geometry or silently approximate it.
 Conversely, an unsupported analysis must leave a valid CAD revision usable.
 
+For the first smooth-contact profile, use a strip of constant normal
+depth along each treated rail, including straight portions. Choose its
+depth during design compilation from clearance and protected supports.
+For the convex slot template, investigate depths above R through 2R.
+A strip reaching only the radius R can collapse the remaining support.
+No interval alone certifies the map. Retain the joint map and field
+checks below. A normal support is a restriction of this construction,
+not a universal requirement of elasticity. Distinguish multiple incident
+walls, movable guides, protected walls and unresolved terminations in
+diagnostics. Counting candidate rails does not prove constructibility.
+
 ## Meshing recipe
 
 1. Bind the study to its source revision. Derive added treatment cells only
    in the local support of selected edges. Keep refinement of incident
-   neighbours local to that support. Preserve the rest of the design.
+   neighbours local to that support. Separately refine the baseline field
+   on the entire body in every direction, including along the rail, for
+   convergence studies. Neither operation modifies the design.
 2. Use certified restrictions of the saved map with parent identity, span,
    parameter bounds, orientation, face lineage and trace correspondence.
    Prove complete nonoverlapping coverage and identical physical boundaries.
@@ -57,5 +70,20 @@ analysis refinement, different mesh levels and a failed mesh request.
 Compare native and STEP bytes, parent count, incidence, lineage, volume
 and exact interface restrictions. Verify that only analysis counts change.
 Check the affine elasticity test separately from stress qualification.
+
+Before a loaded test, run a mandatory non-affine smooth field regression.
+Use a known physical displacement and independently differentiated stress.
+Retain negative controls with neither constraint and with only the kernel
+constraint. Check the actual two sets of independent scalar rows after
+trace coupling, affine reproduction and convergence of the global stress
+norm. Probe multiple directions near contact and all incident neighbours.
+Keep the fixed physical probes of the loaded test separate from any
+element-relative diagnostic. Record field degree, mesh counts and cost.
+An affine patch test alone cannot detect missing contact equations.
+
+On the loaded specimen, include the one-sided limits at all transverse
+knots along the shared wall. A small energy or von Mises error cannot
+override a failed component check. Report signed values and locations.
+
 Keep an oblique-wall case among the three loaded concave tests. No fixed
 number of arc elements substitutes for the field and refinement checks.

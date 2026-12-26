@@ -6,7 +6,7 @@ and the unified section planner opt-in.
 
 ## Active contracts
 
-- [Local IGA treatment cells](decisions/2026-12-26-iga-treatment-cells.md) · 26 December 2026, owner decision. Extra volumes belong exclusively to the meshing recipe. The design must contain the complete treatment independently. The public slot prototype remains external. General support construction and loaded concave qualification are open. No owner decision pending.
+- [Local IGA treatment cells](decisions/2026-12-26-iga-treatment-cells.md) · 26 December 2026, owner decision. Extra volumes belong exclusively to the meshing recipe. The design must contain the complete treatment independently. The public slot and loaded annular boss prototypes remain external. General support construction and loaded concave qualification are open. No owner decision pending.
 - [Concave fillet stress decision](decisions/2026-12-26-concave-fillet-stress.md) · 26 December 2026. Check strip compatibility and both field conditions together. Probe every incident side and separate loads ending on contact. The three loaded 3D cases and the non-affine Rust field remain open. No product admission or further threshold decision.
 - [Fixed owner decisions D1–D10, U0 and U1](decisions/fixed-owner-decisions.md) remain binding.
   One native geometry per recipe revision; deform before repartitioning;
@@ -34,6 +34,8 @@ and the unified section planner opt-in.
 | Delivery | [Native body and feature decisions](decisions/fixed-owner-decisions.md) | Active STEP or replay changes require full T3. CAD validity is not solver admission. |
 
 ## Current work
+
+- [Treatment mesh checks](decisions/2026-12-26-iga-treatment-cells.md#acceptance-checks) now require a whole-body refinement sequence and a non-affine control before a loaded test. An external Python experiment retained the slot design and exercised both contact equations. A synthetic circular foot with a through bore changes the partial wall while retaining the eight original parents. Under top pressure its one-sided shear can have the wrong sign on the shared wall even with small energy error. Keep this failure visible. Check through-thickness resolution, knots and conditioning against the independent axisymmetric reference before extending to oblique walls, a step and a pocket. No Rust solver or host change. No owner decision pending.
 
 - [Wide column construction](capabilities/material-cells.md#checked-wide-construction) runs the shared planner, native assembly, JSON and split-edge STEP with checked i128 controls. Use `wide_columns HISTORY STEM --placed` for the independent replay. The 11 public mechanics histories, 16 boss cases and five width probes matched the experimental native bytes, contacts, clocks and STEP data sections. Independent FreeCAD construction with the declared placements gave one valid solid and zero measured difference in both directions for each. The five width probes used `check_placed_cells.magnified_limits`. The seeded constructor test covers 50 boxes in two frames. These are engineering regressions. Keep ordinary storage and host defaults until the private replay and full T3. No new shape classes before the mechanics gates.
 

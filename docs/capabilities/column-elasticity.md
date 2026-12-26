@@ -66,21 +66,20 @@ for the optional regression driver, run
 tool=tools/column-elasticity
 cargo test --release --locked --manifest-path "$tool/Cargo.toml"
 cargo build --release --locked --manifest-path "$tool/Cargo.toml"
-cargo build --release --locked --example layered_section
+cargo build --release --locked --example wide_columns
 python3 "$tool/replay.py" "$tool/target/release/column-elasticity" \
-    --builder target/release/examples/layered_section --use-wide-fixture
+    --builder target/release/examples/wide_columns
 ```
 
 The seeded tests solve 50 stepped pairs in two translated, rotated and
 scaled frames. Check volume and degree counts analytically and refuse
 tilted columns, invalid spacing and incompatible heights. The public
 driver uses 11 histories from tests/regressions at both 4 and 6 mm.
-The two-flat disk is a disclosed native snapshot from the checked-width
-experiment at `5b0b3e497`, generated from
-`material_cells/24_two_flats_on_round_stock.export.json` with `--placed`.
-Omit `--use-wide-fixture` to require a complete builder replay. The
-ordinary i64 builder still refuses this disk. To test independent native
-files, replace the builder arguments with `--bodies DIRECTORY`.
+The driver regenerates all bodies through the checked-width constructor.
+The two-flat disk snapshot from the checked-width experiment at
+`5b0b3e497` serves only as an expected value in the constructor regression.
+To test independent native files, replace the builder arguments with
+`--bodies DIRECTORY`.
 
 The reviewer supplied `column_field.py` in `CdC_calcul_pour_Astra.zip`.
 For each stored body and spacing h, instantiate Model(body,h) and call

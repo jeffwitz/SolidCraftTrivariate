@@ -14,11 +14,6 @@ def make_bodies(args, out, names):
     for name in sorted(names):
         prefix, source = name.split("_", 1)
         folder = {"gestures": "material_cells", "placement": "placed_cells"}[prefix]
-        fixture = REF / (name + ".body.json")
-        if args.use_wide_fixture and fixture.is_file():
-            print("Reading the checked-width fixture", fixture.name, flush=True)
-            (out / fixture.name).write_bytes(fixture.read_bytes())
-            continue
         subprocess.run(
             [args.builder, INPUTS / folder / (source + ".export.json"), out / name, "--placed"],
             check=True, stdout=subprocess.DEVNULL,
@@ -49,10 +44,7 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--bodies", type=Path)
     source.add_argument("--builder", type=Path)
-    parser.add_argument("--use-wide-fixture", action="store_true")
     args = parser.parse_args()
-    if args.use_wide_fixture and not args.builder:
-        parser.error("--use-wide-fixture requires --builder")
     rows = {}
     for line in (REF / "prototype.txt").read_text().splitlines():
         h, name, *data = line.split()

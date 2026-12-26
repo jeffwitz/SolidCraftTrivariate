@@ -9,7 +9,11 @@ use num_integer::Integer;
 use num_traits::{One, Signed};
 
 impl Prism {
-    pub(crate) fn from_span(degrees: [usize; 3], c: &[[i64; 4]], axial_ratio: &Q) -> Result<Self> {
+    pub(crate) fn from_span<C: crate::exact::vector::Coefficient + Copy>(
+        degrees: [usize; 3],
+        c: &[[C; 4]],
+        axial_ratio: &Q,
+    ) -> Result<Self> {
         if degrees == [1; 3] && c.iter().all(|p| p[3] == c[0][3]) {
             return Self::from_controls(c, axial_ratio);
         }
@@ -23,10 +27,12 @@ impl Prism {
         if high <= low
             || c.chunks_exact(2).any(|p| {
                 let [x, y, z, t] = p[0];
-                t <= 0
-                    || i128::from(z) * i128::from(w) != i128::from(t) * i128::from(low)
+                t <= C::zero()
+                    || Into::<Z>::into(z) * Into::<Z>::into(w)
+                        != Into::<Z>::into(t) * Into::<Z>::into(low)
                     || p[1] != [x, y, p[1][2], t]
-                    || i128::from(p[1][2]) * i128::from(w) != i128::from(t) * i128::from(high)
+                    || Into::<Z>::into(p[1][2]) * Into::<Z>::into(w)
+                        != Into::<Z>::into(t) * Into::<Z>::into(high)
             })
         {
             return Err("expected a positive orthogonal prism");
@@ -36,7 +42,8 @@ impl Prism {
             let [x, y, _, t] = h[i];
             [x, y].map(|n| Q::new(n.into(), t.into()))
         });
-        let height2 = Q::new(Z::from(high) - low, w.into()).pow(2) * axial_ratio;
+        let height2 =
+            Q::new(Into::<Z>::into(high) - Into::<Z>::into(low), w.into()).pow(2) * axial_ratio;
         let nets = polynomials([a, b], &h)?;
         let mut bounds = vec![];
         enclose(nets, &height2, 12, &mut 256, &mut bounds)?;
@@ -53,7 +60,10 @@ impl Prism {
     }
 }
 
-fn polynomials([a, b]: [usize; 2], h: &[[i64; 4]]) -> Result<[Net; 5]> {
+fn polynomials<C: crate::exact::vector::Coefficient + Copy>(
+    [a, b]: [usize; 2],
+    h: &[[C; 4]],
+) -> Result<[Net; 5]> {
     let xy = columns([a, b], h)?;
     let [f, g, d] = metrics(&xy)?;
     let [x, y, u, v] = xy;

@@ -20,7 +20,11 @@ use crate::json::{object, Json};
 use crate::nurbs_body::geometry::stored;
 use crate::nurbs_body::{DesignBoundaryRegion, NurbsBody};
 use crate::nurbs_interface::{BoundaryRegion, VolumeInterface};
-use crate::nurbs_volume::NurbsVolume;
+use crate::{
+    exact::vector::{encode_controls, Coefficient},
+    nurbs_body::TensorBody,
+    nurbs_volume::TensorParent,
+};
 use std::collections::BTreeMap;
 
 type Result<T> = std::result::Result<T, &'static str>;
@@ -64,7 +68,12 @@ pub(super) fn knots(breaks: &[Q], degree: usize) -> Result<Vec<Ratio>> {
 }
 
 /// One parent: the patch cells joined into a C0 B-spline volume.
-fn parent(id: String, patch: &CoonsPatch, z: &[Q; 2], at_least: [usize; 2]) -> Result<NurbsVolume> {
+fn parent<C: Coefficient>(
+    id: String,
+    patch: &CoonsPatch,
+    z: &[Q; 2],
+    at_least: [usize; 2],
+) -> Result<TensorParent<C>> {
     let (nu, nv) = (patch.u_breaks.len() - 1, patch.v_breaks.len() - 1);
     let pu = patch
         .nets
@@ -105,7 +114,7 @@ fn parent(id: String, patch: &CoonsPatch, z: &[Q; 2], at_least: [usize; 2]) -> R
             controls.push([h[0].clone(), h[1].clone(), zk * &h[2], h[2].clone()]);
         }
     }
-    let volume = NurbsVolume {
+    let volume = TensorParent {
         id,
         degrees: [pu, pv, 1],
         knots: [
@@ -114,7 +123,8 @@ fn parent(id: String, patch: &CoonsPatch, z: &[Q; 2], at_least: [usize; 2]) -> R
             vec![Ratio::zero(), Ratio::zero(), Ratio::one(), Ratio::one()],
         ],
         shape: [su, sv, 2],
-        controls: crate::curved_skeleton::integral_controls(&controls).map_err(|e| e)?,
+        controls: encode_controls(&controls, [0; 3])
+            .map_err(|_| "curved_skeleton_coefficient_overflow")?,
     };
     volume
         .validate()
@@ -466,23 +476,6 @@ fn moves(base: &CoonsPatch, other: &CoonsPatch) -> Result<bool> {
 }
 
 fn build(plan: &Planned, caps: &[CapLayer], certified: bool) -> Result<NurbsBody> {
-    let sketch = &plan.sketch;
-    let base = sketch.base_operation_id.as_str();
-    let top = plan.layers.len() - 1;
-    let owner: BTreeMap<usize, (usize, usize)> = plan
-        .items
-        .iter()
-        .enumerate()
-        .flat_map(|(i, item)| {
-            item.face
-                .cycle
-                .iter()
-                .enumerate()
-                .map(move |(k, &h)| (h, (i, k)))
-        })
-        .collect();
-    let patch_of: BTreeMap<(usize, usize), &CoonsPatch> =
-        plan.patches.iter().map(|(i, l, p)| ((*i, *l), p)).collect();
     let mut parents = Vec::new();
     for (i, l, patch) in &plan.patches {
         let target = plan.degree_targets.as_ref().map_or([0, 0], |t| t[*i]);
@@ -543,6 +536,50 @@ fn build(plan: &Planned, caps: &[CapLayer], certified: bool) -> Result<NurbsBody
             parents.push(parent(parent_id(*i, *l), patch, z, target)?);
         }
     }
+    connect_parents(plan, caps, parents)
+}
+
+/// Regular section charts have one untreated extrusion layer. Keep the
+/// same topology and provenance writer for both coefficient widths.
+pub(super) fn checked_prisms<C: Coefficient>(plan: Planned) -> Result<TensorBody<C>> {
+    if plan.uncertified() > 0 {
+        return Err("section_patches_uncertified_patch");
+    }
+    if plan.sketch.operations.iter().any(|op| op.add) {
+        return Err("section_patches_material_addition_unsupported");
+    }
+    let parents = plan
+        .patches
+        .iter()
+        .map(|(i, l, patch)| {
+            let target = plan.degree_targets.as_ref().map_or([0, 0], |t| t[*i]);
+            parent(parent_id(*i, *l), patch, &plan.layers[*l], target)
+        })
+        .collect::<Result<_>>()?;
+    connect_parents(&plan, &[], parents)
+}
+fn connect_parents<C: Coefficient>(
+    plan: &Planned,
+    caps: &[CapLayer],
+    parents: Vec<TensorParent<C>>,
+) -> Result<TensorBody<C>> {
+    let sketch = &plan.sketch;
+    let base = sketch.base_operation_id.as_str();
+    let top = plan.layers.len() - 1;
+    let owner: BTreeMap<usize, (usize, usize)> = plan
+        .items
+        .iter()
+        .enumerate()
+        .flat_map(|(i, item)| {
+            item.face
+                .cycle
+                .iter()
+                .enumerate()
+                .map(move |(k, &h)| (h, (i, k)))
+        })
+        .collect();
+    let patch_of: BTreeMap<(usize, usize), &CoonsPatch> =
+        plan.patches.iter().map(|(i, l, p)| ((*i, *l), p)).collect();
     let mut interfaces = Vec::new();
     let mut regions = Vec::new();
     for (&(i, l), patch) in &patch_of {
@@ -753,7 +790,7 @@ fn build(plan: &Planned, caps: &[CapLayer], certified: bool) -> Result<NurbsBody
             }
         }
     }
-    let body = NurbsBody {
+    let body = TensorBody {
         parents,
         interfaces,
         boundary_regions: regions,

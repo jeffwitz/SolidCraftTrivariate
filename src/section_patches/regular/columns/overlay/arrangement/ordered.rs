@@ -333,12 +333,12 @@ fn boundary(
     Ok((groups, shared))
 }
 
-pub(in crate::section_patches::regular::columns) fn build(
+pub(in crate::section_patches::regular::columns) fn build<C: Coefficient + Copy>(
     history: Vec<Feature>,
     bounded_events: bool,
     reverse_clock: bool,
     contacts: Option<(Option<&Q>, &mut Vec<Contact>)>,
-) -> Result<(LayeredSection, Vec<TranslationCertificate>)> {
+) -> Result<(LayeredSection<C>, Vec<TranslationCertificate>)> {
     let stock = &history[0];
     let mut skeleton = Sketch {
         base_operation_id: stock.id.clone(),

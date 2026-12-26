@@ -279,5 +279,6 @@ alias. Require full side coverage, structural incidence, consistent
 orientation and unchanged JSON in the diagnostic. Refuse mismatched
 traces, missing side regions and extraction overflow. Run the existing
 50 seeded interfaces with wide gauges and single-unit perturbations via
-`cargo test --locked --test nurbs_parent_interfaces`. Chart construction
-and STEP are still separate migration steps.
+`cargo test --locked --test nurbs_parent_interfaces`. The [checked column constructor](material-cells.md#checked-wide-construction)
+uses these records through the split-edge STEP export. Host paths still
+use the narrower alias.

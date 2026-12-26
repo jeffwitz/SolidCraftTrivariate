@@ -181,3 +181,31 @@ fn simple_knots_reproduce_a_cubic_and_its_gradient() {
         }
     }
 }
+
+#[test]
+fn refine_partial_pairs_and_reject_invalid_probes() -> Result<()> {
+    let mut seed = 4984u32;
+    for _ in 0..50 {
+        let dims: [i128; 3] = std::array::from_fn(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            i128::from(seed % 7 + 1)
+        });
+        for (s, rot, o) in [(1, false, 0), (3, true, -11)] {
+            let size = dims.map(|x| x * s);
+            let b = stepped(size, rot, o);
+            let old = b.to_json();
+            let f = adaptive::refine(&b, 9. * s as f64)?;
+            let r = &f.solution;
+            assert_eq!(r.shared, 1);
+            assert!(r.audit.jump < 1e-12 && r.audit.affine < 1e-11);
+            assert!((r.volume / (3 * size.iter().product::<i128>()) as f64 - 1.).abs() < 1e-11);
+            f.report(&b, "1", [0.2, 0.8, o as f64 + 0.5])?;
+            assert!(f
+                .report(&b, "1", [0.2, 0.8, (o + 2 * size[2]) as f64])
+                .is_err());
+            assert!(f.report(&b, "0", [1.1, 0., o as f64]).is_err());
+            assert_eq!(old, b.to_json());
+        }
+    }
+    Ok(())
+}

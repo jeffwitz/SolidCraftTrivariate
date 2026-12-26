@@ -7,8 +7,8 @@ use faer::{
 use integration::{axial, integrate, Audit, Axial, Planar};
 const E: f64 = 210000.;
 const NU: f64 = 0.3;
-const MU: f64 = E / 2. / (1. + NU);
-const LAMBDA: f64 = E * NU / (1. + NU) / (1. - 2. * NU);
+pub(crate) const MU: f64 = E / 2. / (1. + NU);
+pub(crate) const LAMBDA: f64 = E * NU / (1. + NU) / (1. - 2. * NU);
 #[derive(Default)]
 struct System {
     nodes: BTreeMap<(usize, usize), usize>,
@@ -17,6 +17,7 @@ struct System {
     volume: f64,
 }
 pub struct Solution {
+    pub nodes: BTreeMap<(usize, usize), usize>,
     pub work: f64,
     pub residual: f64,
     pub volume: f64,
@@ -110,6 +111,7 @@ impl System {
             return Err(format!("invalid work or residual {residual}").into());
         }
         Ok(Solution {
+            nodes: self.nodes,
             work,
             residual,
             volume: self.volume,
@@ -172,6 +174,14 @@ pub fn run(body: &WideNurbsBody, h: f64) -> Result<Solution> {
 }
 
 pub fn smooth(body: &WideNurbsBody, h: f64) -> Result<Solution> {
+    Ok(refined(body, h, &BTreeSet::new())?.solution)
+}
+
+pub fn refined(
+    body: &WideNurbsBody,
+    h: f64,
+    marked: &BTreeSet<usize>,
+) -> Result<crate::adaptive::Field> {
     if !h.is_finite()
         || h <= 0.
         || body
@@ -184,7 +194,7 @@ pub fn smooth(body: &WideNurbsBody, h: f64) -> Result<Solution> {
     body.validate_interface_orientation()?;
     let cells = plan(body, 3, f64::MAX)?;
     let tr = traces::Traces::build(body, &cells, 3)?;
-    let mut reg = cubic::Registry::new(&tr);
+    let mut reg = cubic::Registry::new(&tr, marked);
     let bounds = tr
         .nodes
         .keys()
@@ -194,11 +204,13 @@ pub fn smooth(body: &WideNurbsBody, h: f64) -> Result<Solution> {
     let mut audit = Audit::default();
     let mut levels = BTreeSet::new();
     let mut planar = Vec::new();
+    let mut patches = vec![];
+    let mut slabs = vec![];
     let mut budget = 0;
     for (i, c) in cells.iter().enumerate() {
         levels.extend(c.z.clone());
         let sides = &tr.edges[4 * i..4 * i + 4];
-        let patch = cubic::Patch::new(c, sides, h, &mut reg)?;
+        let patch = cubic::Patch::new(c, sides, h, marked.contains(&i), &mut reg)?;
         budget += patch.ids.len().pow(2);
         if budget > 4000000 {
             return Err("cubic integration budget".into());
@@ -213,12 +225,18 @@ pub fn smooth(body: &WideNurbsBody, h: f64) -> Result<Solution> {
             6,
             |uv| patch.sample(uv),
         )?);
+        patches.push(patch);
     }
     let mut system = System::default();
     let mut offset = 0;
     for pair in levels.into_iter().collect::<Vec<_>>().windows(2) {
         let len = real(&(&pair[1] - &pair[0]));
         let n = count(len, h)?;
+        slabs.push(crate::adaptive::Slab {
+            offset,
+            n,
+            z: [real(&pair[0]), real(&pair[1])],
+        });
         for k in 0..n {
             let ax = cubic::axial(n, k, &mut audit)?;
             for (e, c) in planar.iter().zip(&cells) {
@@ -232,5 +250,10 @@ pub fn smooth(body: &WideNurbsBody, h: f64) -> Result<Solution> {
     if audit.affine > 1e-8 || audit.jump > 1e-8 {
         return Err(format!("cubic patch error {}, jump {}", audit.affine, audit.jump).into());
     }
-    system.solve(audit, tr)
+    Ok(crate::adaptive::Field {
+        cells,
+        patches,
+        slabs,
+        solution: system.solve(audit, tr)?,
+    })
 }

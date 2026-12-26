@@ -134,3 +134,31 @@ in this tool directory for the two public partial-wall cases at 6 and
 4 mm. The independent Python control values come from the frozen partial
 column study at c51029347. Both counts and work must agree. These checks
 are engineering regressions only.
+
+## Optional stress refinement
+
+Use `--adaptive H BODY...` with the cubic input and refusals above.
+Compute both H and 2H/3 fields. In each occupied planar span take the
+maximum squared Frobenius change of Cauchy stress on the tensor product of
+the 5%, 50%, 95% stations of each finer cell in all three directions.
+Sort by decreasing score with ties in span order. Select the shortest
+prefix containing half their sum. Skip a zero total. Double the selected
+in-plane interval counts on the finer field and the counts of incident
+shared trace roots, leaving the height grid unchanged. Reassemble and
+solve once. Report marked spans and their unsquared changes on stderr.
+This heuristic has no tolerance guarantee. Coincident grids can give
+zero change and a localized error can remain between stations.
+
+For either cubic option insert repeated `--at PARENT U V Z` before H,
+using native parent parameters and physical height. Print position,
+displacement and row-major stress on stderr. A knot returns the first
+incident span in traversal order. Use separate parent IDs to inspect both
+sides of a wall. Reject outside probes, nonfinite changes and budget
+overruns. Keep the same regularity limits and immutable source.
+
+Run the 50 seeded partial pairs and transformed copies with Cargo.
+`adaptive_replay.py SOLVER PATH_TO_CUBIC_PARTIAL_OUTPUTS` additionally
+checks 200 common interior stations per body against saved Python fields
+at H=6 and H=4, and reports the changes relative to the independent
+tetrahedral arrays. FEM data are read only after marking and solving.
+The replay does not rank solvers or certify stress accuracy.

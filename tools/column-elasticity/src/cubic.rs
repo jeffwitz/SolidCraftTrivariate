@@ -86,15 +86,20 @@ pub struct Registry {
     pub points: Vec<[f64; 2]>,
     nodes: Vec<[f64; 2]>,
     corners: BTreeMap<usize, usize>,
+    refined: BTreeSet<usize>,
     chains: BTreeMap<usize, (Vec<usize>, Vec<f64>)>,
 }
 impl Registry {
-    pub fn new(tr: &Traces) -> Self {
+    pub fn new(tr: &Traces, marked: &BTreeSet<usize>) -> Self {
         let mut nodes = vec![[0.; 2]; tr.nodes.len()];
         for (p, &i) in &tr.nodes {
             nodes[i] = p.each_ref().map(real);
         }
         Self {
+            refined: marked
+                .iter()
+                .flat_map(|i| tr.edges[4 * i..4 * i + 4].iter().flatten().map(|s| s.root))
+                .collect(),
             points: vec![],
             nodes,
             corners: BTreeMap::new(),
@@ -121,7 +126,8 @@ impl Registry {
                 data.reverse();
                 ends.reverse();
             }
-            let n = count(length(|x| combine(&data, &lag(x)))?, h)?;
+            let n = count(length(|x| combine(&data, &lag(x)))?, h)?
+                * if self.refined.contains(&s.root) { 2 } else { 1 };
             let mut ids = Vec::new();
             let mut w = Vec::new();
             for (i, row) in lift(n).iter().enumerate() {
@@ -173,7 +179,13 @@ fn control(data: &[[f64; 3]], a: &[f64; 4], b: &[f64; 4]) -> [f64; 3] {
 }
 
 impl Patch {
-    pub fn new(cell: &Cell, sides: &[Vec<Segment>], h: f64, reg: &mut Registry) -> Result<Self> {
+    pub fn new(
+        cell: &Cell,
+        sides: &[Vec<Segment>],
+        h: f64,
+        refine: bool,
+        reg: &mut Registry,
+    ) -> Result<Self> {
         let data = cell
             .net
             .iter()
@@ -188,6 +200,9 @@ impl Patch {
                 })?;
                 *v = (*v).max(count(len, h)?);
             }
+        }
+        if refine {
+            n = n.map(|x| 2 * x);
         }
         if (n[0] + 3) * (n[1] + 3) > 2048 {
             return Err("cubic span budget".into());

@@ -154,13 +154,13 @@
 <a href=#151 id=151 data-nosnippet>151</a>
 <a href=#152 id=152 data-nosnippet>152</a><span class="doccomment">/// Exact Bernstein coefficients of the numerator `P_axis W - P W_axis`
 <a href=#153 id=153 data-nosnippet>153</a>/// for one rational coordinate `P/W`.
-<a href=#154 id=154 data-nosnippet>154</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>homogeneous_coordinate_derivative_numerator(
+<a href=#154 id=154 data-nosnippet>154</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>homogeneous_coordinate_derivative_numerator&lt;C: <span class="kw">super</span>::vector::Coefficient + Copy&gt;(
 <a href=#155 id=155 data-nosnippet>155</a>    degrees: [usize; <span class="number">3</span>],
-<a href=#156 id=156 data-nosnippet>156</a>    controls: <span class="kw-2">&amp;</span>[[i64; <span class="number">4</span>]],
+<a href=#156 id=156 data-nosnippet>156</a>    controls: <span class="kw-2">&amp;</span>[[C; <span class="number">4</span>]],
 <a href=#157 id=157 data-nosnippet>157</a>    component: usize,
 <a href=#158 id=158 data-nosnippet>158</a>    axis: usize,
 <a href=#159 id=159 data-nosnippet>159</a>) -&gt; <span class="prelude-ty">Result</span>&lt;([usize; <span class="number">3</span>], Vec&lt;BigRational&gt;), <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
-<a href=#160 id=160 data-nosnippet>160</a>    <span class="kw">if </span>component &gt;= <span class="number">3 </span>|| axis &gt;= <span class="number">3 </span>|| controls.iter().any(|point| point[<span class="number">3</span>] &lt;= <span class="number">0</span>) {
+<a href=#160 id=160 data-nosnippet>160</a>    <span class="kw">if </span>component &gt;= <span class="number">3 </span>|| axis &gt;= <span class="number">3 </span>|| controls.iter().any(|point| point[<span class="number">3</span>] &lt;= C::zero()) {
 <a href=#161 id=161 data-nosnippet>161</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid homogeneous coordinate derivative input"</span>);
 <a href=#162 id=162 data-nosnippet>162</a>    }
 <a href=#163 id=163 data-nosnippet>163</a>    <span class="kw">if </span>controls.len() != coefficient_count(degrees)<span class="question-mark">? </span>{
@@ -173,14 +173,14 @@
 <a href=#170 id=170 data-nosnippet>170</a>        degrees,
 <a href=#171 id=171 data-nosnippet>171</a>        controls
 <a href=#172 id=172 data-nosnippet>172</a>            .iter()
-<a href=#173 id=173 data-nosnippet>173</a>            .map(|point| BigRational::from_integer(BigInt::from(point[component])))
+<a href=#173 id=173 data-nosnippet>173</a>            .map(|point| BigRational::from_integer(point[component].into()))
 <a href=#174 id=174 data-nosnippet>174</a>            .collect(),
 <a href=#175 id=175 data-nosnippet>175</a>    )<span class="question-mark">?</span>;
 <a href=#176 id=176 data-nosnippet>176</a>    <span class="kw">let </span>weight = TensorBernstein::new(
 <a href=#177 id=177 data-nosnippet>177</a>        degrees,
 <a href=#178 id=178 data-nosnippet>178</a>        controls
 <a href=#179 id=179 data-nosnippet>179</a>            .iter()
-<a href=#180 id=180 data-nosnippet>180</a>            .map(|point| BigRational::from_integer(BigInt::from(point[<span class="number">3</span>])))
+<a href=#180 id=180 data-nosnippet>180</a>            .map(|point| BigRational::from_integer(point[<span class="number">3</span>].into()))
 <a href=#181 id=181 data-nosnippet>181</a>            .collect(),
 <a href=#182 id=182 data-nosnippet>182</a>    )<span class="question-mark">?</span>;
 <a href=#183 id=183 data-nosnippet>183</a>    <span class="kw">let </span><span class="kw-2">mut </span>numerator = coordinate.derivative(axis)<span class="question-mark">?</span>.product(<span class="kw-2">&amp;</span>weight)<span class="question-mark">?</span>;

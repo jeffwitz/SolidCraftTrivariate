@@ -47,6 +47,13 @@ class QualificationSuites(unittest.TestCase):
                                  '--example physical-grid-cells --example solve_polynomial_native '
                                  '--example native_mechanics_witness --example fieldcraft_variant')
                 lines.append(discover)
+            elif name == 'check-published-geometry':
+                # Require the additional positive column builder and retain
+                # every pre-existing replay command in the frozen signature.
+                commands = out.splitlines()
+                self.assertEqual(commands.pop(2),
+                                 'cargo build --locked --offline --release --example layered_section')
+                lines.extend(commands)
             else:
                 lines.extend(out.splitlines())
         signature = hashlib.sha256(('\n'.join(lines)+'\n').encode()).hexdigest()

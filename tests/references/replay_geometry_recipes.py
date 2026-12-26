@@ -3,17 +3,20 @@
 
 Corpus admission fields (expected, accepted, or admitted) define intended
 refusals. Cases without one are treated as positive recipes. Refused builds
-must preserve a pre-existing output file. This runner does not export or
-publish generated geometry.
+must preserve a pre-existing output file. Opt-in column records require
+both a precise legacy refusal and a successful native STEP round trip.
+No generated geometry is published.
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 
@@ -76,10 +79,63 @@ def inventory():
     return rows, excluded
 
 
+def column_contracts(cases, manifest=Path(__file__).with_name("column_replay.csv")):
+    """Assign positive column fixtures explicitly, never retry a failed build."""
+    available = {src for src, recipe, ok in cases
+                 if ok and recipe["family"] == "sketch_layers_v2"}
+    contracts = {}
+    with manifest.open(newline="") as stream:
+        for record in csv.DictReader(stream):
+            src = "tests/regressions/" + record["source"]
+            mode, reason = record["mode"], record["legacy_refusal"]
+            if (src not in available or src in contracts
+                    or mode not in ("bounded", "exact") or not reason):
+                raise ValueError(f"invalid column replay contract for {src}")
+            contracts[src] = mode, reason
+    return contracts
+
+
+def column_replay(cli, recipe, work, contract, legacy, preserved):
+    """Require the opt-in geometry AND the documented atomic legacy refusal."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        from check_gallery_geometry import step_content
+    finally:
+        sys.path.pop(0)
+    mode, reason = contract
+    try:
+        refusal = json.loads(legacy.stdout)
+    except ValueError:
+        refusal = None
+    if legacy.returncode != 1 or not preserved or refusal != {"status": "error", "reason": reason}:
+        raise ValueError(f"expected atomic legacy refusal {reason}, got {legacy.stdout[-300:]}")
+    with tempfile.TemporaryDirectory(dir=work) as directory:
+        stem = Path(directory) / "column"
+        command = [cli.parent / "examples" / "layered_section", recipe, stem]
+        if mode == "bounded":
+            command.append("--bounded")
+        build = subprocess.run(command, capture_output=True, text=True)
+        if build.returncode:
+            raise ValueError(f"column build failed: {build.stderr[-500:]}")
+        moves = [line for line in build.stdout.splitlines() if line.startswith("bounded translation ")]
+        if bool(moves) != (mode == "bounded"):
+            raise ValueError(f"unexpected placement certificates for {mode} column")
+        # Deserialize the complete body and repeat boundary extraction via the CLI.
+        restored = stem.with_suffix(".restored.step")
+        audit = subprocess.run([cli, "export-host-step", stem.with_suffix(".body.json"), restored],
+                               capture_output=True, text=True)
+        if audit.returncode:
+            raise ValueError(f"column restore failed: {audit.stdout[-300:]} {audit.stderr[-300:]}")
+        if step_content(stem.with_suffix(".step").read_bytes()) != step_content(restored.read_bytes()):
+            raise ValueError("STEP changed after native body restore")
+        return moves
+
+
 def run(cli: Path, work: Path):
     cases, excluded = inventory()
+    columns = column_contracts(cases)
     inventory_payload = json.dumps(
-        {"cases": cases, "excluded": excluded}, sort_keys=True, separators=(",", ":")
+        {"cases": cases, "excluded": excluded, "columns": columns}, sort_keys=True, separators=(",", ":")
     ).encode()
     inventory_sha256 = hashlib.sha256(inventory_payload).hexdigest()
     work.mkdir(parents=True, exist_ok=True)
@@ -95,6 +151,20 @@ def run(cli: Path, work: Path):
                                capture_output=True, text=True)
         accepted = build.returncode == 0
         preserved = model_path.read_bytes() == sentinel if not accepted else None
+        if source in columns:
+            mode, reason = columns[source]
+            try:
+                moves = column_replay(cli, recipe_path, work, columns[source], build, preserved)
+                rows.append(dict(source=source, family=recipe["family"], expected_success=True,
+                                 route=mode, build_success=True, audit_status="valid",
+                                 refusal_preserved_output=preserved, legacy_refusal=reason,
+                                 translations=moves, passed=True, diagnostic=""))
+            except (OSError, ValueError) as error:
+                print(f"FAIL {source}: {error}", flush=True)
+                rows.append(dict(source=source, family=recipe["family"], expected_success=True,
+                                 route=mode, build_success=False, audit_status=None,
+                                 refusal_preserved_output=preserved, passed=False, diagnostic=str(error)))
+            continue
         audit_ok = None
         audit_status = None
         audit_stderr = ""

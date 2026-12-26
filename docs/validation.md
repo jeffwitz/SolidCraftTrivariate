@@ -228,6 +228,19 @@ installed for a T3 profile refresh. The proposed 80–95% reduction remains an
 objective, not a measured result: the current comparison uses a deliberately
 smaller test scope than the historical exhaustive campaigns.
 
+## Column recipes in the published geometry replay
+
+The standalone CLI remains the default. The positive fixtures listed in
+`tests/references/column_replay.csv` additionally require the opt-in
+`layered_section` example beside the release CLI. Register the source,
+expected legacy refusal and exact or bounded mode before running. Require
+an intact sentinel and the specified structured legacy diagnostic. Build
+the column in a fresh directory, check the presence or absence of movement
+certificates and re-export the restored native JSON with `export-host-step`.
+Both STEP files must match after timestamp normalization. Do not retry
+an unexpected CLI failure through another builder. All other inventory
+rows retain their existing audit and admission rules.
+
 ## Independent T3 verdicts
 
 Locally run `make check-full VALIDATION_NO_CACHE=1` from a clean checkout.

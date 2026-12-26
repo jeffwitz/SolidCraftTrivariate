@@ -1,6 +1,6 @@
 # Project status
 
-**25 December 2026 · Capability · Checked parent coefficients.**
+**26 December 2026 · Capability · Combined column qualification.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
@@ -32,6 +32,9 @@ and the unified section planner opt-in.
 
 ## Current work
 
+- [PR #359](https://github.com/jeffwitz/SolidCraftTrivariate/pull/359) targets main for #338–359. [Initial T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51921189742) at `6b9332d9a` failed the published recipe replay on 15 new opt-in fixtures. [Explicit column replay](validation.md#column-recipes-in-the-published-geometry-replay) requires their legacy refusals and positive native reconstruction. Local replay passed all 280 records, including 207 admissions and 73 intended refusals. Require a fresh full T3 on the corrected tree before merging. Use strict ancestor `71f6fc122` while its tree matches main at `5fcf025a5`.
+- The independent reviewer reports 117/150 and 11/32 disks in the standard build, 131/150 and 23/32 disks in the checked width experiment. The frozen draw required 115/150, 21/32 disks and zero incorrect solids. Only the experiment passed. Private histories were unavailable here. Replay this same draw after the production migration and check parity before changing defaults.
+
 - [Parent coefficients](capabilities/native-nurbs-volumes.md#checked-parent-coefficient-storage) support checked i128 and arbitrary integer control nets. The new reader round-tripped 506 parent records in 25 JSON files, including 112 outside i64. Exact extraction produced 1,376 spans. Inputs came from the checked width experiment (five limits, 16 two-boss histories) and the standard build (four public controls) at `5b0b3e497`. This checks individual volumes only. Keep the assembled route opt-in and its ordinary storage unchanged. Next migrate chart construction, incidence and STEP together before independent replay.
 
 - [Planar column symmetries](capabilities/material-cells.md#planar-column-symmetries) retry rejected columns in signed frames and disclose the generated quadrant clock on the individual placement path. A reflected clock requires a fresh arrangement and full contact checks. The seeded eight-view replay had no verdict changes. The standard build assembled 57 of 60 histories (three disk refusals in every view), the checked width experiment 60 of 60. All four public controls also assembled in eight translated and scaled views. These are engineering checks. Keep the blind draw separate.
@@ -42,7 +45,7 @@ and the unified section planner opt-in.
 
 - The default for individual contacts is exactly COLUMN_RELATIVE times local size. Use `--placed --cap-mm 0.001` or `placed_cells_with_cap` with a positive decimal in millimetres to tighten it. Check the ceiling during selection and after physical restoration. Legacy whole-tool translation retains its earlier policy. Replay the scale series and compare the two-flat disk with and without the explicit ceiling.
 
-- [Individual placement](capabilities/material-cells.md) is available offline. The owner accepts declared bends within the local budget. Nine of twelve public histories assemble and pass both directed differences. [Hold the switch](blockers/2026-12-25-material-cell-switch.md) for the angle, tangency, width migration and remaining scale change. The checked 128-bit build is an isolated experiment. An explicit ceiling is available for large parts. No blind qualification, laboratory models or IGA admission.
+- [Individual placement](capabilities/material-cells.md) is available offline. The owner accepts declared bends within the local budget. Nine of twelve public histories assemble and pass both directed differences. [Hold the switch](blockers/2026-12-25-material-cell-switch.md) for the angle, tangency, width migration and remaining scale change. The checked 128-bit build is an isolated experiment. An explicit ceiling is available for large parts. No production qualification, laboratory models or IGA admission.
 
 - [Owner decisions](decisions/2026-12-25-ordered-cells.md) freeze individual shape fixes and set the relative column budget to 10⁻⁶. [Ordered cells](capabilities/material-cells.md) assemble all 22 in-scope gestures. The 50 mixed cases and two actual host frame exports passed both directed STEP differences. These are synthetic controls. [Hold the switch](blockers/2026-12-25-material-cell-switch.md) for native width, scale invariance, mixed placement and migration tests. Defer IGA work. Keep the laboratory set private.
 
@@ -76,7 +79,7 @@ and the unified section planner opt-in.
 
 - A through slot that disconnects the stock must refuse before export. The overlay checks connectivity across complete column incidence.
 
-- [T3 for #337](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51761325178) passed all ten groups and verification. #330–336 merged as `5fcf025a5` with the tested tree of `71f6fc122`. The next overnight T3 targets #338–340 at `16fd3a5e8`. After that merge, qualify the external report and follow-up corrections together from this same base. Exclude the pilot branches.
+- [T3 for #337](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/51761325178) passed all ten groups and verification. #330–336 merged as `5fcf025a5` with the tested tree of `71f6fc122`. The combined #359 qualification supersedes the earlier two-stage plan. Exclude the pilot branches.
 
 - [Native column traces](results/native-column-traces/README.md) pass on 299 interfaces
   across 22 bodies with shared trace nodes and element-local lifts. The primary

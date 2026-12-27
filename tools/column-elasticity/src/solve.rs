@@ -9,20 +9,37 @@ const E: f64 = 210000.;
 const NU: f64 = 0.3;
 pub(crate) const MU: f64 = E / 2. / (1. + NU);
 pub(crate) const LAMBDA: f64 = E * NU / (1. + NU) / (1. - 2. * NU);
+/// Lame parameters [mu, lambda] of the fixed studies.
+pub const STEEL: [f64; 2] = [MU, LAMBDA];
 type Block = Triplet<u32, u32, [[f64; 3]; 3]>;
 // Keep the previous triplet memory budget, including on 32-bit hosts.
 const MAX_TRIPLETS: usize =
     32_000_000 * std::mem::size_of::<Triplet<usize, usize, f64>>() / std::mem::size_of::<Block>();
-#[derive(Default)]
 struct System {
+    lame: [f64; 2],
+    // Clamped controls of each cap in turn, a shared control with the first.
+    held: BTreeMap<Cap, BTreeSet<usize>>,
     nodes: BTreeMap<(usize, usize), usize>,
     rhs: Vec<f64>,
     entries: Vec<Block>,
     volume: f64,
     fixed: BTreeSet<usize>,
-    force: f64,
+    // Sum of the applied tractions, and of their magnitudes.
+    applied: [f64; 3],
+    load: f64,
+}
+/// A complete horizontal cap: its parent and whether it is the upper one.
+pub type Cap = (usize, bool);
+/// Clamps and uniform tractions in MPa on complete horizontal caps.
+#[derive(Clone, Debug, Default)]
+pub struct Conditions {
+    pub clamped: BTreeSet<Cap>,
+    pub traction: BTreeMap<Cap, [f64; 3]>,
 }
 pub struct Solution {
+    pub lame: [f64; 2],
+    pub applied: [f64; 3],
+    pub reactions: Vec<(Cap, [f64; 3])>,
     pub nodes: BTreeMap<(usize, usize), usize>,
     pub work: f64,
     #[cfg(test)]
@@ -35,6 +52,20 @@ pub struct Solution {
     pub gauges: usize,
 }
 impl System {
+    fn new(lame: [f64; 2]) -> Self {
+        System {
+            lame,
+            held: BTreeMap::new(),
+            nodes: BTreeMap::new(),
+            rhs: vec![],
+            entries: vec![],
+            volume: 0.,
+            fixed: BTreeSet::new(),
+            applied: [0.; 3],
+            load: 0.,
+        }
+    }
+
     // Multiple elements contribute to the same symmetric matrix entry.
     // Bound temporary memory even when inter-element continuity is high.
     fn compact(&mut self) -> Result<()> {
@@ -61,6 +92,7 @@ impl System {
         e: &Planar,
         ax: &Axial<N>,
     ) -> Result<()> {
+        let [mu, lambda] = self.lame;
         self.volume += e.area * h;
         let n = e.ids.len();
         let mut ids = Vec::new();
@@ -91,10 +123,10 @@ impl System {
                     e.m[m][i][j] * g[r][c] * [h, 1., 1. / h][r + c]
                 };
                 let lap =
-                    MU * (tensor(0, 0) + tensor(1, 1) + tensor(2, 2)) + e.bed[m] * g[0][0] * h;
+                    mu * (tensor(0, 0) + tensor(1, 1) + tensor(2, 2)) + e.bed[m] * g[0][0] * h;
                 let val = std::array::from_fn(|i| {
                     std::array::from_fn(|j| {
-                        LAMBDA * tensor(i, j) + MU * tensor(j, i) + if i == j { lap } else { 0. }
+                        lambda * tensor(i, j) + mu * tensor(j, i) + if i == j { lap } else { 0. }
                     })
                 });
                 if val != [[0.; 3]; 3] {
@@ -184,22 +216,31 @@ impl System {
                 }
             }
         }
+        let mut reactions = Vec::new();
         if !self.fixed.is_empty() {
+            for (cap, controls) in &self.held {
+                let mut sum = [0.; 3];
+                for &i in controls {
+                    sum[i % 3] -= r[i];
+                }
+                reactions.push((*cap, sum));
+            }
             let mut reaction = [0.; 3];
             for i in self.fixed {
                 reaction[i % 3] -= r[i];
                 r[i] = 0.;
             }
-            let balance = reaction[0]
-                .hypot(reaction[1])
-                .hypot(reaction[2] - self.force)
-                / self.force;
+            let gap = (0..3)
+                .map(|d| (reaction[d] + self.applied[d]).powi(2))
+                .sum::<f64>()
+                .sqrt();
+            let balance = gap / self.load;
             if !balance.is_finite() || balance > 1e-8 {
                 return Err("unbalanced support reactions".into());
             }
             eprintln!(
                 "force_N {} reaction_N {:?} imbalance {}",
-                -self.force, reaction, balance
+                self.applied[2], reaction, balance
             );
         }
         let norm2 = |v: &[f64]| v.iter().map(|x| x * x).sum::<f64>();
@@ -210,8 +251,11 @@ impl System {
         }
         Ok(Solution {
             nodes: self.nodes,
+            lame: self.lame,
+            applied: self.applied,
+            reactions,
             #[cfg(test)]
-            force: self.force,
+            force: -self.applied[2],
             work,
             residual,
             volume: self.volume,
@@ -250,7 +294,7 @@ pub fn run(body: &WideNurbsBody, h: f64) -> Result<Solution> {
         let e = element::Element::new(c, i, p, &tr)?;
         planar.push(integrate(e, &xy, bounds, &mut audit)?)
     }
-    let mut system = System::default();
+    let mut system = System::new(STEEL);
     let ax = axial()?;
     let mut k = 0;
     for pair in levels.into_iter().collect::<Vec<_>>().windows(2) {
@@ -300,6 +344,59 @@ pub fn profile(
     faces: Option<faces::Faces>,
     grade: shoulder::Mode,
 ) -> Result<crate::adaptive::Field> {
+    let conditions = faces.as_ref().map(|f| Conditions {
+        clamped: f.fixed.iter().map(|&i| (i, false)).collect(),
+        traction: f
+            .loaded
+            .iter()
+            .map(|&i| ((i, true), [0., 0., -f.pressure]))
+            .collect(),
+    });
+    general(
+        body,
+        h,
+        marked,
+        conditions.as_ref(),
+        faces.as_ref(),
+        grade,
+        STEEL,
+    )
+}
+
+/// Any clamps and uniform tractions on complete horizontal caps.
+pub fn general(
+    body: &WideNurbsBody,
+    h: f64,
+    marked: &BTreeSet<usize>,
+    conditions: Option<&Conditions>,
+    graded: Option<&faces::Faces>,
+    grade: shoulder::Mode,
+    lame: [f64; 2],
+) -> Result<crate::adaptive::Field> {
+    prepare(body, h, marked, conditions.is_some(), graded, grade)?.finish(conditions, lame)
+}
+
+pub(crate) struct Assembly {
+    pub cells: Vec<Cell>,
+    pub patches: Vec<cubic::Patch>,
+    pub planar: Vec<integration::Planar>,
+    pub points: Vec<[f64; 2]>,
+    h: f64,
+    tr: traces::Traces,
+    shoulder: shoulder::Shoulder,
+    levels: BTreeSet<Q>,
+    audit: Audit,
+    refine: bool,
+}
+
+pub(crate) fn prepare(
+    body: &WideNurbsBody,
+    h: f64,
+    marked: &BTreeSet<usize>,
+    loaded: bool,
+    graded: Option<&faces::Faces>,
+    grade: shoulder::Mode,
+) -> Result<Assembly> {
     if !h.is_finite()
         || h <= 0.
         || body
@@ -313,7 +410,7 @@ pub fn profile(
     let cells = plan(body, 3, f64::MAX)?;
     let tr = traces::Traces::build(body, &cells, 3)?;
     let mut reg = cubic::Registry::new(&tr, marked);
-    reg.shoulder = shoulder::Shoulder::classify(&cells, &tr, faces.as_ref(), grade)?;
+    reg.shoulder = shoulder::Shoulder::classify(&cells, &tr, graded, grade)?;
     let bounds = tr
         .nodes
         .keys()
@@ -324,7 +421,7 @@ pub fn profile(
     let mut levels = BTreeSet::new();
     let mut planar = Vec::new();
     let mut patches = vec![];
-    let mut slabs = vec![];
+
     let mut budget = 0;
     for (i, c) in cells.iter().enumerate() {
         levels.extend(c.z.clone());
@@ -344,74 +441,119 @@ pub fn profile(
             6,
             |uv| patch.sample(uv),
         )?);
-        if faces.is_some() {
+        if loaded {
             let p = planar.last_mut().unwrap();
             p.load.fill(0.);
             p.bed.fill(0.);
         }
         patches.push(patch);
     }
-    let mut system = System::default();
-    let mut offset = 0;
-    for pair in levels.into_iter().collect::<Vec<_>>().windows(2) {
-        let len = real(&(&pair[1] - &pair[0]));
-        let n = count(len, h)?
-            * if faces.is_some() && !marked.is_empty() {
-                2
-            } else {
-                1
-            };
-        let grid = reg.shoulder.height(pair, n);
-        let n = grid.spans();
-        slabs.push(crate::adaptive::Slab {
-            grid,
-            offset,
-            n,
-            z: [real(&pair[0]), real(&pair[1])],
-        });
-        for k in 0..n {
-            let ax = cubic::axial(grid, k, &mut audit)?;
-            for (e, c) in planar.iter().zip(&cells) {
-                if c.z[0] <= pair[0] && pair[1] <= c.z[1] {
-                    system.add(
-                        offset + k,
-                        if grid.uniform() {
-                            len / n as f64
-                        } else {
-                            len * grid.step(k)
-                        },
-                        e,
-                        &ax,
-                    )?;
-                }
-            }
-        }
-        if let Some(f) = &faces {
-            for (e, c) in planar.iter().zip(&cells) {
-                if f.fixed.contains(&c.parent) && c.z[0] == pair[0] {
-                    for &p in &e.ids {
-                        let j = system.nodes[&(offset, p)];
-                        system.fixed.extend(j..j + 3);
-                    }
-                }
-                if f.loaded.contains(&c.parent) && c.z[1] == pair[1] {
-                    system.force += f.pressure * e.area;
-                    for (&p, &v) in e.ids.iter().zip(&e.cap) {
-                        let j = system.nodes[&(offset + n + 2, p)];
-                        system.rhs[j + 2] -= f.pressure * v;
-                    }
-                }
-            }
-        }
-        offset += n + 2;
-    }
-    if audit.affine > 1e-8 || audit.jump > 1e-8 {
-        return Err(format!("cubic patch error {}, jump {}", audit.affine, audit.jump).into());
-    }
-    Ok(crate::adaptive::Field {
+
+    Ok(Assembly {
         cells,
         patches,
-        slabs,
-        solution: system.solve(audit, tr)?,
+        planar,
+        points: reg.points,
+        h,
+        tr,
+        shoulder: reg.shoulder,
+        levels,
+        audit,
+        refine: loaded && !marked.is_empty(),
     })
+}
+
+impl Assembly {
+    pub(crate) fn finish(
+        self,
+        conditions: Option<&Conditions>,
+        lame: [f64; 2],
+    ) -> Result<crate::adaptive::Field> {
+        let Self {
+            cells,
+            patches,
+            planar,
+            h,
+            tr,
+            shoulder,
+            levels,
+            mut audit,
+            refine,
+            ..
+        } = self;
+        let mut slabs = vec![];
+        let mut system = System::new(lame);
+        let mut offset = 0;
+        for pair in levels.into_iter().collect::<Vec<_>>().windows(2) {
+            let len = real(&(&pair[1] - &pair[0]));
+            let n = count(len, h)? * if refine { 2 } else { 1 };
+            let grid = shoulder.height(pair, n);
+            let n = grid.spans();
+            slabs.push(crate::adaptive::Slab {
+                grid,
+                offset,
+                n,
+                z: [real(&pair[0]), real(&pair[1])],
+            });
+            for k in 0..n {
+                let ax = cubic::axial(grid, k, &mut audit)?;
+                for (e, c) in planar.iter().zip(&cells) {
+                    if c.z[0] <= pair[0] && pair[1] <= c.z[1] {
+                        system.add(
+                            offset + k,
+                            if grid.uniform() {
+                                len / n as f64
+                            } else {
+                                len * grid.step(k)
+                            },
+                            e,
+                            &ax,
+                        )?;
+                    }
+                }
+            }
+            if let Some(f) = conditions {
+                for (e, c) in planar.iter().zip(&cells) {
+                    for (upper, z, layer) in [(false, 0, offset), (true, 1, offset + n + 2)] {
+                        if c.z[z] != pair[z] {
+                            continue;
+                        }
+                        let cap = (c.parent, upper);
+                        if f.clamped.contains(&cap) {
+                            for &p in &e.ids {
+                                let j = system.nodes[&(layer, p)];
+                                for i in j..j + 3 {
+                                    if system.fixed.insert(i) {
+                                        system.held.entry(cap).or_default().insert(i);
+                                    }
+                                }
+                            }
+                        }
+                        if let Some(t) = f.traction.get(&cap) {
+                            system.load += e.area * t.iter().map(|x| x * x).sum::<f64>().sqrt();
+                            for d in 0..3 {
+                                system.applied[d] += t[d] * e.area;
+                            }
+                            for (&p, &v) in e.ids.iter().zip(&e.cap) {
+                                let j = system.nodes[&(layer, p)];
+                                for d in 0..3 {
+                                    system.rhs[j + d] += t[d] * v;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            offset += n + 2;
+        }
+        if audit.affine > 1e-8 || audit.jump > 1e-8 {
+            return Err(format!("cubic patch error {}, jump {}", audit.affine, audit.jump).into());
+        }
+        Ok(crate::adaptive::Field {
+            cells,
+            patches,
+            slabs,
+            solution: system.solve(audit, tr)?,
+        })
+    }
 }

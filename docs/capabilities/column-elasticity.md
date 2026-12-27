@@ -228,3 +228,42 @@ Independent comparison and its limits are in the
 [loaded-step study](../results/pressure-shoulder/README.md).
 The offline flag leaves the saved study, desktop and default solver
 unchanged. No guaranteed accuracy or sharp-edge stress admission.
+
+## Optional FieldCraft host library
+
+The standalone crate also exposes `host`. This pilot accepts one undeformed
+vertical column solid built from the exported design history. Use mm, N and
+MPa. Build once, inspect the exposed horizontal caps and their operation
+lineage, then prepare the cubic system for a chosen positive spacing and
+loaded cap set. Grading needs one loaded upper level. Uniform spacing also
+accepts bottom loads. The prepared object owns the integration data used for
+volume, area, first moments and stiffness. The application must check the
+active design before calling solve. Body checks are diagnostics and leave
+the native geometry and its regularity certificate unchanged.
+
+The caller supplies complete fixed caps, a constant traction vector on each
+loaded cap, Young's modulus and Poisson's ratio. Reject displaced contacts,
+partial caps, unknown or internal selections, changes to the prepared load
+set, overlaps, unsupported material parameters and missing restraints.
+The admitted analysis is the same regular strong cubic field as above.
+The host can query displacements and all six stress components with a
+specified surface reach. No peak stress admission at a sharp edge follows.
+The CLI and library share assembly and the support balance check.
+
+The [adapter](https://github.com/jeffwitz/fieldcraft/tree/review/iga-integration)
+matches lineage before testing position. It compares native and design
+volume, extents and sampled boundary distances. For every selected face
+it checks exclusive cap assignment, area and centroid against the
+tessellation. These checks use the adapter's chord tolerance envelope
+(four chord tolerances for sampled points and centroids) and a 0.5%
+relative area/volume guard. The guard is for host agreement only.
+Integrate pressure and traction directly. Normalize each total force
+using its native group area. Apply the load to the native basis and
+check the resultant and support equilibrium.
+
+Run `cargo test --release --locked --offline --lib` in
+`tools/column-elasticity`. The host tests include 50 seeded steps,
+each repeated after scaling, rotation and translation, with analytic
+volumes, loaded areas, first moments, vector loads and reactions.
+Invalid selections must leave the body unchanged. See the
+[host decision](../decisions/2026-12-27-fieldcraft-step.md).

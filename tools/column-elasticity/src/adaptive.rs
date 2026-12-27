@@ -1,7 +1,7 @@
 //! A two-grid stress-change indicator, not an a posteriori bound.
 use super::*;
 use element::Sample;
-use solve::{Solution, LAMBDA, MU};
+use solve::Solution;
 
 pub struct Field {
     pub cells: Vec<Cell>,
@@ -47,10 +47,11 @@ impl Field {
                 }
             }
         }
+        let [mu, lambda] = self.solution.lame;
         let trace = grad[0][0] + grad[1][1] + grad[2][2];
         let stress: [f64; 9] = std::array::from_fn(|m| {
             let (r, c) = (m / 3, m % 3);
-            MU * (grad[r][c] + grad[c][r]) + if r == c { LAMBDA * trace } else { 0. }
+            mu * (grad[r][c] + grad[c][r]) + if r == c { lambda * trace } else { 0. }
         });
         if u.iter().chain(&stress).any(|x| !x.is_finite()) {
             return Err("nonfinite field".into());

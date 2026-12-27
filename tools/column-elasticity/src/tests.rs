@@ -413,3 +413,86 @@ fn grading_requires_a_loaded_step() -> Result<()> {
     assert_eq!(before, b.to_json());
     Ok(())
 }
+
+#[test]
+fn host_measures_load_conservation_and_clamp_identity() -> Result<()> {
+    let mut seed = 34197u32;
+    for _ in 0..50 {
+        let dims: [i128; 3] = std::array::from_fn(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            i128::from(seed % 7 + 1)
+        });
+        for (scale, rot, offset) in [(1, false, 0), (2, true, -7)] {
+            let size = dims.map(|x| x * scale);
+            let mut body = stepped(size, rot, offset);
+            label_caps(&mut body)?;
+            let v = host::Volumes { body, displaced: 0 };
+            let before = v.body.to_json();
+            let seat = v
+                .caps()?
+                .into_iter()
+                .find(|c| c.operations == ["side"])
+                .unwrap();
+            let mut bc = host::Conditions::default();
+            bc.clamped.extend([(0, false), (1, false)]);
+            let prep = v.prepare(16. * scale as f64, BTreeSet::from([seat.cap]), false)?;
+            let [a, b, c] = size.map(|x| x as f64);
+            let m = prep.measures();
+            let s = &m.sections[&seat.cap.0];
+            assert!((m.volume / (3. * a * b * c) - 1.).abs() < 1e-12);
+            assert!((s.area / (a * b) - 1.).abs() < 1e-12);
+            let xy = if rot {
+                [-b / 2., 1.5 * a]
+            } else {
+                [1.5 * a, b / 2.]
+            };
+            for d in 0..2 {
+                let centre = xy[d]
+                    + if d == 0 {
+                        offset as f64
+                    } else {
+                        -offset as f64
+                    };
+                assert!((s.first[d] / s.area - centre).abs() < 1e-11);
+            }
+            let force = [3., -4., -10.];
+            bc.traction.insert(seat.cap, force.map(|x| x / s.area));
+            let field = prep.solve(70000., 0.33, &bc)?;
+            for d in 0..3 {
+                assert!((field.applied()[d] - force[d]).abs() < 1e-9);
+                let r: f64 = field.reactions().iter().map(|(_, f)| f[d]).sum();
+                assert!((r + force[d]).abs() < 1e-8);
+            }
+            assert!(field.at(seat.point, 1e-8).is_some());
+            assert_eq!(before, v.body.to_json());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn host_fails_closed_before_solving() -> Result<()> {
+    let mut body = stepped([2, 4, 3], false, 0);
+    label_caps(&mut body)?;
+    let mut v = host::Volumes { body, displaced: 0 };
+    let before = v.body.to_json();
+    let load = BTreeSet::from([(1, true)]);
+    assert!(v.prepare(4., BTreeSet::from([(2, true)]), false).is_err());
+    assert!(v.prepare(4., BTreeSet::from([(1, false)]), true).is_err());
+    let mut bc = host::Conditions::default();
+    bc.traction.insert((1, true), [0., 0., -1.]);
+    bc.clamped.insert((1, true));
+    assert!(v
+        .prepare(4., load.clone(), false)?
+        .solve(70000., 0.33, &bc)
+        .is_err());
+    bc.clamped = BTreeSet::from([(0, false)]);
+    assert!(v
+        .prepare(4., load.clone(), false)?
+        .solve(70000., 0.5, &bc)
+        .is_err());
+    v.displaced = 1;
+    assert!(v.prepare(4., load, false).is_err());
+    assert_eq!(before, v.body.to_json());
+    Ok(())
+}

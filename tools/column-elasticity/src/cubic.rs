@@ -194,6 +194,16 @@ fn control(data: &[[f64; 3]], a: &[f64; 4], b: &[f64; 4]) -> [f64; 3] {
     combine(&rows, a)
 }
 
+/// A point inside a cell.
+pub fn centre(cell: &Cell) -> Result<[f64; 2]> {
+    let data = cell
+        .net
+        .iter()
+        .map(|p| p.each_ref().map(real))
+        .collect::<Vec<_>>();
+    xy(control(&data, &lag(0.5), &lag(0.5)))
+}
+
 impl Patch {
     pub fn new(
         cell: &Cell,
@@ -305,6 +315,79 @@ impl Patch {
             coeff,
             edges,
         })
+    }
+
+    /// The box of the positive-weight control net, which holds the chart.
+    pub fn bounds(&self) -> [[f64; 2]; 2] {
+        [0, 1].map(|d| {
+            self.net
+                .iter()
+                .map(|h| h[d] / h[2])
+                .fold([f64::INFINITY, f64::NEG_INFINITY], |[a, b], x| {
+                    [a.min(x), b.max(x)]
+                })
+        })
+    }
+
+    fn place(&self, uv: [f64; 2]) -> ([f64; 2], [[f64; 2]; 2]) {
+        let [u, v] = [0, 1].map(|d| values(self.grid[d], uv[d]));
+        let mut g = [[0.; 3]; 3];
+        for (i, &[a, da]) in u.iter().enumerate() {
+            for (j, &[b, db]) in v.iter().enumerate() {
+                let net = &self.net[i * v.len() + j];
+                for (r, t) in [a * b, da * b, a * db].into_iter().enumerate() {
+                    for d in 0..3 {
+                        g[r][d] += t * net[d];
+                    }
+                }
+            }
+        }
+        let w = g[0][2];
+        let x = [g[0][0] / w, g[0][1] / w];
+        // j[d][r]: derivative of coordinate d along parameter r.
+        let j = [0, 1].map(|d| [1, 2].map(|r| (g[r][d] - x[d] * g[r][2]) / w));
+        (x, j)
+    }
+
+    /// The closest point of the chart to `x`: its distance and parameters.
+    pub fn nearest(&self, x: [f64; 2]) -> Option<(f64, [f64; 2])> {
+        let gap = |p: [f64; 2]| (p[0] - x[0]).hypot(p[1] - x[1]);
+        let mut best: Option<(f64, [f64; 2])> = None;
+        for start in [
+            [0.5, 0.5],
+            [0.15, 0.15],
+            [0.85, 0.15],
+            [0.15, 0.85],
+            [0.85, 0.85],
+        ] {
+            let mut uv: [f64; 2] = start;
+            for _ in 0..25 {
+                let (p, j) = self.place(uv);
+                let det = j[0][0] * j[1][1] - j[0][1] * j[1][0];
+                let r = [x[0] - p[0], x[1] - p[1]];
+                if !(det.abs() > 0.) {
+                    break;
+                }
+                let step = [
+                    (j[1][1] * r[0] - j[0][1] * r[1]) / det,
+                    (j[0][0] * r[1] - j[1][0] * r[0]) / det,
+                ];
+                let next = [0, 1].map(|d| (uv[d] + step[d]).clamp(0., 1.));
+                let moved = (next[0] - uv[0]).abs().max((next[1] - uv[1]).abs());
+                uv = next;
+                if moved < 1e-13 {
+                    break;
+                }
+            }
+            let g = gap(self.place(uv).0);
+            if g.is_finite() && best.is_none_or(|(b, _)| g < b) {
+                best = Some((g, uv));
+            }
+            if best.is_some_and(|(b, _)| b < 1e-9) {
+                break;
+            }
+        }
+        best
     }
 
     pub fn sample(&self, uv: [f64; 2]) -> Result<Sample> {

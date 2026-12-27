@@ -1,0 +1,242 @@
+//! What an analysis application needs: volumes from a saved history, their
+//! horizontal caps, a solve under clamps and tractions, and the field at a point.
+//! Lengths in mm, stresses in MPa, forces in N.
+use super::*;
+pub use solve::{Cap, Conditions};
+
+/// An error as text, for a caller on another thread.
+pub type Answer<T> = std::result::Result<T, String>;
+fn text<T>(r: Result<T>) -> Answer<T> {
+    r.map_err(|e| e.to_string())
+}
+
+pub struct Volumes {
+    pub(crate) body: WideNurbsBody,
+    /// Contacts displaced within the declared budget by the construction.
+    pub displaced: usize,
+}
+
+/// One exposed horizontal cap of one volume.
+#[derive(Clone, Debug)]
+pub struct Exposed {
+    pub cap: Cap,
+    /// A point inside the cap.
+    pub point: [f64; 3],
+    /// The design operations that own it.
+    pub operations: Vec<String>,
+}
+
+impl Volumes {
+    /// `history` is the result of `timeline.export_script`.
+    pub fn build(history: &str) -> Answer<Volumes> {
+        let recipe = parse(history).map_err(|e| e.to_string())?;
+        let (answer, contacts) =
+            solidcraft_trivariate::section_patches::columns::placed_cells_wide(&recipe, None)
+                .map_err(|e| e.to_string())?;
+        Ok(Volumes {
+            body: answer.body,
+            displaced: contacts.len(),
+        })
+    }
+
+    pub fn count(&self) -> usize {
+        self.body.parents.len()
+    }
+
+    pub fn caps(&self) -> Answer<Vec<Exposed>> {
+        text(self.exposed())
+    }
+
+    fn exposed(&self) -> Result<Vec<Exposed>> {
+        let cells = plan(&self.body, 3, f64::MAX)?;
+        let mut out = vec![];
+        for w in &self.body.boundary_regions {
+            let r = &w.region;
+            if r.axis != 2 {
+                continue;
+            }
+            if !r
+                .domain
+                .iter()
+                .all(|d| q(d[0]) == int(0) && q(d[1]) == int(1))
+            {
+                return Err("partial cap needs a restricted load".into());
+            }
+            let cell = cells
+                .iter()
+                .find(|c| self.body.parents[c.parent].id == r.parent_id)
+                .ok_or("lost cap parent")?;
+            let [x, y] = cubic::centre(cell)?;
+            let operations = match w.lineage.field("operation_id") {
+                Ok(op) => vec![op.text()?.to_owned()],
+                Err(_) => w
+                    .lineage
+                    .field("operation_ids")?
+                    .items()?
+                    .iter()
+                    .map(|x| x.text().map(str::to_owned))
+                    .collect::<std::result::Result<_, _>>()?,
+            };
+            out.push(Exposed {
+                cap: (cell.parent, r.upper),
+                point: [x, y, real(&cell.z[usize::from(r.upper)])],
+                operations,
+            });
+        }
+        Ok(out)
+    }
+
+    /// Compute the actual integration measures before assigning any total force.
+    pub fn prepare(&self, h: f64, loaded: BTreeSet<Cap>, resolve: bool) -> Answer<Prepared> {
+        text(self.prepare_inner(h, loaded, resolve))
+    }
+
+    fn prepare_inner(&self, h: f64, loaded: BTreeSet<Cap>, resolve: bool) -> Result<Prepared> {
+        if self.displaced != 0 {
+            return Err("displaced contacts need separate host validation".into());
+        }
+        let caps = self.exposed()?;
+        let exposed: BTreeSet<_> = caps.iter().map(|e| e.cap).collect();
+        if loaded.is_empty() || !loaded.is_subset(&exposed) {
+            return Err("expected complete exposed loaded caps".into());
+        }
+        if resolve {
+            let levels: BTreeSet<_> = caps
+                .iter()
+                .filter(|e| loaded.contains(&e.cap))
+                .map(|e| e.point[2].to_bits())
+                .collect();
+            if loaded.iter().any(|c| !c.1) || levels.len() != 1 {
+                return Err("step grading requires one upper load level".into());
+            }
+        }
+        let graded = faces::Faces {
+            fixed: BTreeSet::new(),
+            loaded: loaded.iter().filter(|c| c.1).map(|c| c.0).collect(),
+            pressure: 1.,
+        };
+        let (marked, mode) = if resolve {
+            (graded.footprint(&self.body)?, shoulder::Mode::Both)
+        } else {
+            (BTreeSet::new(), shoulder::Mode::Uniform)
+        };
+
+        let assembly = solve::prepare(&self.body, h, &marked, true, Some(&graded), mode)?;
+        let measures = Measures::from_assembly(&self.body, &assembly)?;
+        Ok(Prepared {
+            assembly,
+            loaded,
+            exposed,
+            measures,
+            h,
+        })
+    }
+}
+
+mod measures;
+pub use measures::{Measures, Section};
+pub struct Prepared {
+    assembly: solve::Assembly,
+    loaded: BTreeSet<Cap>,
+    exposed: BTreeSet<Cap>,
+    measures: Measures,
+    h: f64,
+}
+impl Prepared {
+    pub fn measures(&self) -> &Measures {
+        &self.measures
+    }
+    pub fn solve(self, young: f64, poisson: f64, conditions: &Conditions) -> Answer<Field> {
+        text(self.solved(young, poisson, conditions))
+    }
+
+    fn solved(self, young: f64, poisson: f64, conditions: &Conditions) -> Result<Field> {
+        if conditions.clamped.is_empty()
+            || !conditions.clamped.is_subset(&self.exposed)
+            || !conditions.clamped.is_disjoint(&self.loaded)
+            || conditions.traction.keys().copied().collect::<BTreeSet<_>>() != self.loaded
+            || !conditions
+                .traction
+                .values()
+                .flatten()
+                .all(|v| v.is_finite())
+        {
+            return Err(
+                "loads and clamps must match distinct exposed caps of this assembly".into(),
+            );
+        }
+        let h = self.h;
+        if !(young > 0. && young.is_finite() && poisson > -1. && poisson < 0.5) {
+            return Err("expected a positive modulus and a ratio between -1 and 1/2".into());
+        }
+        let lame = [
+            young / 2. / (1. + poisson),
+            young * poisson / (1. + poisson) / (1. - 2. * poisson),
+        ];
+        let field = self.assembly.finish(Some(conditions), lame)?;
+        let bounds = field.patches.iter().map(|p| p.bounds()).collect::<Vec<_>>();
+        Ok(Field { field, bounds, h })
+    }
+}
+
+pub struct Field {
+    field: adaptive::Field,
+    bounds: Vec<[[f64; 2]; 2]>,
+    h: f64,
+}
+
+/// Displacement (mm) and stress xx, yy, zz, xy, xz, yz (MPa).
+pub type Read = ([f64; 3], [f64; 6]);
+
+impl Field {
+    pub fn unknowns(&self) -> usize {
+        self.field.solution.displacement.len()
+    }
+    pub fn spacing(&self) -> f64 {
+        self.h
+    }
+    /// Half the work of the loads, N mm.
+    pub fn strain_energy(&self) -> f64 {
+        self.field.solution.work / 2.
+    }
+    pub fn volume(&self) -> f64 {
+        self.field.solution.volume
+    }
+    pub fn applied(&self) -> [f64; 3] {
+        self.field.solution.applied
+    }
+    pub fn reactions(&self) -> &[(Cap, [f64; 3])] {
+        &self.field.solution.reactions
+    }
+
+    /// The field at the nearest material point within `reach` of `x`.
+    /// Facets of a host triangulation lie a chord off the round walls.
+    pub fn at(&self, x: [f64; 3], reach: f64) -> Option<Read> {
+        let mut best: Option<(f64, usize, [f64; 2])> = None;
+        for (i, (p, b)) in self.field.patches.iter().zip(&self.bounds).enumerate() {
+            let c = &self.field.cells[i];
+            if x[2] < real(&c.z[0]) - reach
+                || x[2] > real(&c.z[1]) + reach
+                || (0..2).any(|d| x[d] < b[d][0] - reach || x[d] > b[d][1] + reach)
+            {
+                continue;
+            }
+            let Some((gap, uv)) = p.nearest([x[0], x[1]]) else {
+                continue;
+            };
+            if gap <= reach && best.is_none_or(|(g, ..)| gap < g - 1e-9) {
+                best = Some((gap, i, uv));
+            }
+        }
+        let (_, i, uv) = best?;
+        let c = &self.field.cells[i];
+        let z = x[2].clamp(real(&c.z[0]), real(&c.z[1]));
+        let (k, l) = self.field.slabs.iter().enumerate().find(|(_, l)| {
+            l.z[0] <= z && z <= l.z[1] && real(&c.z[0]) <= l.z[0] && l.z[1] <= real(&c.z[1])
+        })?;
+        let s = self.field.patches[i].sample(uv).ok()?;
+        let t = (z - l.z[0]) / (l.z[1] - l.z[0]);
+        let (u, m) = self.field.at(i, &s, k, t).ok()?;
+        Some((u, [m[0], m[4], m[8], m[1], m[2], m[5]]))
+    }
+}

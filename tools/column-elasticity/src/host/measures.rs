@@ -8,6 +8,7 @@ pub struct Section {
 }
 
 pub struct Measures {
+    pub(super) locations: Vec<(usize, usize, [f64; 2])>,
     pub walls: Vec<Wall>,
     pub volume: f64,
     pub sections: BTreeMap<usize, Section>,
@@ -20,14 +21,16 @@ impl Measures {
         let mut m = Self {
             volume: 0.,
             walls: vec![],
+            locations: vec![],
             sections: BTreeMap::new(),
             boundary: vec![],
         };
-        for ((cell, p), patch) in assembly
+        for (i, ((cell, p), patch)) in assembly
             .cells
             .iter()
             .zip(&assembly.planar)
             .zip(&assembly.patches)
+            .enumerate()
         {
             let section = m.sections.entry(cell.parent).or_default();
             section.area += p.area;
@@ -67,6 +70,7 @@ impl Measures {
                         .ok()
                         .and_then(|v| v.text().ok())
                         .map(str::to_owned);
+                    m.locations.push((i, 2 * r.axis + edge, uv[1 - r.axis]));
                     m.walls.push(Wall::integrate(
                         patch,
                         op,

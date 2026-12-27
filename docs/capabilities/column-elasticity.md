@@ -289,3 +289,29 @@ pressure, symmetry, gravity and force balance. A separate imposed
 extension checks the interior displacement, stress and strain energy.
 A missing restraint or unknown region must fail. Invalid selections must leave the body unchanged. See the
 [host decision](../decisions/2026-12-27-fieldcraft-step.md).
+
+## Optional grading at restraints and inside edges
+
+For the smooth cubic host space, resolve the named surfaces on a uniform
+assembly first. Pass whole fixed caps and aligned side regions, the inside
+edge flag, or both to `Volumes::refine_edges`. Host checks still apply.
+Refuse missing surfaces, a restraint splitting an elementary trace, open
+or branching wall loops during corner classification and changed wall
+ownership. No new geometric tolerance or singular-map admission.
+
+Mark cap perimeters by single incidence and wall borders by their end
+stations and elevations. For inside edges, find cap levels strictly
+interior to a neighbouring column and right turns along oriented exposed
+wall loops in every occupied height interval. The turn uses exact
+rational tangents on the cubic trace. Insert simple knots at fractions
+1/64, 1/16 and 1/4 of an incident base interval from each marked end.
+Keep shared displacement traces across partial interfaces. A tensor
+direction can extend across a block and all columns share axial levels.
+This is targeted knot insertion without a bound on global propagation.
+It changes neither the design nor the default uniform field.
+
+Check the classifier on 50 seeded steps in two frames, knot reversal,
+missing restraints, preservation of volume and wall ownership. The
+FieldCraft fork exposes `clamps`, `reentrant` and `edges` on an IGA step.
+The slot check is a displacement and energy threshold on one input,
+not an error estimate or a local stress qualification.

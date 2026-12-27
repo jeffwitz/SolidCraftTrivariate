@@ -6,6 +6,8 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 mod adaptive;
 mod cubic;
 mod element;
+#[path = "local.rs"]
+mod edge_targets;
 mod faces;
 pub mod host;
 mod integration;

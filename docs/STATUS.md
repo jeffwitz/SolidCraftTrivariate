@@ -4,6 +4,17 @@
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
+The [FieldCraft fork](https://github.com/jeffwitz/fieldcraft/tree/capability/iga-boundary-grading)
+adds optional conforming Hex20 and [cubic edge grading](capabilities/column-elasticity.md).
+At 6 mm the FieldCraft 3D checks accepted 20,434 elements on 19 public
+histories. Four slot elements remain below 0.2 scaled Jacobian. Desktop
+Solve used the same design sets on the counterbore with Hex20 and Tet10.
+On the supplied slot project, grading the fixed wall at 4 mm gave 79,110
+unknowns, 0.002695801 mm at (80, 0, 0) and 0.394044035 N mm, clearing
+the three requested checks. Axial refinement propagates. Neither check
+qualifies convergence. Preserve the native design, shared traces and
+defaults. No upstream submission or new owner decision requested.
+
 The optional face study passes the final independent pair on the flange and
 pocket. The [loaded seat](blockers/2026-12-27-annular-pressure.md) fails
 both tolerances on the original local check. The new

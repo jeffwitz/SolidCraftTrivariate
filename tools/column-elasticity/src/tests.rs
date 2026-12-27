@@ -604,3 +604,64 @@ fn imposed_wall_motion_and_rigid_mode_refusal() -> Result<()> {
     assert!(prep()?.solve(1000., 0., &bc).is_err());
     Ok(())
 }
+
+#[test]
+fn edge_targets_preserve_clock_and_select_inside_level() -> Result<()> {
+    let mut seed = 397u32;
+    for _ in 0..50 {
+        let size = [(); 3].map(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            i128::from(seed % 7 + 1)
+        });
+        for (scale, turn, offset) in [(1, false, 0), (2, true, -11)] {
+            let body = stepped(size.map(|d| d * scale), turn, offset);
+            let cells = plan(&body, 3, f64::MAX)?;
+            let tr = traces::Traces::build(&body, &cells, 3)?;
+            let targets = edge_targets::Targets {
+                caps: BTreeSet::new(),
+                walls: vec![],
+                reentrant: true,
+            };
+            let grading = targets.classify(&cells, &tr)?;
+            assert_eq!(
+                grading.levels,
+                BTreeSet::from([int(offset + size[2] * scale)])
+            );
+            assert_eq!(grading.roots.len(), 1);
+            assert!(grading.corners.is_empty());
+            let k = grading.height(&[int(offset), int(offset + size[2] * scale)], 1);
+            assert!(k.spans() > 1);
+            for i in 0..=k.spans() {
+                assert_eq!(k.at(i), 1. - k.reversed().at(k.spans() - i));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn grade_wall_ends_and_refuse_missing_restraint() -> Result<()> {
+    let mut body = stepped([2, 4, 3], false, 0);
+    label_caps(&mut body)?;
+    let before = body.to_json();
+    let v = host::Volumes { body, displaced: 0 };
+    let prepare = || v.prepare_surfaces(12., BTreeSet::new(), false);
+    let p = prepare()?;
+    let n = p.measures().walls.len();
+    let volume = p.measures().volume;
+    let graded = v.refine_edges(p, &BTreeSet::from([host::Surface::Wall(0)]), false)?;
+    assert!((graded.measures().volume - volume).abs() < 1e-10);
+    assert_eq!(graded.measures().walls.len(), n);
+    assert!(v
+        .refine_edges(prepare()?, &BTreeSet::from([host::Surface::Wall(n)]), false)
+        .is_err());
+    assert!(v
+        .refine_edges(
+            prepare()?,
+            &BTreeSet::from([host::Surface::Cap((usize::MAX, false))]),
+            false
+        )
+        .is_err());
+    assert_eq!(v.body.to_json(), before);
+    Ok(())
+}

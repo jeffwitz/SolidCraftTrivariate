@@ -105,6 +105,67 @@ impl Volumes {
         text(self.prepare_inner(h, loaded, resolve))
     }
 
+    /// Reassemble from the same boundary incidences, after the host has
+    /// resolved and checked its named restraints against the first pass.
+    pub fn refine_edges(
+        &self,
+        first: Prepared,
+        clamps: &BTreeSet<Surface>,
+        reentrant: bool,
+    ) -> Answer<Prepared> {
+        let mut targets = edge_targets::Targets {
+            caps: BTreeSet::new(),
+            walls: vec![],
+            reentrant,
+        };
+        for id in clamps {
+            match *id {
+                Surface::Cap(c) => {
+                    if !first.exposed.contains(&c) {
+                        return Err("missing exposed clamp cap".into());
+                    }
+                    targets.caps.insert(c);
+                }
+                Surface::Wall(j) => {
+                    let &(i, s, r) = first
+                        .measures
+                        .locations
+                        .get(j)
+                        .ok_or("missing clamp wall")?;
+                    let wall = &first.measures.walls[j];
+                    if !wall.aligned {
+                        return Err("partial clamp trace".into());
+                    }
+                    targets.walls.push((i, s, r, wall.z.clone()));
+                }
+            }
+        }
+        let h = first.h;
+        let old = first.measures.locations;
+        let loaded = first.loaded;
+        let exposed = first.exposed;
+        drop(first.assembly);
+        let assembly = text(solve::prepare(
+            &self.body,
+            h,
+            &BTreeSet::new(),
+            true,
+            None,
+            shoulder::Mode::Local(&targets),
+        ))?;
+        let measures = text(Measures::from_assembly(&self.body, &assembly))?;
+        if old != measures.locations {
+            return Err("boundary ownership changed".into());
+        }
+        Ok(Prepared {
+            assembly,
+            loaded,
+            exposed,
+            measures,
+            h,
+        })
+    }
+
     fn prepare_inner(&self, h: f64, loaded: BTreeSet<Cap>, resolve: bool) -> Result<Prepared> {
         if self.displaced != 0 {
             return Err("displaced contacts need separate host validation".into());

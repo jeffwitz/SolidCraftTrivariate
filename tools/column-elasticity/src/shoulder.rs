@@ -3,7 +3,8 @@ use super::*;
 use traces::{Segment, Traces};
 
 #[derive(Clone, Copy, Debug, Default)]
-pub enum Mode {
+pub enum Mode<'a> {
+    Local(&'a edge_targets::Targets),
     #[default]
     Uniform,
     Planar,
@@ -13,18 +14,34 @@ pub enum Mode {
 
 #[derive(Default)]
 pub struct Shoulder {
-    roots: BTreeSet<usize>,
-    ends: BTreeSet<usize>,
-    level: Option<Q>,
+    pub roots: BTreeSet<usize>,
+    pub ends: BTreeSet<usize>,
+    pub levels: BTreeSet<Q>,
+    pub corners: BTreeSet<usize>,
+    pub local: bool,
 }
 
 impl Shoulder {
+    pub fn mark(&mut self, s: &Segment) {
+        self.roots.insert(s.root);
+        self.ends.extend([s.ids[0], s.ids[3]]);
+    }
+    fn grid(&self, n: usize, ends: [bool; 2]) -> Knots {
+        let mut g = Knots::new(n, ends);
+        if self.local {
+            g.depth = 3
+        }
+        g
+    }
     pub fn classify(
         cells: &[Cell],
         tr: &Traces,
         faces: Option<&faces::Faces>,
         mode: Mode,
     ) -> Result<Self> {
+        if let Mode::Local(targets) = mode {
+            return targets.classify(cells, tr);
+        }
         if matches!(mode, Mode::Uniform) {
             return Ok(Self::default());
         }
@@ -62,30 +79,35 @@ impl Shoulder {
             }
         }
         if matches!(mode, Mode::Height | Mode::Both) {
-            out.level = Some(z.clone());
+            out.levels.insert(z.clone());
         }
         Ok(out)
     }
     pub fn planar(&self, sides: &[Vec<Segment>], n: [usize; 2]) -> [Knots; 2] {
         [0, 1].map(|d| {
-            Knots::new(
+            self.grid(
                 n[d],
                 [0, 1].map(|e| {
-                    sides[2 * d + e]
-                        .iter()
-                        .any(|s| self.roots.contains(&s.root))
+                    sides[2 * d + e].iter().any(|s| {
+                        self.roots.contains(&s.root)
+                            || self.corners.contains(&s.ids[0])
+                            || self.corners.contains(&s.ids[3])
+                    })
                 }),
             )
         })
     }
     pub fn trace(&self, s: &Segment, n: usize) -> Knots {
-        Knots::new(
+        self.grid(
             n,
-            [0, 3].map(|i| !self.roots.contains(&s.root) && self.ends.contains(&s.ids[i])),
+            [0, 3].map(|i| {
+                self.corners.contains(&s.ids[i])
+                    || (!self.roots.contains(&s.root) && self.ends.contains(&s.ids[i]))
+            }),
         )
     }
     pub fn height(&self, pair: &[Q], n: usize) -> Knots {
-        Knots::new(n, [0, 1].map(|i| self.level.as_ref() == Some(&pair[i])))
+        self.grid(n, [0, 1].map(|i| self.levels.contains(&pair[i])))
     }
 }
 
@@ -93,13 +115,18 @@ impl Shoulder {
 pub struct Knots {
     base: usize,
     ends: [bool; 2],
+    depth: usize,
 }
 impl Knots {
     pub fn new(base: usize, ends: [bool; 2]) -> Self {
-        Self { base, ends }
+        Self {
+            base,
+            ends,
+            depth: 2,
+        }
     }
     pub fn spans(self) -> usize {
-        self.base + 2 * self.ends.iter().filter(|&&b| b).count()
+        self.base + self.depth * self.ends.iter().filter(|&&b| b).count()
     }
     pub fn uniform(self) -> bool {
         self.ends == [false; 2]
@@ -117,13 +144,13 @@ impl Knots {
         if i == n {
             return 1.;
         }
-        if self.ends[0] && i <= 2 {
-            return [1. / 16., 1. / 4.][i - 1] / m;
+        if self.ends[0] && i <= self.depth {
+            return 0.25f64.powi((self.depth + 1 - i) as i32) / m;
         }
-        if self.ends[1] && n - i <= 2 {
-            return 1. - [1. / 16., 1. / 4.][n - i - 1] / m;
+        if self.ends[1] && n - i <= self.depth {
+            return 1. - 0.25f64.powi((self.depth + 1 - (n - i)) as i32) / m;
         }
-        (i - 2 * usize::from(self.ends[0])) as f64 / m
+        (i - self.depth * usize::from(self.ends[0])) as f64 / m
     }
     pub fn span(self, x: f64) -> usize {
         let n = self.spans();

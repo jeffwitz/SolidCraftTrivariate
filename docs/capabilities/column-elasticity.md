@@ -265,8 +265,12 @@ The host can query displacements and all six stress components with a
 specified surface reach. No peak stress admission at a sharp edge follows.
 The CLI and library share assembly and the support balance check.
 
-The [adapter](https://github.com/jeffwitz/fieldcraft/tree/review/iga-boundaries)
-matches lineage before testing position. It compares native and design
+The [adapter](https://github.com/jeffwitz/fieldcraft/tree/review/iga-source)
+first checks for a construction source. A STEP or IGES boundary and an
+active import operation cannot supply native volumes. Reject an absent
+source, rebuild failures, partitions and unsupported active operations.
+Candidate status alone establishes no geometric or analysis certificate.
+The adapter matches lineage before testing position. It compares native and design
 volume, extents and sampled boundary distances. For every selected face
 it checks exclusive surface assignment, oriented area, area and centroid against the
 tessellation. These checks use the adapter's chord tolerance envelope

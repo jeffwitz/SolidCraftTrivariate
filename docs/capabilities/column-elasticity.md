@@ -315,3 +315,17 @@ missing restraints, preservation of volume and wall ownership. The
 FieldCraft fork exposes `clamps`, `reentrant` and `edges` on an IGA step.
 The slot check is a displacement and energy threshold on one input,
 not an error estimate or a local stress qualification.
+
+## Analysis windows on split host walls
+
+`Volumes::with_wall_cuts` consumes a temporary analysis view. Supply
+vertical window indices and interior rational stations in parent
+coordinates. Split the exposed windows only and propagate their endpoints
+over oriented connected traces before constructing the cubic basis. A
+condition covering several fragments uses the same shared trace node at
+each common endpoint. A single fragment retains its own integration
+support and reaction. Original parent maps and stored CAD revisions are
+unchanged. Reject cap cuts, unknown regions, end or out-of-domain cuts,
+and any unresolved trace. The adapter verifies geometric agreement with
+the host after numerical inversion. No new design tolerance or change of
+regularity. Exercise 50 seeded cuts with frame and scale changes.

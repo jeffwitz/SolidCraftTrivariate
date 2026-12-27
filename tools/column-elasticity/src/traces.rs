@@ -55,6 +55,14 @@ fn graph(body: &WideNurbsBody, cells: &[Cell]) -> Result<(Links, Marks)> {
             z.clone(),
         ))
     };
+    // Wall selections may terminate inside a native span. Carry their
+    // endpoints through the same oriented closure as volume interfaces.
+    for wall in &body.boundary_regions {
+        if wall.region.axis < 2 {
+            let (line, range, _, _) = face(&wall.region)?;
+            marks.get_mut(&line).ok_or("lost wall trace")?.extend(range);
+        }
+    }
     for link in &body.interfaces {
         let (l, a, z, x) = face(&link.first)?;
         let (r, mut b, w, y) = face(&link.second)?;

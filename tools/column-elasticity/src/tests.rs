@@ -665,3 +665,38 @@ fn grade_wall_ends_and_refuse_missing_restraint() -> Result<()> {
     assert_eq!(v.body.to_json(), before);
     Ok(())
 }
+
+#[test]
+fn wall_cuts_align_traces_without_splitting_a_parent() -> Result<()> {
+    let mut seed = 917u32;
+    for n in 0..50 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let mut b = stepped([2, 4, 3].map(|x| x * (1 + n % 3)), n % 2 == 1, n - 21);
+        label_caps(&mut b)?;
+        let i = b
+            .boundary_regions
+            .iter()
+            .position(|w| w.region.axis == 0 && !w.region.upper)
+            .unwrap();
+        let mut v = host::Volumes {
+            body: b,
+            displaced: 0,
+        };
+        let t = ratio(i128::from(seed % 89 + 4), 97);
+        let before = v.body().parents.len();
+        v = v.with_wall_cuts(BTreeMap::from([(i, vec![t, t])]))?;
+        assert_eq!(v.body().parents.len(), before);
+        let cells = plan(v.body(), 3, f64::MAX)?;
+        let tr = traces::Traces::build(v.body(), &cells, 3)?;
+        assert_eq!(tr.edges[0].len(), 2);
+        assert_eq!(tr.edges[0][0].ids[3], tr.edges[0][1].ids[0]);
+        if n == 0 {
+            let p = v.prepare_surfaces(12., BTreeSet::new(), false)?;
+            assert!(p.measures().walls.iter().all(|w| w.aligned));
+        }
+        assert!(v
+            .with_wall_cuts(BTreeMap::from([(i, vec![ratio(1, 1)])]))
+            .is_err());
+    }
+    Ok(())
+}

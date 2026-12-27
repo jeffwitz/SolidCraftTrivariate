@@ -4,6 +4,15 @@
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
+The earlier 19-history check covered the element library only. Before
+the fix the FieldCraft **command** rejected 7 histories at 6 mm and 6
+at 3 mm. On `capability/host-face-seams` analysis windows follow vertical
+host seams. The command now admits 19/19 at both sizes (20,816 and
+129,168 elements). The slot has 10 and 62 elements below 0.2 scaled
+Jacobian respectively. Four split-face selections solved with uniform and
+clamp-graded cubic fields, including a single half wall. These integration
+checks do not qualify stress, arbitrary B-reps or non-column histories.
+
 The [FieldCraft fork](https://github.com/jeffwitz/fieldcraft/tree/capability/iga-boundary-grading)
 adds optional conforming Hex20 and [cubic edge grading](capabilities/column-elasticity.md).
 At 6 mm the FieldCraft 3D checks accepted 20,434 elements on 19 public

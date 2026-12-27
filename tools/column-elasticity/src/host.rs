@@ -41,6 +41,50 @@ impl Volumes {
         })
     }
 
+    /// Native geometry for analysis adapters. Never serialize the analysis
+    /// windows as a change to the design or its parent volumes.
+    pub fn body(&self) -> &WideNurbsBody {
+        &self.body
+    }
+
+    /// Refine only the boundary windows of this disposable analysis view.
+    /// Input keys are region indices before the split. Restrict in the
+    /// original parent coordinates so both ends use the very same station.
+    pub fn with_wall_cuts(
+        mut self,
+        mut cuts: BTreeMap<usize, Vec<solidcraft_trivariate::constraint_system::Ratio>>,
+    ) -> Answer<Self> {
+        if cuts.is_empty() {
+            return Ok(self);
+        }
+        let mut regions = vec![];
+        for (i, mut w) in self.body.boundary_regions.into_iter().enumerate() {
+            if let Some(mut stations) = cuts.remove(&i) {
+                if w.region.axis >= 2 {
+                    return Err("vertical seams require a side wall".into());
+                }
+                stations.sort_by_key(|&x| q(x));
+                stations.dedup();
+                for t in stations {
+                    let [a, b] = w.region.domain[0];
+                    if !(q(a) < q(t) && q(t) < q(b)) {
+                        return Err("invalid wall cut".into());
+                    }
+                    let mut piece = w.clone();
+                    piece.region.domain[0][1] = t;
+                    regions.push(piece);
+                    w.region.domain[0][0] = t;
+                }
+            }
+            regions.push(w);
+        }
+        if !cuts.is_empty() {
+            return Err("unknown boundary region".into());
+        }
+        self.body.boundary_regions = regions;
+        Ok(self)
+    }
+
     pub fn count(&self) -> usize {
         self.body.parents.len()
     }

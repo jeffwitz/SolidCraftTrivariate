@@ -15,6 +15,18 @@ creates a separate stress study. The [inspection branch](https://github.com/jeff
 retains raw peaks and samples live IGA fields on paths. No change to
 the default route or request for an owner decision.
 
+The transfer profile loads only the handoff guest. The separate
+[embedded editor](capabilities/embedded-edge-treatments.md) remains in
+the trivariate plugin. The [sketch fan](capabilities/triangular-edge.md)
+handles convex longitudinal edges. The [material-side prism](capabilities/prism-insert.md)
+is an offline upper circular lip experiment. The compact [floor
+editor](capabilities/circular-pocket-floor-chamfer.md) accepts circular
+chamfers and refuses floor fillets. The 102 charts of the R1 blind slot
+diagnostic were built independently of the 24 sharp column volumes.
+They provide no count for a finished native CAD model. Next verify
+whether local edits can retain the design parents across straight and
+circular floor segments before deriving analysis cells. No owner decision.
+
 The earlier 19-history check covered the element library only. Before
 the fix the FieldCraft **command** rejected 7 histories at 6 mm and 6
 at 3 mm. On `capability/host-face-seams` analysis windows follow vertical

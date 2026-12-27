@@ -22,15 +22,22 @@ fn support(s: &Span) -> Result<(P, Q)> {
     let (p, r, q) = (affine(a), affine(b), affine(c));
     let u = planar::sub(&p, &r);
     let v = planar::sub(&q, &r);
-    let radius2 = norm(&u);
-    if radius2.is_zero()
-        || radius2 != norm(&v)
-        || !planar::dot(&u, &v).is_zero()
-        || &b[2] * &b[2] * Q::from_integer(2.into()) != &a[2] * &c[2]
+    // Equal tangent lengths and the half-angle identity certify a circular
+    // conic over at most a quadrant. The centre lies on the angle bisector.
+    let len = norm(&u);
+    let dot = planar::dot(&u, &v);
+    if len.is_zero()
+        || len != norm(&v)
+        || dot.is_positive()
+        || &len + &dot <= Q::zero()
+        || &b[2] * &b[2] * Q::from_integer(2.into()) * &len != &a[2] * &c[2] * (&len - &dot)
     {
         return Err("unsupported circular clock".into());
     }
-    Ok(([&p[0] + &v[0], &p[1] + &v[1]], radius2))
+    let factor = &len / (&len + dot);
+    let center = [0, 1].map(|i| &r[i] + &factor * (&u[i] + &v[i]));
+    let radius2 = norm(&planar::sub(&p, &center));
+    Ok((center, radius2))
 }
 const UNRESOLVED: &str = "irrational event or coincident support";
 fn roots(s: &Span, side: impl Fn(&P) -> Q) -> Result<Vec<Q>> {
@@ -107,7 +114,21 @@ fn events(a: &Span, b: &Span) -> Result<Vec<[Q; 2]>> {
     }
     let (p, r) = support(a)?;
     let (q, s) = support(b)?;
-    // Equal supports already have the same four quadrant endpoints.
+    if p == q && r == s {
+        // Partially coincident arcs may have different clocks. They must
+        // be split at the same endpoints before atom ownership can be shared.
+        for (arc, other) in [(a, b), (b, a)] {
+            let [u, v] = ends(arc);
+            let d = planar::orient(&p, &u, &v).signum();
+            for x in ends(other) {
+                if planar::orient(&p, &u, &x).signum() == d
+                    && planar::orient(&p, &x, &v).signum() == d
+                {
+                    return Err("partially coincident circular spans".into());
+                }
+            }
+        }
+    }
     if p == q {
         return Ok(vec![]);
     }
@@ -251,10 +272,57 @@ fn bands(history: &[Feature], active: &[bool], levels: &[Q]) -> Vec<Band> {
     }
     out
 }
+// If incident material has identical height, a change of cap author alone
+// need not create a geometric wall. Keep the union of possible authors.
+// Work with whole band labels so unrelated elevations never alias.
+fn continue_bands(walls: &mut Vec<(Edge, Vec<Band>, Vec<Band>)>) {
+    let mut links = BTreeMap::<Band, BTreeSet<Band>>::new();
+    for (_, left, right) in walls.iter() {
+        for a in left {
+            for b in right {
+                if a.0 == b.0 && a.1 != b.1 {
+                    links.entry(a.clone()).or_default().insert(b.clone());
+                    links.entry(b.clone()).or_default().insert(a.clone());
+                }
+            }
+        }
+    }
+    let mut labels = BTreeMap::new();
+    while let Some(first) = links.keys().next().cloned() {
+        let mut todo = vec![first];
+        let mut component = vec![];
+        while let Some(key) = todo.pop() {
+            if let Some(adj) = links.remove(&key) {
+                todo.extend(adj);
+                component.push(key);
+            }
+        }
+        let caps: [String; 2] = [0, 1].map(|i| {
+            let ids = component
+                .iter()
+                .map(|b| b.1[i].clone())
+                .collect::<BTreeSet<_>>();
+            ids.into_iter().collect::<Vec<_>>().join(",")
+        });
+        for key in component {
+            labels.insert(key, caps.clone());
+        }
+    }
+    for (_, left, right) in walls.iter_mut() {
+        for band in left.iter_mut().chain(right.iter_mut()) {
+            if let Some(caps) = labels.get(band) {
+                band.1 = caps.clone();
+            }
+        }
+    }
+    walls.retain(|(_, left, right)| left != right);
+}
+
 fn boundary(
     history: &[Feature],
     loops: &[Loop],
     ids: &[usize],
+    coalesce: bool,
     contacts: Option<(Option<&Q>, &mut Vec<Contact>)>,
 ) -> Result<(Groups, BTreeSet<String>)> {
     let levels: Vec<_> = history
@@ -308,7 +376,13 @@ fn boundary(
         }
         retained.push((edge, left, right));
     }
+    if coalesce {
+        continue_bands(&mut retained);
+    }
     if let (Some(p), Some((cap2, out))) = (plan, contacts) {
+        if coalesce {
+            p.continue_hidden(loops, &mut retained)?;
+        }
         *out = p.place(loops, &mut retained, cap2)?;
     }
     for (Edge { mut span, .. }, left, right) in retained {
@@ -337,6 +411,7 @@ pub(in crate::section_patches::regular::columns) fn build<C: Coefficient + Copy>
     history: Vec<Feature>,
     bounded_events: bool,
     reverse_clock: bool,
+    coalesce: bool,
     contacts: Option<(Option<&Q>, &mut Vec<Contact>)>,
 ) -> Result<(LayeredSection<C>, Vec<TranslationCertificate>)> {
     let stock = &history[0];
@@ -398,7 +473,7 @@ pub(in crate::section_patches::regular::columns) fn build<C: Coefficient + Copy>
         }
     }
     let retry = contacts.is_some();
-    let (regions, shared) = boundary(&history, &loops, &ids, contacts)?;
+    let (regions, shared) = boundary(&history, &loops, &ids, coalesce, contacts)?;
     let mut columns = vec![];
     for (band, edges) in regions {
         columns.extend(cells(&skeleton, band, edges)?)

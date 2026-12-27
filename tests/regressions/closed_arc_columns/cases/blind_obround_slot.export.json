@@ -1,0 +1,109 @@
+{
+ "omitted": [],
+ "path": null,
+ "script": {
+  "commands": [
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "type": "box",
+      "corner": [
+       0,
+       0,
+       0
+      ],
+      "length": "80.0",
+      "width": "50.0",
+      "height": "10.0",
+      "operation": "new_body",
+      "id": 1,
+      "suppressed": false,
+      "name": "F1",
+      "body_names": [
+       "Body1"
+      ]
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "type": "box",
+      "corner": [
+       20,
+       20,
+       4
+      ],
+      "length": "30.0",
+      "width": "10.0",
+      "height": "6.0",
+      "operation": "cut",
+      "id": 2,
+      "suppressed": false,
+      "name": "F2",
+      "body_names": [
+       "Body1"
+      ]
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "type": "cylinder",
+      "base": [
+       20,
+       25,
+       4
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "radius": "5.0",
+      "height": "6.0",
+      "operation": "cut",
+      "id": 3,
+      "suppressed": false,
+      "name": "F3",
+      "body_names": [
+       "Body1"
+      ]
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "type": "cylinder",
+      "base": [
+       50,
+       25,
+       4
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "radius": "5.0",
+      "height": "6.0",
+      "operation": "cut",
+      "id": 4,
+      "suppressed": false,
+      "name": "F4",
+      "body_names": [
+       "Body1"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "steps": 4
+}

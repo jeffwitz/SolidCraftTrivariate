@@ -75,7 +75,7 @@ largest positive axis gap of the two control boxes. Refuse if separation
 cannot be established. This global minimum is conservative for every
 local event. Bound both translation and trimmed hull diameter by the
 smaller of `COLUMN_RELATIVE × size` and `APPROX`. No upward rounding.
-Unsupported combinations and failed searches refuse. Arbitrary subarcs and wide plugin storage remain open.
+Unsupported combinations and failed searches refuse. Wide plugin storage remains open. See the arc intake below.
 
 ## Individual contacts
 
@@ -223,7 +223,7 @@ For proposed cuts and column corners, two straight portions of one entity and so
 
 ### Hidden circle crossings
 
-On the individual placement path isolate both radical-line quadratics exactly and pair by certified centre-line sign. Split the original membership witnesses and discard an irrational circle pair only when no incident boundary survives. Any retained endpoint or ambiguous order refuses. Check the short and long slot volume against rectangle plus disk and keep the exposed intersecting bores refusal.
+On the individual placement path isolate both radical-line quadratics exactly and pair by certified centre-line sign. Split the original membership witnesses and discard an irrational circle pair only when no incident boundary survives. An exposed irrational crossing or ambiguous order refuses. Check the short and long slot volume against rectangle plus disk and keep the exposed intersecting bores refusal.
 
 ### Planar column symmetries
 
@@ -251,3 +251,41 @@ of each of the 60 seeded histories, at least 50 successful histories and
 all four translated and rescaled public controls. Compare material with
 `check_placed_cells.compare` using the input and result directories.
 The gate compares acceptance. Equivalent plans can differ.
+
+### Ordered circular outlines and continuous bands
+
+The SolidCraft adapter accepts an ordered line/arc cycle. Each CCW arc
+has one centre index and distinct endpoints at the same positive radius.
+Split into rational quadratics no longer than a quadrant, carrying the
+source entity through all intervals. The tangent lengths, dot product
+and weight ratio certify each circular support. Inconsistent radii,
+partially coincident arcs and unproved intersections refuse. For isolated
+circle pairs, recover a single exact span only when the partner vanishes
+and the surviving support has identical oriented bands and owners on
+both sides of the event. The isolation midpoint is never an output vertex.
+
+On the placed path, after both original clocks refuse, propagate cap
+contributor sets across adjacent identical height intervals. Remove a
+wall only when its two complete material labels agree. Composite caps
+report operation_ids, never a guessed single operation_id. The set
+describes possible authors across the whole continued band. It cannot
+identify a contributor's original subface. Existing contact limits,
+physical frame, closed-span regularity checks, incidence and D8 still
+apply. This does not qualify a mechanical field or change the default.
+
+Run tests/regressions/closed_arc_columns/check.py with the FreeCAD Python
+interpreter, solidcraft-cli on PATH and the wide_columns binary as the
+only argument. The supplied public histories come from the ordinary
+part review recorded in the December 27 plan. Check all vertical exports
+against a fresh independent host STEP, two transverse refusals and an
+inconsistent radius. Repeat under a translated quarter turn at double
+scale. The seeded generator also varies both lengths and the radius.
+Require 50 admitted pairs and retain any D8 refusal in both frames.
+
+December 27 engineering replay (iter profile). The 19 vertical cases
+had empty contact records. The seven earlier successes kept identical
+body bytes. In the seeded run, 62 of 64 pairs built in both frames.
+Two pairs reached the D8 cost limit, including the first failure at
+seed index 12 in the initial 50. Keep both refusals. The extension to
+64 supplies 50 admitted tests without removing a failing case. This is
+a regression suite. The independent 100 and historical 131 gates are open.

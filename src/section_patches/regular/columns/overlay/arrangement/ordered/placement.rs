@@ -50,6 +50,7 @@ pub(super) struct Plan {
     pins: BTreeMap<(Key, Q), usize>,
     windows: BTreeMap<usize, Interval>,
     hidden: BTreeMap<(Key, Q), Interval>,
+    partners: BTreeMap<(Key, Q), (Key, Q)>,
 }
 impl Plan {
     pub(super) fn pin(&self, key: Key, t: &Q) -> Option<usize> {
@@ -101,6 +102,8 @@ impl Plan {
                         return Err("multiple circular incidence".into());
                     }
                 }
+                self.partners.insert((x, mid(&a)), (y, mid(b)));
+                self.partners.insert((y, mid(b)), (x, mid(&a)));
                 hits.push([mid(&a), mid(b)]);
             }
         }
@@ -436,6 +439,47 @@ impl Plan {
                     return Err("unproved swept circle separation".into());
                 }
             }
+        }
+        Ok(())
+    }
+
+    // An isolated irrational event is invisible when one support has
+    // vanished and both one-sided labels continue across the other.
+    // Restore the original rational restriction without storing the
+    // isolation midpoint as a geometric vertex.
+    pub(super) fn continue_hidden(&self, loops: &[Loop], walls: &mut Vec<Wall>) -> Result<()> {
+        for ((key, t), (other, u)) in &self.partners {
+            if walls
+                .iter()
+                .any(|(e, _, _)| e.source == *other && e.range.contains(u))
+            {
+                continue;
+            }
+            let Some(i) = walls
+                .iter()
+                .position(|(e, _, _)| e.source == *key && e.range[1] == *t)
+            else {
+                continue;
+            };
+            let Some(j) = walls
+                .iter()
+                .position(|(e, _, _)| e.source == *key && e.range[0] == *t)
+            else {
+                continue;
+            };
+            if walls[i].1 != walls[j].1
+                || walls[i].2 != walls[j].2
+                || walls[i].0.owners != walls[j].0.owners
+            {
+                continue;
+            }
+            let hi = walls[j].0.range[1].clone();
+            let pin = walls[j].0.pins[1];
+            let e = &mut walls[i].0;
+            e.span = atom(span(loops, *key), &e.range[0], &hi)?;
+            e.range[1] = hi;
+            e.pins[1] = pin;
+            walls.remove(j);
         }
         Ok(())
     }

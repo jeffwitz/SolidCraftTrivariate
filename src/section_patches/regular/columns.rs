@@ -143,7 +143,7 @@ pub fn material_cells(
     relative: bool,
 ) -> Result<(LayeredSection, Vec<TranslationCertificate>)> {
     let features = crate::section_patches::solidcraft_columns::ordered(export)?;
-    overlay::arrangement::ordered::build(features, relative, false, None)
+    overlay::arrangement::ordered::build(features, relative, false, false, None)
 }
 
 pub use overlay::arrangement::ordered::Contact;
@@ -178,7 +178,7 @@ fn place<C: Coefficient + Copy>(
         return Err("expected positive contact limit in mm".into());
     }
     let (input, frame) = crate::section_patches::solidcraft_columns::units::normalize(export)?;
-    let run = |reverse_clock: bool| {
+    let run = |reverse_clock: bool, coalesce: bool| {
         let features = crate::section_patches::solidcraft_columns::ordered(&input)?;
         let limit = cap.as_ref().map(|x| (x / &frame.unit).pow(2));
         let mut contacts = vec![];
@@ -186,12 +186,18 @@ fn place<C: Coefficient + Copy>(
             features,
             false,
             reverse_clock,
+            coalesce,
             Some((limit.as_ref(), &mut contacts)),
         )?;
         body.reflected_clock = reverse_clock;
         physical(body, contacts, &frame, cap.clone())
     };
-    run(false).or_else(|first| run(true).map_err(|_| first))
+    run(false, false).or_else(|first| {
+        run(true, false)
+            .or_else(|_| run(false, true))
+            .or_else(|_| run(true, true))
+            .map_err(|_| first)
+    })
 }
 
 /// Preserve the unit once during planning, then return the usual body in
@@ -322,6 +328,25 @@ fn append<C: Coefficient + Copy>(
         if wall.region.axis == 2 {
             let end = wall.region.upper;
             let author = &caps[usize::from(end)];
+            // Timeline operation ids are generated from unsigned integers.
+            // Never attribute a composite cap to a single host feature.
+            if author.contains(',') {
+                let ids = author.split(',').map(|s| Json::String(s.into())).collect();
+                wall.feature = format!("composite/{author}/{}", if end { "end" } else { "start" });
+                wall.lineage = crate::json::object([
+                    (
+                        "role",
+                        Json::String(if end {
+                            "cap_end".into()
+                        } else {
+                            "cap_start".into()
+                        }),
+                    ),
+                    ("operation_ids", Json::Array(ids)),
+                ]);
+                out.body.boundary_regions.push(wall);
+                continue;
+            }
             let (id, role) = &sources.features[author];
             let label = if *role == "pocket_wall" {
                 let side = if end { "lower" } else { "upper" };

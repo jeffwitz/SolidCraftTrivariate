@@ -1,0 +1,220 @@
+{
+ "omitted": [],
+ "path": null,
+ "script": {
+  "commands": [
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "type": "sketch",
+      "plane": {
+       "type": "origin",
+       "name": "XY"
+      },
+      "sketch": {
+       "curves": [
+        {
+         "id": "c0",
+         "type": "line",
+         "construction": false,
+         "a": 1,
+         "b": 2
+        },
+        {
+         "id": "c1",
+         "type": "arc",
+         "construction": false,
+         "c": 3,
+         "a": 2,
+         "b": 4
+        },
+        {
+         "id": "c2",
+         "type": "line",
+         "construction": false,
+         "a": 4,
+         "b": 5
+        },
+        {
+         "id": "c3",
+         "type": "arc",
+         "construction": false,
+         "c": 6,
+         "a": 5,
+         "b": 7
+        },
+        {
+         "id": "c4",
+         "type": "line",
+         "construction": false,
+         "a": 7,
+         "b": 8
+        },
+        {
+         "id": "c5",
+         "type": "arc",
+         "construction": false,
+         "c": 9,
+         "a": 8,
+         "b": 10
+        },
+        {
+         "id": "c6",
+         "type": "line",
+         "construction": false,
+         "a": 10,
+         "b": 11
+        },
+        {
+         "id": "c7",
+         "type": "arc",
+         "construction": false,
+         "c": 12,
+         "a": 11,
+         "b": 1
+        }
+       ],
+       "points": [
+        {
+         "id": "origin",
+         "pos": [
+          0,
+          0
+         ],
+         "fixed": true
+        },
+        {
+         "id": "p1",
+         "pos": [
+          6.0,
+          0.0
+         ],
+         "fixed": false
+        },
+        {
+         "id": "p2",
+         "pos": [
+          74.0,
+          0.0
+         ],
+         "fixed": false
+        },
+        {
+         "id": "p3",
+         "pos": [
+          74.0,
+          6.0
+         ],
+         "fixed": false
+        },
+        {
+         "id": "p4",
+         "pos": [
+          80.0,
+          6.0
+         ],
+         "fixed": false
+        },
+        {
+         "id": "p5",
+         "pos": [
+          80.0,
+          44.0
+         ],
+         "fixed": false
+        },
+        {
+         "id": "p6",
+         "pos": [
+          74.0,
+          44.0
+         ],
+         "fixed": false
+        },
+        {
+         "id": "p7",
+         "pos": [
+          74.0,
+          50.0
+         ],
+         "fixed": false
+        },
+        {
+         "id": "p8",
+         "pos": [
+          6.0,
+          50.0
+         ],
+         "fixed": false
+        },
+        {
+         "id": "p9",
+         "pos": [
+          6.0,
+          44.0
+         ],
+         "fixed": false
+        },
+        {
+         "id": "p10",
+         "pos": [
+          0.0,
+          44.0
+         ],
+         "fixed": false
+        },
+        {
+         "id": "p11",
+         "pos": [
+          0.0,
+          6.0
+         ],
+         "fixed": false
+        },
+        {
+         "id": "p12",
+         "pos": [
+          6.0,
+          6.0
+         ],
+         "fixed": false
+        }
+       ],
+       "constraints": [],
+       "counters": {}
+      },
+      "id": 1,
+      "suppressed": false,
+      "name": "F1"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "type": "extrude",
+      "sketch": 1,
+      "profiles": {
+       "type": "all"
+      },
+      "extent": {
+       "direction": "positive",
+       "convention": "total_distance",
+       "distance": "10.0"
+      },
+      "operation": "new_body",
+      "body_names": [
+       "Body1"
+      ],
+      "id": 2,
+      "suppressed": false,
+      "name": "F2"
+     }
+    }
+   }
+  ]
+ },
+ "steps": 2
+}

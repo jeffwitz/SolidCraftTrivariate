@@ -19,8 +19,8 @@ All prior offline modes remain explicit. Use a fresh stem per run.
 
 - One active stock starting at z = 0. Literal vertical boxes, cylinders
   and signed distance extrusions of one XY origin or offset sketch.
-  The latter uses all profiles, one ordered line loop with shared point
-  indices or one circle, excluding construction curves. The exported
+  The latter uses all profiles, ordered closed loops of lines and CCW arcs
+  with shared endpoint indices, or circles, excluding construction curves. The exported
   point positions are the snapshot. No constraint solver is run.
 - A top addition starts on the stock cap. Cuts are within stock height
   or through raised material. The column operator checks interval

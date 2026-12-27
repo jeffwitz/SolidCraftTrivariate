@@ -70,6 +70,55 @@ fn polygon(points: &[Point], ids: &[String]) -> Result<Json> {
     }
     Ok(Json::Array(entities))
 }
+/// SolidCraft traverses a circular arc counterclockwise from a to b.
+/// Split only at quarter turns, preserving a single source entity and
+/// distinct knot intervals. With t = tan(sweep/2) the homogeneous weights
+/// are [1,1,1+t²]. The last weight starts the next span.
+fn arc(id: &str, center: Point, start: Point, end: Point) -> Result<Json> {
+    let delta = |p: &Point| [0, 1].map(|i| &p[i] - &center[i]);
+    let mut u = delta(&start);
+    let v = delta(&end);
+    let norm = |a: &Point| &a[0] * &a[0] + &a[1] * &a[1];
+    let r2 = norm(&u);
+    if u == v || r2.is_zero() || r2 != norm(&v) {
+        return Err("arc needs distinct endpoints at the same positive radius");
+    }
+    let mut scale = Q::one();
+    let control = |p: &Point, w: &Q| {
+        [
+            (&center[0] + &p[0]) * w,
+            (&center[1] + &p[1]) * w,
+            Q::zero(),
+            w.clone(),
+        ]
+    };
+    let mut rows = vec![control(&u, &scale)];
+    let mut knots = vec![num(0); 3];
+    for k in 1..=4 {
+        let dot = &u[0] * &v[0] + &u[1] * &v[1];
+        let cross = &u[0] * &v[1] - &u[1] * &v[0];
+        let last = cross.is_positive() && !dot.is_negative();
+        let normal = [-&u[1], u[0].clone()];
+        let t = if last { cross / (&r2 + dot) } else { Q::one() };
+        let pole = [0, 1].map(|i| &u[i] + &t * &normal[i]);
+        rows.push(control(&pole, &scale));
+        scale *= Q::one() + &t * &t;
+        u = if last { v.clone() } else { normal };
+        rows.push(control(&u, &scale));
+        knots.extend([num(k), num(k)]);
+        if last {
+            knots.push(num(k));
+            return Ok(object([
+                ("id", string(id)),
+                ("degree", num(2)),
+                ("knots", Json::Array(knots)),
+                ("controls", net(rows)?),
+            ]));
+        }
+    }
+    Err("unresolved circular sweep")
+}
+
 fn circle([x, y]: Point, r: Q, id: &str) -> Result<Json> {
     if !r.is_positive() {
         return Err("expected positive radius");
@@ -252,6 +301,7 @@ fn sketch(f: &Json, prefix: &str, profiles: &Json) -> Result<(Vec<Json>, Q, Vec<
     let mut names = BTreeSet::new();
     let mut path = vec![];
     let mut ids = vec![];
+    let mut arcs = BTreeMap::new();
     let mut next = None;
     let mut seen = BTreeSet::new();
     for c in curves {
@@ -270,10 +320,14 @@ fn sketch(f: &Json, prefix: &str, profiles: &Json) -> Result<(Vec<Json>, Q, Vec<
             )?);
             continue;
         }
-        if c.field("type")?.text()? != "line" {
-            return Err("expected one circle or one ordered polygon");
+        match c.field("type")?.text()? {
+            "line" => c.keys(&["id", "type", "construction", "a", "b"])?,
+            "arc" => {
+                c.keys(&["id", "type", "construction", "a", "b", "c"])?;
+                arcs.insert(path.len(), point(c.field("c")?.number()?)?);
+            }
+            _ => return Err("expected lines, arcs or a circle"),
         }
-        c.keys(&["id", "type", "construction", "a", "b"])?;
         let a = c.field("a")?.number::<usize>()?;
         if next.is_some_and(|n| n != a) || !seen.insert(a) {
             return Err("expected one ordered loop");
@@ -284,10 +338,22 @@ fn sketch(f: &Json, prefix: &str, profiles: &Json) -> Result<(Vec<Json>, Q, Vec<
         ids.push(format!("{prefix}/{}", c.field("id")?.text()?));
 
         if next == path.first().map(|p| p.0) {
-            loops.push(polygon(
-                &path.drain(..).map(|p| p.1).collect::<Vec<_>>(),
-                &ids,
-            )?);
+            let pts: Vec<_> = path.drain(..).map(|p| p.1).collect();
+            if arcs.is_empty() {
+                loops.push(polygon(&pts, &ids)?);
+            } else {
+                let mut entities = vec![];
+                for (i, key) in ids.iter().enumerate() {
+                    let a = pts[i].clone();
+                    let b = pts[(i + 1) % pts.len()].clone();
+                    entities.push(if let Some(center) = arcs.remove(&i) {
+                        arc(key, center, a, b)?
+                    } else {
+                        entity(key, &[a, b], &[1, 1])?
+                    });
+                }
+                loops.push(Json::Array(entities));
+            }
             sets.push(std::mem::take(&mut members));
             ids.clear();
             next = None;

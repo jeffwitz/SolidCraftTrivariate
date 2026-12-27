@@ -5,11 +5,11 @@ use super::{
     spline::{Result, SplineError, MAX_CONTROLS},
 };
 
-pub(crate) fn index(shape: [usize; 3], at: [usize; 3]) -> usize {
+pub fn index(shape: [usize; 3], at: [usize; 3]) -> usize {
     (at[0] * shape[1] + at[1]) * shape[2] + at[2]
 }
 
-pub(crate) fn coordinates(shape: [usize; 3]) -> impl Iterator<Item = [usize; 3]> {
+pub fn coordinates(shape: [usize; 3]) -> impl Iterator<Item = [usize; 3]> {
     (0..shape[0])
         .flat_map(move |i| (0..shape[1]).flat_map(move |j| (0..shape[2]).map(move |k| [i, j, k])))
 }
@@ -28,7 +28,7 @@ pub(crate) fn control_count(shape: [usize; 3]) -> Result<usize> {
     Ok(count)
 }
 
-pub(crate) fn map_axis<const N: usize>(
+pub fn map_axis<const N: usize>(
     shape: [usize; 3],
     controls: &[[Q; N]],
     axis: usize,

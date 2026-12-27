@@ -552,3 +552,29 @@ mod tests {
         assert!(certify([1, 1, 1], &c, &[[Some(false), None, None]]));
     }
 }
+
+/// Strict closed-span certificate without any admitted singular loci.
+pub fn certify_regular_spans(
+    body: &crate::nurbs_body::WideNurbsBody,
+) -> std::result::Result<(), &'static str> {
+    for p in &body.parents {
+        for cell in p.extract_bezier().map_err(|_| "span extraction")? {
+            let b = cell.block;
+            let controls = b
+                .controls
+                .iter()
+                .map(|h| {
+                    let mut row = [0i64; 4];
+                    for (o, &v) in row.iter_mut().zip(h) {
+                        *o = v.try_into().map_err(|_| "certificate width")?;
+                    }
+                    Ok(row)
+                })
+                .collect::<std::result::Result<Vec<_>, &'static str>>()?;
+            if verdict(b.degrees, &controls, &[]) != Verdict::Certified {
+                return Err("strict span orientation unproved");
+            }
+        }
+    }
+    Ok(())
+}

@@ -16,7 +16,7 @@ pub mod ruled_strip;
 pub(crate) mod section_bound;
 pub(crate) mod speed;
 pub mod spline;
-pub(crate) mod spline_tensor;
+pub mod spline_tensor;
 pub(crate) mod sweep;
 pub(crate) mod tensor_jacobian;
 pub(crate) mod tensor_subdivision;

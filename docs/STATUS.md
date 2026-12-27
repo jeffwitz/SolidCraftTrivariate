@@ -1,5 +1,18 @@
 # Project status
 
+**28 December 2026 · Capability · Cubic analysis on native parents.**
+The optional [Rust field](capabilities/parent-spline-analysis.md) retains a
+single displacement lattice per regular design parent. It consumes oriented
+partial interfaces and design boundary regions directly. Support grading
+uses one exchange of original knots between neighbors. Integration spans
+never replace design parents. The R1 replay now has 24 field supports
+in place of the earlier 110 analysis windows. The deepest and intermediate
+meshes still differ in corner displacement. Keep the one-sided stresses
+and avoid inferring convergence from a single FEM comparison.
+The source builder still excludes the two horizontal histories. Next verify
+solution sensitivity on more nonaffine loads and bind region selections to
+host revisions before desktop adoption. No default change or owner decision.
+
 **27 December 2026 · Capability · Optional SolidCraft to FieldCraft review.**
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
@@ -27,10 +40,10 @@ The [compact floor round](capabilities/compact-floor-round.md) now edits
 the native sharp parents in Rust. On the R1 slot it preserves the 24 design
 volumes and 54 interfaces. FreeCAD found a single valid solid and zero
 measured material difference in either direction against the SolidCraft
-STEP. The offline cubic study reads those 24 parents, then uses 110 temporary
+STEP. The earlier Python study read those 24 parents and used 110 temporary
 analysis windows. The earlier 102 were analysis charts in a different
 parameterization. Compare the number of spans and the local cubic basis
-sizes before comparing free equations. Many windows in the new study have
+sizes before comparing free equations. Many windows in the Python study have
 a single span in one direction, limiting reuse of smooth basis functions.
 Retaining the CAD parents establishes no solver cost advantage. Keep the
 two support locations separate. The contact stress at the fixed wall
@@ -128,6 +141,7 @@ stress remain open. No owner decision is needed for this isolated work.
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
 | Loaded step | [Directional grading](capabilities/column-elasticity.md#optional-directional-grading-at-a-loaded-step) on a shared trace at a loaded level | Explicit offline experiment. Twelve focused tests pass including 50 generated steps in two frames. [Independent comparison](results/pressure-shoulder-review/README.md) replicated. No stress admission. |
 | Horizontal loads | [Explicit cubic cap groups](capabilities/column-elasticity.md#optional-pressure-on-horizontal-caps) | Offline. No automatic host identity or stress admission. [Independent FEM study](results/column-face-loads/README.md) includes the unstable first pair and the separate follow-up. |
+| Parent spline field | [Native cubic elasticity](capabilities/parent-spline-analysis.md) · direct 3D geometry, strong partial traces, local support grading and curved pressure | Offline, regular parents only. No desktop routing or local peak qualification. |
 | Pocket floor round | [Closed straight and circular wall chains](capabilities/compact-floor-round.md) · offline Rust, seeded cases, STEP and analysis replay | Two-level paired strips only. General corner treatments and native desktop solve remain open. |
 | FieldCraft adapter | [Host library](capabilities/column-elasticity.md#optional-fieldcraft-host-library) · [step method decision](decisions/2026-12-27-fieldcraft-step.md) · [isolated fork](https://github.com/jeffwitz/fieldcraft/tree/review/iga-source) | 16 focused Rust tests pass. Whole horizontal and vertical planes and axial cylinders, translations, symmetry and frictionless axis planes, pressure, traction, total force and gravity. One regular column body, linear isotropic static only. |
 | Installed study | [Saved design to FieldCraft](capabilities/column-study.md) · Six installed replays, including three edits | Optional desktop companion. No automatic live update or stress admission. |

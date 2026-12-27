@@ -1,5 +1,6 @@
 use super::*;
 mod boundary;
+pub mod parents;
 use faer::{
     prelude::*,
     sparse::{SparseColMat, SymbolicSparseColMat, Triplet},
@@ -51,6 +52,7 @@ pub struct Conditions {
     pub traction: BTreeMap<Cap, [f64; 3]>,
 }
 pub struct Solution {
+    pub(super) total_reaction: [f64; 3],
     pub lame: [f64; 2],
     pub applied: [f64; 3],
     pub reactions: Vec<(Surface, [f64; 3])>,
@@ -240,6 +242,7 @@ impl System {
         let mut reactions = Vec::new();
         let mut work = f.iter().enumerate().map(|(i, w)| x[i] * w).sum::<f64>();
         let mut scale = 0.;
+        let mut reaction = [0.; 3];
         if !self.fixed.is_empty() {
             for (cap, controls) in &self.held {
                 let mut sum = [0.; 3];
@@ -248,7 +251,6 @@ impl System {
                 }
                 reactions.push((*cap, sum));
             }
-            let mut reaction = [0.; 3];
             for (i, value) in self.fixed {
                 work -= r[i] * value;
                 scale += r[i] * r[i];
@@ -263,10 +265,14 @@ impl System {
             if !balance.is_finite() || balance > 1e-8 {
                 return Err("unbalanced support reactions".into());
             }
-            eprintln!(
-                "force_N {} reaction_N {:?} imbalance {}",
-                self.applied[2], reaction, balance
-            );
+            // The column CLI reports the vertical resultant here. A full
+            // parent solve returns the three components to its caller.
+            if !self.held.is_empty() {
+                eprintln!(
+                    "force_N {} reaction_N {:?} imbalance {}",
+                    self.applied[2], reaction, balance
+                );
+            }
         }
         let norm2 = |v: &[f64]| v.iter().map(|x| x * x).sum::<f64>();
         let residual = (norm2(&r) / norm2(&f).max(scale)).sqrt();
@@ -274,6 +280,7 @@ impl System {
             return Err(format!("invalid work or residual {residual}").into());
         }
         Ok(Solution {
+            total_reaction: reaction,
             nodes: self.nodes,
             lame: self.lame,
             applied: self.applied,

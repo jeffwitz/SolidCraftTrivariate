@@ -15,14 +15,17 @@ pub fn basis(n: usize, x: f64) -> Vec<[f64; 2]> {
 }
 pub fn values(grid: Knots, x: f64) -> Vec<[f64; 2]> {
     let n = grid.spans();
+    on_span(n, grid.span(x), x, |j| knot(grid, j))
+}
+pub(super) fn on_span(n: usize, span: usize, x: f64, at: impl Fn(usize) -> f64) -> Vec<[f64; 2]> {
     let mut b = vec![[0.; 2]; n + 6];
-    b[3 + grid.span(x)][0] = 1.;
+    b[3 + span][0] = 1.;
     for d in 1..=3 {
         for i in 0..n + 6 - d {
             let mut a = [0.; 2];
             for (j, upper) in [(i, false), (i + 1, true)] {
-                let l = knot(grid, j);
-                let r = knot(grid, j + d);
+                let l = at(j);
+                let r = at(j + d);
                 if r > l {
                     let (v, dv) = if upper { (r - x, -1.) } else { (x - l, 1.) };
                     a[0] += v * b[j][0] / (r - l);

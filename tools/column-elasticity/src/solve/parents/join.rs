@@ -1,0 +1,251 @@
+//! Intersection of rational traces on the exact common knot partition.
+//! On a comparison rectangle each cleared product has bidegree at most
+//! (6,6). Seven distinct rational stations per direction determine it.
+use super::*;
+
+type Row = BTreeMap<usize, Q>;
+type Values = Vec<(usize, Q)>;
+#[derive(Default)]
+struct Elimination {
+    pivots: BTreeMap<usize, Row>,
+    order: Vec<usize>,
+    rank: BTreeMap<usize, usize>,
+}
+fn add(row: &mut Row, other: &Row, factor: &Q) {
+    for (&i, w) in other {
+        let v = row.entry(i).or_default();
+        *v += factor * w;
+        if v.is_zero() {
+            row.remove(&i);
+        }
+    }
+}
+impl Elimination {
+    fn impose(&mut self, mut row: Row) -> Result<()> {
+        row.retain(|_, x| !x.is_zero());
+        while let Some(&i) = row
+            .keys()
+            .filter(|i| self.rank.contains_key(i))
+            .min_by_key(|i| self.rank[i])
+        {
+            let w = row.remove(&i).unwrap();
+            add(&mut row, &self.pivots[&i], &w);
+        }
+        if row.is_empty() {
+            return Ok(());
+        }
+        let (&pivot, _) = row
+            .iter()
+            .filter(|(i, _)| **i != 0)
+            .max_by_key(|(_, v)| v.abs())
+            .ok_or("inconsistent clamp")?;
+        let scale = -row.remove(&pivot).unwrap();
+        for v in row.values_mut() {
+            *v /= &scale
+        }
+        if row.values().sum::<Q>() != int(1) {
+            return Err("rigid translation lost".into());
+        }
+        self.pivots.insert(pivot, row);
+        self.rank.insert(pivot, self.order.len());
+        self.order.push(pivot);
+        Ok(())
+    }
+
+    fn finish(mut self, size: usize) -> Result<(Vec<Vec<(usize, f64)>>, usize)> {
+        let mut rows = vec![Row::new(); size];
+        let mut n = 0;
+        for (i, row) in rows.iter_mut().enumerate() {
+            if !self.pivots.contains_key(&i) {
+                row.insert(n, int(1));
+                n += 1;
+            }
+        }
+        for i in self.order.into_iter().rev() {
+            let mut r = Row::new();
+            for (j, w) in self.pivots.remove(&i).unwrap() {
+                add(&mut r, &rows[j], &w)
+            }
+            rows[i] = r;
+        }
+        let mut out = Vec::with_capacity(size);
+        for row in rows {
+            let mut v = vec![];
+            for (j, a) in row {
+                let b = real(&a);
+                if !b.is_finite() || b == 0. {
+                    return Err("unrepresentable trace transformation".into());
+                }
+                v.push((j, b));
+            }
+            out.push(v)
+        }
+        Ok((out, n))
+    }
+}
+
+fn samples(k: &[Q], d: &Interval, t: &Q) -> Result<Values> {
+    let (b, _) = spline::basis(3, k, &mix(d, t)).map_err(|_| "invalid interface station")?;
+    Ok(b.into_iter()
+        .enumerate()
+        .filter(|(_, v)| !v.is_zero())
+        .collect())
+}
+
+fn paired(a: &Patch, b: &Patch, j: &VolumeInterface, i: usize) -> Result<Vec<[Values; 2]>> {
+    let l = source_tangent(j.orientation, i);
+    let mut y = j.second.domain[l].map(q);
+    if reversed(j.orientation, i) {
+        y.reverse()
+    }
+    let x = j.first.domain[i].map(q);
+    let u = &a.knots[tangent_axes(j.first.axis)[i]];
+    let v = &b.knots[tangent_axes(j.second.axis)[l]];
+    let mut cuts = BTreeSet::from([int(0), int(1)]);
+    for (d, k) in [(&x, u), (&y, v)] {
+        cuts.extend(
+            k.iter()
+                .map(|t| local(d, t))
+                .filter(|t| t > &int(0) && t < &int(1)),
+        );
+    }
+    let mut pts = Vec::from_iter(cuts);
+    let n = pts.len();
+    for i in 1..n {
+        let piece = [pts[i - 1].clone(), pts[i].clone()];
+        pts.extend(stations(&piece, 6).into_iter().skip(1).take(5))
+    }
+    let pairs = pts
+        .iter()
+        .map(|t| Ok([samples(u, &x, t)?, samples(v, &y, t)?]))
+        .collect::<Result<Vec<_>>>()?;
+    if let (Some(left), Some(right)) = (separated(a, &j.first, i), separated(b, &j.second, l)) {
+        reduce(pairs, left, right)
+    } else {
+        Ok(pairs)
+    }
+}
+
+fn trace(a: &Patch, r: &BoundaryRegion, x: &Values, y: &Values, swap: bool) -> Row {
+    let [u, v] = tangent_axes(r.axis);
+    let mut at = [0; 3];
+    if r.upper {
+        at[r.axis] = a.shape[r.axis] - 1
+    }
+    let mut out = Row::new();
+    for (i, w) in x {
+        for (j, z) in y {
+            [at[u], at[v]] = if swap { [*j, *i] } else { [*i, *j] };
+            let k = index(a.shape, at);
+            out.insert(1 + a.offset + k, w * z * &a.controls[k][3]);
+        }
+    }
+    let s = out.values().sum::<Q>();
+    for w in out.values_mut() {
+        *w /= &s
+    }
+    out
+}
+
+fn clamped(a: &Patch, r: &BoundaryRegion) -> Vec<usize> {
+    let axes = tangent_axes(r.axis);
+    coordinates(a.shape)
+        .filter(|at| {
+            at[r.axis] == if r.upper { a.shape[r.axis] - 1 } else { 0 }
+                && axes.iter().enumerate().all(|(i, &k)| {
+                    let [l, h] = r.domain[i].map(q);
+                    a.knots[k][at[k]] < h && a.knots[k][at[k] + 4] > l
+                })
+        })
+        .map(|at| a.offset + index(a.shape, at))
+        .collect()
+}
+
+pub(super) fn connect(
+    body: &WideNurbsBody,
+    s: &Space,
+    p: &Problem,
+) -> Result<(Vec<Vec<(usize, f64)>>, usize)> {
+    // One common translation of all clamps, subsequently held at zero.
+    // Its generalized force is the total reaction, even with partial faces.
+    let mut e = Elimination::default();
+    for &i in &p.fixed {
+        let r = &body.boundary_regions[i].region;
+        let ids = clamped(s.patch(r), r);
+        if ids.is_empty() {
+            return Err("empty clamp".into());
+        }
+        for id in ids {
+            e.impose(BTreeMap::from([(0, int(-1)), (1 + id, int(1))]))?;
+        }
+    }
+    for j in &body.interfaces {
+        let (a, b) = (s.patch(&j.first), s.patch(&j.second));
+        let ys = paired(a, b, j, 1)?;
+        for x in paired(a, b, j, 0)? {
+            for y in &ys {
+                let mut row = trace(a, &j.first, &x[0], &y[0], false);
+                let other = trace(b, &j.second, &x[1], &y[1], j.orientation.swap);
+                add(&mut row, &other, &int(-1));
+                e.impose(row)?;
+            }
+        }
+    }
+    let (mut rows, n) = e.finish(s.count + 1)?;
+    if rows[0] != [(0, 1.)] {
+        return Err("lost prescribed displacement".into());
+    }
+    rows.remove(0);
+    Ok((rows, n))
+}
+
+// A rank-one face weight net separates the rational basis into two curves.
+// Retain a row basis of the paired curve evaluations before taking their
+// tensor product. Repeated stations would merely repeat exact equations.
+fn separated(p: &Patch, face: &BoundaryRegion, axis: usize) -> Option<Vec<Q>> {
+    let [u, v] = tangent_axes(face.axis);
+    let at = |i, j| {
+        let mut t = [0; 3];
+        t[face.axis] = if face.upper {
+            p.shape[face.axis] - 1
+        } else {
+            0
+        };
+        t[u] = i;
+        t[v] = j;
+        &p.controls[index(p.shape, t)][3]
+    };
+    for i in 1..p.shape[u] {
+        for j in 1..p.shape[v] {
+            if at(i, j) * at(0, 0) != at(i, 0) * at(0, j) {
+                return None;
+            }
+        }
+    }
+    let k = [u, v][axis];
+    Some(
+        (0..p.shape[k])
+            .map(|m| if axis == 0 { at(m, 0) } else { at(0, m) }.clone())
+            .collect(),
+    )
+}
+
+fn reduce(pairs: Vec<[Values; 2]>, u: Vec<Q>, v: Vec<Q>) -> Result<Vec<[Values; 2]>> {
+    let mut out = vec![];
+    let mut e = Elimination::default();
+    for pair in pairs {
+        let mut row = Row::new();
+        for (points, w, start, sign) in [(&pair[0], &u, 1, 1), (&pair[1], &v, 1 + u.len(), -1)] {
+            let d = points.iter().map(|(i, f)| f * &w[*i]).sum::<Q>() * int(sign);
+            for (i, f) in points {
+                row.insert(start + i, f * &w[*i] / &d);
+            }
+        }
+        let count = e.order.len();
+        e.impose(row)?;
+        if count != e.order.len() {
+            out.push(pair)
+        }
+    }
+    Ok(out)
+}

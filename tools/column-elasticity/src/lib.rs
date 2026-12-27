@@ -14,6 +14,7 @@ mod integration;
 mod mesh;
 mod shoulder;
 mod solve;
+pub use solve::parents;
 mod study;
 mod traces;
 mod view;
@@ -118,3 +119,6 @@ pub fn command() -> Result<()> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod tests_parent;

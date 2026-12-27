@@ -1,0 +1,315 @@
+use super::*;
+type Matrix = [Vector; 3];
+type Map = Vec<(usize, f64)>;
+type Basis = [[f64; 2]; 4];
+type Point = [f64; 4];
+type Rule = Vec<(Basis, f64)>;
+
+pub(super) struct Span {
+    pub ids: [usize; 64],
+    pub origin: Vector,
+    pub points: [Point; 64],
+    pub start: [usize; 3],
+}
+impl Span {
+    pub(super) fn new(shape: [usize; 3], start: [usize; 3], net: &[Point]) -> Self {
+        let ids = std::array::from_fn(|k| {
+            let d = [k / 16, k / 4 % 4, k % 4];
+            index(shape, std::array::from_fn(|i| start[i] + d[i]))
+        });
+        let origin = std::array::from_fn(|i| net[ids[0]][i]);
+        let points = ids.map(|id| {
+            let mut p = net[id];
+            for i in 0..3 {
+                p[i] -= origin[i]
+            }
+            p
+        });
+        Self {
+            ids,
+            origin,
+            points,
+            start,
+        }
+    }
+    pub(super) fn sample(&self, uv: [Basis; 3]) -> Result<Sample> {
+        let mut values = [0.; 64];
+        let mut grad = [[0.; 3]; 64];
+        let mut total = 0.;
+        let mut dx = [0.; 3];
+        let mut x = [0.; 3];
+        for (i, p) in self.points.iter().enumerate() {
+            let [u, v, w] = [uv[0][i / 16], uv[1][i / 4 % 4], uv[2][i % 4]];
+            values[i] = u[0] * v[0] * w[0] * p[3];
+            grad[i] = [
+                u[1] * v[0] * w[0] * p[3],
+                u[0] * v[1] * w[0] * p[3],
+                u[0] * v[0] * w[1] * p[3],
+            ];
+            total += values[i];
+            for k in 0..3 {
+                dx[k] += grad[i][k];
+                x[k] += values[i] * p[k];
+            }
+        }
+        let mut jac = [[0.; 3]; 3];
+        for i in 0..64 {
+            values[i] /= total;
+            for k in 0..3 {
+                grad[i][k] = (grad[i][k] - values[i] * dx[k]) / total;
+                for l in 0..3 {
+                    jac[k][l] += grad[i][k] * self.points[i][l]
+                }
+            }
+        }
+        let cof: Matrix = std::array::from_fn(|i| cross(jac[(i + 1) % 3], jac[(i + 2) % 3]));
+        let det = dot(jac[0], cof[0]);
+        if !det.is_finite() || det <= 0. {
+            return Err("nonpositive numerical Jacobian".into());
+        }
+        for g in &mut grad {
+            *g = std::array::from_fn(|i| {
+                (g[0] * cof[0][i] + g[1] * cof[1][i] + g[2] * cof[2][i]) / det
+            })
+        }
+        Ok(Sample {
+            values,
+            grad,
+            cof,
+            det,
+            x: std::array::from_fn(|i| self.origin[i] + x[i] / total),
+        })
+    }
+}
+pub(super) struct Sample {
+    pub values: [f64; 64],
+    pub grad: [Vector; 64],
+    pub cof: Matrix,
+    pub det: f64,
+    pub x: Vector,
+}
+
+pub(super) fn basis(k: &[f64], start: usize, t: f64) -> Basis {
+    let b = cubic::on_span(k.len() - 7, start, t, |j| k[j]);
+    std::array::from_fn(|i| b[start + i])
+}
+
+fn rule(k: &[f64], i: usize, quad: &[(f64, f64)], face: Option<(&BoundaryRegion, usize)>) -> Rule {
+    let (mut l, mut r) = (k[i + 3], k[i + 4]);
+    if let Some((f, a)) = face {
+        if f.axis == a {
+            if (f.upper && r == 1.) || (!f.upper && l == 0.) {
+                return vec![(basis(k, i, if f.upper { r } else { l }), 1.)];
+            }
+            return vec![];
+        }
+        let j = usize::from(tangent_axes(f.axis)[1] == a);
+        let [lo, hi] = f.domain[j].map(|s| real(&q(s)));
+        l = l.max(lo);
+        r = r.min(hi);
+    }
+    if r <= l {
+        return vec![];
+    }
+    quad.iter()
+        .map(|&(t, w)| (basis(k, i, l + t * (r - l)), w * (r - l)))
+        .collect()
+}
+
+fn integrate(
+    span: &Span,
+    grid: &[Vec<f64>; 3],
+    quad: &[(f64, f64)],
+    face: Option<&BoundaryRegion>,
+    mut visit: impl FnMut(Sample, f64),
+) -> Result<()> {
+    let [u, v, w] =
+        std::array::from_fn(|i| rule(&grid[i], span.start[i], quad, face.map(|f| (f, i))));
+    for &(a, r) in &u {
+        for &(b, s) in &v {
+            for &(c, t) in &w {
+                visit(span.sample([a, b, c])?, r * s * t);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn pressure(
+    sys: &mut System,
+    span: &Span,
+    grid: &[Vec<f64>; 3],
+    quad: &[(f64, f64)],
+    r: &BoundaryRegion,
+    rows: &[Map],
+    load: f64,
+) -> Result<()> {
+    integrate(span, grid, quad, Some(r), |s, w| {
+        let force = s.cof[r.axis].map(|v| v * w * if r.upper { -load } else { load });
+        sys.load += dot(force, force).sqrt();
+        for j in 0..3 {
+            sys.applied[j] += force[j]
+        }
+        for (&idx, f) in span.ids.iter().zip(s.values) {
+            if f == 0. {
+                continue;
+            }
+            for &(i, c) in &rows[idx] {
+                for j in 0..3 {
+                    sys.rhs[3 * i + j] += force[j] * f * c
+                }
+            }
+        }
+    })
+}
+
+// Integrate in the native span first. Apply the sparse trace change of basis
+// only once per stiffness block. Store one triangle in the existing solver.
+fn stiffness(
+    sys: &mut System,
+    span: &Span,
+    grid: &[Vec<f64>; 3],
+    quad: &[(f64, f64)],
+    rows: &[Map],
+) -> Result<()> {
+    let [mu, lambda] = sys.lame;
+    let mut m = vec![[[0.; 3]; 3]; 64 * 64];
+    integrate(span, grid, quad, None, |s, w| {
+        let dv = w * s.det;
+        sys.volume += dv;
+        for (i, row) in m.chunks_mut(64).enumerate() {
+            let g = s.grad[i].map(|d| d * dv);
+            for (mat, h) in row[..=i].iter_mut().zip(&s.grad) {
+                for k in 0..3 {
+                    for l in 0..3 {
+                        mat[k][l] += g[k] * h[l]
+                    }
+                }
+            }
+        }
+    })?;
+    for (i, &u) in span.ids.iter().enumerate() {
+        for (j, &v) in span.ids.iter().enumerate() {
+            let t = m[i.max(j) * 64 + i.min(j)];
+            let lap = mu * (t[0][0] + t[1][1] + t[2][2]);
+            let tensor = |a: usize, b: usize| if i >= j { t[a][b] } else { t[b][a] };
+            for &(a, x) in &rows[u] {
+                for &(b, y) in &rows[v] {
+                    if a < b {
+                        continue;
+                    }
+                    let block = std::array::from_fn(|r| {
+                        std::array::from_fn(|c| {
+                            x * y
+                                * (lambda * tensor(r, c)
+                                    + mu * tensor(c, r)
+                                    + if r == c { lap } else { 0. })
+                        })
+                    });
+                    if sys.entries.len() >= MAX_TRIPLETS {
+                        sys.compact()?
+                    }
+                    sys.entries.push(Triplet::new(
+                        (3 * a).try_into()?,
+                        (3 * b).try_into()?,
+                        block,
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn run(
+    body: &WideNurbsBody,
+    p: &Problem,
+    s: &Space,
+    rows: &[Map],
+    n: usize,
+) -> Result<Field> {
+    let mu = p.young / (2. * (1. + p.poisson));
+    let lame = [mu, 2. * mu * p.poisson / (1. - 2. * p.poisson)];
+    let mut sys = System::new(lame);
+    sys.rhs.resize(3 * n, 0.);
+    for d in 0..3 {
+        sys.fixed.insert(d, 0.);
+    }
+    // The common prescribed translation collects reactions on all fixed faces.
+    let quad = gauss(p.order)?;
+    let mut spans = 0;
+    let mut knots = vec![];
+    let mut geometry = vec![];
+    for (v, a) in body.parents.iter().zip(&s.patches) {
+        let net: Vec<_> = a
+            .controls
+            .iter()
+            .map(|h| {
+                [
+                    real(&(&h[0] / &h[3])),
+                    real(&(&h[1] / &h[3])),
+                    real(&(&h[2] / &h[3])),
+                    real(&h[3]),
+                ]
+            })
+            .collect();
+        let k: [Vec<f64>; 3] = std::array::from_fn(|i| a.knots[i].iter().map(real).collect());
+        for i in 0..3 {
+            if a.knots[i]
+                .windows(2)
+                .zip(k[i].windows(2))
+                .any(|(s, t)| s[0] < s[1] && t[0] >= t[1])
+            {
+                return Err("unresolved analysis knot".into());
+            }
+        }
+        let maps = &rows[a.offset..a.offset + net.len()];
+        for ijk in coordinates(a.shape.map(|j| j - 3)) {
+            if (0..3).any(|i| k[i][ijk[i] + 3] == k[i][ijk[i] + 4]) {
+                continue;
+            }
+            let span = Span::new(a.shape, ijk, &net);
+            stiffness(&mut sys, &span, &k, &quad, maps)?;
+            for &i in &p.loaded {
+                let face = &body.boundary_regions[i].region;
+                if face.parent_id == v.id {
+                    pressure(&mut sys, &span, &k, &quad, face, maps, p.pressure)?;
+                }
+            }
+            spans += 1;
+        }
+        knots.push(k);
+        geometry.push(net);
+    }
+    let sol = sys.solve(Audit::default(), Traces::default())?;
+    let coefficients = s
+        .patches
+        .iter()
+        .map(|a| {
+            rows[a.offset..a.offset + a.controls.len()]
+                .iter()
+                .map(|r| {
+                    std::array::from_fn(|j| {
+                        r.iter()
+                            .map(|&(i, w)| w * sol.displacement[3 * i + j])
+                            .sum()
+                    })
+                })
+                .collect()
+        })
+        .collect();
+    Ok(Field {
+        parents: s.patches.len(),
+        spans,
+        free: 3 * (n - 1),
+        volume: sol.volume,
+        energy: sol.work / 2.,
+        applied: sol.applied,
+        reaction: sol.total_reaction,
+        residual: sol.residual,
+        coefficients,
+        knots,
+        geometry,
+        lame,
+    })
+}

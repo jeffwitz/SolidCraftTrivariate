@@ -1,0 +1,119 @@
+# Cubic elasticity on native tensor parents
+
+Capability · Optional offline Rust API in `column_elasticity::parents`.
+The original column and desktop solvers keep their existing contracts.
+
+## Input and refusal boundary
+
+The caller supplies an audited `WideNurbsBody` with valid, injective material
+coverage, positive weights, unit parameter cubes and degrees one to three.
+The body carries its own oriented, affine, separable interface maps. Its
+parents may have different degrees, knot vectors and rational weights.
+No extrusion test, global vertical axis, CAD feature family or coordinate
+search establishes connectivity. All selected boundary records belong to
+that exact immutable revision. The caller must renew selections after an edit.
+
+Use millimetres, one isotropic linear elastic material, positive finite
+Young's modulus in MPa, Poisson ratio in (-1, 0.5), complete zero displacement
+on fixed regions and one nonzero pressure in MPa on loaded regions.
+Positive pressure acts inward. The index sets must be nonempty and disjoint.
+Rectangular portions of a parent face may be selected separately.
+
+Refuse invalid inputs, unrestrained connected components, embedded edges,
+unproved strict span regularity, collapsed numerical knots, exhausted grid
+or matrix budgets, nonpositive sampled determinants, failed factorization,
+poor residual or failed equilibrium. The shared closed-span Bernstein
+certificate still needs extracted integer controls that fit signed 64 bits.
+A singular chart needs a separate analysis qualification. Structural and
+determinant checks alone do not prove global injectivity. No silent fallback.
+
+## Construction
+
+1. Preserve one field lattice per design parent. Elevate homogeneous
+   controls exactly to degree three, increasing native knot multiplicities
+   by the degree change. Preserve native continuity. Subdivide by the
+   longest control polygon in each direction and the requested spacing.
+   This spacing is a sizing heuristic. A new simple interior knot gives C²
+   in that parameter. A partial clamp can require a triple knot at its
+   boundary. Adjacent selected regions do not introduce a support break.
+2. Grade from support edges and into immediately incident neighbors by
+   successive quarter steps. Depth zero disables grading. Each oriented
+   interface exchanges the original analysis marks in both directions
+   once. Imported lines are never recursively forwarded. The field can
+   remain nonmatching. Budget up to 128 basic divisions and 128 internal
+   knot locations per direction and the shared tensor control limit.
+3. For each partial interface work on the union of the two knot partitions
+   in its own normalized coordinates. For the two rational displacement
+   traces A/W and B/V require AV − BW = 0. It has degree at most six in
+   each direction per common rectangle. Seven distinct exact rational
+   stations per direction give polynomial identities by unisolvence.
+   The comparison grid introduces no independent solution coefficients.
+   When both face weight arrays separate as outer products, each paired
+   univariate rational evaluation row lies in the span of its exact row
+   basis. Taking tensor products of those two row bases therefore enforces
+   the same equations. Otherwise keep the complete comparison grid.
+4. Eliminate the scalar equations in exact rationals. A zero displacement
+   trace on an open knot rectangle fixes every active numerator coefficient
+   by local independence. Tie all of these to one common translation and
+   prescribe it to zero. This also collects the total support reaction.
+   Apply the same transformation to all three components, stiffness and
+   loads. The free trace space is the intersection on the two sides. It
+   contains affine physical fields before clamping, but can be restrictive
+   if knots or weights disagree. Shared values give C⁰ across parents.
+   Derivatives and tractions may still jump.
+5. Assemble directly in binary64 on knot spans with the full physical
+   Jacobian. Integrate pressure using the signed cofactor and clip the
+   integration intervals to the selected face regions. Use the existing
+   sparse Cholesky solver. No design edits, auxiliary analysis blocks,
+   mortar unknowns, penalty terms or geometric tolerances are introduced.
+   Floating point quadrature, conversion and conditioning remain separate
+   sources of error. The accepted Gauss order range is 4 through 12.
+   Use 8 for the regression suite. At order 4 the unequal-weight control
+   failed its energy check, and at order 6 it still failed a stress check.
+   Order 8 is not a universal bound.
+
+## Field and replay
+
+`solve` returns the free equation count, strain energy, resultants, volume,
+residual, analysis knots, rational controls and displacement coefficients.
+`Field::sample` returns position, displacement and the full stress tensor at
+a parent and parameter triple. Interior knot evaluation uses the right
+limit. At the upper endpoint it uses the left limit. Query incident
+parents separately. No stress averaging or peak clipping is applied.
+
+From the repository root, build and run the standalone companion.
+
+```sh
+tool=tools/column-elasticity
+cargo test --locked --offline --release --manifest-path "$tool/Cargo.toml"
+cargo build --locked --offline --release --manifest-path "$tool/Cargo.toml" --example parent_field
+exe="${CARGO_TARGET_DIR:-$tool/target}/release/examples/parent_field"
+"$exe" "$body"
+"$exe" "$body" "$fixed" "$loaded" "$pressure" "$young" "$nu" "$spacing" "$depth" "$order"
+```
+
+With a body path alone the executable lists parents and boundary regions.
+Pass comma-separated zero-based region indices for each condition. Append
+any number of `parent u v w` probe groups. Choose the IDs from that listing.
+See the [compact floor construction](compact-floor-round.md) for a sample
+geometry. For its published R1 revision the left curved wall uses regions
+54 and 55, the positive X face uses region 40 and the loaded corner is the
+origin of parent 20. These are replay inputs only.
+
+## Checks and limitations
+
+Seed 20261227 generates 50 stepped pairs in two rotated, scaled and translated
+frames. Independent uniaxial compression checks energy, reactions, displacement
+and stress, including swapped and reversed partial interfaces. Additional
+tests use a rotation out of the plane, nonseparable weights, artificial
+face seams, a released subface and nonaffine paired probes. Check malformed
+maps and unsupported loads without editing the body.
+
+The public integration test reads the existing closed-arc corpus manifest.
+Only histories admitted by the source builder reach the solve. Check
+compression against the recorded volumes and the analytical stress on
+every parent. A second test compares pressure on a complete curved round
+to its projected area and repeats after a rigid motion and rescaling.
+These engineering checks establish neither convergence at a clamp endpoint
+nor a general cost advantage. Host selection, arbitrary loads, general
+singular maps and automatic error estimation remain outside this path.

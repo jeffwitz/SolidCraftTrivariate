@@ -361,7 +361,7 @@ pub fn round_floor(
     out.boundary_regions.extend(extra);
     out.validate_structure()?;
     out.validate_interface_orientation()?;
-    certify(&out)?;
+    jacobian3::certify_regular_spans(&out)?;
     Ok(out)
 }
 
@@ -418,28 +418,4 @@ fn supports(
         require(id == start, "open chain")?;
     }
     Ok((low, high))
-}
-
-fn certify(body: &WideNurbsBody) -> Result<()> {
-    for p in &body.parents {
-        for cell in p.extract_bezier().map_err(|_| "span extraction")? {
-            let b = cell.block;
-            let controls = b
-                .controls
-                .iter()
-                .map(|h| {
-                    let mut row = [0i64; 4];
-                    for (o, &v) in row.iter_mut().zip(h) {
-                        *o = v.try_into().map_err(|_| "certificate width")?;
-                    }
-                    Ok(row)
-                })
-                .collect::<Result<Vec<_>>>()?;
-            require(
-                jacobian3::verdict(b.degrees, &controls, &[]) == jacobian3::Verdict::Certified,
-                "strict span orientation unproved",
-            )?;
-        }
-    }
-    Ok(())
 }

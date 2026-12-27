@@ -10,7 +10,7 @@ use solidcraft_trivariate::{
 fn ratio(a: i128, b: i128) -> Ratio {
     Ratio::new(a, b).unwrap()
 }
-fn stepped(size: [i128; 3], turn: bool, offset: i128) -> WideNurbsBody {
+pub(super) fn stepped(size: [i128; 3], turn: bool, offset: i128) -> WideNurbsBody {
     let [a, b, c] = size;
     let unit = [ratio(0, 1), ratio(1, 1)];
     let mut parents = vec![];

@@ -21,3 +21,12 @@ Cubic target spacings 6, 4 and 3 mm. Require per body relative force
 imbalance <=1e-8, energy and displacement discrepancies <=0.5% and final
 FEM changes <=0.5% for both. Retain all failures and unstable references.
 No stress or population claim. No automatic route change.
+
+## Separate continuation after unstable reference
+
+Original final FEM pair failed the displacement stability gate on all
+three bodies (1.23334%, 0.61760%, 1.33911% respectively). Preserve it.
+Before further solves, append 1.6 and 1.4 mm using the identical size law
+and 155000-node cap. Judge the final pair only, on identical probes,
+same thresholds, with the original 3 mm field and an additional 2 mm
+field. Missing levels are indeterminate. No stress claim.

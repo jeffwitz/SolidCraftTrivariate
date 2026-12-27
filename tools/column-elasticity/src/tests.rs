@@ -209,3 +209,93 @@ fn refine_partial_pairs_and_reject_invalid_probes() -> Result<()> {
     }
     Ok(())
 }
+
+fn label_caps(b: &mut WideNurbsBody) -> Result<()> {
+    for w in &mut b.boundary_regions {
+        if w.region.axis == 2 {
+            w.lineage = parse(if !w.region.upper {
+                r#"{"operation_id":"base"}"#
+            } else if w.region.parent_id == "0" {
+                r#"{"operation_ids":["a","b"]}"#
+            } else {
+                r#"{"operation_id":"side"}"#
+            })?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn seeded_pressure_uses_only_the_named_cap() -> Result<()> {
+    let mut seed = 9249u32;
+    for _ in 0..50 {
+        let dims: [i128; 3] = std::array::from_fn(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            i128::from(seed % 7 + 1)
+        });
+        let mut previous = None;
+        for (s, rot, o) in [(1, false, 0), (3, true, -11)] {
+            let size = dims.map(|x| x * s);
+            let mut b = stepped(size, rot, o);
+            label_caps(&mut b)?;
+            let before = b.to_json();
+            let req = faces::Request {
+                fixed: "base".into(),
+                loaded: "a,b".into(),
+                pressure: 2.,
+            };
+            let field =
+                solve::loaded(&b, 16. * s as f64, &BTreeSet::new(), Some(req.resolve(&b)?))?;
+            let sol = field.solution;
+            assert!((sol.force / (2 * size[0] * size[1]) as f64 - 1.).abs() < 1e-12);
+            for (&(z, _), &i) in &sol.nodes {
+                if z == 0 {
+                    assert_eq!(sol.displacement[i..i + 3], [0.; 3]);
+                }
+            }
+            if let Some(first) = previous {
+                let ratio: f64 = sol.work / first;
+                assert!((ratio - 27.).abs() < 1e-7);
+            }
+            previous = Some(sol.work);
+            assert_eq!(before, b.to_json());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn face_failures_are_transactional() -> Result<()> {
+    let mut b = stepped([3, 5, 7], false, 0);
+    label_caps(&mut b)?;
+    let before = b.to_json();
+    for (fixed, loaded, pressure) in [
+        ("base", "a", 1.),
+        ("base", "a,b", 0.),
+        ("lost", "side", 1.),
+        ("base", "a,b", f64::NAN),
+        ("side", "base", 1.),
+    ] {
+        assert!(faces::Request {
+            fixed: fixed.into(),
+            loaded: loaded.into(),
+            pressure
+        }
+        .resolve(&b)
+        .is_err());
+    }
+    assert_eq!(before, b.to_json());
+    let req = faces::Request {
+        fixed: "base".into(),
+        loaded: "a,b".into(),
+        pressure: 1.,
+    };
+    let w = b
+        .boundary_regions
+        .iter_mut()
+        .find(|w| w.region.axis == 2 && w.region.upper)
+        .unwrap();
+    w.region.domain[0][1] = ratio(1, 2);
+    assert!(req.resolve(&b).is_err());
+    Ok(())
+}

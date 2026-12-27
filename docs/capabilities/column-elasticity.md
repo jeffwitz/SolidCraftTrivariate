@@ -162,3 +162,26 @@ checks 200 common interior stations per body against saved Python fields
 at H=6 and H=4, and reports the changes relative to the independent
 tetrahedral arrays. FEM data are read only after marking and solving.
 The replay does not rank solvers or certify stress accuracy.
+
+## Optional pressure on horizontal caps
+
+In tools/column-elasticity run cargo build --release --locked and use
+column-elasticity --faces CLAMP PRESSURE MPa H body.json. The two
+selectors address all complete lower and upper caps respectively at
+one physical level by operation ID. A composite cap requires the whole
+ordered list separated by commas. This is a face group, never a guess at
+a subface. Restriction, missing identity, conflicting heights, duplicate
+regions and nonpositive or nonfinite pressure refuse. The CLI consumes
+verified histories offline. It cannot establish persistent host identity.
+
+Use the cubic strong field, with no distributed foundation or body force.
+Integrate pressure against the actual horizontal area and all trace
+corrections. Fix every displacement component on the lower cap by
+elimination. Retain the full stiffness blocks for reaction recovery.
+Check free residual and relative vector resultant against 1e-8.
+The block buffer is bounded by the previous triplet memory budget.
+Map regularity and analysis restrictions are unchanged. Test 50 seeded
+stepped solids with a partial interface in two frames, analytical
+resultants, zero fixed displacement, cubic work scaling and negative
+selection tests. Independent comparisons are in the
+[face study](../results/column-face-loads/protocol.md).

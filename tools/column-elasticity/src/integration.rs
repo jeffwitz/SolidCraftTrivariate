@@ -4,6 +4,7 @@ use solidcraft_trivariate::elasticity::gauss;
 pub struct Planar {
     pub ids: Vec<usize>,
     pub area: f64,
+    pub cap: Vec<f64>,
     pub load: Vec<f64>,
     pub bed: Vec<f64>,
     pub m: Vec<[[f64; 3]; 3]>,
@@ -129,6 +130,7 @@ pub fn integrate_basis(
     let mut bed = vec![0.; n * n];
     let mut m = vec![[[0.; 3]; 3]; n * n];
     let mut area = 0.;
+    let mut cap = vec![0.; n];
     let [lo, hi] = bounds;
     let vs = rule(&cuts[1], order)?;
     for (u, wu) in rule(&cuts[0], order)? {
@@ -147,6 +149,7 @@ pub fn integrate_basis(
                 .filter(|(_, r)| **r != [0.; 3])
                 .collect::<Vec<_>>();
             for &(i, a) in &active {
+                cap[i] += w * a[2];
                 load[i] += w * a[2] * force;
                 for &(j, b) in &active {
                     bed[i * n + j] += w * a[2] * b[2] * foundation;
@@ -162,6 +165,7 @@ pub fn integrate_basis(
     Ok(Planar {
         ids: ids.to_vec(),
         area,
+        cap,
         load,
         bed,
         m,

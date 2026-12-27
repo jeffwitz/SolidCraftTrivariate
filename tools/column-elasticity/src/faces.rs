@@ -63,8 +63,11 @@ impl Request {
                 return Err("duplicate cap".into());
             }
         }
-        if loaded.is_empty() || fixed.is_empty() {
-            return Err("missing lower clamp or upper pressure face".into());
+        if loaded.is_empty() {
+            return Err(format!("lost upper pressure group {}", self.loaded).into());
+        }
+        if fixed.is_empty() {
+            return Err(format!("lost lower clamp group {}", self.fixed).into());
         }
         Ok(Faces {
             fixed,

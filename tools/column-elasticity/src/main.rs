@@ -9,16 +9,26 @@ mod faces;
 mod integration;
 mod mesh;
 mod solve;
+mod study;
 mod traces;
+mod view;
 use mesh::*;
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1).peekable();
+    if args.next_if(|s| s == "--study").is_some() {
+        return study::study(args.collect());
+    }
     let request = if args.next_if(|s| s == "--faces").is_some() {
         Some(faces::Request {
             fixed: args.next().ok_or("missing clamp operation")?,
             loaded: args.next().ok_or("missing pressure operation")?,
             pressure: args.next().ok_or("missing pressure MPa")?.parse()?,
         })
+    } else {
+        None
+    };
+    let view = if request.is_some() && args.next_if(|s| s == "--vtu").is_some() {
+        Some(args.next().ok_or("missing output path")?)
     } else {
         None
     };
@@ -36,6 +46,9 @@ fn main() -> Result<()> {
         .next()
         .ok_or("expected spacing and native bodies")?
         .parse::<f64>()?;
+    if view.is_some() && args.len() != 1 {
+        return Err("expected one body for display".into());
+    }
     let mut files = 0;
     for file in args {
         let body = WideNurbsBody::from_json(&parse(&std::fs::read_to_string(&file)?)?)?;
@@ -49,6 +62,9 @@ fn main() -> Result<()> {
             };
             for (parent, uvw) in &probes {
                 field.report(&body, parent, *uvw)?;
+            }
+            if let Some(path) = &view {
+                view::export(&field, path)?;
             }
             Ok(field.solution)
         } else if cubic {

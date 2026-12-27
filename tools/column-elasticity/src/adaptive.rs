@@ -16,7 +16,13 @@ pub struct Slab {
 }
 
 impl Field {
-    fn at(&self, i: usize, s: &Sample, k: usize, t: f64) -> Result<([f64; 3], [f64; 9])> {
+    pub(crate) fn at(
+        &self,
+        i: usize,
+        s: &Sample,
+        k: usize,
+        t: f64,
+    ) -> Result<([f64; 3], [f64; 9])> {
         let slab = &self.slabs[k];
         let h = slab.z[1] - slab.z[0];
         let mut u = [0.; 3];

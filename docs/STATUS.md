@@ -10,6 +10,11 @@ both tolerances on the local check. Keep old routes and the defaults.
 The private replay, independent rounded draw and real laboratory set remain
 external gates. No T3 or default switch on this review branch.
 
+[Paired traction probes](results/column-traction/README.md) on the installed
+plate at 4, 3 and 2 mm show decreasing maxima beyond 1 mm from the
+shoulders and a nonmonotone peak at the loaded edge. Keep the
+annular accuracy gate failed. No change to the solver or geometry.
+
 ## Active contracts
 
 - [Fixed owner decisions D1–D10, U0 and U1](decisions/fixed-owner-decisions.md) remain binding.

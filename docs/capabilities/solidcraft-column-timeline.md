@@ -65,3 +65,10 @@ The generated geometry, invariance, material and near-miss checks
 are shared with the placed operator. The installed FieldCraft companion
 independently rebuilds from the saved revision. It never trusts a candidate
 left by an earlier invocation.
+
+The full installed suite must also supply parameters for the seven
+tree entries. With no selected history row they must reject the request
+before editing. The source-sketch.sc control already contains one solid
+(552 mm³ from solidcraft-cli run). Check the missing-selection diagnostic
+and preserve that body count. This exercises the missing-selection path
+only. It does not validate successful desktop history edits.

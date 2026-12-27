@@ -30,3 +30,22 @@ Before further solves, append 1.6 and 1.4 mm using the identical size law
 and 155000-node cap. Judge the final pair only, on identical probes,
 same thresholds, with the original 3 mm field and an additional 2 mm
 field. Missing levels are indeterminate. No stress claim.
+
+## Separate load-local study on the failed counterbore only
+
+Keep the previous protocols and failures. The 32 probes within the
+outer diameter account for 0.703 percentage points (restricted error
+norm over the original global denominator) out of 0.714 on C2, and
+0.626 out of 0.641 for the final FEM change. Resolve that region in
+both methods rather than reducing the global mesh again.
+
+Before any local solve, set two independent bulk sizes 2.4 and 2 mm.
+Within 0.75 mm of the loaded disk use h/8, then increase by 0.28
+per mm of distance to this zone until h. Same upper node limit.
+Keep all 320 probes. For the cubic field use 3 mm globally, double
+the planar resolution of loaded charts and charts sharing a vertical
+wall with them, and double axial resolution on every occupied layer.
+No further parameter search. Require the same resultant, energy,
+vector displacement and independent stability gates. This is a
+post-diagnostic engineering check on one known case. No transfer or
+general superiority claim. If it fails, stop and retain the blocker.

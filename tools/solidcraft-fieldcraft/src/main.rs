@@ -26,7 +26,10 @@ fn script(snapshot: &Value) -> Result<Value> {
         let f = &row["params"]["feature"];
         let kind = f["type"].as_str().unwrap_or("unknown operation");
         if row["command"] != "timeline.add"
-            || !matches!(kind, "box" | "sketch" | "cylinder" | "extrude")
+            || !matches!(
+                kind,
+                "box" | "sketch" | "cylinder" | "extrude" | "fillet" | "chamfer"
+            )
         {
             return Err(format!("Unsupported feature {kind}. Use a sketch and vertical extrusions, or open the original design in FieldCraft for standard FEM.").into());
         }
@@ -142,6 +145,26 @@ mod tests {
         v["script"]["commands"][0]["command"] = json!("file.open");
         assert!(script(&v).is_err());
     }
+    #[test]
+    fn finishing_operations_are_never_dropped() {
+        for kind in ["fillet", "chamfer"] {
+            for i in 1..=50 {
+                let mut feature = json!({"type":kind,"name":"Finish","body":"Bracket",
+                    "edge_names":["base|end"], "edges":[[i,-i,i*3]]});
+                let key = if kind == "fillet" {
+                    "radius"
+                } else {
+                    "distance"
+                };
+                feature[key] = json!(format!("{} mm", i as f64 / 17.));
+                let commands = json!([{"command":"timeline.add","params":{"feature":{"type":"box"}}},
+                    {"command":"timeline.add","params":{"feature":feature}}]);
+                let v = json!({"omitted":[],"script":{"commands":commands}});
+                assert_eq!(script(&v).unwrap(), v["script"]);
+            }
+        }
+    }
+
     #[test]
     fn replay_preserves_generated_features() {
         let mut seed = 20261227u64;

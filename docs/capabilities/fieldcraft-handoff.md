@@ -11,7 +11,7 @@ The guest needs only preview and timeline export commands and a write-only
 companion folder. Preview writes nothing. The companion ignores stale
 requests on startup, admits one launcher per profile, rejects incomplete
 histories and reconstructs a command list containing only timeline.add
-with box, cylinder, sketch and extrude records. It copies feature data
+with box, cylinder, sketch, extrude, fillet and chamfer records. It copies feature data
 unchanged. It never accepts a path or process name from the snapshot.
 A replay error does not open a stale design. Keep the profile private.
 Each successful request keeps the submitted timeline and an independent
@@ -25,6 +25,22 @@ requires one supported vertical construction and identifiable host faces.
 Imported geometry alone, other operations and unsupported traces cannot
 obtain native status by transfer. No new tolerances, solver, file format
 or change to design geometry. Retain the conventional FEM route.
+
+## Edge finishing and stress studies
+
+The companion passes complete edge selections, chain propagation, units and
+dimension expressions through unchanged. SolidCraft resolves the features
+on replay. The adapter applies no geometric tolerance and creates no
+analysis blocks. An unresolved finish stops the handoff. A completed
+round or bevel can be meshed with conventional FEM. The native column
+route still excludes these histories. Never solve a pre-finish substitute.
+
+The companion test covers 50 payloads per finish plus incomplete and
+disallowed commands. A bottom fillet replayed through SolidCraft CLI
+and checked by STEP import is the end-to-end example. A peak at the
+end of a fixed face needs a separate mesh study even on a rounded part.
+Keep the fixed set, loaded set and physical probe position explicit when
+comparing methods. Moving a support defines a different load case.
 
 ## Build and use
 

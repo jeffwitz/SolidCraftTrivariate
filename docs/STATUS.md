@@ -4,6 +4,17 @@
 Check the final material against an independent B-rep. Keep S7 separate
 and the unified section planner opt-in.
 
+The [desktop handoff](capabilities/fieldcraft-handoff.md) now passes
+fillet and chamfer records intact for FEM. The R1 slot replay retained
+the bottom round in STEP. FieldCraft reopened the solved tetrahedral
+study and refused the unsupported native route. The separate rounded
+spline experiment is diagnostic only. The production column solver
+still needs a general construction for edge finishes. Keep the sharp
+slot for displacement and energy checks. Moving the clamp off the slot
+creates a separate stress study. The [inspection branch](https://github.com/jeffwitz/fieldcraft/tree/capability/stress-inspection)
+retains raw peaks and samples live IGA fields on paths. No change to
+the default route or request for an owner decision.
+
 The earlier 19-history check covered the element library only. Before
 the fix the FieldCraft **command** rejected 7 histories at 6 mm and 6
 at 3 mm. On `capability/host-face-seams` analysis windows follow vertical

@@ -24,7 +24,7 @@ external gates. No T3 or default switch on this review branch.
 | Area | Available | Boundary / next proof |
 |---|---|---|
 | Mixed outlines | [Closed arcs and continuous bands](capabilities/material-cells.md) on the optional placed path | 19 public vertical histories give one valid solid each with zero measured differences in both directions against SolidCraft STEP. Two transverse controls refuse. Private replay and new blind set pending. |
-| Active timeline | [Optional placed snapshot](capabilities/solidcraft-column-timeline.md#explicit-active-placed-export) | Six public installed-host runs. Undisplaced only. No desktop installation or change to the default. |
+| Active timeline | [Optional placed snapshot](capabilities/solidcraft-column-timeline.md#explicit-active-placed-export) | Six public installed-host runs. Full staged plugin suite 96 passed, 0 failed, 0 skipped. Undisplaced only. No desktop installation or change to the default. |
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents and checked coefficient widths](capabilities/native-nurbs-volumes.md) | Explicit wide construction covers regular column charts, assembled incidence, JSON and split-edge STEP. Host storage remains i64. No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
 | Ordered cells | [History, arrangement and assembly](capabilities/material-cells.md) | Explicit `--cells`, `--cells-relative` and `--placed` (relative contacts, source continuity, hidden events, planar retries). General spline and plugin routes unchanged. |

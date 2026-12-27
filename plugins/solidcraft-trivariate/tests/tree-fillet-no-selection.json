@@ -1,0 +1,14 @@
+{
+  "entry": "tree-fillet",
+  "params": {
+    "radius_mm": 1
+  },
+  "design": "source-sketch.sc",
+  "expect": {
+    "error": "invalid_input",
+    "message": "Dans Historique, double-cliquez sur une opération.",
+    "model": {
+      "body_count": 1
+    }
+  }
+}

@@ -20,3 +20,22 @@ Keep the pressure command experimental. No owner action is required
 to retain the current defaults. A new accuracy study needs an explicit
 choice of scope before further measurements. No threshold relaxation,
 stress claim or default switch.
+
+## Follow-up · 27 December
+
+The predeclared [directional study](../results/pressure-shoulder/README.md)
+resolved two independent axisymmetric steps with combined planar and
+axial grading. The one frozen transfer to the earlier plate passed
+energy at 0.431013% but failed displacement at 0.515462%. The previous
+footprint attempt and this joint attempt therefore do not close the gate.
+Stop accuracy work on the plate. Keep the 0.5% criterion and all failures.
+
+The error is concentrated near the load in both the reference change
+and the IGA to FEM comparison. The present reference change exceeds the
+margin by which the displacement gate failed. It cannot certify which
+discretization accounts for that excess. Replacing the reference after
+the fact would break the protocol. An independent reviewer could first
+check the frozen pressure group, probes and the two stored FEM fields.
+A new scientific campaign needs a separate scope decision, for example
+a new non-axisymmetric family with an independently converged reference.
+No additional tuning, use of held-out drawings or route change.

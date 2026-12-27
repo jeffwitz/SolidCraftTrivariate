@@ -6,7 +6,12 @@ and the unified section planner opt-in.
 
 The optional face study passes the final independent pair on the flange and
 pocket. The [loaded seat](blockers/2026-12-27-annular-pressure.md) fails
-both tolerances on the local check. Keep old routes and the defaults.
+both tolerances on the original local check. The new
+[directional study](results/pressure-shoulder/README.md) passes both
+axisymmetric controls, then passes energy (0.431013%) and fails
+displacement (0.515462%) on all 320 plate probes together. Stop here
+on that fixture. Independent review of the stored fields is open.
+Keep old routes and the defaults.
 The private replay, independent rounded draw and real laboratory set remain
 external gates. No T3 or default switch on this review branch.
 

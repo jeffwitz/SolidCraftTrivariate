@@ -1,0 +1,10 @@
+generated quadrant clock direct
+8 parents, 8 shared regions
+volume 5365.840252331366 delta 1.1878910299856216e-08 bounds 1.0000000116860974e-07 missing 0.0 samples 15 distance 4.189529226675416e-15
+volume 5365.840252343245 delta 1.1878910299856216e-08 bounds 1.0000000116860974e-07 missing 0.0 samples 128 distance 7.53644380168212e-15
+host comparison passed
+generated quadrant clock direct
+8 parents, 8 shared regions
+volume 10706.54776343402 delta 2.2622771211899817e-08 bounds 1.0000000116860974e-07 missing 0.0 samples 15 distance 5.891509130072236e-15
+volume 10706.547763456643 delta 2.2622771211899817e-08 bounds 1.0000000116860974e-07 missing 0.0 samples 128 distance 1.0048591735576161e-14
+host comparison passed

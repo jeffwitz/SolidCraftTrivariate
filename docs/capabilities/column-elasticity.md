@@ -197,3 +197,34 @@ change any control, parent, face author, geometry tolerance or automatic
 mesh policy. The 50 seeded two-frame steps check both incident charts,
 the axial subdivisions and the force. This flag is an explicit experiment,
 independent of the saved 4 mm study.
+
+### Optional directional grading at a loaded step
+
+For an audited regular vertical body use `--faces FIXED LOADED MPa
+--grade both` before the optional display and probe arguments.
+The mode includes the pressure footprint above. It needs a root of a
+vertical trace shared by a loaded cap chart and a column spanning
+the cap elevation strictly in its interior. Reject an absent pressure
+group, a top cap without such a neighbour, unknown modes and existing
+budget overruns. No model-specific selection, new geometry, partial
+pressure patch, change in regularity mode or new tolerance.
+
+* `planar` inserts two simple knots at 1/16 and 1/4 of the incident
+  end interval in each chart direction across a marked wall. A partial
+  wall marks the corresponding side of the entire chart. Other trace
+  pieces ending on that wall receive the same grading at those ends.
+  Store the trace clock once per root and reverse knots with controls.
+* `height` adds the same knots from the loaded elevation into both
+  neighbouring slabs across the part, retaining one height clock.
+* `both` applies both rules. Integrate over the union of the actual
+  interior and trace breaks with physical subinterval lengths. Sample
+  the resulting field on its own knot grid for VTU display.
+
+Test 50 generated steps in two translated, rotated and rescaled frames
+with reversed parameter directions, resultant and work scaling,
+fixed displacements, trace agreement, cubic reproduction including
+endpoints, unchanged native serialization and explicit refusals.
+Independent comparison and its limits are in the
+[loaded-step study](../results/pressure-shoulder/README.md).
+The offline flag leaves the saved study, desktop and default solver
+unchanged. No guaranteed accuracy or sharp-edge stress admission.

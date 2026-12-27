@@ -1,22 +1,28 @@
-//! Open uniform cubic splines. A span owns its interior coefficients.
+//! Open, optionally graded cubic splines. A span owns its interior coefficients.
 //! A trace piece owns one oriented spline, regardless of either interior grid.
 use super::*;
 use element::{physical, rational, shape, Sample};
+use shoulder::{Knots, Shoulder};
 use traces::{Segment, Traces};
 
-fn knot(n: usize, i: usize) -> f64 {
-    i.saturating_sub(3).min(n) as f64 / n as f64
+fn knot(grid: Knots, i: usize) -> f64 {
+    grid.at(i.saturating_sub(3).min(grid.spans()))
 }
 
+#[cfg(test)]
 pub fn basis(n: usize, x: f64) -> Vec<[f64; 2]> {
+    values(Knots::new(n, [false; 2]), x)
+}
+pub fn values(grid: Knots, x: f64) -> Vec<[f64; 2]> {
+    let n = grid.spans();
     let mut b = vec![[0.; 2]; n + 6];
-    b[3 + ((x * n as f64) as usize).min(n - 1)][0] = 1.;
+    b[3 + grid.span(x)][0] = 1.;
     for d in 1..=3 {
         for i in 0..n + 6 - d {
             let mut a = [0.; 2];
             for (j, upper) in [(i, false), (i + 1, true)] {
-                let l = knot(n, j);
-                let r = knot(n, j + d);
+                let l = knot(grid, j);
+                let r = knot(grid, j + d);
                 if r > l {
                     let (v, dv) = if upper { (r - x, -1.) } else { (x - l, 1.) };
                     a[0] += v * b[j][0] / (r - l);
@@ -31,10 +37,11 @@ pub fn basis(n: usize, x: f64) -> Vec<[f64; 2]> {
 }
 
 // Blossom of the cubic Lagrange polynomials sampled at 0,1/3,2/3,1.
-fn lift(n: usize) -> Vec<[f64; 4]> {
+fn lift(grid: Knots) -> Vec<[f64; 4]> {
+    let n = grid.spans();
     (0..n + 3)
         .map(|i| {
-            let [x, y, z] = [1, 2, 3].map(|j| 3. * knot(n, i + j));
+            let [x, y, z] = [1, 2, 3].map(|j| 3. * knot(grid, i + j));
             std::array::from_fn(|k| {
                 let mut row = 0.;
                 for a in 0..4 {
@@ -77,17 +84,19 @@ fn lag(t: f64) -> [f64; 4] {
 }
 
 struct Edge {
+    grid: Knots,
     range: [f64; 2],
     ids: Vec<usize>,
     w: Vec<f64>,
 }
 
 pub struct Registry {
+    pub shoulder: Shoulder,
     pub points: Vec<[f64; 2]>,
     nodes: Vec<[f64; 2]>,
     corners: BTreeMap<usize, usize>,
     refined: BTreeSet<usize>,
-    chains: BTreeMap<usize, (Vec<usize>, Vec<f64>)>,
+    chains: BTreeMap<usize, (Vec<usize>, Vec<f64>, Knots)>,
 }
 impl Registry {
     pub fn new(tr: &Traces, marked: &BTreeSet<usize>) -> Self {
@@ -96,6 +105,7 @@ impl Registry {
             nodes[i] = p.each_ref().map(real);
         }
         Self {
+            shoulder: Shoulder::default(),
             refined: marked
                 .iter()
                 .flat_map(|i| tr.edges[4 * i..4 * i + 4].iter().flatten().map(|s| s.root))
@@ -128,9 +138,12 @@ impl Registry {
             }
             let n = count(length(|x| combine(&data, &lag(x)))?, h)?
                 * if self.refined.contains(&s.root) { 2 } else { 1 };
+            let g = self.shoulder.trace(s, n);
+            let grid = if s.reverse { g.reversed() } else { g };
+            let n = grid.spans();
             let mut ids = Vec::new();
             let mut w = Vec::new();
-            for (i, row) in lift(n).iter().enumerate() {
+            for (i, row) in lift(grid).iter().enumerate() {
                 let v = combine(&data, row);
                 let p = xy(v)?;
                 let id = if i == 0 || i == n + 2 {
@@ -148,14 +161,16 @@ impl Registry {
                 ids.push(id);
                 w.push(v[2]);
             }
-            self.chains.insert(s.root, (ids, w));
+            self.chains.insert(s.root, (ids, w, grid));
         }
-        let (mut ids, mut w) = self.chains[&s.root].clone();
+        let (mut ids, mut w, mut grid) = self.chains[&s.root].clone();
         if s.reverse {
+            grid = grid.reversed();
             ids.reverse();
             w.reverse();
         }
         Ok(Edge {
+            grid,
             ids,
             w,
             range: s.range,
@@ -164,6 +179,7 @@ impl Registry {
 }
 
 pub struct Patch {
+    pub grid: [Knots; 2],
     pub ids: Vec<usize>,
     pub cuts: [Vec<f64>; 2],
     pub n: [usize; 2],
@@ -204,10 +220,12 @@ impl Patch {
         if refine {
             n = n.map(|x| 2 * x);
         }
+        let grid = reg.shoulder.planar(sides, n);
+        let n = grid.map(Knots::spans);
         if (n[0] + 3) * (n[1] + 3) > 2048 {
             return Err("cubic span budget".into());
         }
-        let mut cuts = n.map(|m| (0..=m).map(|i| i as f64 / m as f64).collect::<Vec<_>>());
+        let mut cuts = grid.map(|g| (0..=g.spans()).map(|i| g.at(i)).collect::<Vec<_>>());
         let mut edges = Vec::new();
         let mut ids = BTreeSet::new();
         for (s, segments) in sides.iter().enumerate() {
@@ -216,7 +234,13 @@ impl Patch {
                 let e = reg.edge(seg, h)?;
                 let [a, b] = e.range;
                 let m = e.ids.len() - 3;
-                cuts[1 - s / 2].extend((0..m).map(|i| a + (b - a) * i as f64 / m as f64));
+                cuts[1 - s / 2].extend((0..m).map(|i| {
+                    a + if e.grid.uniform() {
+                        (b - a) * i as f64 / m as f64
+                    } else {
+                        (b - a) * e.grid.at(i)
+                    }
+                }));
                 ids.extend(e.ids.iter().copied());
                 side.push(e)
             }
@@ -228,7 +252,7 @@ impl Patch {
         }
         let mut net = Vec::new();
         let mut coeff = Vec::new();
-        let [u, v] = n.map(lift);
+        let [u, v] = grid.map(lift);
         for (i, a) in u.iter().enumerate() {
             for (j, b) in v.iter().enumerate() {
                 let h = control(&data, a, b);
@@ -275,6 +299,7 @@ impl Patch {
         Ok(Self {
             ids: ids.into_iter().collect(),
             cuts,
+            grid,
             n,
             net,
             coeff,
@@ -283,7 +308,7 @@ impl Patch {
     }
 
     pub fn sample(&self, uv: [f64; 2]) -> Result<Sample> {
-        let [u, v] = [0, 1].map(|d| basis(self.n[d], uv[d]));
+        let [u, v] = [0, 1].map(|d| values(self.grid[d], uv[d]));
         let mut f = vec![[0.; 3]; self.ids.len()];
         let mut geom = [[0.; 3]; 3];
         let mut sides = [[0.; 3]; 4];
@@ -319,7 +344,7 @@ impl Patch {
                 .find(|e| uv[d] >= e.range[0] && (uv[d] < e.range[1] || e.range[1] == 1.))
                 .ok_or("cubic trace gap")?;
             let [a, b] = e.range;
-            let mut t = basis(e.ids.len() - 3, (uv[d] - a) / (b - a));
+            let mut t = values(e.grid, (uv[d] - a) / (b - a));
             rational(&mut t, e.w.iter().copied())?;
             for (&k, [val, der]) in e.ids.iter().zip(t) {
                 for r in 0..3 {
@@ -350,14 +375,23 @@ impl Patch {
     }
 }
 
-pub fn axial(n: usize, k: usize, audit: &mut integration::Audit) -> Result<integration::Axial<4>> {
+pub fn axial(
+    grid: Knots,
+    k: usize,
+    audit: &mut integration::Audit,
+) -> Result<integration::Axial<4>> {
     let mut ax = integration::Axial::default();
     for (t, w) in solidcraft_trivariate::elasticity::gauss(4)? {
-        let v = (k as f64 + t) / n as f64;
-        let b = basis(n, v);
+        let n = grid.spans();
+        let v = if grid.uniform() {
+            (k as f64 + t) / n as f64
+        } else {
+            grid.at(k) + t * grid.step(k)
+        };
+        let b = values(grid, v);
         let mut err = [-1., 0., -v, -1., -v * v, -2. * v];
         for i in 0..4 {
-            let [x, y, z] = [1, 2, 3].map(|j| knot(n, k + i + j));
+            let [x, y, z] = [1, 2, 3].map(|j| knot(grid, k + i + j));
             for (p, c) in [1., (x + y + z) / 3., (x * y + y * z + z * x) / 3.]
                 .into_iter()
                 .enumerate()
@@ -370,8 +404,13 @@ pub fn axial(n: usize, k: usize, audit: &mut integration::Audit) -> Result<integ
             for j in 0..4 {
                 for r in 0..2 {
                     for c in 0..2 {
-                        ax.moment[i][j][r][c] +=
-                            w * b[k + i][r] * b[k + j][c] / (n as f64).powi((r + c) as i32);
+                        ax.moment[i][j][r][c] += w * b[k + i][r] * b[k + j][c]
+                            / (if grid.uniform() {
+                                n as f64
+                            } else {
+                                1. / grid.step(k)
+                            })
+                            .powi((r + c) as i32);
                     }
                 }
             }

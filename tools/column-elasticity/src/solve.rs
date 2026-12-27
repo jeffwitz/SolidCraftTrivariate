@@ -290,6 +290,16 @@ pub fn loaded(
     marked: &BTreeSet<usize>,
     faces: Option<faces::Faces>,
 ) -> Result<crate::adaptive::Field> {
+    profile(body, h, marked, faces, shoulder::Mode::Uniform)
+}
+
+pub fn profile(
+    body: &WideNurbsBody,
+    h: f64,
+    marked: &BTreeSet<usize>,
+    faces: Option<faces::Faces>,
+    grade: shoulder::Mode,
+) -> Result<crate::adaptive::Field> {
     if !h.is_finite()
         || h <= 0.
         || body
@@ -303,6 +313,7 @@ pub fn loaded(
     let cells = plan(body, 3, f64::MAX)?;
     let tr = traces::Traces::build(body, &cells, 3)?;
     let mut reg = cubic::Registry::new(&tr, marked);
+    reg.shoulder = shoulder::Shoulder::classify(&cells, &tr, faces.as_ref(), grade)?;
     let bounds = tr
         .nodes
         .keys()
@@ -350,16 +361,28 @@ pub fn loaded(
             } else {
                 1
             };
+        let grid = reg.shoulder.height(pair, n);
+        let n = grid.spans();
         slabs.push(crate::adaptive::Slab {
+            grid,
             offset,
             n,
             z: [real(&pair[0]), real(&pair[1])],
         });
         for k in 0..n {
-            let ax = cubic::axial(n, k, &mut audit)?;
+            let ax = cubic::axial(grid, k, &mut audit)?;
             for (e, c) in planar.iter().zip(&cells) {
                 if c.z[0] <= pair[0] && pair[1] <= c.z[1] {
-                    system.add(offset + k, len / n as f64, e, &ax)?;
+                    system.add(
+                        offset + k,
+                        if grid.uniform() {
+                            len / n as f64
+                        } else {
+                            len * grid.step(k)
+                        },
+                        e,
+                        &ax,
+                    )?;
                 }
             }
         }

@@ -25,11 +25,11 @@ impl Grid {
             return Err("display grid budget".into());
         }
         for z in 0..=nz {
-            let t = z as f64 / nz as f64;
+            let t = slab.grid.at(z);
             let h = slab.z[0] + t * (slab.z[1] - slab.z[0]);
             for y in 0..=ny {
                 for x in 0..=nx {
-                    let s = patch.sample([x as f64 / nx as f64, y as f64 / ny as f64])?;
+                    let s = patch.sample([patch.grid[0].half(x), patch.grid[1].half(y)])?;
                     let (u, _) = field.at(i, &s, k, t)?;
                     writeln!(self.x, "{} {} {}", s.xy[0], s.xy[1], h)?;
                     writeln!(self.u, "{} {} {}", u[0], u[1], u[2])?;

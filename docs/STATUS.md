@@ -13,7 +13,8 @@ external gates. No T3 or default switch on this review branch.
 [Paired traction probes](results/column-traction/README.md) on the installed
 plate at 4, 3 and 2 mm show decreasing maxima beyond 1 mm from the
 shoulders and a nonmonotone peak at the loaded edge. Keep the
-annular accuracy gate failed. No change to the solver or geometry.
+annular accuracy gate failed. The new offline grading option leaves
+the installed solver and geometry unchanged.
 
 ## Active contracts
 
@@ -37,10 +38,11 @@ annular accuracy gate failed. No change to the solver or geometry.
 | Lot 2 | [Overlay and curved separation](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md), [cavity supports](capabilities/cavity-supports.md), [oblique gaps](capabilities/projected-hole-gaps.md), [smooth rims](capabilities/smooth-stock-collar.md) and [bounded curved and straight tools](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
 | Column heights | [Local closure](capabilities/column-height-closure.md) for affine extrusions | Offline. No global field qualification. |
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
+| Loaded step | [Directional grading](capabilities/column-elasticity.md#optional-directional-grading-at-a-loaded-step) on a shared trace at a loaded level | Explicit offline experiment. Twelve focused tests pass including 50 generated steps in two frames. No stress admission. |
 | Horizontal loads | [Explicit cubic cap groups](capabilities/column-elasticity.md#optional-pressure-on-horizontal-caps) | Offline. No automatic host identity or stress admission. [Independent FEM study](results/column-face-loads/README.md) includes the unstable first pair and the separate follow-up. |
 | Installed study | [Saved design to FieldCraft](capabilities/column-study.md) · Six installed replays, including three edits | Optional desktop companion. No automatic live update or stress admission. |
 | Private review | [Local count and eight saved-design slots](capabilities/private-column-replay.md) | Six public checks and two transverse refusals only. Custodian retains held-out inputs. |
-| Column mechanics | [Rust strong field](capabilities/column-elasticity.md) on vertical columns through cubic planar degree | Offline distributed support and load. Face conditions and FieldCraft remain open. |
+| Column mechanics | [Rust strong field](capabilities/column-elasticity.md) on vertical columns through cubic planar degree | Offline distributed support and load. Horizontal cap groups and saved FieldCraft review available separately. No default migration. |
 | Field | [Optional cubic column solve](capabilities/column-elasticity.md#optional-smooth-cubic-field) and [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field and [local refinement](capabilities/column-elasticity.md#optional-stress-refinement). Direct rational Q2 identification fails. No default solver change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |

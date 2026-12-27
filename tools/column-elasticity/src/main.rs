@@ -8,6 +8,7 @@ mod element;
 mod faces;
 mod integration;
 mod mesh;
+mod shoulder;
 mod solve;
 mod study;
 mod traces;
@@ -28,7 +29,18 @@ fn main() -> Result<()> {
     } else {
         None
     };
-    let focus = request.is_some() && args.next_if(|s| s == "--resolve-load").is_some();
+    let grade = if request.is_some() && args.next_if(|s| s == "--grade").is_some() {
+        match args.next().as_deref() {
+            Some("planar") => shoulder::Mode::Planar,
+            Some("height") => shoulder::Mode::Height,
+            Some("both") => shoulder::Mode::Both,
+            _ => return Err("expected planar, height or both".into()),
+        }
+    } else {
+        shoulder::Mode::Uniform
+    };
+    let focus = !matches!(grade, shoulder::Mode::Uniform)
+        || request.is_some() && args.next_if(|s| s == "--resolve-load").is_some();
     let view = if request.is_some() && args.next_if(|s| s == "--vtu").is_some() {
         Some(args.next().ok_or("missing output path")?)
     } else {
@@ -62,7 +74,7 @@ fn main() -> Result<()> {
                 } else {
                     BTreeSet::new()
                 };
-                solve::loaded(&body, h, &marked, Some(f))?
+                solve::profile(&body, h, &marked, Some(f), grade)?
             } else if adapt {
                 adaptive::refine(&body, h)?
             } else {

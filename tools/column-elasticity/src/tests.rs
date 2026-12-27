@@ -310,3 +310,106 @@ fn face_failures_are_transactional() -> Result<()> {
     assert!(req.resolve(&b).is_err());
     Ok(())
 }
+
+#[test]
+fn graded_basis_and_clock_reversal() {
+    for base in [1, 2, 7] {
+        for ends in [[false, false], [true, false], [false, true], [true, true]] {
+            let g = shoulder::Knots::new(base, ends);
+            let n = g.spans();
+            for i in 0..=2 * n {
+                let t = g.half(i);
+                assert!((1. - t - g.reversed().half(2 * n - i)).abs() < 1e-14);
+                if i < 2 * n {
+                    assert!(t < g.half(i + 1));
+                }
+                let f = cubic::values(g, t);
+                let mut v = [0.; 2];
+                for (j, a) in f.iter().enumerate() {
+                    let p = (1..=3)
+                        .map(|k| g.at((j + k).saturating_sub(3).min(n)))
+                        .product::<f64>();
+                    for d in 0..2 {
+                        v[d] += a[d] * p;
+                    }
+                }
+                assert!((v[0] - t.powi(3)).abs() < 1e-13);
+                assert!((v[1] - 3. * t * t).abs() < 1e-12);
+            }
+        }
+    }
+}
+
+#[test]
+fn seeded_pressure_grades_only_analysis_knots() -> Result<()> {
+    let mut seed = 17327u32;
+    for _ in 0..50 {
+        let dims: [i128; 3] = std::array::from_fn(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            i128::from(seed % 7 + 1)
+        });
+        let mut previous = None;
+        for (s, rot, o) in [(1, false, 0), (3, true, -11)] {
+            let size = dims.map(|x| x * s);
+            let mut b = stepped(size, rot, o);
+            label_caps(&mut b)?;
+            let before = b.to_json();
+            let req = faces::Request {
+                fixed: "base".into(),
+                loaded: "side".into(),
+                pressure: 2.,
+            };
+            let f = req.resolve(&b)?;
+            let marked = f.footprint(&b)?;
+            let field = solve::profile(&b, 16. * s as f64, &marked, Some(f), shoulder::Mode::Both)?;
+            assert!(field.slabs.iter().all(|l| l.n == 4));
+            assert!(field.patches.iter().all(|p| p.n == [4, 2]));
+            // Compare the solved vector at the same physical station.
+            // Both parameters run backwards in the shorter column.
+            for t in [0.02, 0.41, 0.97, 1.] {
+                let mut displacements = [[0.; 3]; 2];
+                for (idx, c) in field.cells.iter().enumerate() {
+                    let v = if c.parent == 0 { t } else { 1. - t };
+                    let sample = field.patches[idx].sample([1., v])?;
+                    displacements[c.parent] = field.at(idx, &sample, 0, t)?.0;
+                }
+                for d in 0..3 {
+                    assert!((displacements[0][d] - displacements[1][d]).abs() < 1e-14);
+                }
+            }
+            let sol = &field.solution;
+            assert!((sol.force / (2 * size[0] * size[1]) as f64 - 1.).abs() < 1e-12);
+            assert!(sol.work > 0.);
+            assert!(sol.audit.jump < 1e-10 && sol.audit.affine < 1e-10);
+            for (&(z, _), &i) in &sol.nodes {
+                if z == 0 {
+                    assert_eq!(sol.displacement[i..i + 3], [0.; 3]);
+                }
+            }
+            if let Some(first) = previous {
+                let ratio: f64 = sol.work / first;
+                assert!((ratio - 27.).abs() < 1e-7);
+            }
+            previous = Some(sol.work);
+            assert_eq!(before, b.to_json());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn grading_requires_a_loaded_step() -> Result<()> {
+    let mut b = stepped([2, 4, 3], false, 0);
+    label_caps(&mut b)?;
+    let before = b.to_json();
+    let req = faces::Request {
+        fixed: "base".into(),
+        loaded: "a,b".into(),
+        pressure: 2.,
+    };
+    for f in [Some(req.resolve(&b)?), None] {
+        assert!(solve::profile(&b, 4., &BTreeSet::new(), f, shoulder::Mode::Both).is_err());
+    }
+    assert_eq!(before, b.to_json());
+    Ok(())
+}

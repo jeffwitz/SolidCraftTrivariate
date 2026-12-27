@@ -10,6 +10,7 @@ pub struct Field {
     pub solution: Solution,
 }
 pub struct Slab {
+    pub grid: shoulder::Knots,
     pub offset: usize,
     pub n: usize,
     pub z: [f64; 2],
@@ -27,7 +28,7 @@ impl Field {
         let h = slab.z[1] - slab.z[0];
         let mut u = [0.; 3];
         let mut grad = [[0.; 3]; 3];
-        for (j, [b, d]) in cubic::basis(slab.n, t).into_iter().enumerate() {
+        for (j, [b, d]) in cubic::values(slab.grid, t).into_iter().enumerate() {
             if b == 0. && d == 0. {
                 continue;
             }

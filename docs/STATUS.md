@@ -23,9 +23,15 @@ is an offline upper circular lip experiment. The compact [floor
 editor](capabilities/circular-pocket-floor-chamfer.md) accepts circular
 chamfers and refuses floor fillets. The 102 charts of the R1 blind slot
 diagnostic were built independently of the 24 sharp column volumes.
-They provide no count for a finished native CAD model. Next verify
-whether local edits can retain the design parents across straight and
-circular floor segments before deriving analysis cells. No owner decision.
+The [compact floor round](capabilities/compact-floor-round.md) now edits
+the native sharp parents in Rust. On the R1 slot it preserves the 24 design
+volumes and 54 interfaces. FreeCAD found a single valid solid and zero
+measured material difference in either direction against the SolidCraft
+STEP. The offline cubic study reads those 24 parents, then uses 110 temporary
+analysis windows. Keep the two support locations separate. The contact
+stress at the fixed wall remains mesh sensitive. Next connect the supported
+geometry to the native study adapter with face lineage and separate analysis
+checks. Retain the current desktop refusal until then. No owner decision.
 
 The earlier 19-history check covered the element library only. Before
 the fix the FieldCraft **command** rejected 7 histories at 6 mm and 6
@@ -117,6 +123,7 @@ stress remain open. No owner decision is needed for this isolated work.
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
 | Loaded step | [Directional grading](capabilities/column-elasticity.md#optional-directional-grading-at-a-loaded-step) on a shared trace at a loaded level | Explicit offline experiment. Twelve focused tests pass including 50 generated steps in two frames. [Independent comparison](results/pressure-shoulder-review/README.md) replicated. No stress admission. |
 | Horizontal loads | [Explicit cubic cap groups](capabilities/column-elasticity.md#optional-pressure-on-horizontal-caps) | Offline. No automatic host identity or stress admission. [Independent FEM study](results/column-face-loads/README.md) includes the unstable first pair and the separate follow-up. |
+| Pocket floor round | [Closed straight and circular wall chains](capabilities/compact-floor-round.md) · offline Rust, seeded cases, STEP and analysis replay | Two-level paired strips only. General corner treatments and native desktop solve remain open. |
 | FieldCraft adapter | [Host library](capabilities/column-elasticity.md#optional-fieldcraft-host-library) · [step method decision](decisions/2026-12-27-fieldcraft-step.md) · [isolated fork](https://github.com/jeffwitz/fieldcraft/tree/review/iga-source) | 16 focused Rust tests pass. Whole horizontal and vertical planes and axial cylinders, translations, symmetry and frictionless axis planes, pressure, traction, total force and gravity. One regular column body, linear isotropic static only. |
 | Installed study | [Saved design to FieldCraft](capabilities/column-study.md) · Six installed replays, including three edits | Optional desktop companion. No automatic live update or stress admission. |
 | Private review | [Local count and eight saved-design slots](capabilities/private-column-replay.md) | Six public checks and two transverse refusals only. Custodian retains held-out inputs. |

@@ -1,0 +1,82 @@
+# Round a closed pocket floor in the existing NURBS parents
+
+Capability · Offline construction on the audited wide body. The caller supplies
+a floor design face, a fresh operation identity and a positive rational radius.
+The function returns a new body. Its input remains immutable.
+
+## Admission
+
+Start with a valid, consistently oriented sharp two-level extrusion with one
+common base. The local height direction is the third parameter, parallel to
+a signed coordinate axis. Each transverse section is ruled in its second
+parameter. The paired floor and wall strips must form two closed cycles.
+The low strip uses its entire lower radial side. The high strip uses its
+upper radial side below the floor and exposes the remaining wall. Partial
+matches along the contour are allowed. The raised parents must all belong
+to that loop. Interior floor parents can remain untouched.
+
+Orient the pocket to the left along the contour. Require a smooth convex
+chain of segments with rational unit normals and separated quadratic
+Bézier arcs with exact circular supports. The radius must fit the depth,
+curvature and available floor strips. Refuse ambiguous levels, unsupported
+directions, interrupted chains, sharp turns, extra raised regions, prior
+embedded edits, exhausted strips and missing or reused identities. Refuse
+a failed structural, orientation or strict determinant check. The certificate
+currently needs extracted controls that fit signed 64 bits even though
+the native parents use 128-bit storage.
+
+## Geometry and regularity
+
+For inward offset and height above the floor use the meridian
+
+```text
+(d, h) = r ((1 - t)^2, 2 t^2) / (1 + t^2)     0 <= t <= 1
+(d - r)^2 + (h - r)^2 = r^2
+```
+
+At the floor the tangent is horizontal and at the wall it is vertical.
+The old internal partition meets the new boundary at t = 1/3, hence at
+(d, h) = (2r/5, r/5). This moves the internal seam away from both lines of
+tangency. Insert the radial break on the low side and the height breaks on
+the high side. Use the same homogeneous endpoint on both strips. Transport
+the profile along the linear or circular supporting curve. Each resulting
+round region carries the operation and its source face. The remaining
+floor and wall keep their design identities and have smaller domains.
+
+* Geometry uses rational arithmetic on the supplied quantized body. No
+  approximation budget is consumed. Check the original interface records
+  on the common refinement, including orientation. Global coverage depends
+  on the admitted source and support topology. The external material
+  comparison is a separate check on the public example.
+* The map requires a positive Bernstein determinant certificate on every
+  closed extracted span. This construction needs no singular contact rail.
+* Analysis remains experimental. The desktop path must still refuse an
+  unsupported native treatment. A boundary between fixed and free faces
+  may produce an unbounded stress even on regular rounded geometry.
+
+## Replay
+
+From the repository root, use a fresh output directory.
+
+```sh
+cargo test --locked --offline --profile iter --test compact_floor
+work=$(mktemp -d)
+cargo run --locked --offline --profile iter --example wide_columns -- \
+  tests/regressions/closed_arc_columns/cases/blind_obround_slot.export.json \
+  "$work/sharp" --placed
+cargo run --locked --offline --profile iter --example compact_floor -- \
+  "$work/sharp.body.json" 'composite/feature-2,feature-3,feature-4/end' \
+  feature-5 1 1 "$work/compact"
+```
+
+Seed 20261227 covers 50 generated instances with changes of outline, radius,
+scale, translation and axis orientation. Check against the independent
+distance to the slot spine on each treated region. The named test also
+checks refusals, immutability, reload and STEP export. On the public slot
+the edit retains all 24 parent identities and all 54 interface records.
+Ten parents are identical. The resulting 48 Bézier spans are restrictions
+of those 24 design volumes.
+
+The [optional analysis replay](../../scripts/experiments/compact_floor/README.md)
+uses this geometry without changing the saved parent net. It is scoped
+to one public study. The operator itself has no fixture dispatch.

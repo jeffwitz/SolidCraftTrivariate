@@ -41,3 +41,27 @@ All prior offline modes remain explicit. Use a fresh stem per run.
   Host comparison and actual two-direction analysis admission remain separate.
   No mechanical solve. Tests use three actual SolidCraft 0.63 exports,
   the public decimal pair and 50 seeded transformed block histories.
+
+## Explicit active placed export
+
+On the review branch, pass {"build_placed":true} to snapshot-timeline.
+The existing command still exports the original snapshot by default.
+Combining the two build options refuses. On the active timeline use
+the same checked wide constructor as wide_columns --placed. Require
+an empty displacement record, verified orientation and a successful
+split-edge STEP export before writing placed.body.json, placed.step
+and placed.timeline.json into the companion grant. Treat this as a
+candidate. The response explicitly withholds host verification and
+analysis admission. Never reuse any files on command failure. A write
+failure can leave partial files. No design edits, promotion, parameter
+refitting, route switch or budget override.
+
+Build for wasm32-unknown-unknown and wrap the component as described in
+the plugin README. Use tests/regressions/closed_arc_columns/installed_plugin.py
+with the component, a directory containing the six public .sc study
+designs and a fresh stage directory. It exercises the host's actual
+timeline.export_script and tests all three companion outputs.
+The generated geometry, invariance, material and near-miss checks
+are shared with the placed operator. The installed FieldCraft companion
+independently rebuilds from the saved revision. It never trusts a candidate
+left by an earlier invocation.

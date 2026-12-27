@@ -125,6 +125,9 @@
         "input_schema": {
           "type": "object",
           "properties": {
+            "build_placed": {
+              "type": "boolean"
+            },
             "build_columns": {
               "type": "boolean"
             }

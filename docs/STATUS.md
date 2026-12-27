@@ -13,11 +13,18 @@ Jacobian respectively. Four split-face selections solved with uniform and
 clamp-graded cubic fields, including a single half wall. These integration
 checks do not qualify stress, arbitrary B-reps or non-column histories.
 
-The [FieldCraft fork](https://github.com/jeffwitz/fieldcraft/tree/capability/iga-boundary-grading)
-adds optional conforming Hex20 and [cubic edge grading](capabilities/column-elasticity.md).
-At 6 mm the FieldCraft 3D checks accepted 20,434 elements on 19 public
-histories. Four slot elements remain below 0.2 scaled Jacobian. Desktop
-Solve used the same design sets on the counterbore with Hex20 and Tet10.
+The [paired SolidCraft command](capabilities/fieldcraft-handoff.md) opens a
+new FieldCraft study from the active history in an isolated profile.
+The [FieldCraft fork](https://github.com/jeffwitz/fieldcraft/tree/capability/hex-edge-grading)
+supports optional Hex20 grading at fully fixed and re-entrant edges.
+Mesh divisions can propagate along connected strips. The counterbore
+with re-entrant grading at 6 mm uses 47,736 free equations and gives
+0.000347907 N mm. The automated desktop handoff through Solve on the
+slot balanced a 500 N resultant. The graded Hex20 mesh retained 20
+warnings below 0.2 scaled Jacobian. Review mesh quality before use.
+The current command counts above supersede the earlier library-only
+check. Transfer does not update an existing study across edits.
+Keep the [cubic grading](capabilities/column-elasticity.md) option.
 On the supplied slot project, grading the fixed wall at 4 mm gave 79,110
 unknowns, 0.002695801 mm at (80, 0, 0) and 0.394044035 N mm, clearing
 the three requested checks. Axial refinement propagates. Neither check

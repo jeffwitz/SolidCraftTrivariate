@@ -8,6 +8,7 @@ pub struct Section {
 }
 
 pub struct Measures {
+    pub walls: Vec<Wall>,
     pub volume: f64,
     pub sections: BTreeMap<usize, Section>,
     /// Samples from exposed design regions only, including partial side walls.
@@ -18,6 +19,7 @@ impl Measures {
     pub(super) fn from_assembly(body: &WideNurbsBody, assembly: &solve::Assembly) -> Result<Self> {
         let mut m = Self {
             volume: 0.,
+            walls: vec![],
             sections: BTreeMap::new(),
             boundary: vec![],
         };
@@ -57,7 +59,22 @@ impl Measures {
                     }
                     uv[r.axis] = [edge as f64; 2];
                     uv[1 - r.axis] = [lo, hi].map(|x| real(&local(along, &x)));
-                    let [l, h] = r.domain[1].map(|z| real(&mix(&cell.z, &q(z))));
+                    let z = r.domain[1].map(|z| mix(&cell.z, &q(z)));
+                    let [l, h] = z.each_ref().map(real);
+                    let op = w
+                        .lineage
+                        .field("operation_id")
+                        .ok()
+                        .and_then(|v| v.text().ok())
+                        .map(str::to_owned);
+                    m.walls.push(Wall::integrate(
+                        patch,
+                        op,
+                        r.axis,
+                        r.upper,
+                        uv[1 - r.axis],
+                        z,
+                    )?);
                     vec![l, (l + h) / 2., h]
                 };
                 // Sample caps at corners and centre, and the exposed profile more

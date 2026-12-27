@@ -1,4 +1,5 @@
 use super::*;
+mod boundary;
 use faer::{
     prelude::*,
     sparse::{SparseColMat, SymbolicSparseColMat, Triplet},
@@ -18,28 +19,41 @@ const MAX_TRIPLETS: usize =
 struct System {
     lame: [f64; 2],
     // Clamped controls of each cap in turn, a shared control with the first.
-    held: BTreeMap<Cap, BTreeSet<usize>>,
+    held: BTreeMap<Surface, BTreeSet<usize>>,
     nodes: BTreeMap<(usize, usize), usize>,
     rhs: Vec<f64>,
     entries: Vec<Block>,
     volume: f64,
-    fixed: BTreeSet<usize>,
+    fixed: BTreeMap<usize, f64>,
     // Sum of the applied tractions, and of their magnitudes.
     applied: [f64; 3],
     load: f64,
 }
 /// A complete horizontal cap: its parent and whether it is the upper one.
 pub type Cap = (usize, bool);
-/// Clamps and uniform tractions in MPa on complete horizontal caps.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub enum Surface {
+    Cap(Cap),
+    Wall(usize),
+}
+#[derive(Clone, Debug, Default)]
+pub struct WallLoad {
+    pub pressure: f64,
+    pub traction: [f64; 3],
+}
+/// All loads are in N and mm. Pressure is positive inward.
 #[derive(Clone, Debug, Default)]
 pub struct Conditions {
     pub clamped: BTreeSet<Cap>,
+    pub supports: BTreeMap<Surface, [Option<f64>; 3]>,
+    pub walls: BTreeMap<usize, WallLoad>,
+    pub body_force: [f64; 3],
     pub traction: BTreeMap<Cap, [f64; 3]>,
 }
 pub struct Solution {
     pub lame: [f64; 2],
     pub applied: [f64; 3],
-    pub reactions: Vec<(Cap, [f64; 3])>,
+    pub reactions: Vec<(Surface, [f64; 3])>,
     pub nodes: BTreeMap<(usize, usize), usize>,
     pub work: f64,
     #[cfg(test)]
@@ -60,7 +74,7 @@ impl System {
             rhs: vec![],
             entries: vec![],
             volume: 0.,
-            fixed: BTreeSet::new(),
+            fixed: BTreeMap::new(),
             applied: [0.; 3],
             load: 0.,
         }
@@ -141,18 +155,17 @@ impl System {
         Ok(())
     }
 
-    // Every clamped control has all three components fixed. Expand only
-    // the free lower triangle into CSC, retaining the blocks for reactions.
+    // Eliminate individual prescribed components, retaining K for reactions.
     fn displacements(&mut self) -> Result<Vec<f64>> {
         self.compact()?;
         let mut rhs = Vec::new();
         let mut ids = Vec::new();
-        for j in (0..self.rhs.len()).step_by(3) {
-            if self.fixed.contains(&j) {
+        for (j, &f) in self.rhs.iter().enumerate() {
+            if self.fixed.contains_key(&j) {
                 ids.push(None);
             } else {
                 ids.push(Some(rhs.len()));
-                rhs.extend_from_slice(&self.rhs[j..j + 3]);
+                rhs.push(f);
             }
         }
         let n = rhs.len();
@@ -163,23 +176,31 @@ impl System {
         let mut rows = Vec::<u32>::new();
         let mut values = Vec::new();
         for group in self.entries.chunk_by(|a, b| a.col == b.col) {
-            let Some(col) = ids[group[0].col as usize / 3] else {
-                continue;
-            };
-            if col + 1 != ptr.len() {
-                return Err("empty stiffness column".into());
-            }
             for j in 0..3 {
+                let c = group[0].col as usize + j;
                 for b in group {
-                    let Some(row) = ids[b.row as usize / 3] else {
-                        continue;
-                    };
                     for i in 0..3 {
-                        if row + i >= col + j && b.val[i][j] != 0. {
-                            rows.push((row + i).try_into()?);
-                            values.push(b.val[i][j]);
+                        let r = b.row as usize + i;
+                        let k = b.val[i][j];
+                        if r < c || k == 0. {
+                            continue;
+                        }
+                        match (ids[r], ids[c]) {
+                            (Some(row), Some(_)) => {
+                                rows.push(row.try_into()?);
+                                values.push(k);
+                            }
+                            (Some(row), None) => rhs[row] -= k * self.fixed[&c],
+                            (None, Some(col)) => rhs[col] -= k * self.fixed[&r],
+                            _ => (),
                         }
                     }
+                }
+                let Some(col) = ids[c] else {
+                    continue;
+                };
+                if col + 1 != ptr.len() {
+                    return Err("empty stiffness column".into());
                 }
                 ptr.push(rows.len().try_into()?);
             }
@@ -194,7 +215,7 @@ impl System {
             .map_err(|e| format!("{e:?}"))?
             .solve(Col::from_fn(n, |i| rhs[i]));
         Ok((0..self.rhs.len())
-            .map(|i| ids[i / 3].map_or(0., |j| y[j + i % 3]))
+            .map(|i| ids[i].map_or_else(|| self.fixed[&i], |j| y[j]))
             .collect())
     }
 
@@ -217,6 +238,8 @@ impl System {
             }
         }
         let mut reactions = Vec::new();
+        let mut work = f.iter().enumerate().map(|(i, w)| x[i] * w).sum::<f64>();
+        let mut scale = 0.;
         if !self.fixed.is_empty() {
             for (cap, controls) in &self.held {
                 let mut sum = [0.; 3];
@@ -226,7 +249,9 @@ impl System {
                 reactions.push((*cap, sum));
             }
             let mut reaction = [0.; 3];
-            for i in self.fixed {
+            for (i, value) in self.fixed {
+                work -= r[i] * value;
+                scale += r[i] * r[i];
                 reaction[i % 3] -= r[i];
                 r[i] = 0.;
             }
@@ -234,7 +259,7 @@ impl System {
                 .map(|d| (reaction[d] + self.applied[d]).powi(2))
                 .sum::<f64>()
                 .sqrt();
-            let balance = gap / self.load;
+            let balance = gap / self.load.max(scale.sqrt());
             if !balance.is_finite() || balance > 1e-8 {
                 return Err("unbalanced support reactions".into());
             }
@@ -244,8 +269,7 @@ impl System {
             );
         }
         let norm2 = |v: &[f64]| v.iter().map(|x| x * x).sum::<f64>();
-        let residual = (norm2(&r) / norm2(&f)).sqrt();
-        let work = f.iter().enumerate().map(|(i, w)| x[i] * w).sum::<f64>();
+        let residual = (norm2(&r) / norm2(&f).max(scale)).sqrt();
         if !(work.is_finite() && work > 0. && residual <= 1e-8) {
             return Err(format!("invalid work or residual {residual}").into());
         }
@@ -351,6 +375,7 @@ pub fn profile(
             .iter()
             .map(|&i| ((i, true), [0., 0., -f.pressure]))
             .collect(),
+        ..Conditions::default()
     });
     general(
         body,
@@ -469,18 +494,38 @@ impl Assembly {
         conditions: Option<&Conditions>,
         lame: [f64; 2],
     ) -> Result<crate::adaptive::Field> {
+        self.finish_with(conditions, lame, &[])
+    }
+
+    pub(crate) fn finish_with(
+        self,
+        conditions: Option<&Conditions>,
+        lame: [f64; 2],
+        walls: &[host::Wall],
+    ) -> Result<crate::adaptive::Field> {
         let Self {
             cells,
+            points,
             patches,
             planar,
             h,
             tr,
             shoulder,
-            levels,
+            mut levels,
             mut audit,
             refine,
             ..
         } = self;
+        let mut heights = vec![];
+        let mut active = vec![];
+        if let Some(f) = conditions {
+            for (id, w) in walls.iter().enumerate() {
+                if f.walls.contains_key(&id) || f.supports.contains_key(&Surface::Wall(id)) {
+                    levels.extend(w.z.clone());
+                    active.push((id, w));
+                }
+            }
+        }
         let mut slabs = vec![];
         let mut system = System::new(lame);
         let mut offset = 0;
@@ -495,20 +540,31 @@ impl Assembly {
                 n,
                 z: [real(&pair[0]), real(&pair[1])],
             });
+            heights.truncate(offset);
+            for j in 0..n + 3 {
+                let u = (1..=3).map(|d| cubic::knot(grid, j + d)).sum::<f64>() / 3.;
+                heights.push(real(&pair[0]) + len * u);
+            }
             for k in 0..n {
                 let ax = cubic::axial(grid, k, &mut audit)?;
+                let dz = if grid.uniform() {
+                    len / n as f64
+                } else {
+                    len * grid.step(k)
+                };
                 for (e, c) in planar.iter().zip(&cells) {
                     if c.z[0] <= pair[0] && pair[1] <= c.z[1] {
-                        system.add(
-                            offset + k,
-                            if grid.uniform() {
-                                len / n as f64
-                            } else {
-                                len * grid.step(k)
-                            },
-                            e,
-                            &ax,
-                        )?;
+                        system.add(offset + k, dz, e, &ax)?;
+                        if let Some(f) = conditions {
+                            system.volume_load(offset + k, dz, e, &ax, f.body_force);
+                        }
+                    }
+                }
+                if let Some(f) = conditions {
+                    for &(id, w) in &active {
+                        if w.z[0] <= pair[0] && pair[1] <= w.z[1] {
+                            system.wall_span(offset + k, dz, &ax, id, w, f)?;
+                        }
                     }
                 }
             }
@@ -519,14 +575,15 @@ impl Assembly {
                             continue;
                         }
                         let cap = (c.parent, upper);
-                        if f.clamped.contains(&cap) {
+                        let face = Surface::Cap(cap);
+                        let prescribed = f
+                            .supports
+                            .get(&face)
+                            .copied()
+                            .or_else(|| f.clamped.contains(&cap).then_some([Some(0.); 3]));
+                        if let Some(values) = prescribed {
                             for &p in &e.ids {
-                                let j = system.nodes[&(layer, p)];
-                                for i in j..j + 3 {
-                                    if system.fixed.insert(i) {
-                                        system.held.entry(cap).or_default().insert(i);
-                                    }
-                                }
+                                system.constrain(face, system.nodes[&(layer, p)], values)?;
                             }
                         }
                         if let Some(t) = f.traction.get(&cap) {
@@ -548,6 +605,9 @@ impl Assembly {
         }
         if audit.affine > 1e-8 || audit.jump > 1e-8 {
             return Err(format!("cubic patch error {}, jump {}", audit.affine, audit.jump).into());
+        }
+        if conditions.is_some() {
+            system.restrained(&points, &heights)?;
         }
         Ok(crate::adaptive::Field {
             cells,

@@ -25,6 +25,14 @@ shoulders and a nonmonotone peak at the loaded edge. Keep the
 annular accuracy gate failed. The new offline grading option leaves
 the installed solver and geometry unchanged.
 
+The fork uses the existing FieldCraft geometry sets and static step.
+Mesh → IGA edits that same step's spacing and grading. No new shape
+partition or job format. Check Model for IGA-only studies checks the
+design inputs without requiring FEM elements. The solve verifies native
+face ownership, coverage diagnostics and restraint. Mixed studies retain
+FEM checks. Span visualization and independent validation of local wall
+stress remain open. No owner decision is needed for this isolated work.
+
 ## Active contracts
 
 - [Fixed owner decisions D1–D10, U0 and U1](decisions/fixed-owner-decisions.md) remain binding.
@@ -49,7 +57,7 @@ the installed solver and geometry unchanged.
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
 | Loaded step | [Directional grading](capabilities/column-elasticity.md#optional-directional-grading-at-a-loaded-step) on a shared trace at a loaded level | Explicit offline experiment. Twelve focused tests pass including 50 generated steps in two frames. [Independent comparison](results/pressure-shoulder-review/README.md) replicated. No stress admission. |
 | Horizontal loads | [Explicit cubic cap groups](capabilities/column-elasticity.md#optional-pressure-on-horizontal-caps) | Offline. No automatic host identity or stress admission. [Independent FEM study](results/column-face-loads/README.md) includes the unstable first pair and the separate follow-up. |
-| FieldCraft adapter | [Host library](capabilities/column-elasticity.md#optional-fieldcraft-host-library) · [step method decision](decisions/2026-12-27-fieldcraft-step.md) | 14 Rust tests pass. [FieldCraft fork](https://github.com/jeffwitz/fieldcraft/tree/a74785228b25011dcc6f128574bb7e0e90e288fb) · explicit form and unmeshed Solve after reopening. Whole horizontal faces only. |
+| FieldCraft adapter | [Host library](capabilities/column-elasticity.md#optional-fieldcraft-host-library) · [step method decision](decisions/2026-12-27-fieldcraft-step.md) · [isolated fork](https://github.com/jeffwitz/fieldcraft/tree/review/iga-boundaries) | 16 focused Rust tests pass. Whole horizontal and vertical planes and axial cylinders, translations, symmetry and frictionless axis planes, pressure, traction, total force and gravity. One regular column body, linear isotropic static only. |
 | Installed study | [Saved design to FieldCraft](capabilities/column-study.md) · Six installed replays, including three edits | Optional desktop companion. No automatic live update or stress admission. |
 | Private review | [Local count and eight saved-design slots](capabilities/private-column-replay.md) | Six public checks and two transverse refusals only. Custodian retains held-out inputs. |
 | Column mechanics | [Rust strong field](capabilities/column-elasticity.md) on vertical columns through cubic planar degree | Offline distributed support and load. Horizontal cap groups and saved FieldCraft review available separately. No default migration. |

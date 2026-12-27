@@ -1,8 +1,10 @@
 //! What an analysis application needs: volumes from a saved history, their
-//! horizontal caps, a solve under clamps and tractions, and the field at a point.
+//! exposed surfaces, a solve under supports and loads, and the field at a point.
 //! Lengths in mm, stresses in MPa, forces in N.
 use super::*;
-pub use solve::{Cap, Conditions};
+pub use solve::{Cap, Conditions, Surface, WallLoad};
+mod walls;
+pub use walls::Wall;
 
 /// An error as text, for a caller on another thread.
 pub type Answer<T> = std::result::Result<T, String>;
@@ -88,6 +90,18 @@ impl Volumes {
 
     /// Compute the actual integration measures before assigning any total force.
     pub fn prepare(&self, h: f64, loaded: BTreeSet<Cap>, resolve: bool) -> Answer<Prepared> {
+        if loaded.is_empty() {
+            return Err("expected loaded caps".into());
+        }
+        self.prepare_surfaces(h, loaded, resolve)
+    }
+    /// Wall and body loads are assigned after the native area checks.
+    pub fn prepare_surfaces(
+        &self,
+        h: f64,
+        loaded: BTreeSet<Cap>,
+        resolve: bool,
+    ) -> Answer<Prepared> {
         text(self.prepare_inner(h, loaded, resolve))
     }
 
@@ -97,7 +111,7 @@ impl Volumes {
         }
         let caps = self.exposed()?;
         let exposed: BTreeSet<_> = caps.iter().map(|e| e.cap).collect();
-        if loaded.is_empty() || !loaded.is_subset(&exposed) {
+        if !loaded.is_subset(&exposed) {
             return Err("expected complete exposed loaded caps".into());
         }
         if resolve {
@@ -151,7 +165,8 @@ impl Prepared {
     }
 
     fn solved(self, young: f64, poisson: f64, conditions: &Conditions) -> Result<Field> {
-        if conditions.clamped.is_empty()
+        conditions.validate(&self.measures.walls, &self.exposed)?;
+        if (conditions.clamped.is_empty() && conditions.supports.is_empty())
             || !conditions.clamped.is_subset(&self.exposed)
             || !conditions.clamped.is_disjoint(&self.loaded)
             || conditions.traction.keys().copied().collect::<BTreeSet<_>>() != self.loaded
@@ -173,7 +188,9 @@ impl Prepared {
             young / 2. / (1. + poisson),
             young * poisson / (1. + poisson) / (1. - 2. * poisson),
         ];
-        let field = self.assembly.finish(Some(conditions), lame)?;
+        let field = self
+            .assembly
+            .finish_with(Some(conditions), lame, &self.measures.walls)?;
         let bounds = field.patches.iter().map(|p| p.bounds()).collect::<Vec<_>>();
         Ok(Field { field, bounds, h })
     }
@@ -192,10 +209,30 @@ impl Field {
     pub fn unknowns(&self) -> usize {
         self.field.solution.displacement.len()
     }
+    /// Tensor knot spans in each active volume and height interval. Shared
+    /// trace quadrature subdivisions and display triangles are not counted.
+    pub fn spans(&self) -> usize {
+        self.field
+            .cells
+            .iter()
+            .zip(&self.field.patches)
+            .map(|(c, p)| {
+                let z = [real(&c.z[0]), real(&c.z[1])];
+                let nz: usize = self
+                    .field
+                    .slabs
+                    .iter()
+                    .filter(|l| z[0] <= l.z[0] && l.z[1] <= z[1])
+                    .map(|l| l.n)
+                    .sum();
+                p.n[0] * p.n[1] * nz
+            })
+            .sum()
+    }
     pub fn spacing(&self) -> f64 {
         self.h
     }
-    /// Half the work of the loads, N mm.
+    /// Half the work of external loads and imposed motions, N mm.
     pub fn strain_energy(&self) -> f64 {
         self.field.solution.work / 2.
     }
@@ -205,7 +242,7 @@ impl Field {
     pub fn applied(&self) -> [f64; 3] {
         self.field.solution.applied
     }
-    pub fn reactions(&self) -> &[(Cap, [f64; 3])] {
+    pub fn reactions(&self) -> &[(Surface, [f64; 3])] {
         &self.field.solution.reactions
     }
 

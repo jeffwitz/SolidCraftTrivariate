@@ -5,7 +5,7 @@ use element::{physical, rational, shape, Sample};
 use shoulder::{Knots, Shoulder};
 use traces::{Segment, Traces};
 
-fn knot(grid: Knots, i: usize) -> f64 {
+pub(crate) fn knot(grid: Knots, i: usize) -> f64 {
     grid.at(i.saturating_sub(3).min(grid.spans()))
 }
 
@@ -205,6 +205,15 @@ pub fn centre(cell: &Cell) -> Result<[f64; 2]> {
 }
 
 impl Patch {
+    pub(crate) fn trace_ids(
+        &self,
+        side: usize,
+    ) -> impl Iterator<Item = ([f64; 2], Vec<usize>)> + '_ {
+        self.edges[side]
+            .iter()
+            .map(|e| (e.range, e.ids.iter().map(|&i| self.ids[i]).collect()))
+    }
+
     pub fn new(
         cell: &Cell,
         sides: &[Vec<Segment>],

@@ -51,6 +51,7 @@ pub struct Element<'a> {
     p: usize,
 }
 pub struct Sample {
+    pub tangent: [[f64; 2]; 2],
     pub xy: [f64; 2],
     pub det: f64,
     pub basis: Vec<[f64; 3]>,
@@ -180,5 +181,10 @@ pub(crate) fn physical(geom: [[f64; 2]; 3], mut f: Vec<[f64; 3]>) -> Result<Samp
         let [v, du, dv] = *a;
         *a = [(yv * du - yu * dv) / det, (xu * dv - xv * du) / det, v]
     }
-    Ok(Sample { xy, det, basis: f })
+    Ok(Sample {
+        xy,
+        tangent: [geom[1], geom[2]],
+        det,
+        basis: f,
+    })
 }

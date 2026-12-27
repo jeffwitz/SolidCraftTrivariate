@@ -233,7 +233,7 @@ unchanged. No guaranteed accuracy or sharp-edge stress admission.
 
 The standalone crate also exposes `host`. This pilot accepts one undeformed
 vertical column solid built from the exported design history. Use mm, N and
-MPa. Build once, inspect the exposed horizontal caps and their operation
+MPa. Build once, inspect the exposed horizontal caps and exterior wall regions with their operation
 lineage, then prepare the cubic system for a chosen positive spacing and
 loaded cap set. Grading needs one loaded upper level. Uniform spacing also
 accepts bottom loads. The prepared object owns the integration data used for
@@ -241,8 +241,23 @@ volume, area, first moments and stiffness. The application must check the
 active design before calling solve. Body checks are diagnostics and leave
 the native geometry and its regularity certificate unchanged.
 
-The caller supplies complete fixed caps, a constant traction vector on each
-loaded cap, Young's modulus and Poisson's ratio. Reject displaced contacts,
+The caller supplies Young's modulus, Poisson's ratio and a map from
+exposed surfaces to prescribed translation components in mm. A fixed
+support prescribes all three to zero. Symmetry and frictionless supports
+on axis-normal planes fix just the normal component. A clamped cap can
+still use the previous entry point. Integrate constant volume force in
+N/mm³, constant traction in MPa and inward pressure. Wall quadrature
+uses the varying oriented normal, including on closed cylinders whose
+resultant vanishes. Use the actual boundary subdomain, split height
+intervals at the ends of active regions and integrate the shared cubic
+trace per knot span. Refuse supports cutting across a trace segment.
+The rank of the constrained rigid motions must be six. Reject conflicting
+prescriptions at shared coefficients. Attribute a constrained component
+to one support only for reaction totals. Include imposed motions in the
+elastic work. Count active tensor spans separately from display samples
+and from extra quadrature subdivisions.
+
+Reject displaced contacts,
 partial caps, unknown or internal selections, changes to the prepared load
 set, overlaps, unsupported material parameters and missing restraints.
 The admitted analysis is the same regular strong cubic field as above.
@@ -250,10 +265,10 @@ The host can query displacements and all six stress components with a
 specified surface reach. No peak stress admission at a sharp edge follows.
 The CLI and library share assembly and the support balance check.
 
-The [adapter](https://github.com/jeffwitz/fieldcraft/tree/review/iga-integration)
+The [adapter](https://github.com/jeffwitz/fieldcraft/tree/review/iga-boundaries)
 matches lineage before testing position. It compares native and design
 volume, extents and sampled boundary distances. For every selected face
-it checks exclusive cap assignment, area and centroid against the
+it checks exclusive surface assignment, oriented area, area and centroid against the
 tessellation. These checks use the adapter's chord tolerance envelope
 (four chord tolerances for sampled points and centroids) and a 0.5%
 relative area/volume guard. The guard is for host agreement only.
@@ -265,5 +280,8 @@ Run `cargo test --release --locked --offline --lib` in
 `tools/column-elasticity`. The host tests include 50 seeded steps,
 each repeated after scaling, rotation and translation, with analytic
 volumes, loaded areas, first moments, vector loads and reactions.
-Invalid selections must leave the body unchanged. See the
+The wall tests cover 50 seeded steps in both frames with exposed side
+pressure, symmetry, gravity and force balance. A separate imposed
+extension checks the interior displacement, stress and strain energy.
+A missing restraint or unknown region must fail. Invalid selections must leave the body unchanged. See the
 [host decision](../decisions/2026-12-27-fieldcraft-step.md).

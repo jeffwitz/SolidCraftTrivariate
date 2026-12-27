@@ -496,3 +496,111 @@ fn host_fails_closed_before_solving() -> Result<()> {
     assert_eq!(before, v.body.to_json());
     Ok(())
 }
+
+#[test]
+fn wall_loads_and_symmetries_use_only_exposed_segments() -> Result<()> {
+    use host::{Surface, WallLoad};
+    let mut seed = 9871u32;
+    for _ in 0..50 {
+        let dims: [i128; 3] = std::array::from_fn(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            i128::from(seed % 5 + 1)
+        });
+        for (scale, rot, offset) in [(1, false, 0), (2, true, -11)] {
+            let size = dims.map(|x| x * scale);
+            let mut body = stepped(size, rot, offset);
+            label_caps(&mut body)?;
+            let before = body.to_json();
+            let v = host::Volumes { body, displaced: 0 };
+            let prep = v.prepare_surfaces(16. * scale as f64, BTreeSet::new(), false)?;
+            let [a, b, c] = size.map(|x| x as f64);
+            let mut bc = host::Conditions::default();
+            let x = usize::from(rot);
+            let y = 1 - x;
+            let mut partial = false;
+            for (id, w) in prep.measures().walls.iter().enumerate() {
+                let face = Surface::Wall(id);
+                let mut fixed = [None; 3];
+                if w.vector_area[x] < -w.area / 2. {
+                    fixed[x] = Some(0.);
+                }
+                if w.vector_area[y] * (if rot { -1. } else { 1. }) < -w.area / 2. {
+                    fixed[y] = Some(0.);
+                }
+                if fixed.iter().any(Option::is_some) {
+                    bc.supports.insert(face, fixed);
+                }
+                if w.vector_area[x] > w.area / 2. {
+                    assert!(
+                        (w.area / (b * c) - 1.).abs() < 1e-12,
+                        "{:?} {:?} {} {}",
+                        w.vector_area,
+                        w.centre,
+                        b,
+                        c
+                    );
+                    partial |= (w.centre[2] - offset as f64) > c;
+                    bc.walls.insert(
+                        id,
+                        WallLoad {
+                            pressure: 2.,
+                            ..Default::default()
+                        },
+                    );
+                }
+            }
+            assert!(partial);
+            for parent in 0..2 {
+                bc.supports
+                    .insert(Surface::Cap((parent, false)), [None, None, Some(0.)]);
+            }
+            bc.body_force[2] = -0.1;
+            let field = prep.solve(70000., 0.3, &bc)?;
+            let mut force = [0., 0., -0.3 * a * b * c];
+            force[x] = -4. * b * c;
+            for d in 0..3 {
+                assert!((field.applied()[d] - force[d]).abs() < 1e-8);
+                assert!(
+                    (field.reactions().iter().map(|(_, r)| r[d]).sum::<f64>() + force[d]).abs()
+                        < 1e-8
+                );
+            }
+            assert_eq!(before, v.body.to_json());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn imposed_wall_motion_and_rigid_mode_refusal() -> Result<()> {
+    use host::Surface;
+    let mut body = stepped([2, 3, 1], false, 0);
+    label_caps(&mut body)?;
+    let v = host::Volumes { body, displaced: 0 };
+    let prep = || v.prepare_surfaces(10., BTreeSet::new(), false);
+    let mut bc = host::Conditions::default();
+    let m = prep()?;
+    for (id, w) in m.measures().walls.iter().enumerate() {
+        let y = if w.vector_area[1] > 0. { 3. } else { 0. };
+        if w.vector_area[1].abs() > w.area / 2. {
+            bc.supports
+                .insert(Surface::Wall(id), [None, Some(0.001 * y), None]);
+        }
+    }
+    assert!(m.solve(1000., 0., &bc).is_err());
+    for (id, w) in prep()?.measures().walls.iter().enumerate() {
+        if w.vector_area[0] < -w.area / 2. {
+            bc.supports
+                .insert(Surface::Wall(id), [Some(0.), None, None]);
+        }
+    }
+    bc.supports
+        .insert(Surface::Cap((0, false)), [None, None, Some(0.)]);
+    let f = prep()?.solve(1000., 0., &bc)?;
+    let (u, s) = f.at([1., 1., 1.], 1e-8).unwrap();
+    assert!((u[1] - 0.001).abs() < 1e-9 && (s[1] - 1.).abs() < 1e-8);
+    assert!((f.strain_energy() - 0.009).abs() < 1e-10);
+    bc.supports.insert(Surface::Wall(usize::MAX), [Some(0.); 3]);
+    assert!(prep()?.solve(1000., 0., &bc).is_err());
+    Ok(())
+}

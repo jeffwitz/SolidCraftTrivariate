@@ -28,8 +28,13 @@ the native sharp parents in Rust. On the R1 slot it preserves the 24 design
 volumes and 54 interfaces. FreeCAD found a single valid solid and zero
 measured material difference in either direction against the SolidCraft
 STEP. The offline cubic study reads those 24 parents, then uses 110 temporary
-analysis windows. Keep the two support locations separate. The contact
-stress at the fixed wall remains mesh sensitive. Next connect the supported
+analysis windows. The earlier 102 were analysis charts in a different
+parameterization. Compare the number of spans and the local cubic basis
+sizes before comparing free equations. Many windows in the new study have
+a single span in one direction, limiting reuse of smooth basis functions.
+Retaining the CAD parents establishes no solver cost advantage. Keep the
+two support locations separate. The contact stress at the fixed wall
+remains mesh sensitive. Next connect the supported
 geometry to the native study adapter with face lineage and separate analysis
 checks. Retain the current desktop refusal until then. No owner decision.
 

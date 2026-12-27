@@ -60,6 +60,8 @@ the installed solver and geometry unchanged.
 
 ## Current work
 
+- [FieldCraft native solver plan](plans/2026-12-27-fieldcraft-native-solver.md) · Thin isolated fork recommended. Both supplied patches apply to their intended revisions. The installed 0.10.1-based viewer remains separate. Face identity and complete body agreement, native load integration, the desktop form and per-step dispatch are open. No persisted model change, external submission or release approval.
+
 - [Optional cubic field](capabilities/column-elasticity.md#optional-smooth-cubic-field) · Shared traces on partial vertical walls, with simple interior knots, affine and non-affine factor checks and Q2 retained. Five focused tests and the original 22 solves pass. No host change. The follow-up adds opt-in stress refinement and two-sided parent probes. All seven tool tests pass, including seeded stepped pairs. The two-grid change is diagnostic. The stacked bosses still give a smaller discrepancy with uniform refinement. Non-affine height remains separate.
 - [SolidCraft to FieldCraft](plans/2026-12-27-solidcraft-to-fieldcraft.md) · 27 December working plan. Pause free-end experiments and indicator tuning. Retain the old paths. The public baseline built seven controls. The optional route builds all 19 vertical controls. Six saved designs including edits reopened in FieldCraft. Eight lab slots proposed, pending independent selection. No private histories inspected.
 - [PR #362](https://github.com/jeffwitz/SolidCraftTrivariate/pull/362) integrated #360–362 at 7a86339f1 after [T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52013217184) passed on the identical tree. The later optional cubic and refinement branches are outside that qualification.

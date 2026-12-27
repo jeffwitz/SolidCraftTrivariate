@@ -29,6 +29,14 @@ pub struct Exposed {
 }
 
 impl Volumes {
+    /// Rebuild the design before any host seam is applied.
+    pub fn with_floor_round(
+        mut self,
+        edit: &solidcraft_trivariate::section_patches::floor_history::FloorRound,
+    ) -> Answer<Self> {
+        self.body = edit.apply(&self.body)?;
+        Ok(self)
+    }
     /// `history` is the result of `timeline.export_script`.
     pub fn build(history: &str) -> Answer<Volumes> {
         let recipe = parse(history).map_err(|e| e.to_string())?;

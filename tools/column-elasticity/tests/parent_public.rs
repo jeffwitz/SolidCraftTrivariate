@@ -143,3 +143,106 @@ fn parent_curved_pressure_preserves_the_design_partition() -> Result<(), Box<dyn
     }
     Ok(())
 }
+
+#[test]
+fn public_rounded_parent_queries() -> Result<(), Box<dyn std::error::Error>> {
+    use column_elasticity::parents::Geometry;
+    use solidcraft_trivariate::{
+        constraint_system::Ratio, section_patches::floor_round::round_floor,
+    };
+    let raw = include_str!(
+        "../../../tests/regressions/closed_arc_columns/cases/rounded_pocket_blind.export.json"
+    );
+    let (built, _) = placed_cells_wide(&parse(raw)?, None)?;
+    let b = round_floor(
+        &built.body,
+        "composite/feature-2,feature-3,feature-4,feature-5,feature-6,feature-7/end",
+        "test-round",
+        Ratio::new(1, 1)?,
+    )?;
+    let map = Geometry::new(&b, 8)?;
+    // Steiner's area formula integrated through the quarter-circle meridian.
+    let pi = std::f64::consts::PI;
+    let floor = 40. * 28. - (4. - pi) * 16.;
+    let rim = 2. * (40. + 28. - 16.) + 8. * pi;
+    let volume = 80. * 50. * 10. - 6. * floor + rim * (1. - pi / 4.) - pi * (5. / 3. - pi / 2.);
+    assert!((map.volume - volume).abs() < 1e-7 * volume);
+    assert_eq!(map.faces.len(), b.boundary_regions.len());
+    for x in [
+        [80., 0., 0.],
+        [40., 25., 4.],
+        [40., 11., 7.],
+        [35., 12. - 0.5_f64.sqrt(), 5. - 0.5_f64.sqrt()],
+    ] {
+        assert!(map.locate(x, 1e-8).is_some(), "{x:?}");
+    }
+    for x in [
+        [40., 25., 4.01],
+        [20., 25., 12.],
+        [40., 11.1, 5.],
+        [f64::NAN, 0., 0.],
+    ] {
+        assert!(map.locate(x, 1e-8).is_none());
+    }
+    Ok(())
+}
+
+#[test]
+fn partial_clamp_ends_inside_a_single_span() -> Result<(), Box<dyn std::error::Error>> {
+    use column_elasticity::host::Volumes;
+    use solidcraft_trivariate::constraint_system::Ratio;
+    use std::collections::BTreeMap;
+    let input = include_str!(
+        "../../../tests/regressions/closed_arc_columns/cases/rect_sketch_plate.export.json"
+    );
+    let source = Volumes::build(input)?;
+    let cut = Ratio::new(1, 3)?;
+    assert_eq!(source.count(), 1);
+    assert!(!source.body().parents[0].knots[0].contains(&cut));
+    let design = source.body().parents.clone();
+    let part = source.with_wall_cuts(BTreeMap::from([(0, vec![cut])]))?;
+    let b = part.body();
+    let support = &b.boundary_regions[0].region;
+    assert_eq!((support.axis, support.upper), (1, false));
+    let loaded = b
+        .boundary_regions
+        .iter()
+        .position(|f| f.region.axis == 1 && f.region.upper)
+        .unwrap();
+    let p = Problem {
+        fixed: [0].into(),
+        loaded: [loaded].into(),
+        pressure: 1.,
+        young: 70000.,
+        poisson: 0.33,
+        spacing: 200.,
+        depth: 1,
+        order: 5,
+    };
+    let field = solve(b, &p)?;
+    assert_eq!(field.parents, 1);
+    assert_eq!(b.parents, design);
+    assert_eq!(
+        field.knots()[0][0]
+            .iter()
+            .filter(|&&t| t == 1. / 3.)
+            .count(),
+        3
+    );
+    for t in [0.1, 0.2, 1. / 3.] {
+        assert!(field
+            .sample(0, [t, 0., 0.5])?
+            .displacement
+            .iter()
+            .all(|d| d.abs() < 1e-12));
+    }
+    assert!(field
+        .sample(0, [0.8, 0., 0.5])?
+        .displacement
+        .iter()
+        .any(|d| d.abs() > 1e-8));
+    for d in 0..3 {
+        assert!((field.applied[d] + field.reaction[d]).abs() < 1e-6);
+    }
+    Ok(())
+}

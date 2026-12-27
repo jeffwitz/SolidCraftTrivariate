@@ -116,7 +116,7 @@ fn rule(k: &[f64], i: usize, quad: &[(f64, f64)], face: Option<(&BoundaryRegion,
         .collect()
 }
 
-fn integrate(
+pub(super) fn integrate(
     span: &Span,
     grid: &[Vec<f64>; 3],
     quad: &[(f64, f64)],
@@ -241,19 +241,7 @@ pub(super) fn run(
     let mut knots = vec![];
     let mut geometry = vec![];
     for (v, a) in body.parents.iter().zip(&s.patches) {
-        let net: Vec<_> = a
-            .controls
-            .iter()
-            .map(|h| {
-                [
-                    real(&(&h[0] / &h[3])),
-                    real(&(&h[1] / &h[3])),
-                    real(&(&h[2] / &h[3])),
-                    real(&h[3]),
-                ]
-            })
-            .collect();
-        let k: [Vec<f64>; 3] = std::array::from_fn(|i| a.knots[i].iter().map(real).collect());
+        let (net, k) = a.numeric();
         for i in 0..3 {
             if a.knots[i]
                 .windows(2)
@@ -312,4 +300,23 @@ pub(super) fn run(
         geometry,
         lame,
     })
+}
+
+impl Patch {
+    pub(super) fn numeric(&self) -> (Vec<Point>, [Vec<f64>; 3]) {
+        let net: Vec<_> = self
+            .controls
+            .iter()
+            .map(|h| {
+                [
+                    real(&(&h[0] / &h[3])),
+                    real(&(&h[1] / &h[3])),
+                    real(&(&h[2] / &h[3])),
+                    real(&h[3]),
+                ]
+            })
+            .collect();
+        let k: [Vec<f64>; 3] = std::array::from_fn(|i| self.knots[i].iter().map(real).collect());
+        (net, k)
+    }
 }

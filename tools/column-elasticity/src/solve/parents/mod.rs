@@ -22,7 +22,9 @@ use solidcraft_trivariate::{
     section_patches::certify_regular_spans,
 };
 use std::collections::{BTreeMap, BTreeSet};
+mod geometry;
 mod grid;
+pub use geometry::{Face, Geometry};
 mod integrate;
 mod join;
 

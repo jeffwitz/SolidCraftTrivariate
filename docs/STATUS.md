@@ -1,5 +1,20 @@
 # Project status
 
+**28 December 2026 · Capability · Parent queries and rounded host steps.**
+The optional [native field](capabilities/parent-spline-analysis.md) exposes
+geometry checks and physical probes to the FieldCraft fork. Its saved IGA
+step rebuilt the terminal R1 fillet from each SolidCraft history and ran
+through `solve.run` on both the slot and the rounded rectangular pocket.
+Both embedded studies were reopened and solved again. The same solver
+consumes the pressure and the actual named support limits. A split wall
+kept its unselected half free. An independent one-span regression places
+the support limit inside the cell and checks the free side and force balance.
+The scoped adapter accepts one fully fixed face and one pressure face,
+uniform or clamp grading. Imported boundaries remain ineligible. A support
+endpoint can still have a singular stress. General load combinations,
+jointly treated corners and stress convergence remain open. No default
+change, T3, merge or owner decision.
+
 **28 December 2026 · Capability · Closed floor supports.**
 The [compact edit](capabilities/compact-floor-round.md) accepts mixed
 quadratic strips, either lateral axis and a selected annular recess

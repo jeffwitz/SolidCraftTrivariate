@@ -127,7 +127,7 @@ fn axis_plan(
     Ok(target)
 }
 
-fn patch(v: &WideNurbsVolume, plan: &Plan, offset: usize) -> Result<Patch> {
+pub(super) fn patch(v: &WideNurbsVolume, plan: &Plan, offset: usize) -> Result<Patch> {
     let mut shape = v.shape;
     let mut controls: Vec<_> = v.controls.iter().map(|h| h.map(int)).collect();
     let mut knots: [Vec<Q>; 3] = std::array::from_fn(|_| vec![]);

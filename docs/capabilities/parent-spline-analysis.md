@@ -1,6 +1,6 @@
 # Cubic elasticity on native tensor parents
 
-Capability · Optional offline Rust API in `column_elasticity::parents`.
+Capability · Optional Rust API in `column_elasticity::parents`.
 The original column and desktop solvers keep their existing contracts.
 
 ## Input and refusal boundary
@@ -115,5 +115,27 @@ compression against the recorded volumes and the analytical stress on
 every parent. A second test compares pressure on a complete curved round
 to its projected area and repeats after a rigid motion and rescaling.
 These engineering checks establish neither convergence at a clamp endpoint
-nor a general cost advantage. Host selection, arbitrary loads, general
-singular maps and automatic error estimation remain outside this path.
+nor a general cost advantage. General loads, singular maps and automatic error estimation remain
+outside this path.
+
+## Host use on regular rounded parents
+
+The parent geometry query builds a degree-elevated copy of each original
+span using shared spline operations. Integrate volume, boundary area,
+oriented area and first moments on the restricted domains before assembly.
+The host checks these values against the active design and the selected
+face. Witnesses on every contributing span test oriented proximity and
+bounds. This numerical agreement check does not certify CAD identity.
+Queries use the positive-weight control hulls followed by bounded Newton
+iteration in each possible span. The smallest accepted physical residual
+wins. Outside queries return no value. A point on a shared side can have
+different stresses on either side. The host shows one evaluated limit.
+
+The optional FieldCraft adapter currently accepts one fully fixed face and
+one normal pressure face on the terminal closed-floor route. The solver
+consumes the resolved region set, including split walls. Carry vertical
+seam stations in the original contour parameter from the sharp history to
+a temporary analysis copy after the round. The existing support perimeter
+algorithm inserts full-multiplicity knots at the ends of the prescription,
+then extra tangential and normal knots when grading is requested. CAD
+parents, face IDs and knot vectors are never overwritten.

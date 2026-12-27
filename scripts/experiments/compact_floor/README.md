@@ -58,3 +58,25 @@ enabled. No fitting of the material boundary takes place.
   splines. The CAD file carries zero displacement. No stress values are
   attached. Visualization tessellation and analysis discretization are
   separate from the design volume count.
+
+## Correction to the side-clamp comparison, 28 December
+
+The 0.25 mm Tet10 result was a coarse comparison point. The review supplied
+the following wall-seed sequence for the same clamp and pressure. Values
+are strain energy (half work) and displacement norm at the original corner.
+
+| Method | Unknowns | N mm | mm |
+|---|---:|---:|---:|
+| Tet10, 0.25 mm | 183390 | 0.451830 | 0.00632066 |
+| Tet10, 0.125 mm | 236589 | 0.453975 | 0.00644877 |
+| Tet10, 0.0625 mm | 311790 | 0.455071 | 0.00651365 |
+| Python level 3, 110 analysis windows | 54048 | 0.452964 | 0.00640957 |
+| Rust parent field, depth 3, 12 mm | 38664 | 0.453941 | 0.00646083 |
+
+Relative to the last Tet10 row, Python level 3 is lower by 0.46% in energy
+and 1.60% in displacement. The earlier +1.35% displacement comparison
+used the 0.25 mm row (and rounded outputs). Neither sequence establishes
+convergence. The two IGA rows use different spaces. The reduction from
+102 to 24 design parents describes CAD compactness. In the Python replay,
+the improvement came from inserting tangential knots at the ends of the
+restraint. No peak stress at a fixed/free transition is qualified here.

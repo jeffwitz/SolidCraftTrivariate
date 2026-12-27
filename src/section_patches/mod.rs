@@ -25,6 +25,7 @@ mod cut_rebuild;
 mod cuts;
 pub mod dimensions;
 mod faces;
+pub mod floor_history;
 pub mod floor_round;
 mod geometry;
 mod history;

@@ -1,5 +1,18 @@
 # Project status
 
+**28 December 2026 · Capability · Closed floor supports.**
+The [compact edit](capabilities/compact-floor-round.md) accepts mixed
+quadratic strips, either lateral axis and a selected annular recess
+with hanging neighbours. It preserves the design partition. Named checks
+cover the slot, both rounded rectangles and each of four annular floors
+individually, including transformed inputs. The sharp-corner control
+still refuses. A terminal history adapter requires named incident faces.
+A STEP volume check on narrow rational spans needs adaptive integration.
+The [side-study correction](../scripts/experiments/compact_floor/README.md)
+supersedes the coarse Tet10 comparison. No convergence or peak stress
+qualification follows from it. Multiple successive rounds remain open.
+No default change or owner decision.
+
 **28 December 2026 · Capability · Cubic analysis on native parents.**
 The optional [Rust field](capabilities/parent-spline-analysis.md) retains a
 single displacement lattice per regular design parent. It consumes oriented

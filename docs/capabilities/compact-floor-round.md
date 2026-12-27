@@ -8,22 +8,42 @@ The function returns a new body. Its input remains immutable.
 
 Start with a valid, consistently oriented sharp two-level extrusion with one
 common base. The local height direction is the third parameter, parallel to
-a signed coordinate axis. Each transverse section is ruled in its second
-parameter. The paired floor and wall strips must form two closed cycles.
-The low strip uses its entire lower radial side. The high strip uses its
-upper radial side below the floor and exposes the remaining wall. Partial
-matches along the contour are allowed. The raised parents must all belong
-to that loop. Interior floor parents can remain untouched.
+a signed coordinate axis. An incident floor strip is linear in its radial
+parameter. Either lateral axis can be radial. Straight spans may be
+degree elevated inside a quadratic chain. A straight axial generator may
+already have interior knots if the height is affine at those stations.
+The floor and wall partners must each form a closed oriented loop. A
+design floor selects one connected recess. A bore can continue through
+its centre. Partial matches and reversed contour directions are allowed.
+
+Transport the offset and rise to coincident corners of adjacent parents.
+For a hanging corner in a straight cross section use the affine position
+on the supporting segment. Keep the floor station fixed on other recesses.
+Recheck every oriented interface after continuation. Any mismatch rejects
+the complete edit. The parameterization of a neighbouring tall parent may
+change even when the exposed surface stays fixed.
 
 Orient the pocket to the left along the contour. Require a smooth convex
 chain of segments with rational unit normals and separated quadratic
 Bézier arcs with exact circular supports. The radius must fit the depth,
 curvature and available floor strips. Refuse ambiguous levels, unsupported
-directions, interrupted chains, sharp turns, extra raised regions, prior
+directions, interrupted chains, sharp turns, multiple treated sides of one parent, prior
 embedded edits, exhausted strips and missing or reused identities. Refuse
 a failed structural, orientation or strict determinant check. The certificate
 currently needs extracted controls that fit signed 64 bits even though
 the native parents use 128-bit storage.
+
+## SolidCraft history
+
+The optional adapter removes exactly one final active automatic fillet
+from a private copy of a timeline. It requires a literal millimetre
+radius, keep-edges mode and one named seed edge. Both incident operation
+identities must belong to one unique upward design face. Resolve that
+face again on every rebuild. Missing, reused or ambiguous lineage, an
+unsupported expression or direction and edits after the fillet are out
+of scope. Build the prefix with the ordinary column operator. A geometric
+check against the rebuilt host shape is still required before a solve.
+No geometric search creates a persistent identity.
 
 ## Geometry and regularity
 
@@ -69,7 +89,7 @@ cargo run --locked --offline --profile iter --example compact_floor -- \
   feature-5 1 1 "$work/compact"
 ```
 
-Seed 20261227 covers 50 generated instances with changes of outline, radius,
+Seed 20261227 covers 50 generated slot instances with changes of outline, radius,
 scale, translation and axis orientation. Check against the independent
 distance to the slot spine on each treated region. The named test also
 checks refusals, immutability, reload and STEP export. On the public slot

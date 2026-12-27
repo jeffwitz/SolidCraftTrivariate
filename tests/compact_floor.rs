@@ -185,3 +185,152 @@ fn generated_rounds() {
         }
     }
 }
+fn built(history: &str) -> WideNurbsBody {
+    placed_cells_wide(&parse(history).unwrap(), None)
+        .unwrap()
+        .0
+        .body
+}
+
+fn verify_loop(
+    sharp: &WideNurbsBody,
+    floor: &str,
+    radius: Ratio,
+    bounds: [f64; 4],
+    rho: f64,
+    z: f64,
+) {
+    // Euclidean distance to the spine rectangle, including a point spine.
+    let [l, r, b, t] = bounds;
+    let input = sharp.to_json();
+    let result = round_floor(sharp, floor, "finish", radius).unwrap();
+    assert_eq!(input, sharp.to_json());
+    assert_eq!(result.interfaces, sharp.interfaces);
+    assert_eq!(result.parents.len(), sharp.parents.len());
+    // A coordinate permutation, translation and scaling also exercise
+    // independence from storage order and from the seed operation name.
+    let mut posed = sharp.clone();
+    let transform = |[x, y, z, w]: [i128; 4]| [2 * z + 31 * w, 2 * x - 5 * w, 2 * y + 7 * w, w];
+    for p in &mut posed.parents {
+        for h in &mut p.controls {
+            *h = transform(*h);
+        }
+    }
+    posed.parents.reverse();
+    posed.interfaces.reverse();
+    let alt = round_floor(
+        &posed,
+        floor,
+        "finish-alternate",
+        rat(2 * radius.numerator(), radius.denominator()),
+    )
+    .unwrap();
+    for (a, b) in result.parents.iter().zip(alt.parents.iter().rev()) {
+        assert_eq!(a.id, b.id);
+        assert_eq!(a.knots, b.knots);
+        for (&u, v) in a.controls.iter().zip(&b.controls) {
+            let t = transform(u);
+            for i in 0..3 {
+                assert_eq!(t[i] * v[3], v[i] * t[3]);
+            }
+        }
+    }
+    let mut count = 0;
+    let radius = radius.numerator() as f64 / radius.denominator() as f64;
+    for face in &result.boundary_regions {
+        if face.feature != "feature/finish/floor-round" {
+            continue;
+        }
+        let a = &face.region;
+        let p = result.parents.iter().find(|p| p.id == a.parent_id).unwrap();
+        let mut u = [rat(i128::from(a.upper), 1); 3];
+        let mut local = a.domain.map(mean).into_iter();
+        for (i, v) in u.iter_mut().enumerate() {
+            if i != a.axis {
+                *v = local.next().unwrap();
+            }
+        }
+        let [x, y, h] = p.evaluate(u).unwrap().point.map(|x| x.to_f64().unwrap());
+        let d = (x - x.clamp(l, r)).hypot(y - y.clamp(b, t));
+        assert!(((d - rho + radius).hypot(h - z - radius) - radius).abs() < 1e-10);
+        assert!(h > z && h < z + radius && d < rho && d > rho - radius);
+        count += 1;
+    }
+    assert!(count > 0);
+}
+
+#[test]
+fn public_closed_floor_strips() {
+    let floor = "composite/feature-2,feature-3,feature-4,feature-5,feature-6,feature-7/end";
+    let p = built(include_str!(
+        "regressions/closed_arc_columns/cases/rounded_pocket_blind.export.json"
+    ));
+    for radius in [rat(1, 2), rat(1, 1), rat(2, 1)] {
+        verify_loop(&p, floor, radius, [24., 56., 15., 35.], 4., 4.);
+    }
+    let narrow = built(include_str!(
+        "regressions/closed_arc_columns/cases/rounded_pocket_blind_r2.export.json"
+    ));
+    verify_loop(&narrow, floor, rat(1, 1), [22., 58., 13., 37.], 2., 4.);
+    let sharp = built(include_str!(
+        "regressions/closed_arc_columns/cases/pocket_one_rounded_corner.export.json"
+    ));
+    let before = sharp.to_json();
+    let face = sharp
+        .boundary_regions
+        .iter()
+        .find(|f| f.region.axis == 2 && f.region.upper && f.feature != "end")
+        .unwrap();
+    assert!(round_floor(&sharp, &face.feature, "finish", rat(1, 1)).is_err());
+    assert_eq!(before, sharp.to_json());
+}
+
+#[test]
+fn public_annular_floors() {
+    let b = built(include_str!(
+        "regressions/closed_arc_columns/cases/counterbored_plate.export.json"
+    ));
+    for (id, x, y) in [(3, 10., 10.), (5, 10., 40.), (7, 70., 10.), (9, 70., 40.)] {
+        verify_loop(
+            &b,
+            &format!("feature/feature-{id}/loop-0/lower"),
+            rat(1, 1),
+            [x, x, y, y],
+            5.,
+            5.,
+        );
+    }
+}
+
+#[test]
+fn public_floor_history_uses_named_owners() {
+    use solidcraft_trivariate::section_patches::floor_history::FloorRound;
+    let source = source(None);
+    let doc = r#"{"script":{"commands":[{"command":"timeline.add","params":{"feature":{"id":83,"type":"fillet","turn":"auto","overflow":"keep_edges","suppressed":false,"edge_names":["F2:-y|F2:-z"],"radius":"1.0 mm"}}}]},"steps":1}"#;
+    let input = parse(doc).unwrap();
+    let (prev, edit) = FloorRound::split(&input).unwrap().unwrap();
+    assert_eq!(prev.field("steps").unwrap().number::<usize>(), Ok(0));
+    assert_eq!(
+        edit.apply(&source).unwrap().to_json(),
+        round_floor(&source, FLOOR, "feature-83", rat(1, 1))
+            .unwrap()
+            .to_json()
+    );
+    assert_eq!(input, parse(doc).unwrap());
+    let mut ambiguous = source.clone();
+    ambiguous
+        .boundary_regions
+        .iter_mut()
+        .find(|f| f.feature == FLOOR)
+        .unwrap()
+        .feature = "second".into();
+    assert!(edit.apply(&ambiguous).is_err());
+    let unknown = parse(&doc.replace("F2:", "F29:")).unwrap();
+    assert!(FloorRound::split(&unknown)
+        .unwrap()
+        .unwrap()
+        .1
+        .apply(&source)
+        .is_err());
+    assert!(FloorRound::split(&parse(&doc.replace("1.0 mm", "1 in")).unwrap()).is_err());
+}

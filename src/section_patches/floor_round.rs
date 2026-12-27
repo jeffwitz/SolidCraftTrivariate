@@ -36,7 +36,7 @@ struct Frame {
 }
 impl Frame {
     fn new(p: &Parent) -> Result<Self> {
-        require(p.shape[2] == 2, "expected linear height")?;
+        require(p.degrees[2] == 1, "expected linear height")?;
         let (a, b) = (p.controls[0], p.controls[1]);
         let k = (0..3).find(|&j| a[j] != b[j]).ok_or("no vertical extent")?;
         let mut axes = [(k + 1) % 3, (k + 2) % 3, k];
@@ -62,15 +62,16 @@ impl Frame {
         h
     }
     fn heights(self, p: &Parent) -> Result<[Q; 2]> {
+        let m = p.shape[2];
+        let z = [self.z(p.controls[0]), self.z(p.controls[m - 1])];
         require(
-            p.shape[1..] == [2, 2] && p.degrees[1..] == [1, 1],
-            "expected ruled sharp columns",
-        )?;
-        let z = [self.z(p.controls[0]), self.z(p.controls[1])];
-        require(
-            z[1] > z[0]
-                && p.controls.chunks_exact(2).all(|c| {
-                    self.xy(c[0]) == self.xy(c[1]) && self.z(c[0]) == z[0] && self.z(c[1]) == z[1]
+            p.degrees[2] == 1
+                && z[1] > z[0]
+                && p.controls.chunks_exact(m).all(|row| {
+                    row.iter().enumerate().all(|(i, &c)| {
+                        self.xy(row[0]) == self.xy(c)
+                            && self.z(c) == &z[0] + (&z[1] - &z[0]) * rational(p.knots[2][i + 1])
+                    })
                 }),
             "nonparallel or nonprismatic column",
         )?;
@@ -91,7 +92,11 @@ fn normals(chain: &[H], degree: usize, r: &Q) -> Result<Vec<[Q; 2]>> {
         let a = affine(&span[0]);
         let b = affine(&span[1]);
         let tangent = [&b[0] - &a[0], &b[1] - &a[1]];
-        let offsets: Vec<[Q; 2]> = if degree == 1 {
+        let last = affine(&span[degree]);
+        // A straight side can share one quadratic parent with its corner arcs.
+        let line =
+            degree == 1 || &tangent[0] * (&last[1] - &a[1]) == &tangent[1] * (&last[0] - &a[0]);
+        let offsets: Vec<[Q; 2]> = if line {
             let l = rational_sqrt(&(&tangent[0] * &tangent[0] + &tangent[1] * &tangent[1]))
                 .filter(|v| v.is_positive())
                 .ok_or("nonrational unit normal")?;
@@ -125,6 +130,7 @@ struct Edit {
     contact: Ratio,
     end: Ratio,
     half: Ratio,
+    local_rise: bool,
 }
 fn blend(a: &Point, b: &Point) -> Point {
     std::array::from_fn(|i| (&a[i] + &b[i]) / q(2))
@@ -145,11 +151,21 @@ impl Edit {
         self.frame
             .point(&xy, &(&self.floor + &self.radius * q(z) / q(w)))
     }
-    fn construct(&self, p: &Parent, tall: bool) -> Result<Parent> {
+    fn construct(
+        &self,
+        p: &Parent,
+        side: Option<Side>,
+        tall: bool,
+        corners: &Corners,
+    ) -> Result<Parent> {
         let mut degrees = p.degrees;
         let mut knots = p.knots.clone();
         let mut shape = p.shape;
-        let dir = if tall { 2 } else { 1 };
+        let dir = if tall {
+            2
+        } else {
+            side.ok_or("missing floor strip")?.axis
+        };
         degrees[dir] = 2;
         let cuts = if tall {
             vec![self.contact, self.end]
@@ -162,53 +178,70 @@ impl Edit {
             knots[dir].extend([t, t]);
         }
         knots[dir].extend([Ratio::one(); 3]);
-        let f = self.frame;
-        let wall: Vec<H> = p
-            .controls
-            .chunks_exact(4)
-            .map(|row| f.xy(row[if tall { 2 } else { 0 }]))
-            .collect();
-        // A control triple describes its own circular arc only after
-        // Bézier extraction. Require already separated quadratic spans.
-        if p.degrees[0] == 2 {
-            let internal = &p.knots[0][3..p.knots[0].len() - 3];
+        let mut net = vec![];
+        if tall {
+            let mut offsets = BTreeMap::new();
+            if let Some(face) = side {
+                for (i, n) in face.offsets(p, self)? {
+                    offsets.insert(i, n);
+                }
+            }
+            for (i, row) in p.controls.chunks_exact(p.shape[2]).enumerate() {
+                let h = self.frame.xy(row[0]);
+                // At a separate recess the vertical station must stay on the
+                // original floor. Carry the rise as a third offset component.
+                let (d, lift) = if let Some(n) = offsets.get(&i) {
+                    (n.clone(), q(1))
+                } else if let Some(n) = corners.get(&affine(&h)) {
+                    ([&n[0] * &h[2], &n[1] * &h[2]], n[2].clone())
+                } else {
+                    ([q(0), q(0)], q(0))
+                };
+                self.wall_row(&h, &d, if self.local_rise { lift } else { q(1) }, &mut net);
+            }
+        } else {
+            let face = side.ok_or("no strip")?;
             require(
-                internal
-                    .chunks(2)
-                    .all(|pair| pair.len() == 2 && pair[0] == pair[1]),
-                "wall arc requires Bezier spans",
+                !face.upper && p.shape[dir] == 2 && p.shape[2] == 2,
+                "unsupported radial floor",
             )?;
-        }
-        let normals = normals(&wall, p.degrees[0], &self.radius)?;
-        let mut net = Vec::new();
-        for (i, (h, n)) in wall.iter().zip(normals.iter()).enumerate() {
-            let other = f.xy(p.controls[4 * i + if tall { 0 } else { 2 }]);
-            if tall {
-                self.wall_rows(h, n, &other, &mut net);
-            } else {
-                self.floor_rows(h, n, &other, &mut net);
+            let stride = if dir == 0 { p.shape[1] } else { 1 };
+            let mut lines = BTreeMap::new();
+            for (i, n) in face.offsets(p, self)? {
+                let mut line = vec![];
+                self.floor_rows(
+                    &self.frame.xy(p.controls[2 * i]),
+                    &n,
+                    &self.frame.xy(p.controls[2 * (i + stride)]),
+                    &mut line,
+                );
+                lines.insert(i, line);
+            }
+            for [u, v, w] in crate::exact::spline_tensor::coordinates(shape) {
+                let (i, t) = if dir == 0 { (v, u) } else { (u * 2, v) };
+                net.push(lines[&i][t * 2 + w].clone());
             }
         }
         Parent::from_exact(p.id.clone(), degrees, knots, shape, &net)
             .map_err(|_| "round storage overflow")
     }
-    fn wall_rows(&self, h: &H, n: &[Q; 2], outer: &H, net: &mut Vec<Point>) {
-        for (edge, d) in [(outer, &[Q::zero(), Q::zero()]), (h, n)] {
-            let start = times(&self.frame.point(edge, &self.base), 10);
-            let split = self.profile(edge, d, 4, 2, 10);
-            let mid = self.profile(edge, d, 0, 6, 12);
-            let contact = self.profile(edge, d, 0, 18, 18);
-            let end = times(&self.frame.point(edge, &self.top), 18);
-            net.extend([
-                start.clone(),
-                blend(&start, &split),
-                split,
-                mid,
-                contact.clone(),
-                blend(&contact, &end),
-                end,
-            ]);
-        }
+    fn wall_row(&self, edge: &H, d: &[Q; 2], lift: Q, net: &mut Vec<Point>) {
+        let start = times(&self.frame.point(edge, &self.base), 10);
+        let mut split = self.profile(edge, d, 4, 2, 10);
+        split[self.frame.axes[2]] -=
+            q(self.frame.sign * 2) * &edge[2] * &self.radius * (q(1) - lift);
+        let mid = self.profile(edge, d, 0, 6, 12);
+        let contact = self.profile(edge, d, 0, 18, 18);
+        let end = times(&self.frame.point(edge, &self.top), 18);
+        net.extend([
+            start.clone(),
+            blend(&start, &split),
+            split,
+            mid,
+            contact.clone(),
+            blend(&contact, &end),
+            end,
+        ]);
     }
     fn floor_rows(&self, h: &H, n: &[Q; 2], inner: &H, net: &mut Vec<Point>) {
         let s = times(&self.frame.point(h, &self.base), 10);
@@ -241,21 +274,25 @@ impl Edit {
         &self,
         face: &mut DesignBoundaryRegion,
         tall: bool,
+        side: Side,
         op: &str,
     ) -> Result<Option<DesignBoundaryRegion>> {
         let r = &mut face.region;
-        if !r.upper || r.axis != if tall { 1 } else { 2 } {
+        if (tall && (r.upper != side.upper || r.axis != side.axis))
+            || (!tall && (!r.upper || r.axis != 2))
+        {
             return Ok(None);
         }
         let gap = if tall { self.end } else { self.half };
         let lo = if tall { self.contact } else { Ratio::zero() };
+        let k = if tall { 1 } else { side.axis };
         require(
-            r.domain[1] == [lo, Ratio::one()],
+            r.domain[k] == [lo, Ratio::one()],
             "unexpected split of treated face",
         )?;
-        r.domain[1][0] = gap;
+        r.domain[k][0] = gap;
         let mut part = face.clone();
-        part.region.domain[1] = [lo, gap];
+        part.region.domain[k] = [lo, gap];
         part.feature = format!("feature/{op}/floor-round");
         part.lineage = object([
             ("operation_id", Json::String(op.into())),
@@ -310,22 +347,25 @@ pub fn round_floor(
         contact: frac(z.clone())?,
         end: frac(&z + &r)?,
         base,
-        floor: z,
+        floor: z.clone(),
         top,
         radius: r,
         half: Ratio::new(1, 2)?,
+        local_rise: body.boundary_regions.iter().any(|w| {
+            w.region.axis == 2
+                && w.region.upper
+                && w.feature != floor
+                && heights[&w.region.parent_id][1] == z
+        }),
     };
-    let (low, high) = supports(body, &edit, &heights)?;
-    require(
-        heights
-            .iter()
-            .all(|(id, h)| h[1] != edit.top || high.contains(id)),
-        "additional raised regions",
-    )?;
+    let sides = supports(body, &edit, &heights, floor)?;
+    let corners = continuation(body, &edit, &sides, &heights)?;
     let mut out = body.clone();
     for p in &mut out.parents {
-        if low.contains(&p.id) || high.contains(&p.id) {
-            *p = edit.construct(p, high.contains(&p.id))?;
+        let tall = heights[&p.id][1] == edit.top;
+        let side = sides.get(&p.id).copied();
+        if tall || side.is_some() {
+            *p = edit.construct(p, side, tall, &corners)?;
         }
     }
     let mut seen = BTreeSet::new();
@@ -342,22 +382,17 @@ pub fn round_floor(
             "duplicate operation",
         )?;
         let id = f.region.parent_id.clone();
-        if !low.contains(&id) && !high.contains(&id) {
+        let Some(&side) = sides.get(&id) else {
             continue;
-        }
-        if let Some(piece) = edit.divide(f, high.contains(&id), op)? {
-            require(
-                !low.contains(&id) || f.feature == floor,
-                "different floor lineage",
-            )?;
+        };
+        let tall = heights[&id][1] == edit.top;
+        if let Some(piece) = edit.divide(f, tall, side, op)? {
+            require(tall || f.feature == floor, "different floor lineage")?;
             extra.push(piece);
             seen.insert(id);
         }
     }
-    require(
-        seen.len() == low.len() + high.len(),
-        "missing boundary support",
-    )?;
+    require(seen.len() == sides.len(), "missing boundary support")?;
     out.boundary_regions.extend(extra);
     out.validate_structure()?;
     out.validate_interface_orientation()?;
@@ -365,57 +400,191 @@ pub fn round_floor(
     Ok(out)
 }
 
+#[derive(Copy, Clone, PartialEq, Eq)]
+struct Side {
+    axis: usize,
+    upper: bool,
+}
+type XY = [Q; 2];
+type Corners = BTreeMap<XY, [Q; 3]>;
+type Sides = BTreeMap<String, Side>;
+impl Side {
+    // Traverse the wall with the void on the left on both incident strips.
+    fn indices(self, p: &Parent, tall: bool) -> Vec<usize> {
+        let mut ids = Vec::new();
+        for i in 0..p.shape[1 - self.axis] {
+            let end = if self.upper {
+                p.shape[self.axis] - 1
+            } else {
+                0
+            };
+            ids.push(if self.axis == 0 {
+                end * p.shape[1] + i
+            } else {
+                i * p.shape[1] + end
+            });
+        }
+        if (self.axis == 0) ^ self.upper ^ tall {
+            ids.reverse()
+        }
+        ids
+    }
+    fn offsets(self, p: &Parent, e: &Edit) -> Result<Vec<(usize, XY)>> {
+        let a = 1 - self.axis;
+        if p.degrees[a] == 2 {
+            let t = &p.knots[a][3..p.knots[a].len() - 3];
+            require(
+                t.chunks(2)
+                    .all(|pair| pair.len() == 2 && pair[0] == pair[1]),
+                "wall arc requires Bezier spans",
+            )?;
+        }
+        let ids = self.indices(p, e.frame.z(p.controls[p.shape[2] - 1]) == e.top);
+        let wall: Vec<_> = ids
+            .iter()
+            .map(|&i| e.frame.xy(p.controls[i * p.shape[2]]))
+            .collect();
+        Ok(ids
+            .into_iter()
+            .zip(normals(&wall, p.degrees[a], &e.radius)?)
+            .collect())
+    }
+}
 fn supports(
     body: &WideNurbsBody,
     e: &Edit,
     h: &BTreeMap<String, [Q; 2]>,
-) -> Result<(BTreeSet<String>, BTreeSet<String>)> {
-    let mut low = BTreeSet::new();
-    let mut high = BTreeSet::new();
-    let unit = [Ratio::zero(), Ratio::one()];
-    let mut next = BTreeMap::new();
+    floor: &str,
+) -> Result<Sides> {
+    let selected: BTreeSet<_> = body
+        .boundary_regions
+        .iter()
+        .filter(|w| w.feature == floor && w.region.axis == 2 && w.region.upper)
+        .map(|w| &w.region.parent_id)
+        .collect();
+    let mut sides = Sides::new();
     for j in &body.interfaces {
         let (mut a, mut b) = (&j.first, &j.second);
         if h[&a.parent_id][1] > h[&b.parent_id][1] {
             std::mem::swap(&mut a, &mut b);
         }
-        if h[&a.parent_id][1] != h[&b.parent_id][1] {
+        if !selected.contains(&a.parent_id) || h[&b.parent_id][1] != e.top {
+            continue;
+        }
+        require(
+            a.axis < 2
+                && b.axis < 2
+                && a.domain[1] == [Ratio::zero(), Ratio::one()]
+                && b.domain[1] == [Ratio::zero(), e.contact]
+                && !j.orientation.swap
+                && !j.orientation.flip_second,
+            "wall does not span the floor height",
+        )?;
+        for r in [a, b] {
+            let s = Side {
+                axis: r.axis,
+                upper: r.upper,
+            };
             require(
-                a.axis == 1
-                    && !a.upper
-                    && b.axis == 1
-                    && b.upper
-                    && a.domain == [unit; 2]
-                    && b.domain[1] == [Ratio::zero(), e.contact]
-                    && !j.orientation.swap
-                    && !j.orientation.flip_second,
-                "wall is not a full incident strip",
+                sides
+                    .insert(r.parent_id.clone(), s)
+                    .is_none_or(|old| old == s),
+                "two treated sides in one strip",
             )?;
-            low.insert(a.parent_id.clone());
-            high.insert(b.parent_id.clone());
-        } else if a.axis == 0
-            && b.axis == 0
-            && a.upper != b.upper
-            && a.domain == [unit; 2]
-            && b.domain == [unit; 2]
-        {
-            if !a.upper {
-                std::mem::swap(&mut a, &mut b);
+        }
+    }
+    require(!sides.is_empty(), "no wall")?;
+    Ok(sides)
+}
+
+// Carry the same displacement to the other parents of a vertex, including
+// a hanging vertex in a linear cross section. Validate every resulting
+// rational interface, including those outside the selected ring.
+fn continuation(
+    body: &WideNurbsBody,
+    e: &Edit,
+    sides: &Sides,
+    h: &BTreeMap<String, [Q; 2]>,
+) -> Result<Corners> {
+    let mut shifts = Corners::new();
+    for tall in [false, true] {
+        let mut next = BTreeMap::new();
+        for p in &body.parents {
+            let Some(&face) = sides.get(&p.id) else {
+                continue;
+            };
+            if (h[&p.id][1] == e.top) != tall {
+                continue;
             }
-            next.insert(a.parent_id.clone(), b.parent_id.clone());
-        }
-    }
-    for ids in [&low, &high] {
-        let start = ids.first().ok_or("no wall")?;
-        let mut id = start;
-        for i in 0..ids.len() {
+            let offsets = face.offsets(p, e)?;
+            let mut ends = vec![];
+            for &(i, ref n) in [
+                offsets.first().ok_or("empty rail")?,
+                offsets.last().ok_or("empty rail")?,
+            ] {
+                let c = e.frame.xy(p.controls[i * p.shape[2]]);
+                let x = affine(&c);
+                let d = [&n[0] / &c[2], &n[1] / &c[2], q(1)];
+                require(
+                    shifts
+                        .insert(x.clone(), d.clone())
+                        .is_none_or(|old| old == d),
+                    "sharp corner in wall",
+                )?;
+                ends.push(x);
+            }
             require(
-                ids.contains(id) && (i == 0 || id != start),
-                "multiple or open loops",
+                next.insert(ends[0].clone(), ends[1].clone()).is_none(),
+                "forked wall",
             )?;
-            id = next.get(id).ok_or("unsupported transverse adjacency")?;
         }
-        require(id == start, "open chain")?;
+        let start = next.keys().next().cloned().ok_or("missing ring")?;
+        let mut x = start.clone();
+        while let Some(y) = next.remove(&x) {
+            x = y;
+        }
+        require(x == start && next.is_empty(), "multiple or open loops")?;
     }
-    Ok((low, high))
+    let parents: BTreeMap<_, _> = body.parents.iter().map(|p| (&p.id, p)).collect();
+    for j in &body.interfaces {
+        for (a, b) in [(&j.first, &j.second), (&j.second, &j.first)] {
+            if h[&a.parent_id][1] != e.top
+                || h[&b.parent_id][1] != e.top
+                || a.axis >= 2
+                || b.axis >= 2
+            {
+                continue;
+            }
+            let p = parents[&a.parent_id];
+            if p.shape[1 - a.axis] != 2 {
+                continue;
+            }
+            let ends = |p: &Parent, axis: usize, upper: bool| {
+                let mut s = Side { axis, upper }.indices(p, true);
+                s.sort_unstable();
+                [s[0], s[s.len() - 1]].map(|i| affine(&e.frame.xy(p.controls[i * p.shape[2]])))
+            };
+            let [x, y] = ends(p, a.axis, a.upper);
+            let d = if x[0] == y[0] { 1 } else { 0 };
+            require(x[d] != y[d], "collapsed cross section")?;
+            for z in ends(parents[&b.parent_id], b.axis, b.upper) {
+                let t = (&z[d] - &x[d]) / (&y[d] - &x[d]);
+                if t <= q(0) || t >= q(1) || z[1 - d] != &x[1 - d] + &t * (&y[1 - d] - &x[1 - d]) {
+                    continue;
+                }
+                let at = |x: &XY| shifts.get(x).cloned().unwrap_or_else(|| [q(0), q(0), q(0)]);
+                let (u, v) = (at(&x), at(&y));
+                let shift = std::array::from_fn(|i| &u[i] + &t * (&v[i] - &u[i]));
+                if shift != [q(0), q(0), q(0)] {
+                    require(
+                        shifts
+                            .insert(z, shift.clone())
+                            .is_none_or(|old| old == shift),
+                        "inconsistent continuation",
+                    )?;
+                }
+            }
+        }
+    }
+    Ok(shifts)
 }

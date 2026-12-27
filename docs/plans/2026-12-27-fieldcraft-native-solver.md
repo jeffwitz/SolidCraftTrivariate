@@ -87,3 +87,53 @@ method labels and the same effective loads. Result persistence is a
 separate capability. After this demonstration propose the smallest
 maintainable integration upstream with owner authorization. Broader
 faces, symmetry and gravity follow this first workflow.
+
+## Desktop integration check
+
+27 December 2026. Stages 1 and 2 implemented in the
+[isolated fork](https://github.com/jeffwitz/fieldcraft/tree/a74785228b25011dcc6f128574bb7e0e90e288fb)
+and [column library](https://github.com/jeffwitz/SolidCraftTrivariate/tree/474be081ea428eb8c1e5b9d030f7e6286afbc0a7/tools/column-elasticity).
+See the [build and use instructions](https://github.com/jeffwitz/fieldcraft/blob/a74785228b25011dcc6f128574bb7e0e90e288fb/docs/iga.md).
+The fork retains both upstream licenses and the notice. This is a local
+engineering check on one public plate. There is no new accuracy claim.
+
+Use the counterbored plate and its edited SolidCraft document. Open each in
+turn, keeping the model. In mm and MPa use one homogeneous solid section
+(E = 210000, Poisson ratio 0.3), clamp F1:-z and press F3:bottom at 1 MPa.
+Select the first seat only. Activate both conditions in the static step.
+The underside and seat are identified by their actual persistent names.
+The control protocol drove real FieldCraft windows on an isolated Xvfb
+display using software rendering. No manual interaction was needed.
+
+1. Open solve.static.iga with ui.start and submit its form through
+   ui.dialog with spacing 4 and resolve steps. Check job.wait,
+   results.reactions, solve.probe, results.export.csv and the drawn plot.
+   The first synchronous attempt timed out. Moving the form to the
+   background job list kept the window responsive.
+2. Open the edited design with model keep, set the same solver in
+   model.step.edit and save with geometry embedded. Reopen in a new
+   process. There are zero mesh nodes and elements. Check that Solve
+   is enabled, invoke ui.start solve.run, then check the result, reactions,
+   displacement contours and automatic deformation. This exercises the
+   window command handler, not a physical mouse click.
+
+| Loaded diameter | Native volumes | Unknowns | Applied Z in N | Reaction Z in N | Max sampled displacement in mm |
+|---|---:|---:|---:|---:|---:|
+| 10 mm | 40 | 138459 | −54.781522 | 54.781522 | 1.822909e−5 |
+| 12 mm | 68 | 128004 | −89.339041 | 89.339041 | 2.031398e−5 |
+
+Applied force matches minus π times the difference of squared radii,
+with a bore radius of 2.75 mm. A separate command check on the same
+design with uniform 8 mm spacing recovered the requested (30, 0, −100) N
+and opposite reaction. The application rejects a side face, a missing
+name and an unknown method. Initially the old field remained marked
+stale. The final adapter removes stale IGA results. A script requesting
+reactions after the design edit now fails for lack of a solved step.
+
+Tests also included the stock cantilever with default FEM, the plate
+with a 5 mm degree-two grid via solve.run, and
+`cargo test -p fieldcraft-model --test static_method` in the fork.
+The profile was a development build with optimized solver dependencies.
+The .fc file stores settings, not the sampled field. Vertical faces,
+gravity, symmetry, nonzero prescribed displacement and independent
+qualification of local stress are outside these tests.

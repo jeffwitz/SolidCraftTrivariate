@@ -5,8 +5,10 @@ import itertools, sys, json, subprocess
 import numpy as np
 
 
-def run(solver, path, selector, h):
+def run(solver, path, selector, h, local=False):
     args = [solver, "--faces", "feature-1", selector, "1"]
+    if local:
+        args.append("--resolve-load")
     for p in json.loads(path.read_text())["parents"]:
         c = np.array(p["controls"], float)
         a, b = c[[0, -1], 2] / c[[0, -1], 3]
@@ -25,9 +27,15 @@ def run(solver, path, selector, h):
     _, count, work, *_ = r.stdout.split()
     print(path, h, count, float(work) / 2, flush=True)
     P, U, _ = map(np.array, zip(*records))
-    np.savez_compressed(path.with_suffix(f".{h}.npz"), P=P, U=U, energy=float(work) / 2)
+    np.savez_compressed(
+        path.with_suffix(f".local.{h}.npz" if local else f".{h}.npz"),
+        P=P,
+        U=U,
+        energy=float(work) / 2,
+    )
 
 
 if __name__ == "__main__":
-    for h in (6, 4, 3):
-        run(sys.argv[1], Path(sys.argv[2]), sys.argv[3], h)
+    local = sys.argv[4:] == ["--resolve-load"]
+    for h in (3,) if local else (6, 4, 3, 2):
+        run(sys.argv[1], Path(sys.argv[2]), sys.argv[3], h, local)

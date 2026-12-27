@@ -1,0 +1,3 @@
+scale 1.6: 66297 nodes, 194016 free, force -54.7815231 N, half work 0.000355167190624 N mm, 298 iterations, 29 s
+scale 1.25: 164929 nodes, 487557 free, force -54.7815223 N, half work 0.000355707274605 N mm, 379 iterations, 99 s
+scale 1.0: 455641 nodes, 1356075 free, force -54.7815221 N, half work 0.000355967269914 N mm, 486 iterations, 406 s

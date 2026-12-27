@@ -39,3 +39,14 @@ check the frozen pressure group, probes and the two stored FEM fields.
 A new scientific campaign needs a separate scope decision, for example
 a new non-axisymmetric family with an independently converged reference.
 No additional tuning, use of held-out drawings or route change.
+
+## Independent review completed · 27 December
+
+[Three-level external FEM and local replication](../results/pressure-shoulder-review/README.md)
+show that the original T2 reference itself differs from the finer
+solution by more than 0.5% for both quantities. The unchanged joint
+IGA field meets both numerical targets against the finer mesh in
+both runs. Retain the original failed decision and stop tuning this
+part. Next evidence should come from a new transfer with independent
+reference checks. The review does not certify local stress or the
+extrapolated reference error.

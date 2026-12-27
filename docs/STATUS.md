@@ -9,8 +9,12 @@ pocket. The [loaded seat](blockers/2026-12-27-annular-pressure.md) fails
 both tolerances on the original local check. The new
 [directional study](results/pressure-shoulder/README.md) passes both
 axisymmetric controls, then passes energy (0.431013%) and fails
-displacement (0.515462%) on all 320 plate probes together. Stop here
-on that fixture. Independent review of the stored fields is open.
+displacement (0.515462%) on all 320 plate probes together. The original failure
+stands. A [separate independent FEM review](results/pressure-shoulder-review/README.md)
+and local replay with 455,641 nodes put the unchanged joint field
+within both targets (−0.073491% energy, 0.153877% displacement locally).
+Close the review on this plate without further tuning. The reference
+uncertainty and a new held-out transfer remain open.
 Keep old routes and the defaults.
 The private replay, independent rounded draw and real laboratory set remain
 external gates. No T3 or default switch on this review branch.
@@ -43,7 +47,7 @@ the installed solver and geometry unchanged.
 | Lot 2 | [Overlay and curved separation](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md), [cavity supports](capabilities/cavity-supports.md), [oblique gaps](capabilities/projected-hole-gaps.md), [smooth rims](capabilities/smooth-stock-collar.md) and [bounded curved and straight tools](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
 | Column heights | [Local closure](capabilities/column-height-closure.md) for affine extrusions | Offline. No global field qualification. |
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
-| Loaded step | [Directional grading](capabilities/column-elasticity.md#optional-directional-grading-at-a-loaded-step) on a shared trace at a loaded level | Explicit offline experiment. Twelve focused tests pass including 50 generated steps in two frames. No stress admission. |
+| Loaded step | [Directional grading](capabilities/column-elasticity.md#optional-directional-grading-at-a-loaded-step) on a shared trace at a loaded level | Explicit offline experiment. Twelve focused tests pass including 50 generated steps in two frames. [Independent comparison](results/pressure-shoulder-review/README.md) replicated. No stress admission. |
 | Horizontal loads | [Explicit cubic cap groups](capabilities/column-elasticity.md#optional-pressure-on-horizontal-caps) | Offline. No automatic host identity or stress admission. [Independent FEM study](results/column-face-loads/README.md) includes the unstable first pair and the separate follow-up. |
 | Installed study | [Saved design to FieldCraft](capabilities/column-study.md) · Six installed replays, including three edits | Optional desktop companion. No automatic live update or stress admission. |
 | Private review | [Local count and eight saved-design slots](capabilities/private-column-replay.md) | Six public checks and two transverse refusals only. Custodian retains held-out inputs. |

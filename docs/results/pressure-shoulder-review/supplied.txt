@@ -1,0 +1,18 @@
+reference,field,signed_half_work_pct,displacement_pct
+reviewed T2,IGA previous,-0.544660,0.614038
+reviewed T2,IGA joint,+0.431013,0.515462
+reviewed T2,reviewed T2.4,-0.107428,0.175247
+reviewed T2,reviewed T2,+0.000000,0.000000
+reviewed T2,own 1.6,+0.278978,0.373673
+reviewed T2,own 1.25,+0.431552,0.483081
+reviewed T2,own 1.0,+0.504906,0.552658
+own 1.0,IGA previous,-1.044294,1.091187
+own 1.0,IGA joint,-0.073522,0.152563
+own 1.0,reviewed T2.4,-0.609258,0.655912
+own 1.0,reviewed T2,-0.502369,0.550259
+own 1.0,own 1.6,-0.224792,0.259946
+own 1.0,own 1.25,-0.072986,0.100436
+own 1.0,own 1.0,+0.000000,0.000000
+max rounding difference 0.000000492 pp
+own 1.6 vs own 1.25: -0.151917 0.204339
+own 1.25 vs own 1.0: -0.072986 0.100436

@@ -53,6 +53,7 @@ stress remain open. No owner decision is needed for this isolated work.
 
 | Area | Available | Boundary / next proof |
 |---|---|---|
+| Native conforming FE mesh | [Offline claim from trivariate columns](results/native-conforming-hex/README.md) · 19 public vertical histories give conforming Hex20/Quad8 and pass host determinant checks at the nominal 6 mm target. | Seven have distortion warnings. Two linear meshes fail validity. [H0](capabilities/curved-hex-analysis.md), boundary error and mechanical qualification remain open. No product, CAD or default change. No owner decision needed for this diagnostic. |
 | Mixed outlines | [Closed arcs and continuous bands](capabilities/material-cells.md) on the optional placed path | 19 public vertical histories give one valid solid each with zero measured differences in both directions against SolidCraft STEP. Two transverse controls refuse. Private replay and new blind set pending. |
 | Active timeline | [Optional placed snapshot](capabilities/solidcraft-column-timeline.md#explicit-active-placed-export) | Six public installed-host runs. Full staged plugin suite 96 passed, 0 failed, 0 skipped. Undisplaced only. No desktop installation or change to the default. |
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents and checked coefficient widths](capabilities/native-nurbs-volumes.md) | Explicit wide construction covers regular column charts, assembled incidence, JSON and split-edge STEP. Host storage remains i64. No internal cut becomes a design wall. |

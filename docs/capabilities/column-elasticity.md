@@ -185,3 +185,15 @@ stepped solids with a partial interface in two frames, analytical
 resultants, zero fixed displacement, cubic work scaling and negative
 selection tests. Independent comparisons are in the
 [face study](../results/column-face-loads/protocol.md).
+
+### Optional refinement around a pressure group
+
+Pass --resolve-load after the pressure in --faces mode to mark all
+charts belonging to a loaded parent and to each direct neighbour linked
+by a vertical native interface. Use the existing factor-two planar
+refinement there and the same shared trace registry. Double the axial
+count in every occupied slab to keep the strong height trace. Do not
+change any control, parent, face author, geometry tolerance or automatic
+mesh policy. The 50 seeded two-frame steps check both incident charts,
+the axial subdivisions and the force. This flag is an explicit experiment,
+independent of the saved 4 mm study.

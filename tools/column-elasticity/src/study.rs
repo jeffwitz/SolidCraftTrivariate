@@ -112,7 +112,7 @@ fn show(out: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn study(args: Vec<String>) -> Result<()> {
+pub fn study(args: Vec<String>, open: bool) -> Result<()> {
     let [input, out, fixed, loaded, pressure, h] = args.as_slice() else {
         return Err("expected design.sc fresh-directory clamp-id pressure-id MPa spacing".into());
     };
@@ -149,5 +149,13 @@ pub fn study(args: Vec<String>) -> Result<()> {
         field.solution.work,field.solution.volume,field.solution.residual);
     fs::write(out.join("complete.txt"), &summary)?;
     println!("{summary}");
+    if open {
+        let status = Command::new("fieldcraft")
+            .arg(out.join("result.fieldcraft"))
+            .status()?;
+        if !status.success() {
+            return Err("FieldCraft desktop failed to open the saved result".into());
+        }
+    }
     Ok(())
 }

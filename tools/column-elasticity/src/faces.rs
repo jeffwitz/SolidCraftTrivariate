@@ -76,3 +76,37 @@ impl Request {
         })
     }
 }
+
+impl Faces {
+    // One hop across a declared vertical interface, never across a gap
+    // or a coincident projection at another height.
+    pub fn footprint(&self, body: &WideNurbsBody) -> Result<BTreeSet<usize>> {
+        let loaded: BTreeSet<_> = self
+            .loaded
+            .iter()
+            .map(|&i| body.parents[i].id.as_str())
+            .collect();
+        let mut selected = loaded.clone();
+        for link in &body.interfaces {
+            let (a, b) = (&link.first, &link.second);
+            if a.axis == 2 || b.axis == 2 {
+                continue;
+            }
+            if loaded.contains(a.parent_id.as_str()) {
+                selected.insert(&b.parent_id);
+            }
+            if loaded.contains(b.parent_id.as_str()) {
+                selected.insert(&a.parent_id);
+            }
+        }
+        Ok(plan(body, 3, f64::MAX)?
+            .iter()
+            .enumerate()
+            .filter_map(|(i, c)| {
+                selected
+                    .contains(body.parents[c.parent].id.as_str())
+                    .then_some(i)
+            })
+            .collect())
+    }
+}

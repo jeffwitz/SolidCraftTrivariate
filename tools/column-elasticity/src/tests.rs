@@ -246,6 +246,13 @@ fn seeded_pressure_uses_only_the_named_cap() -> Result<()> {
             };
             let field =
                 solve::loaded(&b, 16. * s as f64, &BTreeSet::new(), Some(req.resolve(&b)?))?;
+            let resolved = req.resolve(&b)?;
+            let marked = resolved.footprint(&b)?;
+            assert_eq!(marked, BTreeSet::from([0, 1]));
+            let zoom = solve::loaded(&b, 16. * s as f64, &marked, Some(resolved))?;
+            assert!(zoom.slabs.iter().all(|l| l.n == 2));
+            assert!(zoom.patches.iter().all(|p| p.n == [2, 2]));
+            assert!((zoom.solution.force / field.solution.force - 1.).abs() < 1e-12);
             let xml = view::render(&field)?;
             assert!(xml.contains(r#"NumberOfCells="12""#));
             assert!(xml.contains(r#"NumberOfPoints="54""#));

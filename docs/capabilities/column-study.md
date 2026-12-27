@@ -10,6 +10,10 @@ change. Build the optional column-elasticity tool with cargo build --release
 column-elasticity --study part.sc revision-1 feature-1 feature-3 1 4
 ```
 
+Insert --open immediately after --study to also open the saved result
+in a new FieldCraft desktop process. The CLI waits for that process
+to close. The default headless replay renders the same command sequence.
+
 This example requests the underside of operation 1 and the full upper
 cap group of operation 3. Units are MPa and mm. The user supplies both
 identities each time. The command obtains the timeline and STEP from

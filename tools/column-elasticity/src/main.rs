@@ -16,7 +16,8 @@ use mesh::*;
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1).peekable();
     if args.next_if(|s| s == "--study").is_some() {
-        return study::study(args.collect());
+        let open = args.next_if(|s| s == "--open").is_some();
+        return study::study(args.collect(), open);
     }
     let request = if args.next_if(|s| s == "--faces").is_some() {
         Some(faces::Request {
@@ -27,6 +28,7 @@ fn main() -> Result<()> {
     } else {
         None
     };
+    let focus = request.is_some() && args.next_if(|s| s == "--resolve-load").is_some();
     let view = if request.is_some() && args.next_if(|s| s == "--vtu").is_some() {
         Some(args.next().ok_or("missing output path")?)
     } else {
@@ -54,7 +56,13 @@ fn main() -> Result<()> {
         let body = WideNurbsBody::from_json(&parse(&std::fs::read_to_string(&file)?)?)?;
         let r = if request.is_some() || adapt || !probes.is_empty() {
             let field = if let Some(req) = &request {
-                solve::loaded(&body, h, &BTreeSet::new(), Some(req.resolve(&body)?))?
+                let f = req.resolve(&body)?;
+                let marked = if focus {
+                    f.footprint(&body)?
+                } else {
+                    BTreeSet::new()
+                };
+                solve::loaded(&body, h, &marked, Some(f))?
             } else if adapt {
                 adaptive::refine(&body, h)?
             } else {

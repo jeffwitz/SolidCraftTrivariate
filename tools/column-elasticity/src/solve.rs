@@ -344,7 +344,12 @@ pub fn loaded(
     let mut offset = 0;
     for pair in levels.into_iter().collect::<Vec<_>>().windows(2) {
         let len = real(&(&pair[1] - &pair[0]));
-        let n = count(len, h)?;
+        let n = count(len, h)?
+            * if faces.is_some() && !marked.is_empty() {
+                2
+            } else {
+                1
+            };
         slabs.push(crate::adaptive::Slab {
             offset,
             n,

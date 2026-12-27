@@ -3,7 +3,7 @@
 import sys
 
 sys.path.insert(0, sys.prefix + "/lib")
-import FreeCAD
+import FreeCAD  # noqa: F401 - initialize the Part runtime
 import Part
 import math
 import sys

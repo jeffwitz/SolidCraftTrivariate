@@ -1,5 +1,7 @@
 //! Explicit, lossless intake for the optional layered-section operator.
 mod frame;
+mod separated;
+pub use separated::separated;
 use super::transverse_profile::decimals;
 use crate::{
     curved_skeleton::decimal,

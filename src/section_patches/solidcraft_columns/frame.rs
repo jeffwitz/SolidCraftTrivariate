@@ -2,6 +2,7 @@
 //! Boxes impose no preferred axis. A sketch keeps the original XY contract.
 use super::*;
 use crate::nurbs_body::WideNurbsBody;
+pub(super) const MIXED: &str = "crossing tool axes need a spatial intersection";
 
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
 pub struct ColumnFrame {
@@ -39,7 +40,7 @@ impl ColumnFrame {
                         return Err("oblique cylinder needs a spatial intersection");
                     }
                     if direction.replace(i).is_some_and(|j| i != j) {
-                        return Err("crossing tool axes need a spatial intersection");
+                        return Err(MIXED);
                     }
                 }
                 _ => columnar = false,
@@ -119,7 +120,7 @@ impl ColumnFrame {
     }
 }
 
-fn child<'a>(v: &'a mut Json, k: &str) -> Result<&'a mut Json> {
+pub(super) fn child<'a>(v: &'a mut Json, k: &str) -> Result<&'a mut Json> {
     fields(v)?
         .get_mut(k)
         .ok_or("incomplete command in transverse frame")

@@ -111,3 +111,31 @@ The generated rolling and junction suites cover the underlying operators.
 The adapter replay in compact_floor checks the full edge, four upright
 edges, a second floor operation and three invalid witnesses. The paired
 engine tests start with SolidCraft commands and exercise named supports.
+
+## Two separated sweep directions
+
+An additional placement route accepts one rectangular stock followed by
+box edits and signed Cartesian cylinders with two distinct directions.
+There must be a clear principal plane through the interior of the stock
+between the complete tool bounds, including any added material. Choose
+the largest available gap whose midpoint is on the host grid. On each
+side preserve the input order, identities and original frame. Slice
+only the stock and restore each independently built complex to world
+coordinates. Reject suppressed-only or incomplete histories, reused
+identities, an unavailable separator, displaced contacts, unsupported
+edits or a control hull extending into the opposite half-space.
+
+Rectangles on the common plane propose pairwise restrictions and
+signed permutations. Remove both artificial boundaries and check
+exact rational trace equality, complete coverage and orientation.
+No physical surface is inferred from proximity. These checks are
+structural. The regularity of each half is unchanged by the direct
+coordinate permutation. FieldCraft separately checks the host volume,
+boundary, selected areas and analysis admissibility. A trimmed face
+that has no complete native cover refuses. Terminal finishes in this
+route and intersecting cylinders are outside the contract.
+
+Run `cargo test --test separated_sweeps` for two public histories,
+a crossing refusal, STEP serialization and 50 seeded cyclic rotations,
+translations and scales. The paired engine exercises a pressure on
+one end of the stock and a support spanning both halves.

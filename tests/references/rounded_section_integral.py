@@ -82,7 +82,9 @@ if __name__ == "__main__":
     v0, f0 = integral(body, 12)
     print("volume_mm3", v, "force_N", f.tolist())
     np.testing.assert_allclose(v, v0, rtol=1e-10)
-    np.testing.assert_allclose(f, f0, rtol=1e-10)
+    # A symmetry component can vanish. Use a single ULP of the vector
+    # norm as the rounding floor for cancellation in that component.
+    np.testing.assert_allclose(f, f0, rtol=1e-10, atol=np.spacing(np.linalg.norm(f)))
     if len(sys.argv) > 2:
         log = Path(sys.argv[2]).read_text()
         for key, expected in (("force_N", f), ("reaction_N", -f)):

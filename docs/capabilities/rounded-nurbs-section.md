@@ -7,6 +7,10 @@ an in-place edge operation. The source remains immutable.
 
 ## Scope
 
+The base class below also has a [polynomial extension](polynomial-rolling-walls.md)
+for walls with curvature in both parameter directions. Its curved core
+and opposite-wall construction supersede the linear loft where needed.
+
 Use `edge_ops::rolling::section::construct` with the
 [rolling envelope inputs](curved-rolling-envelope.md) and a fresh operation
 identity. Require a single audited, constant-weight trilinear parent with

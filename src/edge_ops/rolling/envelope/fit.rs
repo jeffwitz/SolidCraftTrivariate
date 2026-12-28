@@ -44,7 +44,7 @@ fn sample(s: &Setup, u: Q) -> Result<[Q; 11]> {
     Ok([v, s, t, cx, cy, cz, w, a0, a1, b0, b1])
 }
 
-pub(super) fn model(s: &Setup, degree: usize) -> Result<Model> {
+pub(super) fn model(s: &Setup, degree: usize, section: bool) -> Result<Model> {
     if !(1..=crate::exact::spline::MAX_DEGREE).contains(&degree) {
         return Err("invalid rolling fit order");
     }
@@ -52,15 +52,37 @@ pub(super) fn model(s: &Setup, degree: usize) -> Result<Model> {
         .map(|i| sample(s, &s.lo + (&s.hi - &s.lo) * Q::new(i.into(), degree.into())))
         .collect::<Result<Vec<_>>>()?;
     let net = interpolate_line(&samples)?;
-    project(s, &net.iter().map(rounded).collect::<Vec<_>>())
+    let factor = denominator(s, section, 1);
+    project(
+        s,
+        &net.iter().map(|h| rounded(h, &factor)).collect::<Vec<_>>(),
+    )
 }
 
 type Sample = [Q; 11];
-fn rounded(p: &Sample) -> Sample {
-    // Bound the size of the proposal. No rounding is applied to source
-    // controls or the exact composition with either support.
-    let factor = Q::from_integer((1_u64 << 29).into());
-    from_fn(|k| (&p[k] * &factor).round() / &factor)
+// Curved polynomial trims multiply station denominators through several
+// powers. Align proposal units with the actual span ends to avoid a second
+// independent denominator. This never changes the source or proof budget.
+fn denominator(s: &Setup, section: bool, spans: usize) -> Q {
+    use num_integer::Integer;
+    if section
+        && s.pair
+            .a
+            .net
+            .shape
+            .iter()
+            .chain(&s.pair.b.net.shape)
+            .any(|&n| n > 2)
+    {
+        let step = (&s.hi - &s.lo) / Q::from_integer(spans.into());
+        let base = s.lo.denom().lcm(step.denom());
+        let shift = 25u64.saturating_sub(base.bits());
+        return Q::from_integer(base << shift);
+    }
+    Q::from_integer((1_u64 << 29).into())
+}
+fn rounded(p: &Sample, factor: &Q) -> Sample {
+    from_fn(|k| (&p[k] * factor).round() / factor)
 }
 
 pub(super) fn project(s: &Setup, net: &[Sample]) -> Result<Model> {
@@ -90,18 +112,20 @@ pub(super) fn quadratic(s: &Setup, spans: usize) -> Result<Vec<[Sample; 3]>> {
             )
         })
         .collect::<Result<Vec<_>>>()?;
+    let factor = denominator(s, true, spans);
     let mid: Vec<Sample> = samples
         .windows(3)
         .step_by(2)
         .map(|a| {
-            rounded(&from_fn(|k| {
-                int(2) * &a[1][k] - (&a[0][k] + &a[2][k]) / int(2)
-            }))
+            rounded(
+                &from_fn(|k| int(2) * &a[1][k] - (&a[0][k] + &a[2][k]) / int(2)),
+                &factor,
+            )
         })
         .collect();
     let end = |i: usize| {
         if i == 0 || i == spans {
-            rounded(&samples[2 * i])
+            rounded(&samples[2 * i], &factor)
         } else {
             from_fn(|k| (&mid[i - 1][k] + &mid[i][k]) / int(2))
         }

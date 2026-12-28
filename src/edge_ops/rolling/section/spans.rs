@@ -27,7 +27,7 @@ fn concatenate(sets: &[Vec<WideNurbsVolume>], i: usize) -> Result<WideNurbsVolum
         }
         // The inner layer is polynomial and had weight one before
         // per-volume normalization. Restore precisely that common gauge.
-        let unit = span.controls[1][3];
+        let unit = span.controls[span.shape[2] - 1][3];
         let h: Vec<H> = span
             .controls
             .iter()

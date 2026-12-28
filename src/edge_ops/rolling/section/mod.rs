@@ -115,7 +115,7 @@ fn layout(env: &Envelope, upper: [bool; 2]) -> Result<[Q; 2]> {
     Ok(cut)
 }
 
-/// Construct a new closed section of a single trilinear source between the
+/// Construct a new closed section of a single polynomial source between the
 /// two contact stations. The physical radius and support selection have
 /// exactly the same meaning as in the rolling-envelope operation.
 pub fn construct(
@@ -130,9 +130,8 @@ pub fn construct(
     op: &str,
 ) -> Result<RoundedSection> {
     build(body, parent, k, upper, op, || {
-        Ok(vec![super::envelope::construct(
-            body, parent, k, upper, station, radius, pieces, degree,
-        )?])
+        let s = setup(body, parent, k, upper, station, radius, pieces)?;
+        Ok(vec![super::envelope::single(&s, degree, pieces, true)?])
     })
 }
 
@@ -166,13 +165,13 @@ fn build(
     body.validate_structure()?;
     let source = body.parent(parent)?;
     if k >= 3
-        || source.shape != [2; 3]
+        || source.shape != source.degrees.map(|d| d + 1)
         || source
             .controls
             .iter()
             .any(|h| h[3] != source.controls[0][3])
     {
-        return Err("rounded section requires one trilinear source and a valid axis");
+        return Err("rounded section requires one polynomial Bezier source and a valid axis");
     }
     let owner = |i: usize, far: bool| -> Result<&DesignBoundaryRegion> {
         let mut faces = body.boundary_regions.iter().filter(|f| {

@@ -1,5 +1,18 @@
 # Project status
 
+**28 December 2026 · Capability · Non-ruled rolling sections.**
+[Polynomial continuation](capabilities/polynomial-rolling-walls.md)
+preserves both curved supports and the opposite walls of a single
+constant-weight polynomial parent. Four tests passed including 50 seeded
+bodies and their similarity copies. The biquadratic section reimported
+as one valid STEP solid. A uniform surface bound below 3.801e-5 mm,
+independent contact probes and a pressure solve on both fillet faces
+were checked. The previous smooth saddle body was reproduced byte for
+byte. Its STEP differs only in the export time. No solver or host change.
+Open work includes preserving original ends, variable input weights for
+the solid, several source spans, interacting and variable-radius rounds,
+and mechanical accuracy beyond equilibrium. No owner decision changed.
+
 **28 December 2026 · Capability · Smooth rolling knots and direct loading.**
 [Station knots](capabilities/smooth-rolling-spans.md) keep the same eight
 design volumes at degree at most six. The entire selected saddle interval

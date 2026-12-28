@@ -1,4 +1,4 @@
-"""Independent numerical cross-check on the analytic saddle supports.
+"""Independent numerical cross-check on analytic saddle and dome supports.
 Uses the three offset equations in contact coordinates. The production
 proof uses a six-variable system, interval derivatives and no square roots
 of normal lengths. Numerical point probes cannot replace that proof.
@@ -29,7 +29,23 @@ def offsets(u, x):
     return a + 2 * na, b + 2 * nb, a, b
 
 
-def residual(u, x):
+def dome_offsets(u, x):
+    v, s, t = x.T
+    z = np.zeros_like(v)
+    def bump(x):
+        return 2 * x * (1 - x)
+
+    def edge(p):
+        return np.stack([40 + z, 2 * (1 - 2 * p), 4 * (1 - 2 * p)], axis=1)
+
+    a = np.stack([40 * u, 36 * v + bump(u), 2 * bump(u) + bump(v)], axis=1)
+    b = np.stack([40 * s, bump(s) + bump(t), 32 * t + 2 * bump(s)], axis=1)
+    da = np.stack([z, 36 + z, 2 * (1 - 2 * v)], axis=1)
+    db = np.stack([z, 2 * (1 - 2 * t), 32 + z], axis=1)
+    return a + 2 * unit(np.cross(edge(u), da)), b + 2 * unit(np.cross(db, edge(s))), a, b
+
+
+def residual(u, x, offsets):
     ca, cb, *_ = offsets(u, x)
     return ca - cb
 
@@ -67,7 +83,7 @@ def native_halves(path, h, z, exact):
         net = np.array(parent["controls"], float).reshape(*parent["shape"], 4)
         knots = [a / b for a, b in parent["knots"][0]]
         line = BSpline(knots, net[:, :, 0], parent["degrees"][0])(h)
-        values = np.einsum("zj,ujk->uzk", basis(3, half), line)
+        values = np.einsum("zj,ujk->uzk", basis(parent["degrees"][1], half), line)
         # Determine which endpoint lies on which support by geometry alone.
         ends = values[0, [0, -1]]
         xyz = ends[:, :3] / ends[:, 3:]
@@ -81,17 +97,18 @@ def native_halves(path, h, z, exact):
     return np.concatenate([a, b[:, 1:]], axis=1)
 
 
-def check(path):
+def check(path, domes=False):
     h = np.linspace(0, 1, 1025)
-    u = 0.2 + 0.6 * h
+    u = 0.45 + 0.1 * h if domes else 0.2 + 0.6 * h
+    support = dome_offsets if domes else offsets
     x = np.stack([np.full_like(u, 2 / 36), u, np.full_like(u, 2 / 30)], axis=1)
     for _ in range(8):
         columns = [
-            residual(u, x + 1j * 1e-20 * step).imag / 1e-20 for step in np.eye(3)
+            residual(u, x + 1j * 1e-20 * step, support).imag / 1e-20 for step in np.eye(3)
         ]
         jac = np.stack(columns, axis=-1)
-        x -= np.linalg.solve(jac, residual(u, x)[..., None])[..., 0]
-    c, other, a, b = offsets(u, x)
+        x -= np.linalg.solve(jac, residual(u, x, support)[..., None])[..., 0]
+    c, other, a, b = support(u, x)
     assert np.max(np.linalg.norm(c - other, axis=1)) < 1e-11
     # True rational conic through the two analytic contacts. Integrating a
     # radial error alone would miss a drift in the section plane.
@@ -113,4 +130,4 @@ def check(path):
 
 
 if __name__ == "__main__":
-    check(sys.argv[1])
+    check(sys.argv[1], "--domes" in sys.argv[3:])

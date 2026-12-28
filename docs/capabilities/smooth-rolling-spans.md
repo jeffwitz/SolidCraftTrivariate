@@ -7,7 +7,8 @@ equal spans in the first contact's normalized station, a proof count
 and their product must fit the shared extracted-cell budget. The body,
 identity and face-ownership requirements are unchanged. The result is a
 new solid with independent end cuts. No new native format or change to
-solver tolerances.
+solver tolerances. The [polynomial wall extension](polynomial-rolling-walls.md)
+can require higher degrees than the trilinear bounds below.
 
 ## Construction and proofs
 

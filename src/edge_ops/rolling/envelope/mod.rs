@@ -74,8 +74,12 @@ pub fn construct(
     degree: usize,
 ) -> Result<Envelope> {
     let s = setup(body, parent, k, upper, station, radius, pieces)?;
-    let model = fit::model(&s, degree)?;
-    certify_model(&s, model, degree, pieces, &mut None)
+    single(&s, degree, pieces, false)
+}
+
+pub(super) fn single(s: &Setup, degree: usize, pieces: usize, section: bool) -> Result<Envelope> {
+    let model = fit::model(s, degree, section)?;
+    certify_model(s, model, degree, pieces, &mut None)
 }
 
 fn certify_model(

@@ -152,3 +152,43 @@ pub(crate) fn interpolate_line<const N: usize>(
     }
     Ok(system.solve(samples.len()))
 }
+
+/// Remove redundant station degree in a single tensor Bézier span.
+/// Retain at least degree one and verify every line by exact re-elevation.
+pub(crate) fn compact_bezier_axis<const N: usize>(
+    shape: [usize; 3],
+    controls: &[[Q; N]],
+    axis: usize,
+) -> Result<([usize; 3], Vec<[Q; N]>)> {
+    use super::{
+        bezier,
+        polynomial::{bernstein_to_power, degree, power_to_bernstein},
+    };
+    let mut target = 1;
+    let powers = |line: &[[Q; N]], k: usize| {
+        bernstein_to_power(&line.iter().map(|h| h[k].clone()).collect::<Vec<_>>())
+    };
+    map_axis(shape, controls, axis, |line| {
+        for k in 0..N {
+            target = target.max(degree(&powers(line, k)))
+        }
+        Ok(line.to_vec())
+    })?;
+    map_axis(shape, controls, axis, |line| {
+        let columns = (0..N)
+            .map(|k| {
+                power_to_bernstein(&powers(line, k), target)
+                    .map_err(|_| SplineError::DegreeReduction)
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let reduced: Vec<_> = (0..=target)
+            .map(|i| std::array::from_fn(|k| columns[k][i].clone()))
+            .collect();
+        if bezier::elevate(&reduced, line.len() - 1).map_err(|_| SplineError::DegreeReduction)?
+            != line
+        {
+            return Err(SplineError::DegreeReduction);
+        }
+        Ok(reduced)
+    })
+}

@@ -68,77 +68,128 @@ impl Section<'_> {
             .iter()
             .map(|h| h.map(|n| Q::new(n.into(), h[3].into())))
             .collect();
-        bezier::tensor_value([1; 3], &net, &uvw)
+        bezier::tensor_value(self.source.degrees, &net, &uvw)
     }
     // A longitudinal section uses independent first and second support
     // stations. Interpolate between them only across the common core.
-    fn base(&self, chart: &Chart, x: &Q, z: &Q, layer: usize) -> H {
+    fn base(&self, chart: &Chart, x: &Q, z: &Q, y: &Q) -> H {
         let uv = self
             .env
             .trims
             .each_ref()
             .map(|line| bezier::evaluate(line, x));
-        let p =
-            from_fn(|i| interpolate(&chart.quad[2 * layer][i], &chart.quad[2 * layer + 1][i], z));
-        if let (Strip::Wall(i), 0) = (&chart.kind, layer) {
-            let mut wall = p;
-            wall[*i] = interpolate(&self.inward(*i, &uv[*i][1]), &Q::one(), z);
-            return self.evaluate(&uv[*i][0], &wall);
-        }
-        let start = &self.cut[0] + &self.cut[0];
-        let u = interpolate(
-            &uv[1][0],
-            &uv[0][0],
-            &((&p[0] - &start) / (Q::one() - &start)),
-        );
-        self.evaluate(&u, &p)
-    }
-    fn strip(&self, chart: &Chart, layer: usize, n: usize, m: usize) -> Result<Vec<H>> {
-        if let (Strip::Round(i), 0) = (&chart.kind, layer) {
-            let mut out = vec![];
-            let gauge = &self.env.controls[0][3];
-            for line in self.env.controls.chunks_exact(4) {
-                let (left, mut right) = bezier::split(line, &Q::new(1.into(), 2.into()));
-                right.reverse();
-                let half = if *i == 0 { left } else { right };
-                out.extend(half.into_iter().map(|h| h.map(|v| v / gauge)));
-            }
-            if out.len() != 4 * (n + 1) {
-                let mut elevated = vec![];
-                for j in 0..4 {
-                    let line: Vec<_> = out.iter().skip(j).step_by(4).cloned().collect();
-                    elevated.push(bezier::elevate(&line, n)?);
-                }
-                out = (0..4 * (n + 1))
-                    .map(|k| elevated[k % 4][k / 4].clone())
-                    .collect();
-            }
-            return Ok(out);
-        }
-        // At fixed station the trilinear source is at most quadratic
-        // along any core side. On the wall it is affine.
-        let order = self.env.trims[0].len() - 1;
-        let dx = if matches!(chart.kind, Strip::Wall(_)) && layer == 0 {
-            2 * order
-        } else {
-            order
+        let q = &chart.quad;
+        let level = |k: usize, j: usize| interpolate(&q[2 * j][k], &q[2 * j + 1][k], z);
+        let point = |y: &Q| from_fn(|k| interpolate(&level(k, 0), &level(k, 1), y));
+        let core = |p: [Q; 2]| {
+            let start = &self.cut[0] + &self.cut[0];
+            let u = interpolate(
+                &uv[1][0],
+                &uv[0][0],
+                &((&p[0] - &start) / (Q::one() - &start)),
+            );
+            self.evaluate(&u, &p)
         };
-        let at = |i: usize, d: usize| Q::new(i.into(), d.into());
-        let mut rows = vec![];
-        for i in 0..=dx {
-            let samples: Vec<_> = (0..=2)
-                .map(|j| self.base(chart, &at(i, dx), &at(j, 2), layer))
-                .collect();
-            rows.push(bezier::elevate(&interpolate_line(&samples)?, m)?);
+        let Strip::Wall(i) = chart.kind else {
+            return core(point(y));
+        };
+        if y.is_one() {
+            return core(point(y));
+        }
+        let mut wall = point(&Q::zero());
+        wall[i] = interpolate(&self.inward(i, &uv[i][1]), &Q::one(), z);
+        let a = self.evaluate(&uv[i][0], &wall);
+        if y.is_zero() {
+            return a;
+        }
+        let b = core(point(&Q::one()));
+        // Linear loft plus the opposite wall's departure from its chord.
+        // The correction vanishes at the collar and both bounding layers.
+        let far =
+            |t: &Q| self.evaluate(&uv[i][0], &from_fn(|k| interpolate(&q[1][k], &q[3][k], t)));
+        let lo = far(&Q::zero());
+        let hi = far(&Q::one());
+        let c = far(y);
+        from_fn(|k| interpolate(&a[k], &b[k], y) + z * (&c[k] - interpolate(&lo[k], &hi[k], y)))
+    }
+
+    fn collar(&self, i: usize, n: usize, m: usize) -> Result<Vec<H>> {
+        let mut out = vec![];
+        let gauge = &self.env.controls[0][3];
+        for line in self.env.controls.chunks_exact(4) {
+            let (left, mut right) = bezier::split(line, &Q::new(1.into(), 2.into()));
+            right.reverse();
+            let half = if i == 0 { left } else { right };
+            out.extend(
+                bezier::elevate(&half, m)?
+                    .into_iter()
+                    .map(|h| h.map(|v| v / gauge)),
+            );
         }
         let mut cols = vec![];
         for j in 0..=m {
-            let samples: Vec<_> = rows.iter().map(|r| r[j].clone()).collect();
-            cols.push(bezier::elevate(&interpolate_line(&samples)?, n)?);
+            let line: Vec<_> = out.iter().skip(j).step_by(m + 1).cloned().collect();
+            cols.push(bezier::elevate(&line, n)?);
         }
         Ok((0..(m + 1) * (n + 1))
-            .map(|i| cols[i % (m + 1)][i / (m + 1)].clone())
+            .map(|k| cols[k % (m + 1)][k / (m + 1)].clone())
             .collect())
+    }
+
+    fn degrees(&self, chart: &Chart, uniform: bool) -> [usize; 3] {
+        let fit = self.env.trims[0].len() - 1;
+        let [s, a, b] = from_fn(|i| self.source.degrees[(self.k + i) % 3]);
+        // In the core the station is affine in a and independent of b.
+        let along = [s + a, b.max(2)];
+        match chart.kind {
+            Strip::Core => [fit * s, s + a, b],
+            Strip::Wall(i) => [fit * (s + [a, b][i]), along[i], [b, a][i]],
+            Strip::Round(i) => {
+                let bound = if uniform { s + a.max(b) + 1 } else { s };
+                [self.env.degrees[0].max(fit * bound), 3.max(along[i]), 1]
+            }
+        }
+    }
+
+    // Exact tensor interpolation at known polynomial degrees. The outer
+    // collar is the actual homogeneous half-envelope, never resampled.
+    fn layers(&self, chart: &Chart, [n, m, r]: [usize; 3]) -> Result<Vec<Vec<H>>> {
+        let at = |i: usize, d: usize| Q::new(i.into(), d.into());
+        let mut layers = vec![];
+        for l in 0..=r {
+            if let (Strip::Round(i), 0) = (&chart.kind, l) {
+                layers.push(self.collar(*i, n, m)?);
+                continue;
+            }
+            let y = at(l, r);
+            let mut rows = vec![];
+            for i in 0..=n {
+                let x = at(i, n);
+                let samples: Vec<_> = (0..=m)
+                    .map(|j| self.base(chart, &x, &at(j, m), &y))
+                    .collect();
+                rows.push(interpolate_line(&samples)?);
+            }
+            let mut cols = vec![];
+            for j in 0..=m {
+                let samples: Vec<_> = rows.iter().map(|row| row[j].clone()).collect();
+                cols.push(interpolate_line(&samples)?);
+            }
+            layers.push(
+                (0..(m + 1) * (n + 1))
+                    .map(|k| cols[k % (m + 1)][k / (m + 1)].clone())
+                    .collect(),
+            );
+        }
+        if r > 1 {
+            for k in 0..layers[0].len() {
+                let samples: Vec<_> = layers.iter().map(|layer| layer[k].clone()).collect();
+                for (layer, h) in layers.iter_mut().zip(interpolate_line(&samples)?) {
+                    layer[k] = h;
+                }
+            }
+        }
+        Ok(layers)
     }
 
     pub(super) fn build(
@@ -148,22 +199,13 @@ impl Section<'_> {
     ) -> Result<(Vec<Block>, Vec<WideNurbsVolume>)> {
         let mut cells = vec![];
         let mut parents = vec![];
-        let order = self.env.trims[0].len() - 1;
         for (i, mut chart) in layout(&self.cut).into_iter().enumerate() {
-            let (n, m) = match chart.kind {
-                // The product of a quadratic weight and a bilinear support
-                // composed with two quadratic trims has degree at most six.
-                Strip::Round(_) => (
-                    self.env.degrees[0].max(if uniform { 3 * order } else { order }),
-                    3,
-                ),
-                Strip::Wall(_) => (2 * order, 2),
-                Strip::Core => (order, 2),
-            };
-            if n > MAX_DEGREE {
+            let degrees = self.degrees(&chart, uniform);
+            let [n, m, r] = degrees;
+            if degrees.iter().any(|d| *d > MAX_DEGREE) {
                 return Err("rounded section exceeds the native degree budget");
             }
-            let layers = [self.strip(&chart, 0, n, m)?, self.strip(&chart, 1, n, m)?];
+            let layers = self.layers(&chart, degrees)?;
             let flip = matches!(chart.kind, Strip::Round(0) | Strip::Wall(1))
                 ^ (self.upper[0] != self.upper[1]);
             if flip {
@@ -179,17 +221,18 @@ impl Section<'_> {
                     }
                 }
             }
-            let degrees = [n, m, 1];
+
+            let mut shape = [n + 1, m + 1, r + 1];
+            if !uniform && self.source.degrees != [1; 3] {
+                (shape, net) = crate::exact::spline_tensor::compact_bezier_axis(shape, &net, 0)
+                    .map_err(|_| "unverified station degree reduction")?;
+            }
+            let degrees = shape.map(|n| n - 1);
             let ends = [Ratio::new(0, 1)?, Ratio::new(1, 1)?];
             let knots = degrees.map(|d| ends.into_iter().flat_map(|x| vec![x; d + 1]).collect());
-            let volume = WideNurbsVolume::from_exact(
-                format!("{op}/cell{i}"),
-                degrees,
-                knots,
-                [n + 1, m + 1, 2],
-                &net,
-            )
-            .map_err(|_| "rolling section exceeds native storage")?;
+            let volume =
+                WideNurbsVolume::from_exact(format!("{op}/cell{i}"), degrees, knots, shape, &net)
+                    .map_err(|_| "rolling section exceeds native storage")?;
             self.prove(&volume, &chart.quad)?;
             parents.push(volume);
             cells.push(from_fn(|j| {

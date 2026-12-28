@@ -1,5 +1,40 @@
 # Project status
 
+**28 December 2026 · Capability · Combined qualification candidate.**
+The integration branch combines the rolling and junction work in PRs
+370–381 with the native load, transverse frame and face transfer work in
+382–384. Its comparison base is main at b0b63df71. The two parent tips
+are 9041e7e85 and 64fdf39c7. The only overlap requiring resolution was
+this status log. Use the hosted T3 aggregate for the exact combined
+revision before integration. The personal FieldCraft fork has separate
+build and command checks. Crossed drill axes, unrestricted interacting
+edge treatments and local stress qualification remain open.
+
+**28 December 2026 · Capability · Native face transfer.**
+[Boundary correspondence](capabilities/parent-spline-analysis.md#selection-transfer-on-native-parents)
+now drives support elimination and loaded-span quadrature from the same
+analysis-local map. It exposes selected controls, integrated weights and
+reduced vector slots. Eleven targeted tests passed including clipped loads,
+non-matching traces and a seeded index oracle. The adapter exposes results
+on a separate fork branch. Full zero supports only. No new geometry class,
+T3, merge, tolerance, persistence or owner decision.
+
+**28 December 2026 · Capability · Transverse construction frame.**
+[Principal-axis intake](capabilities/material-cells.md#native-analysis-in-a-principal-axis-frame) admits parallel cylinders in box histories on any coordinate axis. Replayed joins may repeat the single unchanged output name. Ambiguous split names are refused. Public horizontal block and bracket STEP comparisons passed. Crossed drill axes and transverse sketch planes remain open. No new format, merge, or owner decision.
+
+**28 December 2026 · Capability · Native FieldCraft load sets.**
+[Parent elasticity](capabilities/parent-spline-analysis.md#multiple-supports-and-loads)
+at 0d090af58 supports several fixed faces, independent pressures, global
+tractions, distributed total forces and gravity in one static solve.
+Eight focused kernel and six fork command tests passed. An embedded
+four-round R2 pocket rebuilt from the public rectangular floor history
+reopened with both negative pocket walls fixed. The two pressures,
+one shared force and weight gave (−487, −183, 28.06501) N on
+35,299.94103 mm³ with balancing reactions. Shared constraints count once
+in face tag order. Partial or nonzero prescriptions on native parents,
+support moments and local stress qualification remain outside this
+change. No generated campaign, T3, desktop deployment or owner decision.
+
 **28 December 2026 · Capability · Edge contexts.**
 [Rolling edge ledger](capabilities/rolling-edge-context.md) records the long plate on all axes. Exact straight contact, full end ownership and the scaled global proof passed the focused checks. On five-parent pocket stock the four exterior corners pass from either incident parent, preserving all interface records. An independent OCCT comparison of one edge found no material difference. The same entry point now covers native tangent chains, a three-edge interior vertex, ordered returns and the existing trihedral bevel. A subsequent round can continue on a reloaded result only after exact prefix verification. General interacting corners, missing history and incomplete seams remain open. The same ledger now links the separate native load and transverse-axis drafts.
 On that stack the FieldCraft command reopened a floor-rounded pocket with
@@ -479,7 +514,7 @@ stress remain open. No owner decision is needed for this isolated work.
 | Shared interior motion | [Offline transfer review](results/native-conforming-hex/motion.md) · 19 conforming meshes, 18 pass the fixed-grid Hex20 determinant check after moving. | Reject the moved flange. Require metric control, separate map and export certificates, smoothness and affine tests. Keep native parents and the shared-trace solver unchanged. No owner decision required. |
 | Cubic sharing on the hex partition | [Exact diagnostic](results/native-conforming-hex/spline.md) · 528/652 whole interfaces match after oriented closure and C0 cubic extraction, covering 4/18 multiparent public histories. | 124 records have unequal weight functions up to scale. Keep shared traces available. Smoother knots, compatible weights and mechanical verification remain open. No product change or owner decision required. |
 | Native conforming FE mesh | [Offline claim from trivariate columns](results/native-conforming-hex/README.md) · 19 public vertical histories give conforming Hex20/Quad8 and pass host determinant checks at the nominal 6 mm target. | Seven have distortion warnings. Two linear meshes fail validity. [H0](capabilities/curved-hex-analysis.md), boundary error and mechanical qualification remain open. No product, CAD or default change. No owner decision needed for this diagnostic. |
-| Mixed outlines | [Closed arcs and continuous bands](capabilities/material-cells.md) on the optional placed path | 19 public vertical histories give one valid solid each with zero measured differences in both directions against SolidCraft STEP. Two transverse controls refuse. Private replay and new blind set pending. |
+| Mixed outlines | [Closed arcs and continuous bands](capabilities/material-cells.md) on the optional placed path | 19 public vertical histories give one valid solid each with zero measured differences in both directions against SolidCraft STEP. Two transverse controls refuse on the vertical path. Both pass the opt-in principal-axis frame. Private replay and new blind set pending. |
 | Active timeline | [Optional placed snapshot](capabilities/solidcraft-column-timeline.md#explicit-active-placed-export) | Six public installed-host runs. Full staged plugin suite 96 passed, 0 failed, 0 skipped. Undisplaced only. No desktop installation or change to the default. |
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents and checked coefficient widths](capabilities/native-nurbs-volumes.md) | Explicit wide construction covers regular column charts, assembled incidence, JSON and split-edge STEP. Host storage remains i64. No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
@@ -490,7 +525,7 @@ stress remain open. No owner decision is needed for this isolated work.
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
 | Loaded step | [Directional grading](capabilities/column-elasticity.md#optional-directional-grading-at-a-loaded-step) on a shared trace at a loaded level | Explicit offline experiment. Twelve focused tests pass including 50 generated steps in two frames. [Independent comparison](results/pressure-shoulder-review/README.md) replicated. No stress admission. |
 | Horizontal loads | [Explicit cubic cap groups](capabilities/column-elasticity.md#optional-pressure-on-horizontal-caps) | Offline. No automatic host identity or stress admission. [Independent FEM study](results/column-face-loads/README.md) includes the unstable first pair and the separate follow-up. |
-| Parent spline field | [Native elasticity through degree seven](capabilities/parent-spline-analysis.md) · direct 3D geometry, strong partial traces, local support grading and curved pressure | Offline, regular parents only. No desktop routing or local peak qualification. |
+| Parent spline field | [Native elasticity through degree seven](capabilities/parent-spline-analysis.md) · direct 3D geometry, strong partial traces, local support grading and multiple load sets | Optional FieldCraft fork. Full zero restraints, independent loads, reactions by face. Regular maps and certified simple vertex zeros only. No local peak qualification. |
 | Pocket floor finishes | [Oriented prisms, ordered edges and certified spline normals](capabilities/compact-floor-round.md) · ordered rounds and chamfers with saved-step replay, variable normal sections in the offline kernel | Two common levels. A surviving straight edge can meet a prior plane or round on orthogonal strips. Reusing an edge, larger second tools and general surface blends remain unsupported. |
 | FieldCraft adapter | [Host library](capabilities/column-elasticity.md#optional-fieldcraft-host-library) · [step method decision](decisions/2026-12-27-fieldcraft-step.md) · [isolated fork](https://github.com/jeffwitz/fieldcraft/tree/review/iga-source) | 16 focused Rust tests pass. Whole horizontal and vertical planes and axial cylinders, translations, symmetry and frictionless axis planes, pressure, traction, total force and gravity. One regular column body, linear isotropic static only. |
 | Installed study | [Saved design to FieldCraft](capabilities/column-study.md) · Six installed replays, including three edits | Optional desktop companion. No automatic live update or stress admission. |

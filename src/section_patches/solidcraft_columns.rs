@@ -1,10 +1,12 @@
 //! Explicit, lossless intake for the optional layered-section operator.
+mod frame;
 use super::transverse_profile::decimals;
 use crate::{
     curved_skeleton::decimal,
     exact::{bezier::Q, vector::encode_homogeneous_q},
     json::{object, parse, Json},
 };
+pub use frame::ColumnFrame;
 use num_traits::{One, Signed, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -385,6 +387,16 @@ fn profile(
         "extrude" => vec!["extent", "profiles", "sketch"],
         _ => return Err("unsupported feature"),
     };
+    // Replayed joins may repeat the unchanged single output name.
+    if let Ok(split) = f.field("split_names") {
+        if f.field("operation")?.text()? != "join"
+            || split != f.field("body_names")?
+            || !matches!(split.items()?, [name] if !name.text()?.trim().is_empty())
+        {
+            return Err("unsupported body split or ambiguous join output");
+        }
+        keys.push("split_names");
+    }
     keys.append(&mut extra);
     allowed(f, &keys)?;
     let mut selection = vec![true];

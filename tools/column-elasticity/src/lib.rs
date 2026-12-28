@@ -121,4 +121,6 @@ pub fn command() -> Result<()> {
 mod tests;
 
 #[cfg(test)]
+mod tests_load_sets;
+#[cfg(test)]
 mod tests_parent;

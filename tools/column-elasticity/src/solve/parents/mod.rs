@@ -22,11 +22,15 @@ use solidcraft_trivariate::{
     section_patches::{certify_vertex_spans, SimpleVertex},
 };
 use std::collections::{BTreeMap, BTreeSet};
+mod boundary;
+pub use boundary::{BoundaryMap, FaceTrace};
 mod geometry;
 mod grid;
 pub use geometry::{Face, Geometry};
 mod integrate;
 mod join;
+mod loads;
+pub use loads::{Load, Resultant, Study};
 
 /// Select complete native boundary records, including partial parent sides.
 pub struct Problem {
@@ -53,6 +57,7 @@ struct Patch {
 }
 
 pub struct Field {
+    pub boundary: BoundaryMap,
     pub parents: usize,
     /// Isolated map zeros, indexed by parent and native parameters.
     pub singular_vertices: Vec<(usize, Vector)>,
@@ -62,6 +67,10 @@ pub struct Field {
     pub volume: f64,
     pub applied: Vector,
     pub reaction: Vector,
+    /// Reactions in support order, with redundant constraints counted only once.
+    pub reactions: Vec<Vector>,
+    /// Integrated surface loads in input order, before adding body forces.
+    pub resultants: Vec<Resultant>,
     pub residual: f64,
     degrees: Vec<[usize; 3]>,
     /// Spline displacement control vectors in parent and tensor order.
@@ -83,14 +92,28 @@ impl Space {
     }
 }
 
-pub fn solve(body: &WideNurbsBody, problem: &Problem) -> Result<Field> {
-    let p = problem;
+/// Single-pressure convenience entry point.
+pub fn solve(body: &WideNurbsBody, p: &Problem) -> Result<Field> {
+    solve_study(
+        body,
+        &Study {
+            fixed: vec![p.fixed.clone()],
+            loads: vec![(p.loaded.clone(), Load::Pressure(p.pressure))],
+            body_force: [0.; 3],
+            young: p.young,
+            poisson: p.poisson,
+            spacing: p.spacing,
+            depth: p.depth,
+            order: p.order,
+        },
+    )
+}
+
+pub fn solve_study(body: &WideNurbsBody, p: &Study) -> Result<Field> {
     if !(p.young.is_finite()
         && p.young > 0.
         && p.poisson > -1.
         && p.poisson < 0.5
-        && p.pressure.is_finite()
-        && p.pressure != 0.
         && p.spacing.is_finite()
         && p.spacing > 0.
         && p.depth <= 6
@@ -98,15 +121,7 @@ pub fn solve(body: &WideNurbsBody, problem: &Problem) -> Result<Field> {
     {
         return Err("invalid material, load or resolution".into());
     }
-    if p.fixed.is_empty()
-        || p.loaded.is_empty()
-        || !p.fixed.is_disjoint(&p.loaded)
-        || p.fixed
-            .union(&p.loaded)
-            .any(|&i| i >= body.boundary_regions.len())
-    {
-        return Err("missing, conflicting or unknown boundary regions".into());
-    }
+    p.check(body.boundary_regions.len())?;
     body.validate_structure()?;
     body.validate_interface_orientation()?;
     if !body.embedded_edges.is_empty()
@@ -122,6 +137,7 @@ pub fn solve(body: &WideNurbsBody, problem: &Problem) -> Result<Field> {
     let mut supported: BTreeSet<_> = p
         .fixed
         .iter()
+        .flatten()
         .map(|&i| &body.boundary_regions[i].region.parent_id)
         .collect();
     while supported.len() < body.parents.len() {
@@ -138,8 +154,11 @@ pub fn solve(body: &WideNurbsBody, problem: &Problem) -> Result<Field> {
     }
     let corners = certify_vertex_spans(body)?;
     let space = grid::build(body, p)?;
-    let (rows, n) = join::connect(body, &space, p)?;
-    integrate::run(body, p, &space, &rows, n, &corners)
+    let boundary = BoundaryMap::build(body, &space, p)?;
+    let (mut rows, n) = join::connect(body, &space, p, &boundary)?;
+    let (mut field, surfaces) = integrate::run(body, p, &space, &rows, n, &corners, boundary)?;
+    field.boundary.finish(&space, &mut rows, surfaces)?;
+    Ok(field)
 }
 
 /// Physical sample from one parent, with stress in MPa.

@@ -265,7 +265,7 @@ The host can query displacements and all six stress components with a
 specified surface reach. No peak stress admission at a sharp edge follows.
 The CLI and library share assembly and the support balance check.
 
-The [adapter](https://github.com/jeffwitz/fieldcraft/tree/review/iga-source)
+The [adapter](https://github.com/jeffwitz/fieldcraft/tree/370bef3673d4b42a6502a085a9c0145aed571755)
 first checks for a construction source. A STEP or IGES boundary and an
 active import operation cannot supply native volumes. Reject an absent
 source, rebuild failures, partitions and unsupported active operations.

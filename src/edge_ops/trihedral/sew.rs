@@ -6,9 +6,9 @@ use crate::{
 };
 use std::collections::BTreeMap;
 
-struct Side {
-    region: BoundaryRegion,
-    points: [Point; 4],
+pub(in crate::edge_ops) struct Side {
+    pub(in crate::edge_ops) region: BoundaryRegion,
+    pub(in crate::edge_ops) points: [Point; 4],
 }
 
 fn pair(a: &Side, b: &Side) -> Result<VolumeInterface> {
@@ -94,6 +94,17 @@ pub(super) fn assemble(
     parents: Vec<WideNurbsVolume>,
     op: &str,
 ) -> Result<WideNurbsBody> {
+    sew(cells, parents, |side| exterior(s, side, op))
+}
+
+pub(in crate::edge_ops) fn sew(
+    cells: &[Cell],
+    parents: Vec<WideNurbsVolume>,
+    classify: impl Fn(Side) -> Result<DesignBoundaryRegion>,
+) -> Result<WideNurbsBody> {
+    if cells.len() != parents.len() {
+        return Err("reference cell count mismatch");
+    }
     let mut groups = BTreeMap::<_, Vec<Side>>::new();
     for (p, c) in parents.iter().zip(cells) {
         for axis in 0..3 {
@@ -118,7 +129,7 @@ pub(super) fn assemble(
     for mut sides in groups.into_values() {
         match sides.as_slice() {
             [a, b] => interfaces.push(pair(a, b)?),
-            [_] => boundary_regions.push(exterior(s, sides.pop().unwrap(), op)?),
+            [_] => boundary_regions.push(classify(sides.pop().unwrap())?),
             _ => return Err("nonmanifold trihedral junction"),
         }
     }

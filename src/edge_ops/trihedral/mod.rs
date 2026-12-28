@@ -4,6 +4,8 @@ mod mapped;
 pub(super) use mapped::certified_parent;
 pub use mapped::mapped_junction;
 mod sew;
+pub(super) use sew::{sew as sew_cells, Side};
+pub(super) use stock::metadata;
 mod split;
 mod stock;
 use crate::{
@@ -37,7 +39,7 @@ pub fn chamfer(
     construct(&stock, operation, |p| Ok(p))
 }
 
-fn identity(body: &WideNurbsBody, operation: &str) -> Result<()> {
+pub(super) fn identity(body: &WideNurbsBody, operation: &str) -> Result<()> {
     if operation.trim().is_empty()
         || operation.chars().any(char::is_control)
         || body

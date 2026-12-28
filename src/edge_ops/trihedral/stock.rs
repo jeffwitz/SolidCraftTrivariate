@@ -171,7 +171,7 @@ impl<'a> Stock<'a> {
 
 // The replacement quads need not be affine rectangles in the original
 // chart. Do not copy its interval or parameter axis onto them.
-pub(super) fn metadata(f: &DesignBoundaryRegion) -> Json {
+pub(in crate::edge_ops) fn metadata(f: &DesignBoundaryRegion) -> Json {
     let mut m = f.metadata.clone();
     if let Json::Object(ref mut fields) = m {
         fields.remove("source_domain");

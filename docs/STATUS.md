@@ -1,5 +1,17 @@
 # Project status
 
+**28 December 2026 · Capability · Closed sections on skew surfaces.**
+[Native section construction](capabilities/rounded-nurbs-section.md) now
+closes the bounded rolling surface on trilinear parents. The separate
+section has eight volumes, eleven joins and a global nonoverlap proof.
+FreeCAD read one valid solid. The independent planar fillet check,
+four section tests with 50 seeds and their similarity copies, and
+17 contact, surface and corner regressions passed. The closing surfaces
+follow the trim stations. Preserving existing end faces, general weighted
+volume continuation and host editing remain open. The most accurate
+saddle example reaches degree 14, beyond the current IGA limit of seven.
+No change to the original body or owner decisions.
+
 **28 December 2026 · Capability · Bounded rolling surface.**
 The [new envelope](capabilities/curved-rolling-envelope.md) produces a
 regular rational patch tangent to both exact support restrictions.

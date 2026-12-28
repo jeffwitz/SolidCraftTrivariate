@@ -1,4 +1,5 @@
-//! Diagnostic output only. --envelope <degree> prints an exact control table.
+//! Contact diagnostics by default. --envelope <degree> prints the control
+//! table. --section <degree> <operation> [--step] builds a new solid.
 use num_traits::ToPrimitive;
 use solidcraft_trivariate::{
     constraint_system::Ratio, edge_ops::rolling::certify_path, exact::bezier::Q, json::parse,
@@ -11,12 +12,22 @@ fn ratio(s: &str) -> Result<Ratio, Error> {
 }
 fn main() -> Result<(), Error> {
     let mut iter = std::env::args().skip(1).peekable();
-    let degree = if iter.peek().is_some_and(|s| s == "--envelope") {
+    let section = iter.peek().is_some_and(|s| s == "--section");
+    let degree = if section || iter.peek().is_some_and(|s| s == "--envelope") {
         iter.next();
         Some(iter.next().ok_or("missing fit degree")?.parse::<usize>()?)
     } else {
         None
     };
+    let operation = if section {
+        Some(iter.next().ok_or("missing operation identity")?)
+    } else {
+        None
+    };
+    let step = section && iter.peek().is_some_and(|s| s == "--step");
+    if step {
+        iter.next();
+    }
     let args: Vec<_> = iter.collect();
     let [path, parent, axis, ends, lo, hi, r, pieces] = args.as_slice() else {
         return Err("expected native body, parent, station axis, two end bits, start, end, radius in mm and interval count".into());
@@ -27,6 +38,35 @@ fn main() -> Result<(), Error> {
     }
     let body = WideNurbsBody::from_json(&parse(&std::fs::read_to_string(path)?)?)?;
     if let Some(d) = degree {
+        if let Some(op) = operation {
+            let section = solidcraft_trivariate::edge_ops::rolling::section::construct(
+                &body,
+                parent,
+                axis.parse()?,
+                bits.map(|b| b == b'1'),
+                [ratio(lo)?, ratio(hi)?],
+                ratio(r)?,
+                pieces.parse()?,
+                d,
+                &op,
+            )?;
+            let json = section.body.to_json().to_string();
+            if WideNurbsBody::from_json(&parse(&json)?)? != section.body {
+                return Err("section replay mismatch".into());
+            }
+            eprintln!(
+                "New bounded section, {} volumes, {} joins, surface bound {:.9e} mm",
+                section.body.parents.len(),
+                section.body.interfaces.len(),
+                section.max_deviation_mm.to_f64().unwrap()
+            );
+            if step {
+                print!("{}", section.body.export_step_wide()?);
+            } else {
+                println!("{json}");
+            }
+            return Ok(());
+        }
         let env = solidcraft_trivariate::edge_ops::rolling::envelope::construct(
             &body,
             parent,

@@ -1,0 +1,176 @@
+//! A new, explicitly sectioned solid. Its two closing surfaces follow the
+//! independent support stations. It never replaces a full-length parent.
+mod certify;
+mod charts;
+use super::super::trihedral;
+use super::envelope::Envelope;
+use super::*;
+use crate::{
+    exact::bezier,
+    json::{object, Json},
+    nurbs_body::DesignBoundaryRegion,
+};
+type Point = [Q; 3];
+type H = [Q; 4];
+type Quad = [[Q; 2]; 4]; // t varies fastest, then the radial layer
+type Block = [Point; 8];
+type Result<T> = std::result::Result<T, &'static str>;
+
+pub struct RoundedSection {
+    pub body: WideNurbsBody,
+    pub max_deviation_mm: Q,
+    pub max_contact_deviation_mm: Q,
+}
+
+struct Section<'a> {
+    source: &'a WideNurbsVolume,
+    env: &'a Envelope,
+    k: usize,
+    upper: [bool; 2],
+    cut: [Q; 2],
+    owners: [[&'a DesignBoundaryRegion; 2]; 2],
+}
+impl Section<'_> {
+    fn axis(&self, i: usize) -> usize {
+        (self.k + i + 1) % 3
+    }
+    fn inward(&self, i: usize, x: &Q) -> Q {
+        if self.upper[i] {
+            Q::one() - x
+        } else {
+            x.clone()
+        }
+    }
+    fn label(&self, side: trihedral::Side, op: &str) -> Result<DesignBoundaryRegion> {
+        let points = side.points;
+        let region = side.region;
+        for i in 0..2 {
+            for high in [false, true] {
+                if points.iter().all(|p| {
+                    if high {
+                        p[i + 1].is_one()
+                    } else {
+                        p[i + 1].is_zero()
+                    }
+                }) {
+                    let f = self.owners[i][high as usize];
+                    return Ok(DesignBoundaryRegion {
+                        region,
+                        feature: f.feature.clone(),
+                        lineage: f.lineage.clone(),
+                        metadata: trihedral::metadata(f),
+                    });
+                }
+            }
+        }
+        let role = if points.iter().all(|p| p[0].is_zero()) {
+            "section_start"
+        } else if points.iter().all(|p| p[0].is_one()) {
+            "section_end"
+        } else if (0..2).any(|i| {
+            points.iter().all(|p| {
+                &p[i + 1] / &self.cut[i] + Q::from_integer(3.into()) * &p[2 - i] / &self.cut[1 - i]
+                    == Q::one()
+            })
+        }) {
+            "rolling_surface"
+        } else {
+            return Err("unmatched internal rolling wall");
+        };
+        let sources = self.owners.iter().map(|x| x[0].lineage.clone()).collect();
+        Ok(DesignBoundaryRegion {
+            region,
+            feature: format!("{op}/{role}"),
+            lineage: object([
+                ("operation_id", Json::String(op.into())),
+                ("role", Json::String(role.into())),
+                ("sources", Json::Array(sources)),
+            ]),
+            metadata: object([]),
+        })
+    }
+}
+
+// Dyadic logical setbacks depend only on transverse rail coordinates.
+// These affect the internal chart proof, never the two support trims.
+fn layout(env: &Envelope, upper: [bool; 2]) -> Result<[Q; 2]> {
+    let mut cut = from_fn(|_| Q::zero());
+    for i in 0..2 {
+        let t = bezier::evaluate(&env.trims[i], &Q::new(1.into(), 2.into()))[1].clone();
+        let size = if upper[i] { Q::one() - t } else { t };
+        if !size.is_positive() {
+            return Err("empty rolling setback");
+        }
+        let mut unit = Q::one();
+        while unit > size {
+            unit /= Q::from_integer(2.into());
+        }
+        let step = unit / Q::from_integer(8.into());
+        cut[i] = (&size / &step).round() * step;
+        if &cut[i] * Q::from_integer(3.into()) >= Q::one() {
+            return Err("insufficient core for rolling transition");
+        }
+    }
+    Ok(cut)
+}
+
+/// Construct a new closed section of a single trilinear source between the
+/// two contact stations. The physical radius and support selection have
+/// exactly the same meaning as in the rolling-envelope operation.
+pub fn construct(
+    body: &WideNurbsBody,
+    parent: &str,
+    k: usize,
+    upper: [bool; 2],
+    station: [Ratio; 2],
+    radius: Ratio,
+    pieces: usize,
+    degree: usize,
+    op: &str,
+) -> Result<RoundedSection> {
+    trihedral::identity(body, op)?;
+    body.validate_structure()?;
+    let source = body.parent(parent)?;
+    if k >= 3
+        || source.shape != [2; 3]
+        || source
+            .controls
+            .iter()
+            .any(|h| h[3] != source.controls[0][3])
+    {
+        return Err("rounded section requires one trilinear source and a valid axis");
+    }
+    let owner = |i: usize, far: bool| -> Result<&DesignBoundaryRegion> {
+        let mut faces = body.boundary_regions.iter().filter(|f| {
+            f.region.parent_id == parent
+                && f.region.axis == (k + 1 + i) % 3
+                && f.region.upper == (upper[i] ^ far)
+        });
+        let f = faces.next().ok_or("missing support owner")?;
+        if faces.next().is_some() {
+            return Err("ambiguous section face ownership");
+        }
+        Ok(f)
+    };
+    let owners = [
+        [owner(0, false)?, owner(0, true)?],
+        [owner(1, false)?, owner(1, true)?],
+    ];
+    let env = super::envelope::construct(body, parent, k, upper, station, radius, pieces, degree)?;
+    let cut = layout(&env, upper)?;
+    let section = Section {
+        source,
+        env: &env,
+        k,
+        upper,
+        cut,
+        owners,
+    };
+    let (cells, parents) = section.build(op)?;
+    let result = trihedral::sew_cells(&cells, parents, |face| section.label(face, op))?;
+    Ok(RoundedSection {
+        body: result,
+        max_deviation_mm: env.max_deviation_mm,
+        max_contact_deviation_mm: env.max_contact_deviation_mm,
+    })
+}

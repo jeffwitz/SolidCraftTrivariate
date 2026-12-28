@@ -54,3 +54,13 @@ operation supplies the missing metric envelope and its trimmed solid.
 The next step is a bounded spline representation of both contact curves
 and the intermediate surface, with compatible continuations into the
 existing volume. Keep the end, interaction and host gates above.
+
+## Follow-up on the envelope and volume
+
+The [rolling surface](../capabilities/curved-rolling-envelope.md) now
+has exact support restrictions and a uniform bound. A
+[new native section](../capabilities/rounded-nurbs-section.md) closes
+it for a single trilinear source with freely constructed end cuts.
+Keeping both original ends, extending to general rational parent
+volumes and joining several treatments still need a separate construction.
+There is no permission to replace a selected solid by the section.

@@ -3,6 +3,7 @@
 pub mod envelope;
 mod frame;
 mod isolate;
+pub mod section;
 use frame::Frame;
 mod support;
 use crate::{

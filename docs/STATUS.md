@@ -1,5 +1,15 @@
 # Project status
 
+**28 December 2026 · Capability · Locked rational section layouts.**
+The optional [bridge search](capabilities/section-bridges.md#curved-outlines-and-through-openings)
+now checks cut clearance against rational walls. The [locked library reader](capabilities/section-replay.md#curved-source-intervals)
+restores exact oriented subintervals, including automatic ray splits.
+A four-parent eccentric annulus reopened in a fresh process, retained
+eight outer and four inner intervals, reversed a height edit byte for
+byte and refused a broken interval. Review this extension of the earlier
+polygon-only scope before release. No change to default construction,
+host permissions, arbitrary profile edits or analysis admission.
+
 **28 December 2026 · Capability · Facing through cuts.**
 The optional [compact strategy](capabilities/planner-corner-supports.md#selection-capacity)
 retains corner capacity and wall identities. The two-triangle input

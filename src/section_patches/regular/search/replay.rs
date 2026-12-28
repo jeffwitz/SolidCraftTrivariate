@@ -51,21 +51,15 @@ impl Realization {
     pub(crate) fn replay(&self, recipe: &Json) -> Result<RefinedSection, EditError> {
         let intake = |s: &'static str| EditError::Intake(s.into());
         let world = curved_skeleton::separated_section(recipe).map_err(intake)?;
-        let (sketch, basis) = frame::normalized(&world).map_err(intake)?;
+        let (sketch, basis) = frame::for_search(&world).map_err(intake)?;
         // Includes operation and recipe identifiers, ordered oriented walls,
         // their exact controls and any source metadata. Height is normalized.
         if sketch != self.sketch {
             return Err(EditError::ChangedSection);
         }
         let (_, reverse) = sections(&sketch).map_err(EditError::Intake)?;
-        let job = curved_skeleton::support_job(&sketch).map_err(intake)?;
-        let mut context = Search::new(
-            &world,
-            &sketch,
-            basis,
-            &reverse,
-            sketch_corner_supports::supports(&job),
-        );
+        let supports = curves::reserves(&sketch).map_err(intake)?;
+        let mut context = Search::new(&world, &sketch, basis, &reverse, supports);
         let (mut coarse, mut final_body, _) = context
             .evaluate(&self.layout, Some(self))
             .map_err(EditError::Proof)?;

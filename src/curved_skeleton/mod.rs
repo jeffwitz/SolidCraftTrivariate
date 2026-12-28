@@ -16,6 +16,7 @@ mod cells;
 mod input;
 mod model;
 mod validity;
+pub(crate) use validity::{hull, joint, separated};
 
 use crate::json::Json;
 pub(crate) use cells::integral as integral_controls;
@@ -168,6 +169,19 @@ pub(crate) fn support_job(
     cells::choose_scale(sketch)?;
     let scale = crate::sketch_corner_supports::SUPPORT_GRID.into();
     let loops = cells::planner_polygons(sketch, &scale, 1.0)?.ok_or("missing support polygons")?;
+    cells::job(sketch, &loops, &1.into())
+}
+
+/// Endpoint homotopy only: a reserve still has to clear the original hulls.
+pub(crate) fn endpoint_job(
+    sketch: &Sketch,
+) -> Result<crate::sketch_layers::SketchLayers, &'static str> {
+    choose_scale(sketch)?;
+    let scale = crate::sketch_corner_supports::SUPPORT_GRID.into();
+    let loops = cells::loops(sketch)
+        .iter()
+        .map(|l| cells::exact_polygon(l, &scale))
+        .collect::<Result<Vec<_>, _>>()?;
     cells::job(sketch, &loops, &1.into())
 }
 

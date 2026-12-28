@@ -1,6 +1,6 @@
 # Locked section replay — P4
 
-**Capability, explicit library operation only.** A successful polygonal
+**Capability, explicit library operation only.** A successful polygonal or explicitly requested curved
 [search](section-search.md) returns a sealed `Realization`. It owns the
 normalized sketch with source identities, the actual ordered split contours,
 cuts and designated sites passed to the single L1 closure, the proposal kind,
@@ -120,7 +120,7 @@ ordered definition, an automatic policy under `section.replay`, and one
 native body. `polygonal-section:locked-charts-v1` identifies the policy,
 not a new body or recipe family. The reference covers the entire revision.
 The policy binds the definition, intrinsic anchor, named wall intervals,
-ordered cuts, designated junctions, actual face factorizations (fan or
+ordered cuts, designated junctions, actual face factorizations (smooth, fan or
 ordered corner indices), parent names, directional and axial factors and
 grade. Proposal kind is diagnostic; no search ordinal, temporary cell,
 editable wall, alternate body, or geometric substitute is saved.
@@ -164,7 +164,7 @@ identifies the first parent and zero-based tensor span. The feature reports
 a retained-grid condition refusal, distinct from a stale body or a changed
 section. The independent axial oracle recomputes the offending span from
 the edited homogeneous net. No new search, threshold or automatic change
-of layer count. P1's curved certificate does not extend the polygonal reader.
+of layer count. The additional curve intake below is explicit.
 
 ### Development checks at `1caf85ac`
 
@@ -211,3 +211,31 @@ The diagnostic labels were 16 extensions, 12 bridges, 8 convex host layouts,
 2 original rays and 2 slides. This supplements the 52 checks on `1caf85ac`;
 they are not 92 runs of the same executable. No hole relocation, curved
 intake, host integration, held-out coverage or T3 qualification.
+
+## Curved source intervals
+
+The explicit [bridge planner](section-bridges.md#curved-outlines-and-through-openings)
+extends library replay to rational sections within its admission guards.
+Keep the original immutable definition. Save each exact normalized
+interval relative to the **oriented** authored span, including splits
+where an automatic ray ends on a curved wall. The order and identity
+select the span even for repeated entity names. Require consecutive,
+nonempty intervals covering the entire unit domain. Reconstruct the
+homogeneous controls by rational Bézier restriction and map the limits
+back to the signed source interval. Compare against the actual fragment
+on write. Gaps, overlaps, reordered owners and chord substitutions
+cannot represent the same saved realization. Polygon sides retain their
+linear interpolation. No inference of curve parameters from a chord.
+
+Preflight charges source controls to the existing edge budget. Check the
+arrangement, chart kind (including the explicit smooth factorization),
+common frame, body and retained grid again on load and on height edits.
+No candidate search on reload. Old polygon policies retain their existing
+interpretation. A build predating curved support may reject a curved
+revision. No new recipe, second body, default reader or desktop permission.
+The curved policy extension is for explicit review before release.
+
+The restart regression sends a revision to a fresh test executable. The
+child reopens it, changes height, restores the exact original bytes and
+rejects a falsified partial arc. Run the existing `section_bridges`
+persistence tests alongside `section_arcs`.

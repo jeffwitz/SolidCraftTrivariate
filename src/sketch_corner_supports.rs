@@ -237,7 +237,6 @@ impl Context {
 /// Empty for purely orthogonal sections, which the planner handles with its
 /// rectangular grid.
 pub(crate) fn supports(job: &SketchLayers) -> Vec<Support> {
-    let outer = doubled(&job.outer.vertices);
     let orthogonal = std::iter::once(&job.outer)
         .chain(job.cuts.iter().map(|(l, _)| l))
         .all(|l| {
@@ -247,7 +246,17 @@ pub(crate) fn supports(job: &SketchLayers) -> Vec<Support> {
                 a[0] == b[0] || a[1] == b[1]
             })
         });
-    if orthogonal || job.force_triangulation || outer.len() < 3 {
+    if orthogonal {
+        return Vec::new();
+    }
+    nonorthogonal_supports(job)
+}
+
+/// The chords of a curved opening can form a rectangle. That does not
+/// entitle the actual drawing to the orthogonal-grid exemption.
+pub(crate) fn nonorthogonal_supports(job: &SketchLayers) -> Vec<Support> {
+    let outer = doubled(&job.outer.vertices);
+    if job.force_triangulation || outer.len() < 3 {
         return Vec::new();
     }
     let n = outer.len();

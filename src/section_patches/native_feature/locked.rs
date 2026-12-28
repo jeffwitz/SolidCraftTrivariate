@@ -31,7 +31,7 @@ impl NativeFeature {
     pub fn compile_locked_section(uuid: String, design: Json) -> Result<Self> {
         policy::check_design(&design)?;
         let plan =
-            search::plan_with_bridges(&design).map_err(|_| "no certified polygonal section")?;
+            search::plan_with_bridges(&design).map_err(|_| "no certified through section")?;
         Self::retain_section(uuid, design, &plan.realization, plan.refined.body)
     }
 

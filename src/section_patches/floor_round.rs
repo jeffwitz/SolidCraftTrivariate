@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod bounded;
 mod frame;
 mod junction;
+mod pose;
 pub(super) use junction::Finish;
 mod rolling;
 mod selection;
@@ -376,6 +377,22 @@ impl Edit {
 /// One connected loop, complete low wall traces and matching upper strips.
 /// IDs identify the seed floor and the new operation, never a shape.
 pub fn round_floor(
+    body: &WideNurbsBody,
+    floor: &str,
+    op: &str,
+    radius: Ratio,
+) -> Result<WideNurbsBody> {
+    let law = FloorRadius {
+        origin: [Ratio::zero(); 3],
+        radius,
+        gradient: [Ratio::zero(); 3],
+    };
+    pose::oriented(body, law, |local, law| {
+        axial_floor(local, floor, op, law.radius)
+    })
+}
+
+fn axial_floor(
     body: &WideNurbsBody,
     floor: &str,
     op: &str,

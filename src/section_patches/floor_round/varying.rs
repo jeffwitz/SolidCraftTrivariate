@@ -99,13 +99,26 @@ fn sweep(
     eased: bool,
     bounded: bool,
 ) -> Result<WideNurbsBody> {
+    pose::oriented(body, law, |local, law| {
+        axial_sweep(local, floor, operation, law, eased, bounded)
+    })
+}
+
+fn axial_sweep(
+    body: &WideNurbsBody,
+    floor: &str,
+    operation: &str,
+    law: FloorRadius,
+    eased: bool,
+    bounded: bool,
+) -> Result<WideNurbsBody> {
     let (seed, heights) = context(body, floor, operation, law.radius)?;
     require(
         rational(law.gradient[seed.frame.axes[2]]).is_zero(),
         "expected an in-plane radius gradient",
     )?;
     if !bounded && law.gradient.iter().all(|g| g.numerator() == 0) {
-        return round_floor(body, floor, operation, law.radius);
+        return axial_floor(body, floor, operation, law.radius);
     }
     let sides = supports(body, &seed, &heights, floor)?;
     let aligned;

@@ -860,3 +860,6 @@ mod eased;
 
 #[path = "compact_floor/bounded.rs"]
 mod bounded;
+
+#[path = "compact_floor/pose.rs"]
+mod pose;

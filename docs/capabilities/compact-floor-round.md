@@ -448,3 +448,23 @@ OCCT read one valid solid. Adaptive volume was 37629.75283812 mm³.
 The order-nine pressure replay returned the same volume at that precision.
 Those two measurements check the represented body. The deviation proof
 above is independent of them.
+
+## Oblique extrusion frames
+
+The explicit native floor and radius-law operators also accept an
+obliquely extruded parent complex if the height direction has an exact
+rational unit vector. Use the first control pair only to propose the
+frame. Reflect its height to the local vertical, reverse one lateral axis
+to preserve orientation, transform all control lattices and the origin
+and gradient of the radius law, and run the same geometric tests. Return
+through the transpose, restore unmodified parents verbatim and repeat
+the structural, oriented interface and vertex-span Jacobian checks.
+There is no angular tolerance. A nonrational unit vector, overflow, shear
+or failure of the original predicates rejects the operation. This does
+not extend how the host resolves its own face IDs or admit new singular
+sets for analysis.
+
+The oblique regression compares every lattice up to a single homogeneous
+scale against a separately rotated and scaled solution, including a
+bounded variable law. A seeded generator covers 50 transformed inputs.
+The named test includes a refusal. Run the generated test separately.

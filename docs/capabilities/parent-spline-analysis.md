@@ -20,7 +20,7 @@ Positive pressure acts inward. The index sets must be nonempty and disjoint.
 Rectangular portions of a parent face may be selected separately.
 
 Refuse invalid inputs, unrestrained connected components, embedded edges,
-unproved strict span regularity, collapsed numerical knots, exhausted grid
+unproved regularity outside the certified vertices, collapsed numerical knots, exhausted grid
 or matrix budgets, nonpositive sampled determinants, failed factorization,
 poor residual or failed equilibrium. The shared closed-span Bernstein
 certificate still needs extracted integer controls that fit signed 64 bits.
@@ -118,7 +118,31 @@ These engineering checks establish neither convergence at a clamp endpoint
 nor a general cost advantage. General loads, singular maps and automatic error estimation remain
 outside this path.
 
-## Host use on regular rounded parents
+## Isolated simple map zeros
+
+Use the strict closed Bernstein test first. An exception requires a single
+zero corner on that extracted span, strict positivity everywhere else and
+positive adjacent coefficients on all three inward edges. A line of zeros,
+a vanishing first derivative or an inconclusive test refuses the solve.
+Retain the exact parent coordinates and one-sided domain. Boundary witnesses
+evaluate positions and cofactors without dividing by the determinant.
+
+In inward coordinates the determinant is comparable to the maximum
+coordinate r near zero, by Taylor expansion and positive finite weights.
+The cofactor matrix and parametric basis derivatives are bounded, hence
+physical gradients are O(1/r). Stiffness density including the determinant
+is O(1/r). On the incident analysis span split the cube into three pyramids
+by largest inward coordinate. Each Duffy substitution (r, rs, rt), cyclically
+permuted and reflected as needed, contributes r squared. The resulting
+integrand is O(r), so the energy is finite. Integrate with interior Gauss
+points. This argument assumes a valid body and does not establish a finite
+stress at the vertex. Exclude direct stress queries at the declared point.
+
+The isolated_vertex_bulk_rule regression checks resultant, equilibrium,
+volume and energy under an order change on a fixed space. No mesh
+convergence or peak-stress verdict follows.
+
+## Host use on rounded parents
 
 The parent geometry query builds a degree-elevated copy of each original
 span using shared spline operations. Integrate volume, boundary area,

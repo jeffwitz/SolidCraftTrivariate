@@ -24,6 +24,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let audit = read.validate_structure()?;
     read.validate_interface_orientation()?;
     assert_eq!(doc, read.to_json());
+    println!(
+        "simple vertices {:?}",
+        solidcraft_trivariate::section_patches::certify_vertex_spans(&read)?
+    );
     let step = read.export_step_wide()?;
     let unchanged = source
         .parents

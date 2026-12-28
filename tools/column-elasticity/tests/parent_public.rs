@@ -246,3 +246,47 @@ fn partial_clamp_ends_inside_a_single_span() -> Result<(), Box<dyn std::error::E
     }
     Ok(())
 }
+
+#[test]
+fn isolated_vertex_bulk_rule() -> Result<(), Box<dyn std::error::Error>> {
+    use solidcraft_trivariate::{
+        constraint_system::Ratio, section_patches::floor_round::round_floor,
+    };
+    let input = include_str!(
+        "../../../tests/regressions/closed_arc_columns/cases/pocket_one_rounded_corner.export.json"
+    );
+    let (built, _) = placed_cells_wide(&parse(input)?, None)?;
+    let body = round_floor(
+        &built.body,
+        "composite/feature-2,feature-3,feature-4/end",
+        "finish",
+        Ratio::new(1, 1)?,
+    )?;
+    let mut p = Problem {
+        fixed: [14].into(),
+        loaded: [8].into(),
+        pressure: 1.,
+        young: 70000.,
+        poisson: 0.33,
+        spacing: 30.,
+        depth: 0,
+        order: 8,
+    };
+    let a = solve(&body, &p)?;
+    assert_eq!(a.singular_vertices.len(), 1);
+    let (id, uvw) = a.singular_vertices[0];
+    assert!(a.sample(id, uvw).is_err());
+    p.order = 10;
+    let b = solve(&body, &p)?;
+    for f in [&a, &b] {
+        assert!((f.applied[0] + 500.).abs() < 1e-5);
+        for j in 0..3 {
+            assert!((f.applied[j] + f.reaction[j]).abs() < 1e-5);
+        }
+        assert!(f.energy > 0.);
+    }
+    assert_eq!(a.free, b.free);
+    assert!((a.volume / b.volume - 1.).abs() < 1e-6);
+    assert!((a.energy / b.energy - 1.).abs() < 1e-4);
+    Ok(())
+}

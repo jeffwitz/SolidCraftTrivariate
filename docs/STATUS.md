@@ -1,5 +1,15 @@
 # Project status
 
+**28 December 2026 · Capability · Sharp floor junctions.**
+The [floor operator](capabilities/compact-floor-round.md) now solves shared
+offsets at sharp intersections, retaining the original partition. A four-sided
+cap and a mixed line/arc recess both passed the two directed OCCT material
+checks against the independently rebuilt SolidCraft solids. The mixed recess
+has a certified isolated first-order map zero. The [parent solver](capabilities/parent-spline-analysis.md)
+uses a local change of variables there and refuses stress at that vertex.
+Support for ordered history edits and host selection is next. No owner
+decision, changed default, T3 or merge.
+
 **28 December 2026 · Capability · Parent queries and rounded host steps.**
 The optional [native field](capabilities/parent-spline-analysis.md) exposes
 geometry checks and physical probes to the FieldCraft fork. Its saved IGA
@@ -170,7 +180,7 @@ stress remain open. No owner decision is needed for this isolated work.
 | Loaded step | [Directional grading](capabilities/column-elasticity.md#optional-directional-grading-at-a-loaded-step) on a shared trace at a loaded level | Explicit offline experiment. Twelve focused tests pass including 50 generated steps in two frames. [Independent comparison](results/pressure-shoulder-review/README.md) replicated. No stress admission. |
 | Horizontal loads | [Explicit cubic cap groups](capabilities/column-elasticity.md#optional-pressure-on-horizontal-caps) | Offline. No automatic host identity or stress admission. [Independent FEM study](results/column-face-loads/README.md) includes the unstable first pair and the separate follow-up. |
 | Parent spline field | [Native cubic elasticity](capabilities/parent-spline-analysis.md) · direct 3D geometry, strong partial traces, local support grading and curved pressure | Offline, regular parents only. No desktop routing or local peak qualification. |
-| Pocket floor round | [Closed straight and circular wall chains](capabilities/compact-floor-round.md) · offline Rust, seeded cases, STEP and analysis replay | Two-level paired strips only. General corner treatments and native desktop solve remain open. |
+| Pocket floor round | [Closed straight and circular wall chains](capabilities/compact-floor-round.md) · offline Rust, seeded cases, STEP and analysis replay | Two-level extrusions with supported mitered profile intersections. No rolling corner patches. |
 | FieldCraft adapter | [Host library](capabilities/column-elasticity.md#optional-fieldcraft-host-library) · [step method decision](decisions/2026-12-27-fieldcraft-step.md) · [isolated fork](https://github.com/jeffwitz/fieldcraft/tree/review/iga-source) | 16 focused Rust tests pass. Whole horizontal and vertical planes and axial cylinders, translations, symmetry and frictionless axis planes, pressure, traction, total force and gravity. One regular column body, linear isotropic static only. |
 | Installed study | [Saved design to FieldCraft](capabilities/column-study.md) · Six installed replays, including three edits | Optional desktop companion. No automatic live update or stress admission. |
 | Private review | [Local count and eight saved-design slots](capabilities/private-column-replay.md) | Six public checks and two transverse refusals only. Custodian retains held-out inputs. |

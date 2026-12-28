@@ -557,6 +557,61 @@ mod tests {
 pub fn certify_regular_spans(
     body: &crate::nurbs_body::WideNurbsBody,
 ) -> std::result::Result<(), &'static str> {
+    if certify_vertex_spans(body)?.is_empty() {
+        Ok(())
+    } else {
+        Err("strict span orientation unproved")
+    }
+}
+
+/// The determinant numerator vanishes only at the specified vertex of
+/// this closed Bezier cell and has positive inward first derivatives.
+/// Coordinates in the original parent distinguish the two knot limits.
+#[derive(Clone, Debug)]
+pub struct SimpleVertex {
+    pub parent: String,
+    pub point: [crate::constraint_system::Ratio; 3],
+    pub domain: [[crate::constraint_system::Ratio; 2]; 3],
+}
+
+fn simple_vertex(degrees: [usize; 3], controls: &[[i64; 4]]) -> Option<[usize; 3]> {
+    let (d, c) = crate::exact::tensor_jacobian::scaled_jacobian(degrees, controls).ok()?;
+    if d.contains(&0) {
+        return None;
+    }
+    let n = Poly { d, c };
+    let mut vertex = None;
+    for i in [0, d[0]] {
+        for j in [0, d[1]] {
+            for k in [0, d[2]] {
+                if n.c[n.index(i, j, k)].is_zero() {
+                    if vertex.is_some() {
+                        return None;
+                    }
+                    vertex = Some([i, j, k]);
+                }
+            }
+        }
+    }
+    let v = vertex?;
+    for a in 0..3 {
+        let mut p = v;
+        p[a] = if p[a] == 0 { 1 } else { p[a] - 1 };
+        if !n.c[n.index(p[0], p[1], p[2])].is_positive() {
+            return None;
+        }
+    }
+    let side = v.map(|i| usize::from(i > 0));
+    let except = side.map(|i| Some(i == 1));
+    (verdict(degrees, controls, &[except]) == Verdict::Certified).then_some(side)
+}
+
+/// Require the strict certificate except for isolated first-order
+/// vertex zeros. Never admit a collapsed rail or a higher order zero.
+pub fn certify_vertex_spans(
+    body: &crate::nurbs_body::WideNurbsBody,
+) -> Result<Vec<SimpleVertex>, &'static str> {
+    let mut points = vec![];
     for p in &body.parents {
         for cell in p.extract_bezier().map_err(|_| "span extraction")? {
             let b = cell.block;
@@ -571,10 +626,20 @@ pub fn certify_regular_spans(
                     Ok(row)
                 })
                 .collect::<std::result::Result<Vec<_>, &'static str>>()?;
-            if verdict(b.degrees, &controls, &[]) != Verdict::Certified {
-                return Err("strict span orientation unproved");
+            match verdict(b.degrees, &controls, &[]) {
+                Verdict::Certified => (),
+                Verdict::Negative(_) => return Err("negative span Jacobian"),
+                Verdict::Inconclusive => {
+                    let at = simple_vertex(b.degrees, &controls)
+                        .ok_or("unresolved or nonsimple span singularity")?;
+                    points.push(SimpleVertex {
+                        parent: p.id.clone(),
+                        point: std::array::from_fn(|a| cell.domain[a][at[a]]),
+                        domain: cell.domain,
+                    });
+                }
             }
         }
     }
-    Ok(())
+    Ok(points)
 }

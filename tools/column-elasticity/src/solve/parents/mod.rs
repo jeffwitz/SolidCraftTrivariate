@@ -19,7 +19,7 @@ use solidcraft_trivariate::{
     },
     nurbs_body::WideNurbsBody,
     nurbs_interface::{reversed, source_tangent, tangent_axes, BoundaryRegion, VolumeInterface},
-    section_patches::certify_regular_spans,
+    section_patches::{certify_vertex_spans, SimpleVertex},
 };
 use std::collections::{BTreeMap, BTreeSet};
 mod geometry;
@@ -50,6 +50,8 @@ struct Patch {
 
 pub struct Field {
     pub parents: usize,
+    /// Isolated map zeros, indexed by parent and native parameters.
+    pub singular_vertices: Vec<(usize, Vector)>,
     pub spans: usize,
     pub free: usize,
     pub energy: f64,
@@ -129,10 +131,10 @@ pub fn solve(body: &WideNurbsBody, problem: &Problem) -> Result<Field> {
             return Err("unrestrained parent component".into());
         }
     }
-    certify_regular_spans(body)?;
+    let corners = certify_vertex_spans(body)?;
     let space = grid::build(body, p)?;
     let (rows, n) = join::connect(body, &space, p)?;
-    integrate::run(body, p, &space, &rows, n)
+    integrate::run(body, p, &space, &rows, n, &corners)
 }
 
 /// Physical sample from one parent, with stress in MPa.
@@ -154,6 +156,9 @@ impl Field {
     }
     /// Knot values use the right limit except at the upper end.
     pub fn sample(&self, parent: usize, uvw: Vector) -> Result<Sample> {
+        if self.singular_vertices.contains(&(parent, uvw)) {
+            return Err("stress at an isolated singular vertex is undefined".into());
+        }
         let k = self.knots.get(parent).ok_or("unknown parent")?;
         if uvw.iter().any(|u| !(0.0..=1.).contains(u)) {
             return Err("probe outside parent".into());

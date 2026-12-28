@@ -4,7 +4,7 @@ Capability · Offline construction on the audited wide body. The caller supplies
 a floor design face, a fresh operation identity and a positive rational radius.
 The function returns a new body. Its input remains immutable.
 
-## Admission
+## Paired strips
 
 Start with a valid, consistently oriented sharp two-level extrusion with one
 common base. The local height direction is the third parameter, parallel to
@@ -32,6 +32,30 @@ embedded edits, exhausted strips and missing or reused identities. Refuse
 a failed structural, orientation or strict determinant check. The certificate
 currently needs extracted controls that fit signed 64 bits even though
 the native parents use 128-bit storage.
+
+## Junctions on two-level floors
+
+If a smooth paired strip is unavailable, recover walls from actual lateral
+interfaces and exposed traces incident to the named cap. Use every span's
+oriented normal. A straight side constrains the normal projection, an arc
+constrains both coordinates. Two straight constraints determine a common
+miter. This is the intersection of the two profiles, with a possible sharp
+crease between them. There is no implicit ball patch. The entire meridian
+then belongs to the tall side. The low cap stays flat. An internal sloping
+section falls by at most half the available base thickness. No new parent
+or interface is introduced.
+
+Solve shared rational trace constraints, in deterministic control order,
+at five stations per common interval for quadratic or linear contours.
+After clearing the two denominators the degree is at most four. The final
+exact oriented interface audit is mandatory. Reject incompatible offsets,
+missing wall spans, exhausted arc radii, collapsed lines, folds and
+unproved determinant bounds. This path permits the isolated simple zeros
+specified in [parent analysis](parent-spline-analysis.md). A local determinant
+test alone does not certify global material equality. Check the rebuilt host.
+The named rectangle and mixed recess tests include rigid transforms, scaling
+and reversed storage. Seed 20261228 defines 50 rectangular junctions for
+the generated test, separate from the named replay.
 
 ## SolidCraft history
 
@@ -68,7 +92,7 @@ floor and wall keep their design identities and have smaller domains.
   on the common refinement, including orientation. Global coverage depends
   on the admitted source and support topology. The external material
   comparison is a separate check on the public example.
-* The map requires a positive Bernstein determinant certificate on every
+* The smooth paired-strip map requires a positive Bernstein determinant certificate on every
   closed extracted span. This construction needs no singular contact rail.
 * Analysis remains experimental. The desktop path must still refuse an
   unsupported native treatment. A boundary between fixed and free faces

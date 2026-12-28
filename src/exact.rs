@@ -1,5 +1,6 @@
 //! Shared checked arithmetic for exact geometric predicates.
 
+pub(crate) mod affine_constraints;
 pub mod bezier;
 pub(crate) mod convex;
 pub mod frame;

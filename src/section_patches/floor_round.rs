@@ -1,6 +1,6 @@
-//! Experimental bottom round on a closed convex chain of straight and circular walls.
+//! Bottom finish on oriented chains of straight and circular walls.
 //! Work only on verified upright columns. Move the end of each automatic
-//! interface into the round. Both incident parents keep a regular corner.
+//! interface into the round. Certify the resulting one-sided maps.
 use super::{
     geometry::{affine, exact_circle, H},
     jacobian3,
@@ -15,6 +15,8 @@ use crate::{
 use num_traits::{Signed, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod junction;
+use junction::Finish;
 type Result<T> = std::result::Result<T, &'static str>;
 type Point = [Q; 4];
 fn q(n: i128) -> Q {
@@ -358,8 +360,36 @@ pub fn round_floor(
                 && heights[&w.region.parent_id][1] == z
         }),
     };
-    let sides = supports(body, &edit, &heights, floor)?;
-    let corners = continuation(body, &edit, &sides, &heights)?;
+    if body.boundary_regions.iter().any(|f| {
+        f.lineage.field("operation_id").and_then(Json::text) == Ok(op)
+            || f.lineage
+                .field("operation_ids")
+                .and_then(Json::items)
+                .is_ok_and(|ids| ids.iter().any(|k| k.text() == Ok(op)))
+    }) {
+        return Err("duplicate operation");
+    }
+    let (sides, corners) = match supports(body, &edit, &heights, floor)
+        .and_then(|s| Ok((s.clone(), continuation(body, &edit, &s, &heights)?)))
+    {
+        Ok(pair) => pair,
+        Err(_) => {
+            let selected = junction::walls(body, &edit, floor)?
+                .into_iter()
+                .map(|id| {
+                    (
+                        id,
+                        Finish {
+                            operation: op.into(),
+                            size: radius,
+                            bevel: false,
+                        },
+                    )
+                })
+                .collect();
+            return junction::build(body, &edit, &selected);
+        }
+    };
     let mut out = body.clone();
     for p in &mut out.parents {
         let tall = heights[&p.id][1] == edit.top;

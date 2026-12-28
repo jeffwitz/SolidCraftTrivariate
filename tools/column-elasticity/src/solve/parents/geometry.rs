@@ -31,7 +31,7 @@ impl Geometry {
     pub fn new(body: &WideNurbsBody, order: usize) -> Result<Self> {
         body.validate_structure()?;
         body.validate_interface_orientation()?;
-        certify_regular_spans(body)?;
+        certify_vertex_spans(body)?;
         let quad = gauss(order)?;
         let mut g = Self {
             volume: 0.,

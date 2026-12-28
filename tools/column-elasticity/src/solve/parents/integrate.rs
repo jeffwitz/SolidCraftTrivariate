@@ -33,6 +33,20 @@ impl Span {
         }
     }
     pub(super) fn sample(&self, uv: [Basis; 3]) -> Result<Sample> {
+        let mut s = self.map(uv)?;
+        let (det, cof) = (s.det, s.cof);
+        if det <= 0. {
+            return Err("nonpositive numerical Jacobian".into());
+        }
+        for g in &mut s.grad {
+            *g = std::array::from_fn(|i| {
+                (g[0] * cof[0][i] + g[1] * cof[1][i] + g[2] * cof[2][i]) / det
+            })
+        }
+        Ok(s)
+    }
+    // Position and oriented area witnesses do not need an inverse Jacobian.
+    fn map(&self, uv: [Basis; 3]) -> Result<Sample> {
         let mut values = [0.; 64];
         let mut grad = [[0.; 3]; 64];
         let mut total = 0.;
@@ -64,13 +78,8 @@ impl Span {
         }
         let cof: Matrix = std::array::from_fn(|i| cross(jac[(i + 1) % 3], jac[(i + 2) % 3]));
         let det = dot(jac[0], cof[0]);
-        if !det.is_finite() || det <= 0. {
-            return Err("nonpositive numerical Jacobian".into());
-        }
-        for g in &mut grad {
-            *g = std::array::from_fn(|i| {
-                (g[0] * cof[0][i] + g[1] * cof[1][i] + g[2] * cof[2][i]) / det
-            })
+        if !det.is_finite() || !(total > 0.) {
+            return Err("invalid rational map".into());
         }
         Ok(Sample {
             values,
@@ -128,7 +137,14 @@ pub(super) fn integrate(
     for &(a, r) in &u {
         for &(b, s) in &v {
             for &(c, t) in &w {
-                visit(span.sample([a, b, c])?, r * s * t);
+                let weight = r * s * t;
+                let uv = [a, b, c];
+                let sample = if weight == 0. {
+                    span.map(uv)?
+                } else {
+                    span.sample(uv)?
+                };
+                visit(sample, weight);
             }
         }
     }
@@ -163,6 +179,55 @@ fn pressure(
     })
 }
 
+// A refined span touches a zero only on its certified one-sided domain.
+fn apex(start: [usize; 3], grid: &[Vec<Q>; 3], v: &SimpleVertex) -> Option<[bool; 3]> {
+    let mut upper = [false; 3];
+    for a in 0..3 {
+        upper[a] = v.point[a] == v.domain[a][1];
+        if grid[a][start[a] + 3 + usize::from(upper[a])] != q(v.point[a]) {
+            return None;
+        }
+    }
+    Some(upper)
+}
+
+// Duffy map on three pyramids. The simple zero makes the stiffness
+// density O(1/r), which becomes O(r) after multiplication by r^2.
+fn bulk(
+    span: &Span,
+    grid: &[Vec<f64>; 3],
+    quad: &[(f64, f64)],
+    corner: Option<[bool; 3]>,
+    mut visit: impl FnMut(Sample, f64),
+) -> Result<()> {
+    let Some(upper) = corner else {
+        return integrate(span, grid, quad, None, visit);
+    };
+    let width: Vector =
+        std::array::from_fn(|i| grid[i][span.start[i] + 4] - grid[i][span.start[i] + 3]);
+    let jac = width.iter().product::<f64>();
+    for axis in 0..3 {
+        for &(r, a) in quad {
+            for &(s, b) in quad {
+                for &(t, c) in quad {
+                    let uv = std::array::from_fn(|i| {
+                        let d = [r, r * s, r * t][(i + 3 - axis) % 3];
+                        let j = span.start[i];
+                        let x = if upper[i] {
+                            grid[i][j + 4] - d * width[i]
+                        } else {
+                            grid[i][j + 3] + d * width[i]
+                        };
+                        basis(&grid[i], j, x)
+                    });
+                    visit(span.sample(uv)?, a * b * c * jac * r * r);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 // Integrate in the native span first. Apply the sparse trace change of basis
 // only once per stiffness block. Store one triangle in the existing solver.
 fn stiffness(
@@ -171,10 +236,11 @@ fn stiffness(
     grid: &[Vec<f64>; 3],
     quad: &[(f64, f64)],
     rows: &[Map],
+    corner: Option<[bool; 3]>,
 ) -> Result<()> {
     let [mu, lambda] = sys.lame;
     let mut m = vec![[[0.; 3]; 3]; 64 * 64];
-    integrate(span, grid, quad, None, |s, w| {
+    bulk(span, grid, quad, corner, |s, w| {
         let dv = w * s.det;
         sys.volume += dv;
         for (i, row) in m.chunks_mut(64).enumerate() {
@@ -227,6 +293,7 @@ pub(super) fn run(
     s: &Space,
     rows: &[Map],
     n: usize,
+    corners: &[SimpleVertex],
 ) -> Result<Field> {
     let mu = p.young / (2. * (1. + p.poisson));
     let lame = [mu, 2. * mu * p.poisson / (1. - 2. * p.poisson)];
@@ -257,7 +324,11 @@ pub(super) fn run(
                 continue;
             }
             let span = Span::new(a.shape, ijk, &net);
-            stiffness(&mut sys, &span, &k, &quad, maps)?;
+            let corner = corners
+                .iter()
+                .filter(|z| z.parent == v.id)
+                .find_map(|z| apex(ijk, &a.knots, z));
+            stiffness(&mut sys, &span, &k, &quad, maps, corner)?;
             for &i in &p.loaded {
                 let face = &body.boundary_regions[i].region;
                 if face.parent_id == v.id {
@@ -288,6 +359,10 @@ pub(super) fn run(
         .collect();
     Ok(Field {
         parents: s.patches.len(),
+        singular_vertices: corners
+            .iter()
+            .map(|z| (s.ids[&z.parent], z.point.map(|t| real(&q(t)))))
+            .collect(),
         spans,
         free: 3 * (n - 1),
         volume: sol.volume,

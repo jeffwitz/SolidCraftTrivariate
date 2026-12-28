@@ -192,21 +192,7 @@ fn built(history: &str) -> WideNurbsBody {
         .body
 }
 
-fn verify_loop(
-    sharp: &WideNurbsBody,
-    floor: &str,
-    radius: Ratio,
-    bounds: [f64; 4],
-    rho: f64,
-    z: f64,
-) {
-    // Euclidean distance to the spine rectangle, including a point spine.
-    let [l, r, b, t] = bounds;
-    let input = sharp.to_json();
-    let result = round_floor(sharp, floor, "finish", radius).unwrap();
-    assert_eq!(input, sharp.to_json());
-    assert_eq!(result.interfaces, sharp.interfaces);
-    assert_eq!(result.parents.len(), sharp.parents.len());
+fn verify_pose(sharp: &WideNurbsBody, floor: &str, radius: Ratio, result: &WideNurbsBody) {
     // A coordinate permutation, translation and scaling also exercise
     // independence from storage order and from the seed operation name.
     let mut posed = sharp.clone();
@@ -235,6 +221,24 @@ fn verify_loop(
             }
         }
     }
+}
+
+fn verify_loop(
+    sharp: &WideNurbsBody,
+    floor: &str,
+    radius: Ratio,
+    bounds: [f64; 4],
+    rho: f64,
+    z: f64,
+) {
+    // Euclidean distance to the spine rectangle, including a point spine.
+    let [l, r, b, t] = bounds;
+    let input = sharp.to_json();
+    let result = round_floor(sharp, floor, "finish", radius).unwrap();
+    assert_eq!(input, sharp.to_json());
+    assert_eq!(result.interfaces, sharp.interfaces);
+    assert_eq!(result.parents.len(), sharp.parents.len());
+    verify_pose(sharp, floor, radius, &result);
     let mut count = 0;
     let radius = radius.numerator() as f64 / radius.denominator() as f64;
     for face in &result.boundary_regions {
@@ -281,7 +285,14 @@ fn public_closed_floor_strips() {
         .iter()
         .find(|f| f.region.axis == 2 && f.region.upper && f.feature != "end")
         .unwrap();
-    assert!(round_floor(&sharp, &face.feature, "finish", rat(1, 1)).is_err());
+    use solidcraft_trivariate::section_patches::{certify_regular_spans, certify_vertex_spans};
+    let out = round_floor(&sharp, &face.feature, "finish", rat(1, 1)).unwrap();
+    verify_pose(&sharp, &face.feature, rat(1, 1), &out);
+    assert_eq!(out.interfaces, sharp.interfaces);
+    assert_eq!(out.parents.len(), sharp.parents.len());
+    assert_eq!(certify_vertex_spans(&out).unwrap().len(), 1);
+    assert!(certify_regular_spans(&out).is_err());
+    assert!(round_floor(&sharp, &face.feature, "finish", rat(5, 1)).is_err());
     assert_eq!(before, sharp.to_json());
 }
 
@@ -333,4 +344,64 @@ fn public_floor_history_uses_named_owners() {
         .apply(&source)
         .is_err());
     assert!(FloorRound::split(&parse(&doc.replace("1.0 mm", "1 in")).unwrap()).is_err());
+}
+
+const RECT: &str = include_str!("regressions/rectangular_floor.export.json");
+#[test]
+fn public_four_sides_one_cap() {
+    let b = built(RECT);
+    let floor = "feature/feature-2/loop-0/lower";
+    let out = round_floor(&b, floor, "finish", rat(1, 1)).unwrap();
+    verify_pose(&b, floor, rat(1, 1), &out);
+    assert_eq!(out.parents.len(), b.parents.len());
+    assert_eq!(out.interfaces, b.interfaces);
+    solidcraft_trivariate::section_patches::certify_regular_spans(&out).unwrap();
+    let mut sides = 0;
+    for face in &out.boundary_regions {
+        if face.feature != "feature/finish/floor-round" {
+            continue;
+        }
+        sides += 1;
+        let a = &face.region;
+        let p = out.parents.iter().find(|p| p.id == a.parent_id).unwrap();
+        for t in [rat(0, 1), rat(1, 3), rat(1, 1)] {
+            let mut u = [rat(i128::from(a.upper), 1); 3];
+            u[1 - a.axis] = t;
+            u[2] = mean(a.domain[1]);
+            let [x, y, z] = p.evaluate(u).unwrap().point.map(|x| x.to_f64().unwrap());
+            let d = (x - 20.).min(60. - x).min(y - 15.).min(35. - y);
+            assert!(d > 0. && d < 1. && z > 4. && z < 5.);
+            assert!(((d - 1.).hypot(z - 5.) - 1.).abs() < 1e-10);
+        }
+    }
+    assert_eq!(sides, 4);
+}
+
+// Vary the aspect ratio and independent radius without changing the wall graph.
+#[test]
+fn generated_junctions() {
+    let mut seed = 20261228u64;
+    let mut next = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 32) as i128
+    };
+    let template = built(RECT);
+    for _ in 0..50 {
+        let mut b = template.clone();
+        let k = [1 + next() % 6, 1 + next() % 5, 1 + next() % 3];
+        let offset: [i128; 3] = std::array::from_fn(|_| next() % 501 - 250);
+        let shift = (next() % 3) as usize;
+        for p in &mut b.parents {
+            for h in &mut p.controls {
+                let old = *h;
+                for i in 0..3 {
+                    h[(i + shift) % 3] = k[i] * old[i] + offset[i] * old[3];
+                }
+            }
+        }
+        let r = rat(1 + next() % 7, 2);
+        let out = round_floor(&b, "feature/feature-2/loop-0/lower", "finish", r).unwrap();
+        assert_eq!(b.interfaces, out.interfaces);
+        solidcraft_trivariate::section_patches::certify_regular_spans(&out).unwrap();
+    }
 }

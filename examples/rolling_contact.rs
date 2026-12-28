@@ -1,0 +1,46 @@
+//! Diagnostic only. No trims or modifications to the input body.
+use num_traits::ToPrimitive;
+use solidcraft_trivariate::{
+    constraint_system::Ratio, edge_ops::rolling::certify_path, exact::bezier::Q, json::parse,
+    nurbs_body::WideNurbsBody,
+};
+type Error = Box<dyn std::error::Error>;
+fn ratio(s: &str) -> Result<Ratio, Error> {
+    let (a, b) = s.split_once('/').unwrap_or((s, "1"));
+    Ok(Ratio::new(a.parse()?, b.parse()?)?)
+}
+fn main() -> Result<(), Error> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let [path, parent, axis, ends, lo, hi, r, pieces] = args.as_slice() else {
+        return Err("expected native body, parent, station axis, two end bits, start, end, radius in mm and interval count".into());
+    };
+    let bits: [u8; 2] = ends.as_bytes().try_into()?;
+    if bits.iter().any(|b| !matches!(b, b'0' | b'1')) {
+        return Err("invalid support ends".into());
+    }
+    let body = WideNurbsBody::from_json(&parse(&std::fs::read_to_string(path)?)?)?;
+    let arcs = certify_path(
+        &body,
+        parent,
+        axis.parse()?,
+        bits.map(|b| b == b'1'),
+        [ratio(lo)?, ratio(hi)?],
+        ratio(r)?,
+        pieces.parse()?,
+    )?;
+    println!("Certified {} connected contact intervals. Display values are rounded. No solid was edited.",arcs.len());
+    let show = |v: &[[Q; 2]; 3]| {
+        v.each_ref()
+            .map(|t| t.each_ref().map(|a| a.to_f64().unwrap_or(f64::NAN)))
+    };
+    for arc in arcs {
+        let [a, b] = &arc.parameters[0][0];
+        println!(
+            "u [{a}, {b}]\ncenter mm {:?}\nA mm {:?}\nB mm {:?}",
+            show(&arc.centers),
+            show(&arc.touches[0]),
+            show(&arc.touches[1])
+        );
+    }
+    Ok(())
+}

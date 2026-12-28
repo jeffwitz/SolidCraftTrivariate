@@ -22,13 +22,8 @@ pub fn mapped_junction(
     operation: &str,
 ) -> Result<WideNurbsBody> {
     identity(body, operation)?;
-    body.validate_structure()?;
-    if body.parents.len() != 1 || !body.interfaces.is_empty() || !body.embedded_edges.is_empty() {
-        return Err("mapped junction requires an isolated untrimmed parent");
-    }
-    let v = body.parent(parent)?;
+    let v = certified_parent(body, parent)?;
     let stock = stock::Stock::chart(body, v, upper, fractions.map(rational))?;
-    injective(v)?;
     let source = Source {
         degrees: v.degrees,
         knots: from_fn(|i| v.knots[i].iter().copied().map(rational).collect()),
@@ -55,12 +50,25 @@ pub fn mapped_junction(
     })
 }
 
+pub(in crate::edge_ops) fn certified_parent<'a>(
+    body: &'a WideNurbsBody,
+    parent: &str,
+) -> Result<&'a WideNurbsVolume> {
+    body.validate_structure()?;
+    if body.parents.len() != 1 || !body.interfaces.is_empty() || !body.embedded_edges.is_empty() {
+        return Err("operation requires an isolated untrimmed parent");
+    }
+    let v = body.parent(parent)?;
+    injective(v)?;
+    Ok(v)
+}
+
 // In the dual frame of the three origin chords, prove strict positive
 // column dominance of the derivative on every closed span. These columns
 // form convex cones, so the integral of the derivative along ANY segment
 // remains nonsingular. This proves global injectivity, even across knots.
 fn injective(v: &WideNurbsVolume) -> Result<()> {
-    let edge: [Point; 3] = from_fn(|a| stock::ray(v, [false; 3], a));
+    let edge: [Point; 3] = from_fn(|a| origin_chord(v, a));
     let dual: [Point; 3] = from_fn(|a| cross3_q(&edge[(a + 1) % 3], &edge[(a + 2) % 3]));
     if !dot3_q(&dual[0], &edge[0]).is_positive() {
         return Err("no positive chart reference frame");

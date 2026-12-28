@@ -42,3 +42,15 @@ or analysis waiver is requested. The owner decision needed before
 overloading a host command is whether a prescribed normal-section law
 may be exposed there as a distinct feature. The scalar host operation
 retains its own meaning in the meantime.
+
+## Follow-up on the contact stage
+
+[Certified rolling contact](../capabilities/curved-rolling-contact.md)
+now isolates connected constant-radius branches on two adjacent complete
+single-span supports and excludes penetration of the entire parent.
+[Mapped junctions](../capabilities/trihedral-chamfer.md#mapped-junction-on-curved-supports)
+also permit exact *parameter* cuts in a certified parent. Neither
+operation supplies the missing metric envelope and its trimmed solid.
+The next step is a bounded spline representation of both contact curves
+and the intermediate surface, with compatible continuations into the
+existing volume. Keep the end, interaction and host gates above.

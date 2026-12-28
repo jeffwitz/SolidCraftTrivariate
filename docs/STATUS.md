@@ -1,5 +1,17 @@
 # Project status
 
+**28 December 2026 · Capability · Rolling contact on curved supports.**
+The [native contact predicate](capabilities/curved-rolling-contact.md)
+isolates a constant-radius branch on two adjacent faces of one
+injective, single-span rational parent. It checks inward orientation,
+whole-support uniqueness, clearance from the remaining walls and
+continuation between proof intervals. Six tests passed, including 50
+weighted nets and their similarity copies. A 2 mm ball on the saddle
+example continued across 512 intervals from station 1/5 to 4/5.
+This supplies contact enclosures only. The [surface treatment blocker](blockers/2026-12-28-general-surface-finishes.md#follow-up-on-the-contact-stage)
+still covers the envelope, solid trim, endpoints and varying radii.
+No host, solver, clearance tolerance or owner decision changed.
+
 **28 December 2026 · Capability · Junctions in curved native parents.**
 [Mapped junctions](capabilities/trihedral-chamfer.md#mapped-junction-on-curved-supports)
 preserve exact NURBS restrictions on an isolated parent with a global

@@ -1,6 +1,7 @@
 //! Three incident full-length bevels on a rectangular stock or in a certified volume chart.
 //! The operator consumes native parents and never inspects recipe types.
 mod mapped;
+pub(super) use mapped::certified_parent;
 pub use mapped::mapped_junction;
 mod sew;
 mod split;
@@ -80,4 +81,8 @@ fn construct(
         })?);
     }
     sew::assemble(stock, &cells, parents, operation)
+}
+
+pub(super) fn origin_chord(v: &WideNurbsVolume, axis: usize) -> Point {
+    stock::ray(v, [false; 3], axis)
 }

@@ -405,3 +405,130 @@ fn generated_junctions() {
         solidcraft_trivariate::section_patches::certify_regular_spans(&out).unwrap();
     }
 }
+
+fn suffix(
+    commands: &[String],
+) -> solidcraft_trivariate::section_patches::floor_history::FloorRound {
+    use solidcraft_trivariate::section_patches::floor_history::FloorRound;
+    let input = parse(&format!(
+        r#"{{"script":{{"commands":[{}]}},"steps":{}}}"#,
+        commands.join(","),
+        commands.len()
+    ))
+    .unwrap();
+    let (prev, edits) = FloorRound::split(&input).unwrap().unwrap();
+    assert_eq!(prev.field("steps").unwrap().number::<usize>(), Ok(0));
+    edits
+}
+fn op(id: u32, bevel: bool, size: &str, picks: &[(&str, [i32; 3])]) -> String {
+    let (kind, key) = if bevel {
+        ("chamfer", "distance")
+    } else {
+        ("fillet", "radius")
+    };
+    let names = picks
+        .iter()
+        .map(|(n, _)| format!("{n:?}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    let at = picks.iter().map(|(_, x)| *x).collect::<Vec<_>>();
+    format!(
+        r#"{{"command":"timeline.add","params":{{"feature":{{"type":"{kind}","id":{id},"suppressed":false,"turn":"auto","overflow":"keep_edges","edge_names":[{names}],"edges":{at:?},"{key}":"{size} mm"}}}}}}"#
+    )
+}
+
+#[test]
+fn public_ordered_finishes() {
+    let original = built(RECT);
+    let doc = original.to_json();
+    let left = ("F2:-x|F2:-z", [20, 25, 4]);
+    let right = ("F2:+x|F2:-z", [60, 25, 4]);
+    let back = ("F2:+y|F2:-z", [40, 35, 4]);
+    let first = op(3, false, "1", &[left]);
+    for (a, b) in [(false, true), (true, false), (true, true), (false, false)] {
+        let commands = [op(3, a, "1", &[left]), op(4, b, "0.5", &[right])];
+        let out = suffix(&commands).apply(&original).unwrap();
+        assert_eq!(out.interfaces, original.interfaces);
+        assert_eq!(
+            out.boundary_regions.len(),
+            original.boundary_regions.len() + 2
+        );
+        // Check the meridian of each operation in physical coordinates.
+        for f in &out.boundary_regions[original.boundary_regions.len()..] {
+            let r = &f.region;
+            let p = out.parents.iter().find(|p| p.id == r.parent_id).unwrap();
+            let mut u = [rat(i128::from(r.upper), 1); 3];
+            u[1 - r.axis] = mean(r.domain[0]);
+            u[2] = mean(r.domain[1]);
+            let [x, _, z] = p.evaluate(u).unwrap().point.map(|x| x.to_f64().unwrap());
+            let (d, s, bevel, id) = if x < 40. {
+                (x - 20., 1., a, "feature-3")
+            } else {
+                (60. - x, 0.5, b, "feature-4")
+            };
+            assert_eq!(f.lineage.field("operation_id").unwrap().text().unwrap(), id);
+            let h = z - 4.;
+            assert!(d > 0. && d < s && h > 0. && h < s);
+            let residual = if bevel {
+                d + h - s
+            } else {
+                (d - s).hypot(h - s) - s
+            };
+            assert!(residual.abs() < 1e-10);
+        }
+    }
+    let mut posed = original.clone();
+    for p in &mut posed.parents {
+        for h in &mut p.controls {
+            let [x, y, z, w] = *h;
+            *h = [2 * z + 31 * w, 2 * x - 5 * w, 2 * y + 7 * w, w];
+        }
+    }
+    let transformed = suffix(&[
+        op(34, false, "2", &[("F2:-y|F2:-x", [39, 35, 57])]),
+        op(35, true, "1", &[("F2:+y|F2:-x", [39, 115, 57])]),
+    ])
+    .apply(&posed)
+    .unwrap();
+    assert_eq!(transformed.interfaces, original.interfaces);
+    let joint = suffix(&[op(3, false, "1", &[left, back])])
+        .apply(&original)
+        .unwrap();
+    assert_eq!(
+        joint.boundary_regions.len(),
+        original.boundary_regions.len() + 2
+    );
+    for pick in [
+        left,
+        back,
+        ("F2:-x|F2:-z", [60, 25, 4]),
+        ("F2:+x|F2:-z", [60, 25, 5]),
+        ("F2:+x|F2:+z", [60, 25, 4]),
+    ] {
+        assert!(suffix(&[first.clone(), op(4, true, "1", &[pick])])
+            .apply(&original)
+            .is_err());
+    }
+    assert_eq!(doc, original.to_json());
+}
+#[test]
+fn public_separate_annular_edits() {
+    let body = built(include_str!(
+        "regressions/closed_arc_columns/cases/counterbored_plate.export.json"
+    ));
+    let out = suffix(&[
+        op(10, false, "1", &[("F3:bottom|F3:side", [15, 10, 5])]),
+        op(11, true, "1", &[("F5:bottom|F5:side", [15, 40, 5])]),
+    ])
+    .apply(&body)
+    .unwrap();
+    assert_eq!(body.interfaces, out.interfaces);
+    assert_eq!(body.parents.len(), out.parents.len());
+    for operation in ["feature-10", "feature-11"] {
+        assert!(out.boundary_regions.iter().any(|w| w
+            .lineage
+            .field("operation_id")
+            .and_then(Json::text)
+            == Ok(operation)));
+    }
+}

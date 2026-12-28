@@ -1,5 +1,23 @@
 # Project status
 
+**28 December 2026 · Capability · Ordered floor finishes.**
+The [floor edit](capabilities/compact-floor-round.md) resolves named
+straight or circular wall chains on a sharp two-level source. Adjacent
+sides can be requested together. Separate operations can mix fillets and
+chamfers on disjoint chains. Opposite fillets use a knot in the intervening
+wall when necessary. Reuse of a changed edge or corner is refused before
+publication. The previous single smooth loop remains available. The seven
+public compact tests passed. Twelve targeted STEP pairs including different
+radii and separate counterbores gave one valid solid each and zero measured
+directed material differences in OCCT. No generated campaign or T3.
+The [support correction](capabilities/parent-spline-analysis.md) is in this
+stack. On the supplied one-corner R1 check, increasing support transfer
+from two to four contacts at 12 mm changed strain energy from 6.369648 to 6.369658
+N mm. Reducing spacing to 6 mm gave 6.481668 N mm. The
+reported 6.71547 Tet10 value remains above both. This sensitivity check
+does not exclude locking elsewhere. No stress qualification, default
+switch, merge or owner decision.
+
 **28 December 2026 · Capability · Support propagation.**
 The [parent space](capabilities/parent-spline-analysis.md) grades the free
 neighbor touching a clamp along the same side. Only support knots continue
@@ -190,7 +208,7 @@ stress remain open. No owner decision is needed for this isolated work.
 | Loaded step | [Directional grading](capabilities/column-elasticity.md#optional-directional-grading-at-a-loaded-step) on a shared trace at a loaded level | Explicit offline experiment. Twelve focused tests pass including 50 generated steps in two frames. [Independent comparison](results/pressure-shoulder-review/README.md) replicated. No stress admission. |
 | Horizontal loads | [Explicit cubic cap groups](capabilities/column-elasticity.md#optional-pressure-on-horizontal-caps) | Offline. No automatic host identity or stress admission. [Independent FEM study](results/column-face-loads/README.md) includes the unstable first pair and the separate follow-up. |
 | Parent spline field | [Native cubic elasticity](capabilities/parent-spline-analysis.md) · direct 3D geometry, strong partial traces, local support grading and curved pressure | Offline, regular parents only. No desktop routing or local peak qualification. |
-| Pocket floor round | [Closed straight and circular wall chains](capabilities/compact-floor-round.md) · offline Rust, seeded cases, STEP and analysis replay | Two-level extrusions with supported mitered profile intersections. No rolling corner patches. |
+| Pocket floor finishes | [Named straight and circular wall chains](capabilities/compact-floor-round.md) · ordered rounds and chamfers, miters, STEP and parent analysis | Two common levels. No subsequent edit on a changed edge or corner, no rolling corner patch. |
 | FieldCraft adapter | [Host library](capabilities/column-elasticity.md#optional-fieldcraft-host-library) · [step method decision](decisions/2026-12-27-fieldcraft-step.md) · [isolated fork](https://github.com/jeffwitz/fieldcraft/tree/review/iga-source) | 16 focused Rust tests pass. Whole horizontal and vertical planes and axial cylinders, translations, symmetry and frictionless axis planes, pressure, traction, total force and gravity. One regular column body, linear isotropic static only. |
 | Installed study | [Saved design to FieldCraft](capabilities/column-study.md) · Six installed replays, including three edits | Optional desktop companion. No automatic live update or stress admission. |
 | Private review | [Local count and eight saved-design slots](capabilities/private-column-replay.md) | Six public checks and two transverse refusals only. Custodian retains held-out inputs. |

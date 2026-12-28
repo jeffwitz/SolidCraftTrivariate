@@ -18,7 +18,7 @@ pub struct Finish {
     pub bevel: bool,
 }
 
-struct Chart<'a> {
+pub(super) struct Chart<'a> {
     p: &'a Parent,
     start: usize,
     tall: bool,
@@ -57,7 +57,7 @@ impl Chart<'_> {
         }
         Ok(row)
     }
-    fn spans(&self, r: &BoundaryRegion) -> Result<Vec<Vec<usize>>> {
+    pub(super) fn spans(&self, r: &BoundaryRegion) -> Result<Vec<Vec<usize>>> {
         let a = 1 - r.axis;
         let p = self.p.degrees[a];
         let k = &self.p.knots[a];
@@ -190,7 +190,10 @@ impl Plan {
     }
 }
 
-fn charts<'a>(body: &'a WideNurbsBody, e: &Edit) -> Result<(BTreeMap<String, Chart<'a>>, usize)> {
+pub(super) fn charts<'a>(
+    body: &'a WideNurbsBody,
+    e: &Edit,
+) -> Result<(BTreeMap<String, Chart<'a>>, usize)> {
     let mut c = BTreeMap::new();
     let mut start = 0;
     for p in &body.parents {
@@ -299,12 +302,74 @@ pub(super) fn walls(body: &WideNurbsBody, e: &Edit, floor: &str) -> Result<BTree
     Ok(ids)
 }
 
+// A free straight span between two round ends would inherit zero
+// vertical speed along its entire foot. Give its middle an independent
+// rise. The knot is inside a parent, never a new CAD interface.
+fn separate_stops(
+    body: &WideNurbsBody,
+    e: &Edit,
+    selected: &BTreeMap<usize, Finish>,
+) -> Result<WideNurbsBody> {
+    let (charts, _) = charts(body, e)?;
+    let mut ends = BTreeSet::new();
+    let mut free = Vec::new();
+    for (id, w) in body.boundary_regions.iter().enumerate() {
+        let r = &w.region;
+        if r.axis >= 2 || r.domain[1] != [e.contact, Ratio::one()] {
+            continue;
+        }
+        let a = &charts[&r.parent_id];
+        if !a.tall {
+            continue;
+        }
+        let axis = 1 - r.axis;
+        for span in a.spans(r)? {
+            let xy = |i: usize| affine(&e.frame.xy(a.p.controls[i * a.p.shape[2]]));
+            let points = [xy(span[0]), xy(span[span.len() - 1])];
+            if let Some(f) = selected.get(&id) {
+                if !f.bevel {
+                    ends.extend(points);
+                }
+            } else {
+                let [lo, hi] = [span[0], span[span.len() - 1]].map(|i| {
+                    let ix = if axis == 0 {
+                        i / a.p.shape[1]
+                    } else {
+                        i % a.p.shape[1]
+                    };
+                    rational(a.p.knots[axis][ix + a.p.degrees[axis]])
+                });
+                free.push((r.parent_id.clone(), axis, (lo + hi) / q(2), points));
+            }
+        }
+    }
+    let mut out = body.clone();
+    for (id, axis, t, points) in free {
+        if points.iter().all(|x| ends.contains(x)) {
+            let p = out
+                .parents
+                .iter_mut()
+                .find(|p| p.id == id)
+                .ok_or("missing stop parent")?;
+            let k = stored_ratio(t).map_err(|_| "stop knot overflow")?;
+            if !p.knots[axis].contains(&k) {
+                *p = p
+                    .insert_knot(axis, k, p.degrees[axis])
+                    .map_err(|_| "cannot separate rounded ends")?;
+            }
+        }
+    }
+    Ok(out)
+}
+
 pub(super) fn build(
     body: &WideNurbsBody,
     e: &Edit,
     selected: &BTreeMap<usize, Finish>,
 ) -> Result<WideNurbsBody> {
     require(!selected.is_empty(), "no selected wall")?;
+    let refined = separate_stops(body, e, selected)?;
+    let body = &refined;
     let (c, size) = charts(body, e)?;
     let mut plan = Plan::default();
     let mut out = body.clone();

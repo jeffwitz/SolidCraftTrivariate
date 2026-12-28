@@ -16,7 +16,9 @@ use num_traits::{Signed, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod junction;
-use junction::Finish;
+pub(super) use junction::Finish;
+mod selection;
+pub(super) use selection::{replay, Pick};
 type Result<T> = std::result::Result<T, &'static str>;
 type Point = [Q; 4];
 fn q(n: i128) -> Q {
@@ -312,63 +314,7 @@ pub fn round_floor(
     op: &str,
     radius: Ratio,
 ) -> Result<WideNurbsBody> {
-    body.validate_structure()?;
-    body.validate_interface_orientation()?;
-    require(
-        body.embedded_edges.is_empty() && !op.is_empty() && radius.numerator() > 0,
-        "expected sharp body, identity and positive radius",
-    )?;
-    let frame = Frame::new(body.parents.first().ok_or("empty body")?)?;
-    let mut heights = BTreeMap::new();
-    for p in &body.parents {
-        heights.insert(p.id.clone(), frame.heights(p)?);
-    }
-    let [base, z] = body
-        .boundary_regions
-        .iter()
-        .find(|f| f.feature == floor && f.region.axis == 2 && f.region.upper)
-        .and_then(|f| heights.get(&f.region.parent_id))
-        .ok_or("missing floor")?
-        .clone();
-    let top = heights
-        .values()
-        .map(|h| h[1].clone())
-        .max()
-        .ok_or("no stock")?;
-    let r = rational(radius);
-    require(
-        &z + &r < top
-            && heights
-                .values()
-                .all(|v| v[0] == base && (v[1] == z || v[1] == top)),
-        "incompatible levels or depth",
-    )?;
-    let frac = |t: Q| stored_ratio((t - &base) / (&top - &base)).map_err(|_| "knot overflow");
-    let edit = Edit {
-        frame,
-        contact: frac(z.clone())?,
-        end: frac(&z + &r)?,
-        base,
-        floor: z.clone(),
-        top,
-        radius: r,
-        half: Ratio::new(1, 2)?,
-        local_rise: body.boundary_regions.iter().any(|w| {
-            w.region.axis == 2
-                && w.region.upper
-                && w.feature != floor
-                && heights[&w.region.parent_id][1] == z
-        }),
-    };
-    if body.boundary_regions.iter().any(|f| {
-        f.lineage.field("operation_id").and_then(Json::text) == Ok(op)
-            || f.lineage
-                .field("operation_ids")
-                .and_then(Json::items)
-                .is_ok_and(|ids| ids.iter().any(|k| k.text() == Ok(op)))
-    }) {
-        return Err("duplicate operation");
-    }
+    let (edit, heights) = context(body, floor, op, radius)?;
     let (sides, corners) = match supports(body, &edit, &heights, floor)
         .and_then(|s| Ok((s.clone(), continuation(body, &edit, &s, &heights)?)))
     {
@@ -617,4 +563,70 @@ fn continuation(
         }
     }
     Ok(shifts)
+}
+
+fn context(
+    body: &WideNurbsBody,
+    floor: &str,
+    op: &str,
+    radius: Ratio,
+) -> Result<(Edit, BTreeMap<String, [Q; 2]>)> {
+    body.validate_structure()?;
+    body.validate_interface_orientation()?;
+    require(
+        body.embedded_edges.is_empty() && !op.is_empty() && radius.numerator() > 0,
+        "expected sharp body, identity and positive radius",
+    )?;
+    let frame = Frame::new(body.parents.first().ok_or("empty body")?)?;
+    let mut heights = BTreeMap::new();
+    for p in &body.parents {
+        heights.insert(p.id.clone(), frame.heights(p)?);
+    }
+    let [base, z] = body
+        .boundary_regions
+        .iter()
+        .find(|f| f.feature == floor && f.region.axis == 2 && f.region.upper)
+        .and_then(|f| heights.get(&f.region.parent_id))
+        .ok_or("missing floor")?
+        .clone();
+    let top = heights
+        .values()
+        .map(|h| h[1].clone())
+        .max()
+        .ok_or("no stock")?;
+    let r = rational(radius);
+    require(
+        &z + &r < top
+            && heights
+                .values()
+                .all(|v| v[0] == base && (v[1] == z || v[1] == top)),
+        "incompatible levels or depth",
+    )?;
+    let frac = |t: Q| stored_ratio((t - &base) / (&top - &base)).map_err(|_| "knot overflow");
+    let edit = Edit {
+        frame,
+        contact: frac(z.clone())?,
+        end: frac(&z + &r)?,
+        base,
+        floor: z.clone(),
+        top,
+        radius: r,
+        half: Ratio::new(1, 2)?,
+        local_rise: body.boundary_regions.iter().any(|w| {
+            w.region.axis == 2
+                && w.region.upper
+                && w.feature != floor
+                && heights[&w.region.parent_id][1] == z
+        }),
+    };
+    if body.boundary_regions.iter().any(|f| {
+        f.lineage.field("operation_id").and_then(Json::text) == Ok(op)
+            || f.lineage
+                .field("operation_ids")
+                .and_then(Json::items)
+                .is_ok_and(|ids| ids.iter().any(|k| k.text() == Ok(op)))
+    }) {
+        return Err("duplicate operation");
+    }
+    Ok((edit, heights))
 }

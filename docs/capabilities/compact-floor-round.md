@@ -1,4 +1,4 @@
-# Round a closed pocket floor in the existing NURBS parents
+# Fillets and chamfers on an extruded floor in the original parents
 
 Capability · Offline construction on the audited wide body. The caller supplies
 a floor design face, a fresh operation identity and a positive rational radius.
@@ -59,15 +59,41 @@ the generated test, separate from the named replay.
 
 ## SolidCraft history
 
-The optional adapter removes exactly one final active automatic fillet
-from a private copy of a timeline. It requires a literal millimetre
-radius, keep-edges mode and one named seed edge. Both incident operation
-identities must belong to one unique upward design face. Resolve that
-face again on every rebuild. Missing, reused or ambiguous lineage, an
-unsupported expression or direction and edits after the fillet are out
-of scope. Build the prefix with the ordinary column operator. A geometric
-check against the rebuilt host shape is still required before a solve.
-No geometric search creates a persistent identity.
+FloorRound splits the contiguous terminal sequence of active automatic
+fillets and equal-distance chamfers from a private timeline. Use literal
+positive sizes in millimetres. Fillets require automatic turn and keep-edges
+overflow. Rebuild the sharp prefix with the ordinary column operator.
+
+For each named edge require unambiguous ownership of one upward design
+face by the two incident operations. Verify the cap and wall roles, then
+the exact 3D edge witness against the appropriate segment or circular arc.
+The directions of Cartesian wall names must agree with the tool normals.
+A missing witness is admissible only when the matching wall carries the
+whole tangent loop. Walk shared endpoints with the same oriented normal.
+A sharp turn terminates propagation. Select adjacent edges together for
+a common miter. Separate operations may not reuse a wall or meet at a
+previously changed vertex. Reject a selected region that straddles a
+sharp turn. A new edge created by an earlier fillet is outside the contract.
+
+Resolve every operation on the immutable original complex and check every
+accumulated prefix. Build all affected traces together, including disjoint
+floors at a common height. Keep an individual operation identity, profile
+and size per treated wall. A bevel has linear inset plus rise equal to its
+distance, represented rationally with the same height weights as the round.
+The maximum requested size fixes a shared station only. It never replaces
+the local size. Refusal returns no partial body. Validate the rebuilt host
+against the result before analysis. No silent fallback to a sharp model.
+
+When two round ends bound an untreated span, add an internal knot at
+its midpoint before resolving heights. A free middle rise avoids imposing
+a zero vertical derivative on the entire free edge. Recheck both sides
+of the knot with the same determinant and trace requirements.
+
+The two-argument compact_floor example takes a saved timeline export
+followed by an output stem. The six-argument form still consumes an
+audited sharp body and a full floor selection. Use the named tests
+public_ordered_finishes and public_separate_annular_edits for transformed
+histories, distinct distances, partial chains, repeats and ambiguous picks.
 
 ## Geometry and regularity
 

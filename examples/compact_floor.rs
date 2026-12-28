@@ -5,20 +5,32 @@ use solidcraft_trivariate::{
 };
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
-    let [input, floor, operation, num, den, stem] = args.as_slice() else {
-        return Err(
-            "expected input.body.json floor_face operation_id radius_num radius_den output_stem"
+    let (source, body, stem) = match args.as_slice() {
+        [input, stem] => {
+            use solidcraft_trivariate::section_patches::{
+                columns::placed_cells_wide, floor_history::FloorRound,
+            };
+            let doc = parse(&std::fs::read_to_string(input)?)?;
+            let (prefix, edits) = FloorRound::split(&doc)?.ok_or("no terminal finishes")?;
+            let source = placed_cells_wide(&prefix, None)?.0.body;
+            let body = edits.apply(&source)?;
+            (source, body, stem)
+        }
+        [input, floor, operation, num, den, stem] => {
+            let source = WideNurbsBody::from_json(&parse(&std::fs::read_to_string(input)?)?)?;
+            let body = round_floor(
+                &source,
+                floor,
+                operation,
+                Ratio::new(num.parse()?, den.parse()?)?,
+            )?;
+            (source, body, stem)
+        }
+        _ => return Err(
+            "expected timeline.json stem or body.json floor operation numerator denominator stem"
                 .into(),
-        );
+        ),
     };
-    let raw = parse(&std::fs::read_to_string(input)?)?;
-    let source = WideNurbsBody::from_json(&raw)?;
-    let body = round_floor(
-        &source,
-        floor,
-        operation,
-        Ratio::new(num.parse()?, den.parse()?)?,
-    )?;
     let doc = body.to_json();
     let read = WideNurbsBody::from_json(&parse(&doc.to_string())?)?;
     let audit = read.validate_structure()?;

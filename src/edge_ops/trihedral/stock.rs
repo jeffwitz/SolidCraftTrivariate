@@ -19,7 +19,7 @@ fn coord(v: &WideNurbsVolume, corner: [bool; 3]) -> Point {
     )];
     from_fn(|k| Q::new(c[k].into(), c[3].into()))
 }
-fn ray(v: &WideNurbsVolume, corner: [bool; 3], axis: usize) -> Point {
+pub(super) fn ray(v: &WideNurbsVolume, corner: [bool; 3], axis: usize) -> Point {
     let mut other = corner;
     other[axis] = !other[axis];
     let (a, b) = (coord(v, corner), coord(v, other));
@@ -178,4 +178,51 @@ pub(super) fn metadata(f: &DesignBoundaryRegion) -> Json {
         fields.remove("source_parameter_axis");
     }
     m
+}
+
+// This frame describes the parameter box, never a world-space distance.
+impl<'a> Stock<'a> {
+    pub(super) fn chart(
+        body: &'a WideNurbsBody,
+        parent: &WideNurbsVolume,
+        upper: [bool; 3],
+        fractions: Point,
+    ) -> Result<Self> {
+        if fractions.iter().any(|f| f <= &Q::zero() || f >= &Q::one()) {
+            return Err("junction fractions must lie strictly inside the parent");
+        }
+        let domain = parent
+            .domain()
+            .map_err(|_| "invalid source domain")?
+            .map(|d| d.map(rational));
+        let origin = from_fn(|k| domain[k][usize::from(upper[k])].clone());
+        let step = from_fn(|k| {
+            from_fn(|j| {
+                if k == j {
+                    (&domain[k][usize::from(!upper[k])] - &origin[k]) * &fractions[k]
+                } else {
+                    Q::zero()
+                }
+            })
+        });
+        let limit = fractions.map(|f| f.recip());
+        let mut s = Self {
+            origin,
+            step,
+            limit: limit.clone(),
+            faces: BTreeMap::new(),
+        };
+        let full = Tile {
+            lo: from_fn(|_| Q::zero()),
+            hi: limit,
+            axes: from_fn(|i| (i, !upper[i])),
+        };
+        for f in &body.boundary_regions {
+            s.label(&full, f)?;
+        }
+        if s.faces.len() != 6 {
+            return Err("incomplete chart boundary");
+        }
+        Ok(s)
+    }
 }

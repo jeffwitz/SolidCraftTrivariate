@@ -1,5 +1,16 @@
 # Project status
 
+**28 December 2026 · Capability · Junctions in curved native parents.**
+[Mapped junctions](capabilities/trihedral-chamfer.md#mapped-junction-on-curved-supports)
+preserve exact NURBS restrictions on an isolated parent with a global
+injectivity certificate. The three trims are parameter fractions. The
+millimetre chamfer remains restricted to orthogonal stock. The separate
+entry point passed 50 rational nets and their similarity copies. FreeCAD
+read one valid saddle solid at the independent volume of 41,930.97075 mm³.
+The native solve balanced the analytic pressure vector on the curved cap.
+Local stresses, physical rolling trims and continuation across parent
+seams remain open. No change to a default, host command or tolerance.
+
 **28 December 2026 · Capability · Qualification of PRs 365 through 368.**
 [Merge 42f0d5d1b](https://github.com/jeffwitz/SolidCraftTrivariate/commit/42f0d5d1b0a2350422f1f19863aeaf24432bf12c)
 preserves all four commits and the exact tree of

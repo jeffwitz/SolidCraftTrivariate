@@ -1,8 +1,12 @@
 //! Offline atomic construction. Write the new native body to stdout.
 //! Arguments: body.json parent corner-bits dx dy dz operation-id [--step].
-//! Each setback is an integer or a fraction of a millimetre.
+//! Prefix with --mapped for fractions of the source parameter domain instead of mm.
+//! Supply integers or rational numbers in the selected convention.
 use solidcraft_trivariate::{
-    constraint_system::Ratio, edge_ops::trihedral::chamfer, json::parse, nurbs_body::WideNurbsBody,
+    constraint_system::Ratio,
+    edge_ops::trihedral::{chamfer, mapped_junction},
+    json::parse,
+    nurbs_body::WideNurbsBody,
 };
 fn setback(s: &str) -> Result<Ratio, Box<dyn std::error::Error>> {
     let (a, b) = s.split_once('/').unwrap_or((s, "1"));
@@ -10,6 +14,12 @@ fn setback(s: &str) -> Result<Ratio, Box<dyn std::error::Error>> {
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args: Vec<_> = std::env::args().skip(1).collect();
+    let op_fn = if args.first().is_some_and(|s| s == "--mapped") {
+        args.remove(0);
+        mapped_junction
+    } else {
+        chamfer
+    };
     let step = args.len() == 8 && args.last().is_some_and(|s| s == "--step");
     if step {
         args.pop();
@@ -24,7 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("invalid corner selection".into());
     }
     let source = WideNurbsBody::from_json(&parse(&std::fs::read_to_string(path)?)?)?;
-    let result = chamfer(
+    let result = op_fn(
         &source,
         parent,
         bits.map(|b| b == b'1'),

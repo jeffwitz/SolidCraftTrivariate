@@ -75,16 +75,54 @@ pub fn construct(
 ) -> Result<Envelope> {
     let s = setup(body, parent, k, upper, station, radius, pieces)?;
     let model = fit::model(&s, degree)?;
+    certify_model(&s, model, degree, pieces, &mut None)
+}
+
+fn certify_model(
+    s: &Setup,
+    model: Model,
+    degree: usize,
+    pieces: usize,
+    previous: &mut Option<[I; 6]>,
+) -> Result<Envelope> {
     let (degrees, controls) = surface::patch(&s.frame, &model)?;
-    let trims = surface::trims(&s, &model, degree)?;
-    let (max_contact_deviation_mm, max_deviation_mm) = proof::certify(&s, &model, pieces)?;
+    let trims = surface::trims(s, &model, degree)?;
+    let (max_contact_deviation_mm, max_deviation_mm) = proof::certify(s, &model, pieces, previous)?;
     Ok(Envelope {
         degrees,
         controls,
         trims,
-        radius: s.frame.radius,
+        radius: s.frame.radius.clone(),
         max_contact_deviation_mm,
         max_deviation_mm,
         proof_intervals: pieces,
     })
+}
+
+// Use one frame and carry the endpoint enclosure across all span breaks.
+pub(super) fn smooth(
+    body: &WideNurbsBody,
+    parent: &str,
+    k: usize,
+    upper: [bool; 2],
+    station: [Ratio; 2],
+    radius: Ratio,
+    pieces: usize,
+    spans: usize,
+) -> Result<Vec<Envelope>> {
+    let count = pieces
+        .checked_mul(spans)
+        .ok_or("invalid contact path budget")?;
+    let mut s = setup(body, parent, k, upper, station, radius, count)?;
+    let nets = fit::quadratic(&s, spans)?;
+    let step = (&s.hi - &s.lo) / Q::from_integer(spans.into());
+    let mut previous = None;
+    let mut result = Vec::with_capacity(spans);
+    for net in nets {
+        s.hi = &s.lo + &step;
+        let model = fit::project(&s, &net)?;
+        result.push(certify_model(&s, model, 2, pieces, &mut previous)?);
+        s.lo = s.hi.clone();
+    }
+    Ok(result)
 }

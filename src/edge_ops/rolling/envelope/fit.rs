@@ -52,16 +52,20 @@ pub(super) fn model(s: &Setup, degree: usize) -> Result<Model> {
         .map(|i| sample(s, &s.lo + (&s.hi - &s.lo) * Q::new(i.into(), degree.into())))
         .collect::<Result<Vec<_>>>()?;
     let net = interpolate_line(&samples)?;
+    project(s, &net.iter().map(rounded).collect::<Vec<_>>())
+}
+
+type Sample = [Q; 11];
+fn rounded(p: &Sample) -> Sample {
     // Bound the size of the proposal. No rounding is applied to source
     // controls or the exact composition with either support.
     let factor = Q::from_integer((1_u64 << 29).into());
-    let field = |k: usize| {
-        bernstein_to_power(
-            &net.iter()
-                .map(|p| (&p[k] * &factor).round() / &factor)
-                .collect::<Vec<_>>(),
-        )
-    };
+    from_fn(|k| (&p[k] * &factor).round() / &factor)
+}
+
+pub(super) fn project(s: &Setup, net: &[Sample]) -> Result<Model> {
+    let field =
+        |k: usize| bernstein_to_power(&net.iter().map(|p| p[k].clone()).collect::<Vec<_>>());
     let x: [P; 6] = from_fn(field);
     let w = field(6);
     let u = vec![s.lo.clone(), &s.hi - &s.lo];
@@ -72,4 +76,37 @@ pub(super) fn model(s: &Setup, degree: usize) -> Result<Model> {
         w,
         rails: [a, b],
     })
+}
+
+// Local quadratic interpolation proposes a middle pole per span. Share
+// the average of adjacent *rounded* middle poles at every internal knot.
+// Uniform spacing makes both one-sided derivatives identical exactly.
+pub(super) fn quadratic(s: &Setup, spans: usize) -> Result<Vec<[Sample; 3]>> {
+    let samples = (0..=2 * spans)
+        .map(|i| {
+            sample(
+                s,
+                &s.lo + (&s.hi - &s.lo) * Q::new(i.into(), (2 * spans).into()),
+            )
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let mid: Vec<Sample> = samples
+        .windows(3)
+        .step_by(2)
+        .map(|a| {
+            rounded(&from_fn(|k| {
+                int(2) * &a[1][k] - (&a[0][k] + &a[2][k]) / int(2)
+            }))
+        })
+        .collect();
+    let end = |i: usize| {
+        if i == 0 || i == spans {
+            rounded(&samples[2 * i])
+        } else {
+            from_fn(|k| (&mid[i - 1][k] + &mid[i][k]) / int(2))
+        }
+    };
+    Ok((0..spans)
+        .map(|i| [end(i), mid[i].clone(), end(i + 1)])
+        .collect())
 }

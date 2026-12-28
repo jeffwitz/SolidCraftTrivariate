@@ -97,13 +97,18 @@ fn surface_error(m: &Model, g: &[Q; 3], e: &Q, c: &Q) -> Result<Q> {
     Ok(worst / lo.min(Q::one()))
 }
 
-pub(super) fn certify(s: &Setup, m: &Model, pieces: usize) -> Result<(Q, Q)> {
+pub(super) fn certify(
+    s: &Setup,
+    m: &Model,
+    pieces: usize,
+    previous: &mut Option<[I; 6]>,
+) -> Result<(Q, Q)> {
     let res = residual(m, &s.frame.metric)?;
     let controls =
         m.x.iter()
             .map(|p| bern(p, degree(p)))
             .collect::<Result<Vec<_>>>()?;
-    let mut previous = None;
+
     let (mut contact, mut center) = (Q::zero(), Q::zero());
     let limit = Q::new(APPROX.numerator.into(), APPROX.denominator.into());
     for j in 0..pieces {
@@ -123,7 +128,7 @@ pub(super) fn certify(s: &Setup, m: &Model, pieces: usize) -> Result<(Q, Q)> {
         if &contact * &s.frame.radius > limit {
             return Err("rolling trim exceeds distance budget");
         }
-        previous = Some(tube.right);
+        *previous = Some(tube.right);
         enclose(
             &u,
             &s.pair,

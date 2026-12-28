@@ -5,6 +5,7 @@ of normal lengths. Numerical point probes cannot replace that proof.
 """
 
 import csv
+import json
 import sys
 from math import comb
 from fractions import Fraction
@@ -39,13 +40,48 @@ def basis(n, t):
     )
 
 
-def check(path):
+def surface_table(path, h, z):
     with open(path) as stream:
         rows = list(csv.DictReader(stream))
     n = max(int(r["i"]) for r in rows)
     net = np.array(
         [[float(Fraction(r[k])) for k in ("Xw", "Yw", "Zw", "w")] for r in rows]
     ).reshape(n + 1, 4, 4)
+    return np.einsum("ui,zj,ijk->uzk", basis(n, h), basis(3, z), net, optimize=True)
+
+
+def native_halves(path, h, z, exact):
+    """Read the actual external volume faces in the saved saddle body."""
+    from scipy.interpolate import BSpline
+
+    with open(path) as stream:
+        body = json.load(stream)
+    half = z[: len(z) // 2 + 1] * 2
+    pieces = {}
+    for face in body["boundary_regions"]:
+        if face["lineage"].get("role") != "rolling_surface":
+            continue
+        r = face["region"]
+        assert r["axis"] == 2 and not r["upper"]
+        parent, = [v for v in body["parents"] if v["id"] == r["parent"]]
+        net = np.array(parent["controls"], float).reshape(*parent["shape"], 4)
+        knots = [a / b for a, b in parent["knots"][0]]
+        line = BSpline(knots, net[:, :, 0], parent["degrees"][0])(h)
+        values = np.einsum("zj,ujk->uzk", basis(3, half), line)
+        # Determine which endpoint lies on which support by geometry alone.
+        ends = values[0, [0, -1]]
+        xyz = ends[:, :3] / ends[:, 3:]
+        gaps = np.linalg.norm(xyz[:, None] - exact[0, [0, -1]], axis=2)
+        end, wall = np.unravel_index(gaps.argmin(), gaps.shape)
+        assert wall not in pieces
+        pieces[wall] = values if end == wall else values[:, ::-1]
+    a, b = pieces[0], pieces[1]
+    np.testing.assert_allclose(a[:, -1, :3] / a[:, -1, 3:],
+                               b[:, 0, :3] / b[:, 0, 3:], rtol=0, atol=1e-12)
+    return np.concatenate([a, b[:, 1:]], axis=1)
+
+
+def check(path):
     h = np.linspace(0, 1, 1025)
     u = 0.2 + 0.6 * h
     x = np.stack([np.full_like(u, 2 / 36), u, np.full_like(u, 2 / 30)], axis=1)
@@ -65,7 +101,10 @@ def check(path):
     z = np.linspace(0, 1, 65)
     exact = np.einsum("zi,uik->uzk", basis(2, z), conic)
     exact /= 1 + 2 * (w[:, None, :] - 1) * z[None, :, None] * (1 - z[None, :, None])
-    spline = np.einsum("ui,zj,ijk->uzk", basis(n, h), basis(3, z), net, optimize=True)
+    if path.endswith(".json"):
+        spline = native_halves(path, h, z, exact)
+    else:
+        spline = surface_table(path, h, z)
     diff = np.linalg.norm(spline[:, :, :3] / spline[:, :, 3:] - exact, axis=2)
     print("Probe count", diff.size)
     print("Maximum contact discrepancy in mm", diff[:, [0, -1]].max())

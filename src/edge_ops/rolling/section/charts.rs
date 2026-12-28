@@ -141,13 +141,22 @@ impl Section<'_> {
             .collect())
     }
 
-    pub(super) fn build(&self, op: &str) -> Result<(Vec<Block>, Vec<WideNurbsVolume>)> {
+    pub(super) fn build(
+        &self,
+        op: &str,
+        uniform: bool,
+    ) -> Result<(Vec<Block>, Vec<WideNurbsVolume>)> {
         let mut cells = vec![];
         let mut parents = vec![];
         let order = self.env.trims[0].len() - 1;
         for (i, mut chart) in layout(&self.cut).into_iter().enumerate() {
             let (n, m) = match chart.kind {
-                Strip::Round(_) => (self.env.degrees[0].max(order), 3),
+                // The product of a quadratic weight and a bilinear support
+                // composed with two quadratic trims has degree at most six.
+                Strip::Round(_) => (
+                    self.env.degrees[0].max(if uniform { 3 * order } else { order }),
+                    3,
+                ),
                 Strip::Wall(_) => (2 * order, 2),
                 Strip::Core => (order, 2),
             };

@@ -1,5 +1,6 @@
 //! Contact diagnostics by default. --envelope <degree> prints the control
-//! table. --section <degree> <operation> [--step] builds a new solid.
+//! table. --smooth-section <spans> <operation> uses interior C1 knots.
+//! --section <degree> <operation> [--step] builds a new solid.
 use num_traits::ToPrimitive;
 use solidcraft_trivariate::{
     constraint_system::Ratio, edge_ops::rolling::certify_path, exact::bezier::Q, json::parse,
@@ -12,7 +13,8 @@ fn ratio(s: &str) -> Result<Ratio, Error> {
 }
 fn main() -> Result<(), Error> {
     let mut iter = std::env::args().skip(1).peekable();
-    let section = iter.peek().is_some_and(|s| s == "--section");
+    let smooth = iter.peek().is_some_and(|s| s == "--smooth-section");
+    let section = smooth || iter.peek().is_some_and(|s| s == "--section");
     let degree = if section || iter.peek().is_some_and(|s| s == "--envelope") {
         iter.next();
         Some(iter.next().ok_or("missing fit degree")?.parse::<usize>()?)
@@ -39,7 +41,13 @@ fn main() -> Result<(), Error> {
     let body = WideNurbsBody::from_json(&parse(&std::fs::read_to_string(path)?)?)?;
     if let Some(d) = degree {
         if let Some(op) = operation {
-            let section = solidcraft_trivariate::edge_ops::rolling::section::construct(
+            use solidcraft_trivariate::edge_ops::rolling::section;
+            let make = if smooth {
+                section::smooth
+            } else {
+                section::construct
+            };
+            let section = make(
                 &body,
                 parent,
                 axis.parse()?,

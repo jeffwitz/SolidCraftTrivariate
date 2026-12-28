@@ -2,6 +2,7 @@
 //! independent support stations. It never replaces a full-length parent.
 mod certify;
 mod charts;
+mod spans;
 use super::super::trihedral;
 use super::envelope::Envelope;
 use super::*;
@@ -128,6 +129,39 @@ pub fn construct(
     degree: usize,
     op: &str,
 ) -> Result<RoundedSection> {
+    build(body, parent, k, upper, op, || {
+        Ok(vec![super::envelope::construct(
+            body, parent, k, upper, station, radius, pieces, degree,
+        )?])
+    })
+}
+
+/// Keep a single set of parents over all equal station spans. Interior
+/// knots retain at least one continuous derivative. Proof count per span.
+pub fn smooth(
+    body: &WideNurbsBody,
+    parent: &str,
+    k: usize,
+    upper: [bool; 2],
+    station: [Ratio; 2],
+    radius: Ratio,
+    pieces: usize,
+    spans: usize,
+    op: &str,
+) -> Result<RoundedSection> {
+    build(body, parent, k, upper, op, || {
+        super::envelope::smooth(body, parent, k, upper, station, radius, pieces, spans)
+    })
+}
+
+fn build(
+    body: &WideNurbsBody,
+    parent: &str,
+    k: usize,
+    upper: [bool; 2],
+    op: &str,
+    envelopes: impl FnOnce() -> Result<Vec<Envelope>>,
+) -> Result<RoundedSection> {
     trihedral::identity(body, op)?;
     body.validate_structure()?;
     let source = body.parent(parent)?;
@@ -156,21 +190,39 @@ pub fn construct(
         [owner(0, false)?, owner(0, true)?],
         [owner(1, false)?, owner(1, true)?],
     ];
-    let env = super::envelope::construct(body, parent, k, upper, station, radius, pieces, degree)?;
-    let cut = layout(&env, upper)?;
-    let section = Section {
+    let patches = envelopes()?;
+    let cut = layout(&patches[patches.len() / 2], upper)?;
+    let section = |env| Section {
         source,
-        env: &env,
+        env,
         k,
         upper,
-        cut,
+        cut: cut.clone(),
         owners,
     };
-    let (cells, parents) = section.build(op)?;
-    let result = trihedral::sew_cells(&cells, parents, |face| section.label(face, op))?;
+    let first = section(&patches[0]);
+    let mut sets = vec![];
+    let mut cells = vec![];
+    for env in &patches {
+        let (reference, parents) = section(env).build(op, patches.len() > 1)?;
+        cells = reference;
+        sets.push(parents);
+    }
+    let parents = spans::join(sets)?;
+    let result = trihedral::sew_cells(&cells, parents, |face| first.label(face, op))?;
     Ok(RoundedSection {
         body: result,
-        max_deviation_mm: env.max_deviation_mm,
-        max_contact_deviation_mm: env.max_contact_deviation_mm,
+        max_deviation_mm: patches
+            .iter()
+            .map(|p| &p.max_deviation_mm)
+            .max()
+            .unwrap()
+            .clone(),
+        max_contact_deviation_mm: patches
+            .iter()
+            .map(|p| &p.max_contact_deviation_mm)
+            .max()
+            .unwrap()
+            .clone(),
     })
 }

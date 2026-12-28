@@ -1,6 +1,9 @@
 //! Trivariate continuity, similarity and exterior checks on warped solids.
 use solidcraft_trivariate::{
-    constraint_system::Ratio, edge_ops::rolling::section::construct, exact::bezier::Q, json::parse,
+    constraint_system::Ratio,
+    edge_ops::rolling::section::{construct, smooth},
+    exact::bezier::Q,
+    json::parse,
     nurbs_body::WideNurbsBody,
 };
 use std::array::from_fn;
@@ -74,7 +77,7 @@ fn saddle_replay_and_refusals() {
     assert_eq!(b.to_json(), before);
 }
 
-fn generate(start: usize, end: usize) {
+fn generate(start: usize, end: usize, knots: bool) {
     let mut seed = 9739u32 + start as u32;
     for n in start..end {
         let mut next = || {
@@ -96,7 +99,8 @@ fn generate(start: usize, end: usize) {
         let u = 3500 + next();
         let station = [r(u - 1, 10000), r(u + 1, 10000)];
         let apply = |body: &WideNurbsBody, scale| {
-            construct(
+            let make = if knots { smooth } else { construct };
+            make(
                 body,
                 &body.parents[0].id,
                 axis,
@@ -112,6 +116,9 @@ fn generate(start: usize, end: usize) {
         };
         let body = apply(&b, 1);
         verify(&body);
+        if knots {
+            verify_knots(&body, 2);
+        }
         let scale = 2 + next() % 5;
         let tr =
             |[x, y, z, w]: [i128; 4]| [scale * z + 3 * w, scale * x - 5 * w, scale * y + 7 * w, w];
@@ -134,13 +141,102 @@ fn generate(start: usize, end: usize) {
 }
 #[test]
 fn generated_first() {
-    generate(0, 17)
+    generate(0, 17, false)
 }
 #[test]
 fn generated_middle() {
-    generate(17, 34)
+    generate(17, 34, false)
 }
 #[test]
 fn generated_last() {
-    generate(34, 50)
+    generate(34, 50, false)
+}
+
+// Independent first differences of extracted Bézier rows. Each cell has
+// its own integer gauge. The inner layer supplies a unit weight.
+fn verify_knots(b: &WideNurbsBody, spans: usize) {
+    for p in &b.parents {
+        let n = p.degrees[0];
+        assert!(n <= 6);
+        for j in 1..spans {
+            let u = r(j as i128, spans as i128);
+            assert_eq!(p.knots[0].iter().filter(|&&k| k == u).count(), n - 1);
+        }
+        let pieces = p.extract_bezier().unwrap();
+        assert_eq!(pieces.len(), spans);
+        let width = p.shape[1] * p.shape[2];
+        for pair in pieces.windows(2) {
+            let a = &pair[0].block.controls;
+            let b = &pair[1].block.controls;
+            for j in 0..width {
+                for k in 0..4 {
+                    let left = |i: usize| Q::new(a[i * width + j][k].into(), a[1][3].into());
+                    let right = |i: usize| Q::new(b[i * width + j][k].into(), b[1][3].into());
+                    assert_eq!(left(n), right(0));
+                    assert_eq!(left(n) - left(n - 1), right(1) - right(0));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn smooth_replay_and_refusals() {
+    let source = stock();
+    let before = source.to_json();
+    let run = |spans, pieces| {
+        smooth(
+            &source,
+            &source.parents[0].id,
+            0,
+            [false; 2],
+            [r(4999, 10000), r(5001, 10000)],
+            r(2, 1),
+            pieces,
+            spans,
+            "round",
+        )
+    };
+    let body = run(3, 1).unwrap().body;
+    verify(&body);
+    verify_knots(&body, 3);
+    assert_eq!(
+        body,
+        WideNurbsBody::from_json(&parse(&body.to_json().to_string()).unwrap()).unwrap()
+    );
+    assert_eq!(
+        body.export_step_wide()
+            .unwrap()
+            .matches("MANIFOLD_SOLID_BREP(")
+            .count(),
+        1
+    );
+    assert!(run(0, 1).is_err());
+    assert!(run(2, 0).is_err());
+    assert!(run(usize::MAX, 2).is_err());
+    assert!(smooth(
+        &source,
+        &source.parents[0].id,
+        0,
+        [false; 2],
+        [r(1, 5), r(4, 5)],
+        r(2, 1),
+        512,
+        1,
+        "round"
+    )
+    .is_err());
+    assert_eq!(before, source.to_json());
+}
+#[test]
+fn smooth_generated_first() {
+    generate(0, 17, true)
+}
+#[test]
+fn smooth_generated_middle() {
+    generate(17, 34, true)
+}
+#[test]
+fn smooth_generated_last() {
+    generate(34, 50, true)
 }

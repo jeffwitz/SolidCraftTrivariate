@@ -1,5 +1,16 @@
 # Project status
 
+**28 December 2026 · Capability · Smooth rolling knots and direct loading.**
+[Station knots](capabilities/smooth-rolling-spans.md) keep the same eight
+design volumes at degree at most six. The entire selected saddle interval
+now passes the independent STEP and volume checks and a native pressure
+solve on the two fillet faces. Exact reinsertion certifies C1 at the
+interior knots. Four additional tests passed, including 50 seeded nets
+and similarity copies. The section still has purpose-built end cuts.
+Original end preservation, interacting edges, general rational volume
+continuation and local stress accuracy remain open. No owner decision,
+default route, solver or host change.
+
 **28 December 2026 · Capability · Closed sections on skew surfaces.**
 [Native section construction](capabilities/rounded-nurbs-section.md) now
 closes the bounded rolling surface on trilinear parents. The separate

@@ -1,5 +1,13 @@
 # Project status
 
+**28 December 2026 · Capability · SolidCraft terminal finishes.**
+The optional [placed export](capabilities/solidcraft-column-timeline.md#terminal-floor-history-in-the-placed-export)
+now replays named terminal finishes. The compiled component passed the
+93 installed-harness checks including the three incident histories.
+An earlier incomplete staging directory caused unrelated commands to run
+without their fixtures. The rerun included the full tests folder.
+No desktop install, native operand change, T3, merge or owner decision.
+
 **28 December 2026 · Capability · Mixed-degree native analysis.**
 [Native parents](capabilities/parent-spline-analysis.md#mixed-degree-regression)
 preserve fourth and fifth degrees in geometry, pressure, exact joins
@@ -267,7 +275,7 @@ stress remain open. No owner decision is needed for this isolated work.
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents and checked coefficient widths](capabilities/native-nurbs-volumes.md) | Explicit wide construction covers regular column charts, assembled incidence, JSON and split-edge STEP. Host storage remains i64. No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
 | Ordered cells | [History, arrangement and assembly](capabilities/material-cells.md) | Explicit `--cells`, `--cells-relative` and `--placed` (relative contacts, source continuity, hidden events, planar retries). General spline and plugin routes unchanged. |
-| SolidCraft columns | [History translator](capabilities/solidcraft-column-timeline.md) and decimal recipe intake | Candidate only. Require independent host verification. |
+| SolidCraft columns | [History translator](capabilities/solidcraft-column-timeline.md) and ordered floor history on placed export | Candidate only. Require independent host verification. |
 | Lot 2 | [Overlay and curved separation](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md), [cavity supports](capabilities/cavity-supports.md), [oblique gaps](capabilities/projected-hole-gaps.md), [smooth rims](capabilities/smooth-stock-collar.md) and [bounded curved and straight tools](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
 | Column heights | [Local closure](capabilities/column-height-closure.md) for affine extrusions | Offline. No global field qualification. |
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |

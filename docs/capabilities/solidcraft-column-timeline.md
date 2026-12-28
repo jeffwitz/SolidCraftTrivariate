@@ -42,6 +42,23 @@ All prior offline modes remain explicit. Use a fresh stem per run.
   No mechanical solve. Tests use three actual SolidCraft 0.63 exports,
   the public decimal pair and 50 seeded transformed block histories.
 
+## Terminal floor history in the placed export
+
+For the optional placed command check design omissions, preserve the
+complete raw timeline and replay the ordered active suffix with
+[the floor operator](compact-floor-round.md). The sharp prefix alone
+must satisfy the undisplaced contact rule. A rejected finish never
+falls back to the sharp prefix. Only an accepted body reaches STEP
+and the file writes. The response flag floor_finishes identifies
+successful replay. The native operand, default snapshot, constant-radius
+host controls and analysis status are unchanged. Geometric admissibility,
+tolerance and generated pose/refusal tests belong to the same kernel
+used offline. This adapter does not infer a radius law.
+
+Run `python3 tests/regressions/closed_arc_columns/rolling_plugin.py COMPONENT FRESH_DIRECTORY`
+for ordered host histories alongside the standard installed cases.
+Use the same installed command for a design without a terminal edit.
+
 ## Explicit active placed export
 
 On the review branch, pass {"build_placed":true} to snapshot-timeline.

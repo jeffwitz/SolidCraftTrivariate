@@ -218,6 +218,15 @@ and dimensions used for qualification.
 
 [Bracket edge treatment by axial knot insertion](../../docs/results/bracket-edge-knot-insertion.md)
 
+### Reviewing ordered floor finishes from a timeline
+
+The optional `snapshot-timeline` call with `{"build_placed":true}` exports the
+sharp history and its supported terminal rounds and chamfers as one
+candidate. Inspect `placed.body.json`, `placed.step` and the complete
+`placed.timeline.json` only after success. This separate review path
+does not edit the active body or grant permission to solve it. See the
+[history contract](../../docs/capabilities/solidcraft-column-timeline.md).
+
 ### Chamfering the floor of a circular blind pocket
 
 In the design workspace select an arc where the cylindrical wall meets the

@@ -178,3 +178,65 @@ of those 24 design volumes.
 The [optional analysis replay](../../scripts/experiments/compact_floor/README.md)
 uses this geometry without changing the saved parent net. It is scoped
 to one public study. The operator itself has no fixture dispatch.
+
+## Recovering the edge work
+
+| Starting point | Reuse and boundary |
+|---|---|
+| 7b9e4f977, preserved separately in d35b749cc | Extract the frame from the source and compose homogeneous profiles before normalization. The historical ruled sweep sampled a fitted moving frame and did not close the bracket. Do not copy its planner or its empirical tolerance. |
+| d47093492 and ad39960f3 | Three equal rounds on the old whole-cap construction produce a sphere tangent to three cylinders. The test three_fillet_vertex checks polynomial identities. A matching external corner may collapse one side at the cap. A blind floor also has a neighbor underneath. Collapsing its shared strip would change that interior interface. |
+| 0b0550d95, ea5c36e97, 4a8b19990 and a980cd4c4 | Independent setbacks, unequal meridians with a bound on the larger round, editable three-rail history and a common homogeneous scale. Retain the stock operator. The incident floor rule reuses the physical setbacks. Distinct constant sizes on separate edges do not specify a varying section on one rail. |
+| [Triangular fan](triangular-edge.md) | Build a treated section before extrusion. Preserve that compact alternative for longitudinal edges. It does not construct an interrupted spatial blend. |
+| [S3](../results/s3-native-edge-feasibility.md) | One specific rational wall already has a nonrational offset. A free-form wall can require a certified approximation and a different partition. No general rolling-ball solver follows from rational source data. |
+
+Historical rechecks on this stack used three_equal_fillets_meet_on_an_exact_sphere_tangent_to_three_cylinders,
+three_at_once_then_resize_one_rail and adjacent_rounds_replay_spline_directions_in_the_same_gauge.
+
+### Affine field on a physical contour
+
+The library entry point round_floor_varying takes a sharp wide body, a
+named closed floor, an unused operation identity and a FloorRadius.
+Use a positive rational reference radius at a specified point and a
+dimensionless in-plane gradient. At a wall point P the requested section
+radius is r(P) = r0 + g · (P − origin). This is a field in model space.
+It is independent of the speed of the curve and the ordering of its parents.
+A zero gradient calls the original constant operator. The varying route
+requires paired strips. It does not reinterpret any saved host feature.
+
+With P=C/W, write r=R/W. Bound the field by the positive-weight control
+hull on every span. Require a positive lower bound and an upper bound b
+below the available height and circular radii. Use b only for the common
+height knot and reference net. In an unchanged homogeneous scale the
+section is affine in r. Compute two nets before storage and form
+(W − R/b) H(0) + (R/b) H(b) in Bernstein arithmetic on each span.
+Multiply all coordinates on the full transverse row, including its
+weight. In particular, interpolating independently normalized nets or
+multiplying nodal radii by nodal normals gives a different surface.
+The contour degree can double while the number of parents stays fixed.
+
+At each station the meridian equation above holds with that station's
+radius. Both contact tangents are preserved. This specifies circular
+normal sections, with no assertion of a variable-ball envelope or
+higher-order continuity at a curvature break. Require the complete
+oriented interface check and the strict Bernstein certificate. Reject
+incompatible supports, exhausted curvature, nonpositive bounds, a
+gradient along the height, nonrepresentable coefficients and failed
+certificates atomically. No approximation allowance is consumed.
+
+The public_swept_radius test projects back to the original spine and
+checks the distance equation on both strips, transformations and
+refusals. Seed 20261228 defines 50 additional cases in generated_swept_radius.
+For an independent volume check integrate along the original outline.
+The added area per unit length is (1 − π/4) r² − κ (5/6 − π/4) r³,
+where κ is the inward curvature. This includes the area factor 1 − κd.
+The slot uses (35,25,4), 1 and (1/40,0,0). The rounded recess uses
+(40,25,4), 1 and (1/50,1/100,0). The resulting volumes were
+37749.89659257 and 33392.64996077 mm³ in both the integral and OCCT.
+
+After building the sharp input in the replay above, run
+
+```sh
+cargo run --locked --offline --profile iter --example compact_floor -- \
+  --varying "$work/sharp.body.json" 'composite/feature-2,feature-3,feature-4/end' \
+  finish 35 25 4 1 1/40 0 0 "$work/variable"
+```

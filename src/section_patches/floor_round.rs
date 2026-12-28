@@ -18,7 +18,9 @@ use std::collections::{BTreeMap, BTreeSet};
 mod junction;
 pub(super) use junction::Finish;
 mod selection;
+mod varying;
 pub(super) use selection::{replay, Pick};
+pub use varying::{round_floor_varying, FloorRadius};
 type Result<T> = std::result::Result<T, &'static str>;
 type Point = [Q; 4];
 fn q(n: i128) -> Q {
@@ -125,6 +127,7 @@ fn normals(chain: &[H], degree: usize, r: &Q) -> Result<Vec<[Q; 2]>> {
     Ok(result)
 }
 
+#[derive(Clone)]
 struct Edit {
     frame: Frame,
     base: Q,
@@ -161,6 +164,7 @@ impl Edit {
         side: Option<Side>,
         tall: bool,
         corners: &Corners,
+        law: Option<&FloorRadius>,
     ) -> Result<Parent> {
         let mut degrees = p.degrees;
         let mut knots = p.knots.clone();
@@ -182,6 +186,38 @@ impl Edit {
             knots[dir].extend([t, t]);
         }
         knots[dir].extend([Ratio::one(); 3]);
+        let mut net = self.rows(p, side, tall, corners, law, self)?;
+        if let (Some(face), Some(field)) = (side, law) {
+            let mut zero = self.clone();
+            zero.radius = q(0);
+            let origin = self.rows(p, side, tall, corners, law, &zero)?;
+            let axis = 1 - face.axis;
+            let factors = field.factors(self, p, face);
+            (shape, net) = varying::transport(shape, axis, degrees[axis], &origin, &net, &factors)?;
+            let d = degrees[axis];
+            let mut k = vec![Ratio::zero(); 2 * d + 1];
+            for i in (d + 1..knots[axis].len() - d - 1).step_by(d) {
+                k.extend(std::iter::repeat_n(knots[axis][i], 2 * d));
+            }
+            k.extend(std::iter::repeat_n(Ratio::one(), 2 * d + 1));
+            knots[axis] = k;
+            degrees[axis] = 2 * d;
+        }
+        Parent::from_exact(p.id.clone(), degrees, knots, shape, &net)
+            .map_err(|_| "round storage overflow")
+    }
+
+    // Build both reference nets before any integer normalization. Only
+    // the selected contour rows vary. Keep unrelated stations fixed.
+    fn rows(
+        &self,
+        p: &Parent,
+        side: Option<Side>,
+        tall: bool,
+        corners: &Corners,
+        law: Option<&FloorRadius>,
+        boundary: &Edit,
+    ) -> Result<Vec<Point>> {
         let mut net = vec![];
         if tall {
             let mut offsets = BTreeMap::new();
@@ -194,26 +230,37 @@ impl Edit {
                 let h = self.frame.xy(row[0]);
                 // At a separate recess the vertical station must stay on the
                 // original floor. Carry the rise as a third offset component.
+                let mut local;
+                let mut row_edit = self;
                 let (d, lift) = if let Some(n) = offsets.get(&i) {
+                    row_edit = boundary;
                     (n.clone(), q(1))
                 } else if let Some(n) = corners.get(&affine(&h)) {
+                    if let Some(law) = law {
+                        local = self.clone();
+                        local.radius = law.at(self, &h);
+                        row_edit = &local;
+                    }
                     ([&n[0] * &h[2], &n[1] * &h[2]], n[2].clone())
                 } else {
                     ([q(0), q(0)], q(0))
                 };
-                self.wall_row(&h, &d, if self.local_rise { lift } else { q(1) }, &mut net);
+                row_edit.wall_row(&h, &d, if self.local_rise { lift } else { q(1) }, &mut net);
             }
         } else {
             let face = side.ok_or("no strip")?;
             require(
-                !face.upper && p.shape[dir] == 2 && p.shape[2] == 2,
+                !face.upper && p.shape[face.axis] == 2 && p.shape[2] == 2,
                 "unsupported radial floor",
             )?;
+            let dir = face.axis;
+            let mut shape = p.shape;
+            shape[dir] = 5;
             let stride = if dir == 0 { p.shape[1] } else { 1 };
             let mut lines = BTreeMap::new();
             for (i, n) in face.offsets(p, self)? {
                 let mut line = vec![];
-                self.floor_rows(
+                boundary.floor_rows(
                     &self.frame.xy(p.controls[2 * i]),
                     &n,
                     &self.frame.xy(p.controls[2 * (i + stride)]),
@@ -226,8 +273,7 @@ impl Edit {
                 net.push(lines[&i][t * 2 + w].clone());
             }
         }
-        Parent::from_exact(p.id.clone(), degrees, knots, shape, &net)
-            .map_err(|_| "round storage overflow")
+        Ok(net)
     }
     fn wall_row(&self, edge: &H, d: &[Q; 2], lift: Q, net: &mut Vec<Point>) {
         let start = times(&self.frame.point(edge, &self.base), 10);
@@ -336,12 +382,25 @@ pub fn round_floor(
             return junction::build(body, &edit, &selected);
         }
     };
+    paired(body, floor, op, &edit, &heights, &sides, &corners, None)
+}
+
+fn paired(
+    body: &WideNurbsBody,
+    floor: &str,
+    op: &str,
+    edit: &Edit,
+    heights: &BTreeMap<String, [Q; 2]>,
+    sides: &Sides,
+    corners: &Corners,
+    law: Option<&FloorRadius>,
+) -> Result<WideNurbsBody> {
     let mut out = body.clone();
     for p in &mut out.parents {
         let tall = heights[&p.id][1] == edit.top;
         let side = sides.get(&p.id).copied();
         if tall || side.is_some() {
-            *p = edit.construct(p, side, tall, &corners)?;
+            *p = edit.construct(p, side, tall, corners, law)?;
         }
     }
     let mut seen = BTreeSet::new();

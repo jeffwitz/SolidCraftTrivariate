@@ -664,3 +664,167 @@ fn generated_ordered_bevel_corners() {
         );
     }
 }
+
+use solidcraft_trivariate::section_patches::floor_round::{round_floor_varying, FloorRadius};
+
+fn slope() -> FloorRadius {
+    FloorRadius {
+        origin: [rat(35, 1), rat(25, 1), rat(4, 1)],
+        radius: rat(1, 1),
+        gradient: [rat(1, 40), rat(0, 1), rat(0, 1)],
+    }
+}
+
+// Recover the original contact by radial projection onto the sharp outline.
+// No parameter correspondence to a particular parent is assumed.
+fn varying_loop(
+    body: &WideNurbsBody,
+    floor: &str,
+    bounds: [f64; 4],
+    rho: f64,
+    law: FloorRadius,
+    axis: usize,
+    scale: i128,
+    delta: [i128; 3],
+) {
+    let mut input = body.clone();
+    let mut posed = law;
+    for i in 0..3 {
+        let r = law.origin[i];
+        posed.origin[(i + axis) % 3] = rat(
+            r.numerator() * scale + delta[i] * r.denominator(),
+            r.denominator(),
+        );
+        posed.gradient[(i + axis) % 3] = law.gradient[i];
+    }
+    posed.radius = rat(law.radius.numerator() * scale, law.radius.denominator());
+    for p in &mut input.parents {
+        for h in &mut p.controls {
+            let g = *h;
+            for i in 0..3 {
+                h[(i + axis) % 3] = scale * g[i] + delta[i] * g[3];
+            }
+        }
+    }
+    input.parents.reverse();
+    let out = round_floor_varying(&input, floor, "vary", posed).unwrap();
+    assert_eq!(out.interfaces, input.interfaces);
+    assert!(out
+        .parents
+        .iter()
+        .map(|p| &p.id)
+        .eq(input.parents.iter().map(|p| &p.id)));
+    let [l, r, b, t] = bounds;
+    let scalar = |q: Ratio| q.numerator() as f64 / q.denominator() as f64;
+    let [cx, cy, z] = law.origin.map(scalar);
+    let [dx, dy, _] = law.gradient.map(scalar);
+    let mut seen = [false; 2];
+    let mut range = [f64::INFINITY, f64::NEG_INFINITY];
+    for f in &out.boundary_regions {
+        if f.feature != "feature/vary/floor-round" {
+            continue;
+        }
+        let a = &f.region;
+        seen[usize::from(a.axis == 2)] = true;
+        let p = out.parents.iter().find(|p| p.id == a.parent_id).unwrap();
+        for i in 0..5 {
+            let mut u = [rat(i128::from(a.upper), 1); 3];
+            let mut domains = a.domain.into_iter();
+            for (j, v) in u.iter_mut().enumerate() {
+                if j == a.axis {
+                    continue;
+                }
+                let [lo, hi] = domains.next().unwrap();
+                *v = match i {
+                    0 => lo,
+                    1 => hi,
+                    2 => mean([lo, hi]),
+                    3 => mean([lo, mean([lo, hi])]),
+                    _ => mean([hi, mean([lo, hi])]),
+                };
+            }
+            let point = p.evaluate(u).unwrap().point;
+            let [x, y, h]: [f64; 3] = std::array::from_fn(|k| {
+                (point[(k + axis) % 3].to_f64().unwrap() - delta[k] as f64) / scale as f64
+            });
+            let (a, b) = (x.clamp(l, r), y.clamp(b, t));
+            let d = (x - a).hypot(y - b);
+            let radius = scalar(law.radius)
+                + dx * (a + (x - a) * rho / d - cx)
+                + dy * (b + (y - b) * rho / d - cy);
+            range = [range[0].min(radius), range[1].max(radius)];
+            assert!(((d - rho + radius).hypot(h - z - radius) - radius).abs() < 1e-10);
+            assert!(
+                d <= rho + 1e-10
+                    && d >= rho - radius - 1e-10
+                    && h >= z - 1e-10
+                    && h <= z + radius + 1e-10
+            );
+        }
+    }
+    assert!(seen == [true, true] && range[0] < range[1]);
+}
+#[test]
+fn public_swept_radius() {
+    let b = source(None);
+    let law = slope();
+    let before = b.to_json();
+    for (axis, scale, shift) in [(0, 1, [0; 3]), (2, 3, [75, 3, -7])] {
+        varying_loop(&b, FLOOR, [20., 50., 25., 25.], 5., law, axis, scale, shift);
+    }
+    let flat = FloorRadius {
+        gradient: [rat(0, 1); 3],
+        ..law
+    };
+    assert_eq!(
+        round_floor_varying(&b, FLOOR, "vary", flat)
+            .unwrap()
+            .to_json(),
+        round_floor(&b, FLOOR, "vary", law.radius)
+            .unwrap()
+            .to_json()
+    );
+    for gradient in [
+        [rat(1, 20), rat(0, 1), rat(0, 1)],
+        [rat(0, 1), rat(0, 1), rat(1, 50)],
+    ] {
+        assert!(round_floor_varying(&b, FLOOR, "vary", FloorRadius { gradient, ..law }).is_err());
+    }
+    assert!(round_floor_varying(
+        &b,
+        FLOOR,
+        "vary",
+        FloorRadius {
+            radius: rat(19, 4),
+            ..law
+        }
+    )
+    .is_err());
+    assert!(round_floor_varying(&b, FLOOR, "feature-1", law).is_err());
+    assert_eq!(before, b.to_json());
+}
+#[test]
+fn generated_swept_radius() {
+    let mut seed = 20261228u64;
+    let mut next = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 32) as i32 & 0x7fff
+    };
+    for _ in 0..50 {
+        let i = next() % 10;
+        let law = FloorRadius {
+            gradient: [rat(1, (50 + next() % 50).into()), rat(-1, 80), rat(0, 1)],
+            ..slope()
+        };
+        varying_loop(
+            &source(Some(i)),
+            FLOOR,
+            [20., f64::from(46 + i), 25., 25.],
+            5.,
+            law,
+            (next() % 3) as usize,
+            (1 + next() % 3).into(),
+            std::array::from_fn(|_| i128::from(next() % 201 - 100)),
+        );
+    }
+}

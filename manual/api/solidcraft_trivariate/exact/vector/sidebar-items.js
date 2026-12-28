@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["cross3_i128"],"trait":["Coefficient"]};
+window.SIDEBAR_ITEMS = {"fn":["cross3_f64","cross3_i128","dot3_f64"],"trait":["Coefficient"]};

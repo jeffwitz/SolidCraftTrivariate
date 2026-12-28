@@ -78,7 +78,7 @@
 <a href=#75 id=75 data-nosnippet>75</a>}
 <a href=#76 id=76 data-nosnippet>76</a>
 <a href=#77 id=77 data-nosnippet>77</a><span class="doccomment">/// One Boehm insertion, over a common homogeneous gauge.
-<a href=#78 id=78 data-nosnippet>78</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>insert_once&lt;<span class="kw">const </span>N: usize&gt;(
+<a href=#78 id=78 data-nosnippet>78</a></span><span class="kw">pub fn </span>insert_once&lt;<span class="kw">const </span>N: usize&gt;(
 <a href=#79 id=79 data-nosnippet>79</a>    p: usize,
 <a href=#80 id=80 data-nosnippet>80</a>    knots: <span class="kw-2">&amp;</span>[Q],
 <a href=#81 id=81 data-nosnippet>81</a>    controls: <span class="kw-2">&amp;</span>[[Q; N]],
@@ -157,7 +157,7 @@
 <a href=#154 id=154 data-nosnippet>154</a>}
 <a href=#155 id=155 data-nosnippet>155</a>
 <a href=#156 id=156 data-nosnippet>156</a><span class="doccomment">/// Preserve continuity: an old multiplicity m becomes m + target - p.
-<a href=#157 id=157 data-nosnippet>157</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>elevate&lt;<span class="kw">const </span>N: usize&gt;(
+<a href=#157 id=157 data-nosnippet>157</a></span><span class="kw">pub fn </span>elevate&lt;<span class="kw">const </span>N: usize&gt;(
 <a href=#158 id=158 data-nosnippet>158</a>    p: usize,
 <a href=#159 id=159 data-nosnippet>159</a>    knots: <span class="kw-2">&amp;</span>[Q],
 <a href=#160 id=160 data-nosnippet>160</a>    controls: <span class="kw-2">&amp;</span>[[Q; N]],
@@ -204,7 +204,7 @@
 <a href=#201 id=201 data-nosnippet>201</a>
 <a href=#202 id=202 data-nosnippet>202</a><span class="doccomment">/// Basis values and global-parameter derivatives. Knot values use the right
 <a href=#203 id=203 data-nosnippet>203</a>/// limit, except the final domain endpoint, which uses the left limit.
-<a href=#204 id=204 data-nosnippet>204</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>basis(p: usize, knots: <span class="kw-2">&amp;</span>[Q], u: <span class="kw-2">&amp;</span>Q) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;Q&gt;, Vec&lt;Q&gt;)&gt; {
+<a href=#204 id=204 data-nosnippet>204</a></span><span class="kw">pub fn </span>basis(p: usize, knots: <span class="kw-2">&amp;</span>[Q], u: <span class="kw-2">&amp;</span>Q) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;Q&gt;, Vec&lt;Q&gt;)&gt; {
 <a href=#205 id=205 data-nosnippet>205</a>    <span class="kw">let </span>count = knots
 <a href=#206 id=206 data-nosnippet>206</a>        .len()
 <a href=#207 id=207 data-nosnippet>207</a>        .checked_sub(p + <span class="number">1</span>)

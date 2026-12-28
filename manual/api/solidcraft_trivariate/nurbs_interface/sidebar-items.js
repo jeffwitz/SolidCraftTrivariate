@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["DEFAULT_INTERFACE_CELL_BUDGET"],"enum":["InterfaceError"],"struct":["BoundaryRegion","CommonKnot","InterfaceCertificate","VolumeInterface"]};
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_INTERFACE_CELL_BUDGET"],"enum":["InterfaceError"],"fn":["reversed","source_tangent","tangent_axes"],"struct":["BoundaryRegion","CommonKnot","InterfaceCertificate","VolumeInterface"]};

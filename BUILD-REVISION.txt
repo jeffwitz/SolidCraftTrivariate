@@ -1,2 +1,2 @@
-Source revision: c7c48c918feb7a0cac259844e04d869f682db7f5
+Source revision: e6ff89ba113c1dc5abef2342906fd6916fab7879
 Manual: Sphinx HTML built from this checkout

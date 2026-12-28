@@ -1,7 +1,10 @@
 //! Native full-length fillet. Write native JSON or STEP on stdout.
 use num_traits::ToPrimitive;
 use solidcraft_trivariate::{
-    constraint_system::Ratio, edge_ops::rolling::whole, json::parse, nurbs_body::WideNurbsBody,
+    constraint_system::Ratio,
+    edge_ops::rolling::{apply, Request},
+    json::parse,
+    nurbs_body::WideNurbsBody,
 };
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1).peekable();
@@ -22,14 +25,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let (a, b) = radius.split_once('/').unwrap_or((radius, "1"));
     let stock = WideNurbsBody::from_json(&parse(&std::fs::read_to_string(path)?)?)?;
-    let round = whole::construct(
+    let round = apply(
         &stock,
-        parent,
-        k.parse()?,
-        bits.map(|b| b == b'1'),
-        Ratio::new(a.parse()?, b.parse()?)?,
-        [nu.parse()?, nz.parse()?],
-        operation,
+        Request::Whole {
+            parent,
+            axis: k.parse()?,
+            upper: bits.map(|b| b == b'1'),
+            radius: Ratio::new(a.parse()?, b.parse()?)?,
+            spans: [nu.parse()?, nz.parse()?],
+            operation,
+        },
     )?;
     let json = round.body.to_json().to_string();
     if WideNurbsBody::from_json(&parse(&json)?)? != round.body {

@@ -408,3 +408,87 @@ fn bevel_vertex_matches_existing_trihedral() {
         assert_eq!(expected, out.body);
     }
 }
+
+#[test]
+fn continue_only_on_the_verified_previous_body() {
+    for s in [1, 3] {
+        let mut b = pocket();
+        if s != 1 {
+            move_stock(&mut b, s)
+        }
+        let floor = "feature/feature-2/loop-0/lower";
+        let a = Stroke {
+            seed: Seed {
+                wall: 17,
+                at: pnt([20, 25, 4], s),
+            },
+            radius: r(2 * s, 1),
+            operation: "first",
+        };
+        let d = Stroke {
+            seed: Seed {
+                wall: 16,
+                at: pnt([40, 35, 4], s),
+            },
+            radius: r(s, 1),
+            operation: "second",
+        };
+        let prefix = [a];
+        let first = apply(
+            &b,
+            Request::Chains {
+                floor,
+                ordered: &prefix,
+            },
+        )
+        .unwrap()
+        .body;
+        let mut restored =
+            WideNurbsBody::from_json(&parse(&first.to_json().to_string()).unwrap()).unwrap();
+        let run = |current: &WideNurbsBody, next| {
+            apply(
+                current,
+                Request::Continue {
+                    source: &b,
+                    floor,
+                    prefix: &prefix,
+                    next,
+                },
+            )
+        };
+        let direct = apply(
+            &b,
+            Request::Chains {
+                floor,
+                ordered: &[a, d],
+            },
+        )
+        .unwrap()
+        .body;
+        assert_eq!(run(&restored, d).unwrap().body, direct);
+        assert!(run(
+            &restored,
+            Stroke {
+                operation: "first",
+                ..d
+            }
+        )
+        .is_err());
+        assert!(run(
+            &restored,
+            Stroke {
+                radius: r(3 * s, 1),
+                ..d
+            }
+        )
+        .is_err());
+        assert_eq!(restored, first);
+        restored.boundary_regions[0].feature.push_str("/changed");
+        let before = restored.to_json();
+        assert_eq!(
+            run(&restored, d).err(),
+            Some("stale rolling prefix or modified operand")
+        );
+        assert_eq!(restored.to_json(), before);
+    }
+}

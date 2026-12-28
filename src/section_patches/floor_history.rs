@@ -150,6 +150,6 @@ impl FloorRound {
         Ok(apply(body, Request::History(self))?.body)
     }
     pub(crate) fn evaluate(&self, body: &WideNurbsBody) -> Result<WideNurbsBody> {
-        replay(body, &self.edits, false)
+        replay(body, &self.edits, false, None)
     }
 }

@@ -15,6 +15,8 @@ similarity copies exercise predicates, they do not measure coverage.
 | R2 then R1 on incident floor chains | Accepted | One toroidal transition and an upright continuation |
 | R1 then R2, disjoint vertex seeds or stale witnesses | Refused | Insufficient setback, absent incidence or wrong support |
 | Three bevels on a box | Accepted | Identical native result to the trihedral constructor |
+| Reloaded native R2 with verified prefix, then R1 | Accepted | Result identical to the ordered construction from the original complex |
+| Reloaded prefix with edited face identity | Refused | Original replay differs from the active operand |
 | Radius reaches opposite face | Refused | Insufficient clearance |
 
 ## Straight reduction
@@ -104,3 +106,21 @@ simultaneously, then tested an independent R2 followed by an incident R1.
 Both native STEP files reloaded as one valid solid with no measured
 material difference in either direction. A spherical convex exterior cap
 on a general curved triple is outside this proof.
+
+## Continue on an existing round
+
+Pass the already rounded native body to `apply` with `Request::Continue`,
+the original supported complex, its ordered strokes and the next stroke.
+Wall indices and witnesses are relative to that original revision. Replay
+constructs each prefix once. Immediately before the final stroke, require
+exact equality with the supplied operand, including knots, parent data,
+interfaces, ownership and metadata. No match by spatial proximity and no
+recovery from the last successful prefix. On disagreement the call fails
+without modifying any operand. The full-edge example also uses this
+selection API.
+
+The public case restores an R2 prefix from JSON, applies the neighboring R1
+and compares against direct sequential construction. A changed label, a
+reused operation or an oversized return must fail. The supported intersection
+uses the existing exact compact floor construction. A lone rounded STEP
+without the original complex and ordered strokes is insufficient.

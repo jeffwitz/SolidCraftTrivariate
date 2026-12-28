@@ -250,6 +250,7 @@ pub(in super::super) fn replay(
     body: &WideNurbsBody,
     edits: &[(Finish, Vec<Pick>)],
     vertex: bool,
+    previous: Option<&WideNurbsBody>,
 ) -> Result<WideNurbsBody> {
     let mut selected = BTreeMap::new();
     let mut occupied = BTreeMap::new();
@@ -257,7 +258,10 @@ pub(in super::super) fn replay(
     let mut turn = None;
     let mut reference: Option<Edit> = None;
     let mut result = None;
-    for (finish, picks) in edits {
+    for (i, (finish, picks)) in edits.iter().enumerate() {
+        if i + 1 == edits.len() && previous.is_some() && result.as_ref() != previous {
+            return Err("stale rolling prefix or modified operand");
+        }
         let mut requested = BTreeSet::new();
         let mut complete = None;
         let mut points = BTreeMap::new();
@@ -328,6 +332,7 @@ pub(crate) fn native(
     name: &str,
     steps: &[crate::edge_ops::rolling::Stroke<'_>],
     vertex: bool,
+    previous: Option<&WideNurbsBody>,
 ) -> Result<WideNurbsBody> {
     require(
         !steps.is_empty()
@@ -357,5 +362,5 @@ pub(crate) fn native(
         };
         edits.push((finish, vec![pick]));
     }
-    replay(body, &edits, vertex)
+    replay(body, &edits, vertex, previous)
 }

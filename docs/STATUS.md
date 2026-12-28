@@ -1,7 +1,7 @@
 # Project status
 
 **28 December 2026 · Capability · Edge contexts.**
-[Rolling edge ledger](capabilities/rolling-edge-context.md) records the long plate on all axes. Exact straight contact, full end ownership and the scaled global proof passed the focused checks. On five-parent pocket stock the four exterior corners pass from either incident parent, preserving all interface records. An independent OCCT comparison of one edge found no material difference. The same entry point now covers native tangent chains, a three-edge interior vertex, ordered returns and the existing trihedral bevel. General interacting corners and incomplete seams remain open. No merge or T3 requested.
+[Rolling edge ledger](capabilities/rolling-edge-context.md) records the long plate on all axes. Exact straight contact, full end ownership and the scaled global proof passed the focused checks. On five-parent pocket stock the four exterior corners pass from either incident parent, preserving all interface records. An independent OCCT comparison of one edge found no material difference. The same entry point now covers native tangent chains, a three-edge interior vertex, ordered returns and the existing trihedral bevel. A subsequent round can continue on a reloaded result only after exact prefix verification. General interacting corners, missing history and incomplete seams remain open. No merge or T3 requested.
 
 **28 December 2026 · Capability · Whole stock fillet.**
 [Native full-edge rounding](capabilities/full-stock-fillet.md)

@@ -39,6 +39,15 @@ pub enum Request<'a> {
         floor: &'a str,
         ordered: &'a [Stroke<'a>],
     },
+    /// Continue on an actual rounded operand. All witnesses and indices
+    /// belong to the immutable sharp source. Its replay must reproduce the
+    /// supplied operand, including all boundary identities and interfaces.
+    Continue {
+        source: &'a WideNurbsBody,
+        floor: &'a str,
+        prefix: &'a [Stroke<'a>],
+        next: Stroke<'a>,
+    },
     /// Two chains and the common upright at their right-angle meeting.
     Vertex {
         floor: &'a str,
@@ -72,7 +81,22 @@ pub fn apply(body: &WideNurbsBody, request: Request<'_>) -> Result<whole::Rounde
             setbacks,
             operation,
         } => trihedral::chamfer(body, parent, upper, setbacks, operation)?,
-        Request::Chains { floor, ordered } => floor_round::native(body, floor, ordered, false)?,
+        Request::Chains { floor, ordered } => {
+            floor_round::native(body, floor, ordered, false, None)?
+        }
+        Request::Continue {
+            source,
+            floor,
+            prefix,
+            next,
+        } => {
+            if prefix.is_empty() || prefix.len() >= source.boundary_regions.len() {
+                return Err("missing or oversized rolling prefix");
+            }
+            let mut steps = prefix.to_vec();
+            steps.push(next);
+            floor_round::native(source, floor, &steps, false, Some(body))?
+        }
         Request::Vertex {
             floor,
             seeds,
@@ -84,7 +108,7 @@ pub fn apply(body: &WideNurbsBody, request: Request<'_>) -> Result<whole::Rounde
                 radius,
                 operation,
             });
-            floor_round::native(body, floor, &ordered, true)?
+            floor_round::native(body, floor, &ordered, true, None)?
         }
         Request::History(edit) => edit.evaluate(body)?,
     };

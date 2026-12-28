@@ -46,7 +46,7 @@ comparing methods. Moving a support defines a different load case.
 
 Use SolidCraft and solidcraft-cli on PATH from the same installation.
 Tested with 0.63.0. Use a new, empty private profile and the paired
-FieldCraft fork at [hex-edge-grading](https://github.com/jeffwitz/fieldcraft/tree/capability/hex-edge-grading).
+FieldCraft fork at [hex-edge-grading](https://github.com/jeffwitz/fieldcraft/tree/87f1f47dd00d9abe1e5fe7013b8eefcc0cc0d81f).
 Its scripts/build-iga.sh pins the analysis dependency separately.
 
 ```sh

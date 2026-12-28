@@ -9,6 +9,7 @@ pub(crate) mod graph;
 pub(crate) mod integration;
 pub(crate) mod moving;
 pub mod nurbs;
+pub(crate) mod outward;
 pub mod planar;
 pub(crate) mod polynomial;
 pub(crate) mod projective;

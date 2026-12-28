@@ -1,5 +1,15 @@
 # Project status
 
+**28 December 2026 · Capability · Original station surfaces.**
+[Whole rolling strip](capabilities/rolling-original-ends.md) now
+intersects the rolling envelope with every original section including
+both caps. Support contacts can extend past the cut. The proof covers
+the selected edge on a single polynomial stock of total degree at most
+two subject to clearance and contraction. Four checked tests passed,
+including 50 seeded shapes and their transformed copies. Solid assembly
+with inherited end identities, STEP and analysis checks come next.
+No owner decision or default route changed.
+
 **28 December 2026 · Capability · Non-ruled rolling sections.**
 [Polynomial continuation](capabilities/polynomial-rolling-walls.md)
 preserves both curved supports and the opposite walls of a single

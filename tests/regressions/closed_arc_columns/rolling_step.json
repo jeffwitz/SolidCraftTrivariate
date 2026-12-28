@@ -1,0 +1,118 @@
+[
+  {
+    "command": "geometry.open",
+    "params": {
+      "path": "design.sc"
+    }
+  },
+  {
+    "command": "model.set.create",
+    "params": {
+      "geometry": [
+        {
+          "body": "Body1"
+        }
+      ],
+      "name": "Part"
+    }
+  },
+  {
+    "command": "model.set.create",
+    "params": {
+      "geometry": [
+        {
+          "body": "Body1",
+          "face": "F1:-x"
+        }
+      ],
+      "name": "Clamped"
+    }
+  },
+  {
+    "command": "model.set.create",
+    "params": {
+      "geometry": [
+        {
+          "body": "Body1",
+          "face": "F1:+x"
+        }
+      ],
+      "name": "Loaded"
+    }
+  },
+  {
+    "command": "model.material.create",
+    "params": {
+      "density": 2.7e-09,
+      "elastic": {
+        "poisson": 0.33,
+        "type": "isotropic",
+        "young": 70000
+      },
+      "name": "Aluminium"
+    }
+  },
+  {
+    "command": "model.section.create",
+    "params": {
+      "kind": {
+        "type": "solid"
+      },
+      "material": "Aluminium",
+      "name": "Solid",
+      "set": "Part"
+    }
+  },
+  {
+    "command": "model.boundary_condition.create",
+    "params": {
+      "name": "Clamp",
+      "target": {
+        "set": "Clamped"
+      },
+      "type": "fixed"
+    }
+  },
+  {
+    "command": "model.load.create",
+    "params": {
+      "magnitude": 1.0,
+      "name": "Pressure",
+      "set": "Loaded",
+      "type": "pressure"
+    }
+  },
+  {
+    "command": "model.step.create",
+    "params": {
+      "boundary_conditions": [
+        "Clamp"
+      ],
+      "loads": [
+        "Pressure"
+      ],
+      "name": "Side",
+      "procedure": {
+        "type": "static"
+      }
+    }
+  },
+  {
+    "command": "model.step.edit",
+    "params": {
+      "name": "Side",
+      "method": {
+        "type": "iga",
+        "spacing": 30,
+        "resolve": "native_uniform"
+      }
+    }
+  },
+  {
+    "command": "file.save_as",
+    "params": {
+      "geometry": "embed",
+      "path": "study.fc"
+    }
+  }
+]

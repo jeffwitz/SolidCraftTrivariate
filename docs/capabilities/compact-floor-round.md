@@ -468,3 +468,45 @@ The oblique regression compares every lattice up to a single homogeneous
 scale against a separately rotated and scaled solution, including a
 bounded variable law. A seeded generator covers 50 transformed inputs.
 The named test includes a refusal. Run the generated test separately.
+
+## Saved step on ordered returns
+
+Use a sibling checkout of the personal FieldCraft fork at
+`f76a8b848d6905206588b78d92716c2918aee596` linked to this kernel.
+Build its fieldcraft-cli. With solidcraft-cli on PATH, run from
+the kernel root with a fresh directory for each command.
+
+```sh
+tests=tests/regressions/closed_arc_columns
+python3 "$tests/rolling_plugin.py" "$COMPONENT" "$PLUGIN_CHECK"
+python3 "$tests/rolling_field.py" "$FIELDCRAFT_CLI" "$FIELD_CHECK"
+```
+
+Both scripts recreate the three ordered histories through the same
+SolidCraft commands. The first runs the installed component harness
+in an isolated directory. The second uses the stored step command in
+FieldCraft. Its setup selects F1:-x and F1:+x by name, clamps the former
+and applies 1 MPa on the latter, with isotropic aluminium, E = 70000 MPa
+and Poisson ratio 0.33. It embeds the source, checks it byte for byte,
+copies the study alone to a temporary directory, opens and solves it.
+The check requires five native parents, a positive finite energy,
+the named support, opposite resultants of 500 N and three finite field
+samples. A successful replay tests command integration and force balance.
+It gives no accuracy estimate for stresses. The commands do not update
+any user installation or run the desktop UI.
+
+On kernel 61e682656 the plugin suite passed all 93 checks including the
+three histories. A development build of the command component without
+LTO exceeded the 16 MiB host limit. Relinking with the WebAssembly
+linker's --compress-relocations reduced it to 16308915 bytes and the
+harness accepted it. The distribution build settings remain unchanged.
+
+| Edits in order | Unknowns | Energy (N mm) |
+| --- | ---: | ---: |
+| R1 then R1 | 4500 | 0.35736736 |
+| R2 then R1 | 5694 | 0.35705221 |
+| R2 then unit chamfer | 5694 | 0.35677781 |
+
+Each saved study used native_uniform with 30 mm target spacing.
+These are smoke-test results on the named models only. They are
+independent of the standalone corner-only pressure check.

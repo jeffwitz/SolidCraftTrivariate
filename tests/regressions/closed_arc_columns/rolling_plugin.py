@@ -10,7 +10,7 @@ import sys
 from installed_plugin import main as installed
 
 
-def replay(component, work):
+def make_designs(work):
     designs = work / "designs"
     designs.mkdir(parents=True)
     source = Path(__file__).resolve().parents[1] / "rectangular_floor.export.json"
@@ -33,9 +33,12 @@ def replay(component, work):
         path.write_text(json.dumps(script))
         subprocess.run(["solidcraft-cli", "run", path.name, "--save", name + ".sc",
                         "--out", name + ".step", "--quiet"], check=True, cwd=designs)
-    installed(component, designs, work / "installed")
+    return designs
+
+
+def replay(component, work):
+    installed(component, make_designs(work), work / "installed")
 
 
 if __name__ == "__main__":
     replay(*map(Path, sys.argv[1:]))
-

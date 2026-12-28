@@ -1,5 +1,44 @@
 # Project status
 
+**28 December 2026 · Capability · Three incident chamfers.**
+The [explicit native operator](capabilities/trihedral-chamfer.md)
+continues the four vertex charts into the complete supported stock
+with matching faces. Independent boundary integration passed on 50
+stocks and their transformed copies. FreeCAD read one valid solid with
+zero measured difference in both directions on the example. Native
+pressure balanced 1,666 N. The full stock must be orthogonal with
+unambiguous design ownership. This does not cover trimmed junctions,
+fillet ends or local stress qualification. No desktop or default change.
+No T3 or merge. Review the four optional and solver changes before release.
+
+**28 December 2026 · Capability · Locked rational section layouts.**
+The optional [bridge search](capabilities/section-bridges.md#curved-outlines-and-through-openings)
+now checks cut clearance against rational walls. The [locked library reader](capabilities/section-replay.md#curved-source-intervals)
+restores exact oriented subintervals, including automatic ray splits.
+A four-parent eccentric annulus reopened in a fresh process, retained
+eight outer and four inner intervals, reversed a height edit byte for
+byte and refused a broken interval. Review this extension of the earlier
+polygon-only scope before release. No change to default construction,
+host permissions, arbitrary profile edits or analysis admission.
+
+**28 December 2026 · Capability · Facing through cuts.**
+The optional [compact strategy](capabilities/planner-corner-supports.md#selection-capacity)
+retains corner capacity and wall identities. The two-triangle input
+audits at 7 blocks versus 96 on the original automatic path, both at
+174,990 cubic millimetres. Nine compact tests passed including 50 seeded
+pairs, similarity copies and native edge preparation. Leave the automatic
+partition and support pins intact. A default change requires a separate
+decision. No analysis or general optimality claim.
+
+**28 December 2026 · Capability · Rational interface enrichment.**
+The [native parent solver](capabilities/parent-spline-analysis.md#rational-contacts-in-the-native-parent-space)
+detects varying denominator ratios exactly and raises shared interior
+field multiplicities by direction. The bore-clamp regression gives
+0.469638 N mm and 56,724 free unknowns at 6 mm with balanced 500 N.
+All 28 library and 7 public parent tests passed. CAD and the strong
+trace equality are unchanged. No general convergence or stress claim,
+desktop deployment or new owner decision.
+
 **28 December 2026 · Capability · Research history consolidation.**
 PR 363 merged at 82be7fa62 with the exact tree of
 [the successful T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52261649691).

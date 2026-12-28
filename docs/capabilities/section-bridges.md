@@ -1,8 +1,8 @@
-# Whole-wall bridge proposals (P3 polygonal slice)
+# Whole-wall bridge proposals (P3)
 
 **Capability, explicit comparison only.** `section_patches::search::plan_with_bridges`
 uses the [P2 intake, support guards, search and order](section-search.md).
-Audited straight stock, possibly concave, and isolated polygonal through
+The polygonal path takes audited straight stock, possibly concave, and isolated polygonal through
 openings at actual height. Only strictly convex openings are paired. Other
 openings remain obstacles. No default, second closer, new wire format,
 curved proxy, alteration to a saved body or analysis admission. Exact on the
@@ -48,12 +48,35 @@ input lattice. Input, orientation, representability and P1 refusals stand.
 
 ## Boundaries
 
-No solver, mechanical result, release claim, guaranteed downstream treatment,
-host undo or persistence promise. No geometry admission by span count.
-Curved stock and rational through loops require separate enclosure, support
-and full-span quality proofs before they can use this entry point. No blind
+No solver, mechanical result, release claim, guaranteed downstream
+treatment or host undo. No geometry admission by span count. No blind
 pocket or partially trimmed source wall. A failed search emits no body and
 does not invalidate the original sketch.
+
+## Curved outlines and through openings
+
+Only the explicit bridge search admits separated rational contours.
+Use the audited positive-weight spans and a rational intrinsic frame.
+Endpoint coordinates fix the search lattice. The weights and off-curve
+controls remain rational. Smooth curved stock needs no vertex reserve.
+Refuse curved stock with genuine corners, uncertain separation between
+a curved span hull and a stock support, or an unrepresentable frame.
+
+Use the original layouts, admissible slides and, on straight stock,
+whole-wall proposals from endpoint chords. Restore every source curve
+before closure. Do not split a curve on the authority of a chord. Exact
+source-parameter subdivisions from the original ray layouts are retained. Require a cut to leave its incident control cone
+or to be strictly separated from the entire closed hull of each
+nonincident curved span. The homotopy to the chord cannot cross the
+open cut, so the inside test using its midpoint is justified. Check
+the connected arrangement and certify the actual homogeneous charts
+and refined body at physical height. The chord does not become a wall.
+No extra tolerance or change to the default polygon planner.
+
+See [locked replay](section-replay.md#curved-source-intervals).
+Run `cargo test --locked --offline --test section_arcs` for circular
+and elliptic contours, independent material checks, seeded placements,
+similarity copies, rejected touching or nested curves and restart.
 
 ## Controls
 

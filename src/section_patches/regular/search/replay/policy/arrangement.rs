@@ -2,6 +2,51 @@
 //! supplies any wall control point or any substitute for a physical edge.
 use super::*;
 
+// The stored coordinates are local to the oriented authored span. A
+// clockwise contour can have a decreasing source parameter interval.
+fn subpiece(p: &Piece, lo: &Q, hi: &Q) -> Checked<Piece> {
+    if lo < &Q::zero() || lo >= hi || hi > &Q::one() {
+        return Err(BAD);
+    }
+    if lo.is_zero() && hi.is_one() {
+        return Ok(p.clone());
+    }
+    if let Some((span, [a, b])) = &p.source {
+        let controls = crate::exact::bezier::restrict(&p.controls, lo, hi)?;
+        let interval = [lo, hi].map(|t| a + t * (b - a));
+        return Ok(Piece {
+            controls,
+            source: Some((*span, interval)),
+            ..p.clone()
+        });
+    }
+    if p.controls.len() != 2 || p.corner_profile {
+        return Err(BAD);
+    }
+    let [a, b] = [0, 1].map(|i| affine(&p.controls[i]));
+    Ok(Piece {
+        controls: segment(&planar::lerp(&a, &b, lo), &planar::lerp(&a, &b, hi)),
+        ..p.clone()
+    })
+}
+
+fn endpoint(p: &Piece, piece: &Piece) -> Checked<Q> {
+    if let Some((id, [a, b])) = &p.source {
+        let (source, [_, end]) = piece.source.as_ref().ok_or(BAD)?;
+        if id != source || a == b {
+            return Err(BAD);
+        }
+        return Ok((end - a) / (b - a));
+    }
+    if p.controls.len() != 2 || p.corner_profile {
+        return Ok(Q::one());
+    }
+    let [a, b] = [0, 1].map(|i| affine(&p.controls[i]));
+    let axis = usize::from(a[0] == b[0]);
+    let end = affine(piece.controls.last().ok_or(BAD)?);
+    Ok((&end[axis] - &a[axis]) / (&b[axis] - &a[axis]))
+}
+
 pub(super) fn walls(r: &Realization) -> Checked<Json> {
     let (original, _) = sections(&r.sketch).map_err(|_| BAD)?;
     let mut records = vec![];
@@ -9,19 +54,11 @@ pub(super) fn walls(r: &Realization) -> Checked<Json> {
         let mut pieces = vec![];
         let mut rest = cut.pieces.iter();
         for p in &whole.pieces {
-            let [a, b] = [0, 1].map(|j| affine(&p.controls[j]));
-            let axis = usize::from(a[0] == b[0]);
             let mut start = Q::zero();
             while start < Q::one() {
                 let piece = rest.next().ok_or(BAD)?;
-                let end = affine(&piece.controls[1]);
-                let t = (&end[axis] - &a[axis]) / (&b[axis] - &a[axis]);
-                if affine(&piece.controls[0]) != planar::lerp(&a, &b, &start)
-                    || piece.entity != p.entity
-                    || t <= start
-                    || t > Q::one()
-                    || !planar::on_segment(&a, &b, &end)
-                {
+                let t = endpoint(p, piece)?;
+                if &subpiece(p, &start, &t)? != piece {
                     return Err(BAD);
                 }
                 pieces.push(Json::Array(vec![
@@ -75,7 +112,6 @@ pub(super) fn decode(sketch: &Sketch, policy: &Json) -> Checked<ArrangementInput
         let mut input = items.iter();
         let mut pieces = vec![];
         for p in &c.pieces {
-            let [a, b] = [0, 1].map(|j| affine(&p.controls[j]));
             let mut at = Q::zero();
             while !at.is_one() {
                 let [id, l, h] = input.next().ok_or(BAD)?.items()? else {
@@ -85,11 +121,7 @@ pub(super) fn decode(sketch: &Sketch, policy: &Json) -> Checked<ArrangementInput
                 if id.text()? != p.entity || read_q(l)? != at || end <= at || end > Q::one() {
                     return Err(BAD);
                 }
-                let controls = segment(&planar::lerp(&a, &b, &at), &planar::lerp(&a, &b, &end));
-                pieces.push(Piece {
-                    controls,
-                    ..p.clone()
-                });
+                pieces.push(subpiece(p, &at, &end)?);
                 at = end;
             }
         }
@@ -118,77 +150,6 @@ pub(super) fn decode(sketch: &Sketch, policy: &Json) -> Checked<ArrangementInput
         cuts,
         designated,
     };
-    validate(&layout)?;
+    incidence::validate(&layout)?;
     Ok(layout)
-}
-
-// A junction is valid only when explicitly split on both sides. Midpoint
-// parity proves the entire open cut is in material *after* excluding all
-// other boundary contacts. The oriented face walk checks both half-edges.
-fn validate(layout: &ArrangementInput) -> Checked<()> {
-    let arr = faces::arrangement(&layout.contours, &layout.cuts);
-    let mut neighbors = vec![vec![]; arr.nodes.len()];
-    let polygons: Vec<Vec<_>> = layout
-        .contours
-        .iter()
-        .map(|c| c.pieces.iter().map(|p| affine(&p.controls[0])).collect())
-        .collect();
-    for (i, e) in arr.edges.iter().enumerate() {
-        if e.from == e.to {
-            return Err(BAD);
-        }
-        neighbors[e.from].push(e.to);
-        neighbors[e.to].push(e.from);
-        if !matches!(e.origin, Origin::Cut) {
-            continue;
-        }
-        let (a, b) = (&arr.nodes[e.from], &arr.nodes[e.to]);
-        for prev in &arr.edges[..i] {
-            let (c, d) = (&arr.nodes[prev.from], &arr.nodes[prev.to]);
-            let contact = if a == c {
-                Some((a, b, d))
-            } else if a == d {
-                Some((a, b, c))
-            } else if b == c {
-                Some((b, a, d))
-            } else if b == d {
-                Some((b, a, c))
-            } else {
-                None
-            };
-            if let Some((p, x, y)) = contact {
-                if planar::on_segment(p, x, y) || planar::on_segment(p, y, x) {
-                    return Err(BAD);
-                }
-            } else if planar::segments_intersect(a, b, c, d) {
-                return Err(BAD);
-            }
-        }
-        let mid = planar::lerp(a, b, &Q::new(1.into(), 2.into()));
-        if polygons
-            .iter()
-            .enumerate()
-            .any(|(i, p)| planar::inside(p, &mid) != (i == 0))
-        {
-            return Err(BAD);
-        }
-    }
-    if layout
-        .designated
-        .iter()
-        .any(|p| !layout.cuts.iter().any(|c| *p == c.from || *p == c.to))
-    {
-        return Err(BAD);
-    }
-    let mut reached = BTreeSet::new();
-    let mut stack = vec![0];
-    while let Some(i) = stack.pop() {
-        if reached.insert(i) {
-            stack.extend(neighbors[i].iter().copied());
-        }
-    }
-    if reached.len() != arr.nodes.len() || neighbors.iter().any(|v| v.len() < 2) {
-        return Err(BAD);
-    }
-    Ok(())
 }

@@ -194,3 +194,133 @@ fn visit_rings(
         }
     }
 }
+
+/// No authored guide, floor or additive operation may be lost by a planar
+/// through-ring proposal. The input contour checks precede both searches.
+fn automatic_through(job: &SketchLayers) -> bool {
+    job.strategy == crate::sketch_layers::PlannerStrategy::Compact
+        && !job.force_triangulation
+        && job.guides.is_empty()
+        && job.cuts.iter().all(|(_, z)| *z == [0, job.height])
+        && !job
+            .operations
+            .as_ref()
+            .is_some_and(|ops| ops.iter().any(|&add| add))
+}
+
+/// Move an automatic outline junction just to the end of the protected
+/// interval. Coordinates in the graph and in supports use the doubled grid.
+/// Keep every directed side (including its lineage) and all cell incidences.
+pub(super) fn retreat(
+    job: &SketchLayers,
+    plan: &crate::sketch_layers::Partition,
+    supports: &[crate::sketch_corner_supports::Support],
+) -> Result<Option<Arrangement>, &'static str> {
+    use crate::sketch_layers::point_on_segment;
+    if !automatic_through(job)
+        || !plan.rectangular_grid
+        || plan.graph.faces.len() != plan.blocks.len()
+    {
+        return Ok(None);
+    }
+    let mut graph = plan.graph.clone();
+    let mut changed = false;
+    for support in supports {
+        let origin = support.o.map(|v| Ratio::new(v.into(), 1).expect("integer"));
+        for end in [support.a, support.b] {
+            let stop = [0, 1]
+                .map(|i| Ratio::new((support.o[i] * 3 + end[i]).into(), 4).expect("quarter grid"));
+            // Within this subsegment there are no other authored vertices,
+            // by support admissibility. Only slide a single free junction.
+            let mut found = None;
+            for (id, &p) in graph.vertices.iter().enumerate() {
+                if p != origin && point_on_segment(origin, stop, p)? {
+                    if found.is_some() {
+                        return Ok(None);
+                    }
+                    found = Some(id);
+                }
+            }
+            if let Some(id) = found {
+                changed |= graph.vertices[id] != stop;
+                graph.vertices[id] = stop;
+            }
+        }
+    }
+    if !changed {
+        return Ok(None);
+    }
+    // Strict turns on all faces retain the oriented tiling: the boundary
+    // is unchanged and opposite internal directed sides still cancel.
+    for face in &graph.faces {
+        let Ok(ids): Result<[usize; 4], _> = face.vertices.as_slice().try_into() else {
+            return Ok(None);
+        };
+        if !crate::sketch_radial::convex(ids.map(|i| graph.vertices[i]))? {
+            return Ok(None);
+        }
+    }
+    Ok(Some(graph))
+}
+
+/// Join opposite *whole* sides of two disjoint convex through cuts in convex
+/// stock. A CCW bridge traverses each selected cut edge backwards: its open
+/// interior lies outside both supporting half-planes of the cuts. The other
+/// sides close a single (not necessarily convex) inner cycle for the walk.
+pub(super) fn visit_facing(job: &SketchLayers, mut consider: impl FnMut(Arrangement)) {
+    let [(left, _), (right, _)] = job.cuts.as_slice() else {
+        return;
+    };
+    if !automatic_through(job) {
+        return;
+    }
+    let (Some(stock), Some(a), Some(b)) = (ccw(&job.outer), ccw(left), ccw(right)) else {
+        return;
+    };
+    // One optional junction at each outer midpoint is clear of both end
+    // reserves. All actual corners remain mandatory, even on the short sides.
+    let mut points = Vec::new();
+    let mut required = Vec::new();
+    for (i, &p) in stock.iter().enumerate() {
+        let Ok(m) = midpoint(p, stock[(i + 1) % stock.len()]) else {
+            return;
+        };
+        points.extend([p, m]);
+        required.extend([true, false]);
+    }
+    if a.len() + b.len() > points.len() {
+        return;
+    }
+    for (i, &u) in a.iter().enumerate() {
+        for (j, &w) in b.iter().enumerate() {
+            let bridge = [a[(i + 1) % a.len()], u, b[(j + 1) % b.len()], w];
+            if !matches!(crate::sketch_radial::convex(bridge), Ok(true)) {
+                continue;
+            }
+            let mut rim = a.clone();
+            rim.rotate_left(i + 1);
+            let mut other = b.clone();
+            other.rotate_left(j + 1);
+            rim.extend(other);
+            // Every rim side is consumed once. Shared spokes cancel in
+            // opposite directions. Positive cell windings then sum to
+            // stock minus both cuts, including at the two new joins.
+            let Some(mut cells) = crate::sketch_optional_ring::walk(
+                &points,
+                &required,
+                &rim,
+                crate::sketch_convex_rings::quality,
+            ) else {
+                continue;
+            };
+            cells.push(bridge);
+            let faces = cells
+                .into_iter()
+                .map(|q| (q, FaceClass::Material))
+                .collect();
+            if let Ok(graph) = crate::sketch_radial::graph(job, faces, "facing_ring") {
+                consider(graph);
+            }
+        }
+    }
+}

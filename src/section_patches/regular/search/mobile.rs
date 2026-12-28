@@ -32,6 +32,8 @@ pub(super) fn candidates(raw: &[Contour], seed: &ArrangementInput) -> Vec<Arrang
         for (i, p) in c.pieces.iter().enumerate() {
             let prev = &c.pieces[(i + c.pieces.len() - 1) % c.pieces.len()];
             if p.entity != prev.entity
+                || p.controls.len() != 2
+                || prev.controls.len() != 2
                 || p.source.is_some()
                 || prev.source.is_some()
                 || p.corner_profile
@@ -126,7 +128,7 @@ fn ordered(layout: &ArrangementInput) -> bool {
         (0..c.pieces.len()).all(|i| {
             let p = &c.pieces[i];
             let prev = &c.pieces[(i + c.pieces.len() - 1) % c.pieces.len()];
-            p.entity != prev.entity || {
+            p.entity != prev.entity || p.source.is_some() || prev.source.is_some() || {
                 let a = affine(&prev.controls[0]);
                 let mid = affine(&p.controls[0]);
                 let b = affine(&p.controls[1]);
@@ -142,6 +144,9 @@ fn even_stock(raw: &[Contour], seed: &ArrangementInput) -> Option<ArrangementInp
     let mut even = seed.clone();
     let mut modified = false;
     for piece in &raw[0].pieces {
+        if piece.controls.len() != 2 || piece.source.is_some() || piece.corner_profile {
+            continue;
+        }
         let [a, b] = [0, 1].map(|i| affine(&piece.controls[i]));
         let interior = seed.contours[0]
             .pieces

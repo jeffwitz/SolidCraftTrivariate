@@ -20,34 +20,48 @@ fn anchored(input: &Sketch, wall: usize) -> (Sketch, Vec<P>) {
         [planar::dot(&axis, &d), planar::cross2(&axis, &d)]
     };
     let mut key = Vec::new();
-    let mut rotate = |l: &mut curved_skeleton::Loop, i: usize| {
+    let rotate = |l: &mut curved_skeleton::Loop, i: usize, key: &mut Vec<P>| {
         let count = l.spans.len();
         l.spans.rotate_left(i % count);
         key.extend(l.spans.iter().map(site));
         l.spans.rotate_left(1);
     };
-    rotate(&mut sketch.outer, wall);
+    rotate(&mut sketch.outer, wall, &mut key);
     for op in &mut sketch.operations {
         let spans = &op.contour.spans;
+        if spans.iter().any(|s| s.source.is_some() || s.corner_profile) {
+            key.extend(spans.iter().map(site));
+            continue;
+        }
         let j = (0..spans.len())
             .min_by_key(|&j| site(&spans[j]))
             .expect("audited contour");
-        rotate(&mut op.contour, j);
+        rotate(&mut op.contour, j, &mut key);
     }
     (sketch, key)
 }
 
 pub(super) fn normalized(sketch: &Sketch) -> Result<(Sketch, PlanarFrame), &'static str> {
+    if curves::present(sketch) {
+        return Err("expected integer polygon sides");
+    }
+    for_search(sketch)
+}
+
+pub(super) fn for_search(sketch: &Sketch) -> Result<(Sketch, PlanarFrame), &'static str> {
     let sides = || {
         std::iter::once(&sketch.outer)
             .chain(sketch.operations.iter().map(|op| &op.contour))
             .flat_map(|l| &l.spans)
     };
-    if sides().any(|s| !s.exact_line || s.controls.len() != 2) {
-        return Err("expected integer polygon sides");
-    }
     // Do not move an authored NURBS seam or a treated corner profile.
-    if sides().any(|s| s.source.is_some() || s.corner_profile) {
+    if sketch
+        .outer
+        .spans
+        .iter()
+        .any(|s| s.source.is_some() || s.corner_profile)
+        || (!curves::present(sketch) && sides().any(|s| s.source.is_some() || s.corner_profile))
+    {
         return project(sketch.clone());
     }
     let spans = &sketch.outer.spans;
@@ -95,7 +109,8 @@ fn controls(s: &mut Sketch) -> impl Iterator<Item = &mut crate::curved_skeleton:
         .flat_map(|l| &mut l.spans)
 }
 
-/// The exact primitive coordinates are integers, with weights one.
+/// Only the span endpoints supply the integer lattice; other controls may
+/// have rational affine coordinates. Preserve all weights.
 /// The integer midpoint minimizes the maximum magnitude on each axis;
 /// for an odd width choose the lower midpoint. Only the origin changes.
 fn recenter(sketch: &mut Sketch, frame: &mut PlanarFrame) {
@@ -103,15 +118,17 @@ fn recenter(sketch: &mut Sketch, frame: &mut PlanarFrame) {
         let mut least = Q::zero();
         let mut greatest = Q::zero();
         for h in controls(sketch).flat_map(|s| &s.controls) {
-            least = least.min(h[i].clone());
-            greatest = greatest.max(h[i].clone());
+            let x = &h[i] / &h[2];
+            least = least.min(x.clone());
+            greatest = greatest.max(x);
         }
         ((least + greatest) / BigInt::from(2)).floor()
     });
     frame.origin = frame.point(&shift);
     for h in controls(sketch).flat_map(|s| &mut s.controls) {
         for i in 0..2 {
-            h[i] -= &shift[i];
+            let delta = &shift[i] * &h[2];
+            h[i] -= delta;
         }
     }
 }
@@ -132,29 +149,40 @@ fn project(mut local: Sketch) -> Result<(Sketch, PlanarFrame), &'static str> {
     }
     let edge = &local.outer.spans[0].controls;
     let origin = affine(&edge[0]);
-    let e = planar::sub(&affine(&edge[1]), &origin);
+    let e = planar::sub(&affine(edge.last().ok_or("empty reference span")?), &origin);
+    let rational = curves::present(&local);
     let mut gcd = BigInt::zero();
+    let mut denominator = BigInt::one();
     for span in controls(&mut local) {
-        for h in &mut span.controls {
+        for (i, h) in span.controls.iter_mut().enumerate() {
             let rel = planar::sub(&affine(h), &origin);
             let point = [planar::dot(&e, &rel), planar::cross2(&e, &rel)];
-            for x in &point {
-                if !x.is_integer() {
-                    return Err("non-integral polygon projection");
+            // The ring, bridges and D8 require only the closed chain of
+            // endpoints. Gauge reconciliation of a closed NURBS can insert
+            // interior controls with unrelated denominators. Do not refine
+            // the entire lattice to put those off-curve points on the grid.
+            if i == 0 {
+                for x in &point {
+                    if !rational && !x.is_integer() {
+                        return Err("non-integral polygon projection");
+                    }
+                    gcd = gcd.gcd(x.numer());
+                    denominator = denominator.lcm(x.denom());
                 }
-                gcd = gcd.gcd(x.numer());
             }
-            *h = homogeneous(&point);
+            let w = if rational { h[2].clone() } else { Q::one() };
+            *h = [&point[0] * &w, &point[1] * &w, w];
         }
     }
     if gcd.is_zero() {
         return Err("degenerate reference edge");
     }
+    let gcd = Q::new(gcd, denominator);
     for h in controls(&mut local).flat_map(|s| &mut s.controls) {
         h[0] /= &gcd;
         h[1] /= &gcd;
     }
-    let unit = Q::from_integer(gcd) / planar::dot(&e, &e);
+    let unit = gcd / planar::dot(&e, &e);
     let [x, y] = e.map(|v| v * &unit);
     let [u, v] = origin;
     let frame = PlanarFrame::new(

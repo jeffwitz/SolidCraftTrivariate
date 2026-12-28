@@ -48,7 +48,7 @@ fn open_half_plane(vectors: Vec<P>) -> bool {
 }
 
 /// Convex hull in counterclockwise order (collinear points removed).
-fn hull(mut points: Vec<P>) -> Vec<P> {
+pub(crate) fn hull(mut points: Vec<P>) -> Vec<P> {
     points.sort();
     points.dedup();
     if points.len() <= 2 {
@@ -110,7 +110,7 @@ fn range(h: &[P], axis: &P) -> (Q, Q) {
 }
 
 /// Strict separation of two convex hulls by the separating-axis theorem.
-fn separated(a: &[P], b: &[P]) -> bool {
+pub(crate) fn separated(a: &[P], b: &[P]) -> bool {
     axes(a).iter().chain(axes(b).iter()).any(|axis| {
         let (a0, a1) = range(a, axis);
         let (b0, b1) = range(b, axis);
@@ -209,7 +209,7 @@ pub(crate) fn clearance(
 }
 
 /// `first` ends where `second` starts: hulls meet only at that point.
-fn joint(first: &[P], second: &[P]) -> bool {
+pub(crate) fn joint(first: &[P], second: &[P]) -> bool {
     let p = &second[0];
     let mut generators: Vec<P> = first[..first.len() - 1].iter().map(|q| sub(p, q)).collect();
     generators.extend(second[1..].iter().map(|r| sub(r, p)));

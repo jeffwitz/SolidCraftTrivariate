@@ -127,7 +127,7 @@ fn scaled_integer(v: &Q, k: &BigInt) -> Result<i32, &'static str> {
 }
 
 /// Exact scaled polygon of a loop made of exact integer-millimetre lines.
-fn exact_polygon(spans: &[Span], k: &BigInt) -> Result<Vec<[i32; 2]>, &'static str> {
+pub(super) fn exact_polygon(spans: &[Span], k: &BigInt) -> Result<Vec<[i32; 2]>, &'static str> {
     spans
         .iter()
         .map(|s| {

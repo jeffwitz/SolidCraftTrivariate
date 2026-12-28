@@ -60,13 +60,26 @@ pub(crate) fn check_design(j: &Json) -> Checked<()> {
     let mut left = MAX_EDGES;
     let mut names = BTreeSet::new();
     for c in std::iter::once(j.field("outer")?).chain(bounded(j.field("operations")?)?) {
-        let n = bounded(c.field("vertices")?)?.len();
-        if !names.insert(c.field("id")?.text()?)
-            || bounded(c.field("entity_ids")?)?.len() != n
-            || c.field("nurbs_entities").is_ok()
-        {
+        if !names.insert(c.field("id")?.text()?) {
             return Err(BAD);
         }
+        let n = if let Ok(entities) = c.field("nurbs_entities") {
+            if c.field("vertices").is_ok() || c.field("entity_ids").is_ok() {
+                return Err(BAD);
+            }
+            // Charge the source net rather than counting a closed curve
+            // as a single edge. The audited reader validates knots and seams.
+            bounded(entities)?.iter().try_fold(0usize, |sum, e| {
+                sum.checked_add(bounded(e.field("controls")?)?.len())
+                    .ok_or(LIMIT)
+            })?
+        } else {
+            let n = bounded(c.field("vertices")?)?.len();
+            if bounded(c.field("entity_ids")?)?.len() != n {
+                return Err(BAD);
+            }
+            n
+        };
         left = left.checked_sub(n).ok_or(LIMIT)?;
     }
     Ok(())
@@ -127,6 +140,7 @@ fn factors(j: &Json, axial: usize) -> Checked<Vec<quality::ParentGrid>> {
 fn chart(j: &Json) -> Checked<Factorization> {
     match j {
         Json::String(s) if s == "fan" => Ok(Factorization::Fan),
+        Json::String(s) if s == "smooth" => Ok(Factorization::Smooth),
         Json::Array(_) => Ok(Factorization::Quad(tuple(j, Json::number)?)),
         _ => Err(BAD),
     }
@@ -189,7 +203,7 @@ impl Realization {
             .map(|f| match f {
                 Factorization::Fan => Ok(text("fan")),
                 Factorization::Quad(indices) => Ok(array(indices, number)),
-                Factorization::Smooth => Err(BAD),
+                Factorization::Smooth => Ok(text("smooth")),
             })
             .collect::<Checked<_>>()?;
         Ok(object([
@@ -249,7 +263,7 @@ impl Realization {
             return Err(BAD);
         }
         let world = curved_skeleton::separated_section(design)?;
-        let (sketch, _) = frame::normalized(&world)?;
+        let (sketch, _) = frame::for_search(&world)?;
         if record.field("anchor")?.text()? != sketch.outer.spans[0].entity_id {
             return Err(BAD);
         }

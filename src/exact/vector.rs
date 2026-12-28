@@ -14,18 +14,19 @@ pub fn cross3_f64(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     ]
 }
 
+/// Checked signed area of the parallelogram spanned by two integer vectors.
+pub(crate) fn cross2_i128(a: [i128; 2], b: [i128; 2]) -> Result<i128, &'static str> {
+    a[0].checked_mul(b[1])
+        .and_then(|value| value.checked_sub(a[1].checked_mul(b[0])?))
+        .ok_or("exact vector cross product overflow")
+}
+
 /// Compute the exact three-dimensional cross product without wrapping.
 pub fn cross3_i128(a: [i128; 3], b: [i128; 3]) -> Result<[i128; 3], &'static str> {
     Ok([
-        a[1].checked_mul(b[2])
-            .and_then(|value| value.checked_sub(a[2].checked_mul(b[1])?))
-            .ok_or("exact vector cross product overflow")?,
-        a[2].checked_mul(b[0])
-            .and_then(|value| value.checked_sub(a[0].checked_mul(b[2])?))
-            .ok_or("exact vector cross product overflow")?,
-        a[0].checked_mul(b[1])
-            .and_then(|value| value.checked_sub(a[1].checked_mul(b[0])?))
-            .ok_or("exact vector cross product overflow")?,
+        cross2_i128([a[1], a[2]], [b[1], b[2]])?,
+        cross2_i128([a[2], a[0]], [b[2], b[0]])?,
+        cross2_i128([a[0], a[1]], [b[0], b[1]])?,
     ])
 }
 

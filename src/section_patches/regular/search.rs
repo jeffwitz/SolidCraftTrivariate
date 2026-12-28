@@ -1,8 +1,10 @@
 //! Bounded search, single L1 closure and P1 certificate. No recipe dispatch.
 mod bridges;
 pub use bridges::bridge_inventory;
+mod curves;
 mod frame;
 mod host;
+mod incidence;
 mod mobile;
 mod replay;
 use super::{
@@ -130,6 +132,9 @@ impl<'a> Search<'a> {
         input: &ArrangementInput,
         locked: Option<&Realization>,
     ) -> Result<(NurbsBody, RefinedSection, Vec<chart::Factorization>), Reject> {
+        if curves::present(self.sketch) {
+            incidence::validate(input).map_err(|why| Reject::Arrangement(why.into()))?;
+        }
         // A locked replay has just one layout. Rebuild its charts independently.
         let reuse = locked.is_none().then_some(&mut self.charts);
         let plan = attempt(
@@ -282,16 +287,18 @@ pub fn plan_with_bridges(recipe: &Json) -> Result<Selected, Refusal> {
 fn plan(recipe: &Json, include_bridges: bool) -> Result<Selected, Refusal> {
     let world =
         curved_skeleton::separated_section(recipe).map_err(|e| Refusal::Intake(e.into()))?;
-    let (sketch, basis) = frame::normalized(&world).map_err(Refusal::Unsupported)?;
+    let (sketch, basis) = if include_bridges {
+        frame::for_search(&world)
+    } else {
+        frame::normalized(&world)
+    }
+    .map_err(Refusal::Unsupported)?;
     let (original, reverse) = sections(&sketch).map_err(Refusal::Intake)?;
-    let job = curved_skeleton::support_job(&sketch).map_err(Refusal::Unsupported)?;
-    let mut search = Search::new(
-        &world,
-        &sketch,
-        basis,
-        &reverse,
-        sketch_corner_supports::supports(&job),
-    );
+    let supports = curves::reserves(&sketch).map_err(Refusal::Unsupported)?;
+    let mut search = Search::new(&world, &sketch, basis, &reverse, supports);
+    if curves::present(&sketch) {
+        return curves::search(search, &original);
+    }
     for (source, mode) in [
         (Proposal::Original, cuts::Placement::Rays),
         (Proposal::Chord, cuts::Placement::Chords),
@@ -309,6 +316,7 @@ fn plan(recipe: &Json, include_bridges: bool) -> Result<Selected, Refusal> {
         for (i, p) in proposed.layouts.into_iter().enumerate() {
             search.offer(Proposal::Bridge, i, p);
         }
+        let job = curved_skeleton::support_job(&sketch).map_err(Refusal::Unsupported)?;
         let mut variant = 0;
         crate::sketch_ring_footprint::through_rings(&job, |rings| {
             search.offer(Proposal::Host, variant, host::cuts(&original, &rings));

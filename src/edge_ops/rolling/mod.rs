@@ -1,5 +1,6 @@
-//! Certified branch of interior rolling balls between two adjacent
-//! free-form faces. This is a geometric predicate and edits no geometry.
+//! Rolling contact predicates and solid edits on an audited complex.
+mod treatment;
+pub use treatment::{apply, Request, Seed, Stroke};
 pub mod envelope;
 mod frame;
 mod isolate;

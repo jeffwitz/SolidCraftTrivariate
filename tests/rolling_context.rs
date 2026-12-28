@@ -136,7 +136,7 @@ fn reject_oversize_or_bad_budget() {
 }
 
 fn pocket() -> WideNurbsBody {
-    let source = parse(include_str!("references/rolling_pocket.json")).unwrap();
+    let source = parse(include_str!("regressions/rectangular_floor.export.json")).unwrap();
     solidcraft_trivariate::section_patches::columns::placed_cells_wide(&source, None)
         .unwrap()
         .0
@@ -245,4 +245,166 @@ fn fail_closed_on_truncated_or_oversized_shared_edge() {
         .is_err());
     }
     assert_eq!(b.to_json(), before)
+}
+
+use solidcraft_trivariate::edge_ops::rolling::{apply, Request, Seed, Stroke};
+
+fn pnt([x, y, z]: [i128; 3], s: i128) -> [Ratio; 3] {
+    if s == 1 {
+        [x, y, z]
+    } else {
+        [s * z + 13, s * x - 137, s * y + 51]
+    }
+    .map(|a| r(a, 1))
+}
+
+#[test]
+fn tangent_chain_matches_the_previous_full_floor() {
+    use solidcraft_trivariate::section_patches::{
+        columns::placed_cells_wide, floor_round::round_floor,
+    };
+    let raw = parse(include_str!(
+        "regressions/closed_arc_columns/cases/blind_obround_slot.export.json"
+    ))
+    .unwrap();
+    let mut b = placed_cells_wide(&raw, None).unwrap().0.body;
+    let floor = "composite/feature-2,feature-3,feature-4/end";
+    for s in [1, 3] {
+        if s != 1 {
+            move_stock(&mut b, s)
+        }
+        let expected = round_floor(&b, floor, "chain", r(s, 1)).unwrap();
+        let wall = b
+            .boundary_regions
+            .iter()
+            .position(|f| {
+                f.region.axis != 2
+                    && f.lineage.field("sketch_entity_id").and_then(|x| x.text())
+                        == Ok("feature-2/0")
+            })
+            .unwrap();
+        let seed = Seed {
+            wall,
+            at: pnt([35, 20, 4], s),
+        };
+        let ordered = [Stroke {
+            seed,
+            radius: r(s, 1),
+            operation: "chain",
+        }];
+        let got = apply(
+            &b,
+            Request::Chains {
+                floor,
+                ordered: &ordered,
+            },
+        )
+        .unwrap();
+        assert_eq!(got.body, expected);
+    }
+}
+
+#[test]
+fn three_incident_edges_and_ordered_radii() {
+    let mut b = pocket();
+    let floor = "feature/feature-2/loop-0/lower";
+    for s in [1, 3] {
+        if s != 1 {
+            move_stock(&mut b, s)
+        }
+        let seed = |side: usize, p| Seed {
+            wall: b
+                .boundary_regions
+                .iter()
+                .position(|w| {
+                    w.lineage.field("sketch_entity_id").and_then(|v| v.text())
+                        == Ok(format!("feature-2/{side}").as_str())
+                })
+                .unwrap(),
+            at: pnt(p, s),
+        };
+        let a = seed(3, [20, 25, 4]);
+        let d = seed(2, [40, 35, 4]);
+        let other = seed(1, [60, 25, 4]);
+        let turn = |seeds| {
+            apply(
+                &b,
+                Request::Vertex {
+                    floor,
+                    seeds,
+                    radius: r(s, 1),
+                    operation: "all",
+                },
+            )
+        };
+        let corner = turn([a, d]).unwrap().body;
+        let roles = |b: &WideNurbsBody, role: &str| {
+            b.boundary_regions
+                .iter()
+                .any(|f| f.lineage.field("role").and_then(|v| v.text()) == Ok(role))
+        };
+        for role in ["floor_round", "rolling_corner", "upright_round"] {
+            assert!(roles(&corner, role))
+        }
+        let series = |u, v| {
+            apply(
+                &b,
+                Request::Chains {
+                    floor,
+                    ordered: &[
+                        Stroke {
+                            seed: a,
+                            radius: r(u * s, 1),
+                            operation: "first",
+                        },
+                        Stroke {
+                            seed: d,
+                            radius: r(v * s, 1),
+                            operation: "second",
+                        },
+                    ],
+                },
+            )
+        };
+        let equal = series(1, 1).unwrap().body;
+        assert_eq!(corner.parents, equal.parents);
+        assert_eq!(corner.interfaces, equal.interfaces);
+        let unequal = series(2, 1).unwrap().body;
+        assert!(roles(&unequal, "rolling_corner"));
+        assert_ne!(unequal.parents, equal.parents);
+        let snapshot = b.to_json();
+        assert!(series(1, 2).is_err());
+        assert!(turn([a, other]).is_err());
+        assert!(turn([a, a]).is_err());
+        assert!(turn([a, Seed { at: a.at, ..d }]).is_err());
+        assert_eq!(snapshot, b.to_json());
+    }
+}
+
+#[test]
+fn bevel_vertex_matches_existing_trihedral() {
+    for s in [1, 3] {
+        let mut b = box_body([80, 50, 10]);
+        if s != 1 {
+            move_stock(&mut b, s);
+        }
+        let parent = b.parents[0].id.as_str();
+        let upper = [true, false, true];
+        let setbacks = [r(s, 1), r(2 * s, 1), r(3 * s, 1)];
+        let expected = solidcraft_trivariate::edge_ops::trihedral::chamfer(
+            &b, parent, upper, setbacks, "bevel",
+        )
+        .unwrap();
+        let out = apply(
+            &b,
+            Request::BevelVertex {
+                parent,
+                upper,
+                setbacks,
+                operation: "bevel",
+            },
+        )
+        .unwrap();
+        assert_eq!(expected, out.body);
+    }
 }

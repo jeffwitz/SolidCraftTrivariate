@@ -10,6 +10,11 @@ similarity copies exercise predicates, they do not measure coverage.
 | Same plate, entire edge | Accepted | Original end planes and owner lineages retained |
 | Five-volume pocket stock, four exterior edges separately | Accepted | Two parents changed, three untouched, all eight interface records retained |
 | Recess wall meeting the partial floor on the selected seam | Refused by the two-prism path | Requires the floor-chain path |
+| Obround recess, one straight seed | Accepted | Line and arc continuation gives the same native body as the full floor operation |
+| Three intersecting interior edges, common R1 | Accepted | Two incident straight floor chains identify one upright and a spherical return |
+| R2 then R1 on incident floor chains | Accepted | One toroidal transition and an upright continuation |
+| R1 then R2, disjoint vertex seeds or stale witnesses | Refused | Insufficient setback, absent incidence or wrong support |
+| Three bevels on a box | Accepted | Identical native result to the trihedral constructor |
 | Radius reaches opposite face | Refused | Insufficient clearance |
 
 ## Straight reduction
@@ -64,9 +69,38 @@ originally valid complex. Exact trace and orientation checks apply to the
 entire result. No new analysis qualification is implied.
 
 Reproduce with the rolling_context test. For a separate material check run
-the wide_columns example on tests/references/rolling_pocket.json with output
+the wide_columns example on tests/regressions/rectangular_floor.export.json with output
 prefix pocket and --placed. Then use the whole_fillets example with
 `--step pocket.body.json column1/patch0_layer0 2 00 1 1 8 roll`. Against an
 OCCT box minus the open recess, filleted independently at the outer edge,
 STEP reimport yielded one valid solid and zero measured difference in each
 direction. This check is diagnostic.
+
+## Common selection API
+
+Use `edge_ops::rolling::apply` on an immutable body. Choose Whole for a
+complete edge, Chains for ordered floor treatments, Vertex for three
+incident edges of a recess, BevelVertex for the existing three planar
+setbacks, or History for persisted SolidCraft finishes. The host now calls
+this same entry point. The specialized certificates and constructors remain
+in place. No new recipe or serialized selection type is introduced.
+
+A native chain starts with a floor feature, an index into the original
+body's boundary list and an exact witness in world coordinates. Membership
+and orientation are verified on the original supported spans. The chain
+continues by matching position and oriented normal and stops at sharp
+turns. Vertex requests additionally require a shared upright, perpendicular
+terminal walls, full supported strips and a single right-angle meeting.
+They create one operation and never expose an intermediate two-edge cut.
+Intersecting ordered edits retain the original setback and cannot enlarge
+the second radius. The existing compact-floor regularity checks include
+declared isolated vertex zeros. No blanket IGA eligibility follows.
+
+The rolling_context tests compare native output directly to round_floor
+and trihedral. The existing compact_floor public_rolling_corner check
+evaluates the sphere and torus independently in two poses. A separate OCCT
+check on the public rectangular pocket applied all three R1 treatments
+simultaneously, then tested an independent R2 followed by an incident R1.
+Both native STEP files reloaded as one valid solid with no measured
+material difference in either direction. A spherical convex exterior cap
+on a general curved triple is outside this proof.

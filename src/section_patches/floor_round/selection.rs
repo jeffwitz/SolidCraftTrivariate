@@ -228,7 +228,10 @@ fn incident(
     )?;
     let at = p.at.as_ref().ok_or("missing surviving edge witness")?;
     let delta = std::array::from_fn(|i| &at[e.frame.axes[i]] - &x[i]);
-    require(dot(&delta, u) > size, "witness removed by earlier treatment")
+    require(
+        dot(&delta, u) > size,
+        "witness removed by earlier treatment",
+    )
 }
 
 /// Resolve each prefix on the original supported half-edges. Never run

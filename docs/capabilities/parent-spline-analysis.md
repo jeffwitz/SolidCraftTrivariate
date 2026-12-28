@@ -6,7 +6,7 @@ The original column and desktop solvers keep their existing contracts.
 ## Input and refusal boundary
 
 The caller supplies an audited `WideNurbsBody` with valid, injective material
-coverage, positive weights, unit parameter cubes and degrees one to five.
+coverage, positive weights, unit parameter cubes and degrees one to seven.
 The body carries its own oriented, affine, separable interface maps. Its
 parents may have different degrees, knot vectors and rational weights.
 No extrusion test, global vertical axis, CAD feature family or coordinate
@@ -23,7 +23,7 @@ Refuse invalid inputs, unrestrained connected components, embedded edges,
 unproved regularity outside the certified vertices, collapsed numerical knots, exhausted grid
 or matrix budgets, nonpositive sampled determinants, failed factorization,
 poor residual or failed equilibrium. The shared closed-span Bernstein
-certificate still needs extracted integer controls that fit signed 64 bits.
+certificate promotes signed 128-bit extracted controls to arbitrary precision.
 A singular chart needs a separate analysis qualification. Structural and
 determinant checks alone do not prove global injectivity. No silent fallback.
 
@@ -198,11 +198,11 @@ python3 scripts/check-rounded-iga.py target/debug/fieldcraft-cli demo-junctions 
 
 ## Mixed-degree regression
 
-Retain native fourth and fifth degrees in the field, CAD probes, contact
+Retain native degrees four through seven in the field, CAD probes, contact
 multiplicities, oriented trace reduction, pressure and bulk integration.
 Never project a high-degree parent into a purely cubic geometry. Query
 `Field::degrees()` in the same order as the coefficient and knot arrays.
-Degree above five refuses before assembly. The older cubic route is unchanged.
+Degree above seven refuses before assembly. The older cubic route is unchanged.
 
 Run the named tests from tools/column-elasticity.
 

@@ -15,6 +15,7 @@ pub struct FloorRadius {
 pub(super) struct Profile {
     pub field: FloorRadius,
     pub eased: bool,
+    pub bounded: bool,
 }
 
 impl Profile {
@@ -76,7 +77,7 @@ pub fn round_floor_eased(
     operation: &str,
     law: FloorRadius,
 ) -> Result<WideNurbsBody> {
-    sweep(body, floor, operation, law, true)
+    sweep(body, floor, operation, law, true, false)
 }
 
 /// Normal sections are exact tangent quarter circles. This construction
@@ -87,7 +88,7 @@ pub fn round_floor_varying(
     operation: &str,
     law: FloorRadius,
 ) -> Result<WideNurbsBody> {
-    sweep(body, floor, operation, law, false)
+    sweep(body, floor, operation, law, false, false)
 }
 
 fn sweep(
@@ -96,13 +97,14 @@ fn sweep(
     operation: &str,
     law: FloorRadius,
     eased: bool,
+    bounded: bool,
 ) -> Result<WideNurbsBody> {
     let (seed, heights) = context(body, floor, operation, law.radius)?;
     require(
         rational(law.gradient[seed.frame.axes[2]]).is_zero(),
         "expected an in-plane radius gradient",
     )?;
-    if law.gradient.iter().all(|g| g.numerator() == 0) {
+    if !bounded && law.gradient.iter().all(|g| g.numerator() == 0) {
         return round_floor(body, floor, operation, law.radius);
     }
     let sides = supports(body, &seed, &heights, floor)?;
@@ -113,7 +115,11 @@ fn sweep(
     } else {
         body
     };
-    let law = Profile { field: law, eased };
+    let law = Profile {
+        field: law,
+        eased,
+        bounded,
+    };
     let mut max = q(0);
     for p in &body.parents {
         if let Some(&side) = sides.get(&p.id) {
@@ -129,7 +135,7 @@ fn sweep(
     // and curvature. The maximum supplies a common knot, never a local size.
     let bound = stored_ratio(max).map_err(|_| "radius bound exceeds storage")?;
     let (e, _) = context(body, floor, operation, bound)?;
-    if frame::needed(body, &sides) {
+    if bounded || frame::needed(body, &sides) {
         return frame::sweep(body, floor, operation, e, &heights, &sides, Some(&law));
     }
     let corners = continuation(body, &e, &sides, &heights)?;
@@ -246,4 +252,15 @@ fn stations(body: &WideNurbsBody, sides: &Sides) -> Result<WideNurbsBody> {
     out.validate_structure()?;
     out.validate_interface_orientation()?;
     Ok(out)
+}
+
+/// Explicitly permit a certified approximation of non-square rail
+/// speeds. Each affected finish carries the method, domain and bound.
+pub fn round_floor_eased_bounded(
+    body: &WideNurbsBody,
+    floor: &str,
+    operation: &str,
+    law: FloorRadius,
+) -> Result<WideNurbsBody> {
+    sweep(body, floor, operation, law, true, true)
 }

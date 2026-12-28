@@ -392,3 +392,59 @@ instances with seed 20261228. The slot and cubic examples retained all
 optional native solver ran at orders seven and nine on each. There is
 no independent stress qualification. No variable-radius host history is
 inferred from a scalar SolidCraft operation.
+
+## Certified normal length on spline walls
+
+Use `round_floor_eased_bounded` or the explicit `--bounded-eased`
+option. The input, paired contact partition and radius stations are
+the same as in the eased route. Keep the exact square-speed branch
+whenever it succeeds. Never invoke approximation automatically on a
+constant host finish or inside the exact radius-law API.
+
+For a regular planar rational rail (X,Y)/W let D be the numerator of
+its derivative, A = D·D and S = sqrt(A). Given rational positive endpoint
+speeds, construct the cubic Hermite interpolant to S and its derivatives
+at the two ends of each normalized span. Add a multiple of t²(1−t)²
+using one Newton length correction at the midpoint. The correction is
+rounded relative to the smaller endpoint speed. Denote the resulting
+polynomial by H. The endpoint jets are unchanged. Require all of
+
+```text
+H > 0
+A > (1−ε)² H²
+A < (1+ε)² H²
+(1−ε) H A > sign · W · R · det(D,D')
+```
+
+by strictly positive Bernstein coefficients on the entire closed span.
+R/W is the prescribed radius and sign sets the orientation. Choose
+ε as the smaller of COLUMN_RELATIVE and APPROX divided by the maximum
+radius. The last inequality ensures positive reach of both the exact and
+bounded station maps. The multiplier S/H has value one and derivative
+zero at the ends. Replacing the normal denominator S by H preserves the
+normal direction and the station tangent planes. The resulting lateral
+offset error is at most ε times the local radius, everywhere on the
+meridian since its inset is between zero and that radius. The height is
+unchanged. This bounds deviation from the defined normal-section sweep.
+It does not bound distance to a rolling-ball envelope or to a different
+host blend. Both affected boundary pieces carry the method, domain,
+relative bound and conservative absolute bound in existing metadata.
+
+Refuse uncertified inequalities, irrational or zero endpoint speeds,
+other invalid frames and overflowing control storage. The existing
+Bernstein determinant now accepts the full stored 128-bit coefficients
+before arbitrary precision evaluation. No weakening of sign tests.
+The native field accepts degrees through seven. This leaves an explicit
+refusal above seven even when the CAD result is valid.
+
+Run `cargo test --locked --offline --test compact_floor public_bounded_`.
+The named cases use a perturbed cubic with nonsquare speed, a rational
+quadratic chain, and transformed copies. Check perpendicularity to the
+original tangent, the squared offset bound and exact station endpoint
+lengths. The exact mode refuses these inputs. A stronger curvature
+perturbation is a negative control. Seed 20261228 defines 50 generated
+admissions. On the named cubic the recorded bound is 0.0000015 mm.
+OCCT read one valid solid. Adaptive volume was 37629.75283812 mm³.
+The order-nine pressure replay returned the same volume at that precision.
+Those two measurements check the represented body. The deviation proof
+above is independent of them.

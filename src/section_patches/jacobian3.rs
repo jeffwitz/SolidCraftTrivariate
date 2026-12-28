@@ -406,8 +406,12 @@ pub(crate) fn certify(degrees: [usize; 3], controls: &[[i64; 4]], rails: &[Rail]
 /// The certificate of one cell, distinguishing a proven fold (an exact
 /// negative value of the Jacobian, with its point) from an incomplete
 /// proof.
-pub(crate) fn verdict(degrees: [usize; 3], controls: &[[i64; 4]], rails: &[Rail]) -> Verdict {
-    if controls.iter().any(|c| c[3] <= 0) {
+pub(crate) fn verdict<C: Copy + Into<i128>>(
+    degrees: [usize; 3],
+    controls: &[[C; 4]],
+    rails: &[Rail],
+) -> Verdict {
+    if controls.iter().any(|c| c[3].into() <= 0) {
         return Verdict::Inconclusive;
     }
     use crate::exact::tensor_jacobian::{scaled_jacobian, unscale_bernstein};
@@ -574,7 +578,7 @@ pub struct SimpleVertex {
     pub domain: [[crate::constraint_system::Ratio; 2]; 3],
 }
 
-fn simple_vertex(degrees: [usize; 3], controls: &[[i64; 4]]) -> Option<[usize; 3]> {
+fn simple_vertex(degrees: [usize; 3], controls: &[[i128; 4]]) -> Option<[usize; 3]> {
     let (d, c) = crate::exact::tensor_jacobian::scaled_jacobian(degrees, controls).ok()?;
     if d.contains(&0) {
         return None;
@@ -615,17 +619,9 @@ pub fn certify_vertex_spans(
     for p in &body.parents {
         for cell in p.extract_bezier().map_err(|_| "span extraction")? {
             let b = cell.block;
-            let controls = b
-                .controls
-                .iter()
-                .map(|h| {
-                    let mut row = [0i64; 4];
-                    for (o, &v) in row.iter_mut().zip(h) {
-                        *o = v.try_into().map_err(|_| "certificate width")?;
-                    }
-                    Ok(row)
-                })
-                .collect::<std::result::Result<Vec<_>, &'static str>>()?;
+            // The determinant already operates on BigInt. Preserve the
+            // original homogeneous gauge through the exact conversion.
+            let controls = b.controls;
             match verdict(b.degrees, &controls, &[]) {
                 Verdict::Certified => (),
                 Verdict::Negative(_) => return Err("negative span Jacobian"),

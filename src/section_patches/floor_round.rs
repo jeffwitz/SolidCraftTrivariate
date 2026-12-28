@@ -15,6 +15,7 @@ use crate::{
 use num_traits::{Signed, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod bounded;
 mod frame;
 mod junction;
 pub(super) use junction::Finish;
@@ -23,7 +24,7 @@ mod selection;
 mod varying;
 pub(super) use selection::{replay, Pick};
 use varying::Profile;
-pub use varying::{round_floor_eased, round_floor_varying, FloorRadius};
+pub use varying::{round_floor_eased, round_floor_eased_bounded, round_floor_varying, FloorRadius};
 type Result<T> = std::result::Result<T, &'static str>;
 type Point = [Q; 4];
 fn q(n: i128) -> Q {

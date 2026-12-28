@@ -3,7 +3,6 @@
 use super::*;
 
 pub(super) fn swept(b: &WideNurbsBody, n: i128, perturb: bool) -> WideNurbsBody {
-    let mut out = b.clone();
     let denom = 9 * n * n - 3;
     let (mut x, mut y) = (50 * denom, 30 * denom);
     let mut rail = vec![[x, y]];
@@ -18,6 +17,35 @@ pub(super) fn swept(b: &WideNurbsBody, n: i128, perturb: bool) -> WideNurbsBody 
     if perturb {
         rail[1][0] += 1;
     }
+    replace(b, 3, &rail, denom, [1, 1])
+}
+
+// A genuine rational quadratic chain with three arcs and two non-collinear interior tangents.
+// Adjacent endpoint tangents are rational multiples of Pythagorean
+// directions. Elevating a polynomial cubic cannot produce these weights.
+pub(super) fn conics(b: &WideNurbsBody, n: i128) -> WideNurbsBody {
+    let (a, t, h) = (n * n - 1, 2 * n, n * n + 1);
+    let denom = 2 * h + 4 * a;
+    let (mut x, mut y) = (50 * denom, 30 * denom);
+    let mut rail = vec![[x, y]];
+    for (dx, dy) in [(h, 0), (a, t), (a, t), (a, -t), (a, -t), (h, 0)] {
+        x -= 30 * dx;
+        y += 30 * dy;
+        rail.push([x, y]);
+    }
+    assert_eq!(rail.last(), Some(&[20 * denom, 30 * denom]));
+    replace(b, 2, &rail, denom, [h, h + 1])
+}
+
+fn replace(
+    b: &WideNurbsBody,
+    degree: usize,
+    rail: &[[i128; 2]],
+    denom: i128,
+    weights: [i128; 2],
+) -> WideNurbsBody {
+    let mut out = b.clone();
+    let last = (rail.len() - 1) as i128;
     let mut count = 0;
     for p in &mut out.parents {
         if p.shape != [2; 3] {
@@ -36,20 +64,23 @@ pub(super) fn swept(b: &WideNurbsBody, n: i128, perturb: bool) -> WideNurbsBody 
             let i = i as i128;
             for j in 0..4 {
                 let mut h =
-                    std::array::from_fn(|k| ((9 - i) * old[j][k] + i * old[j + 4][k]) * denom);
+                    std::array::from_fn(|k| ((last - i) * old[j][k] + i * old[j + 4][k]) * denom);
                 if j / 2 == side {
-                    h[0] = x * 9 * old[j][3];
-                    h[1] = y * 9 * old[j][3];
+                    h[0] = x * last * old[j][3];
+                    h[1] = y * last * old[j][3];
+                    h = h.map(|v| v * weights[i as usize % 2]);
+                } else {
+                    h = h.map(|v| v * weights[0]);
                 }
                 p.controls.push(h);
             }
         }
         p.shape[0] = rail.len();
-        p.degrees[0] = 3;
-        p.knots[0] = vec![rat(0, 1); 4];
-        p.knots[0].extend([rat(1, 3); 3]);
-        p.knots[0].extend([rat(2, 3); 3]);
-        p.knots[0].extend([rat(1, 1); 4]);
+        p.degrees[0] = degree;
+        p.knots[0] = vec![rat(0, 1); degree + 1];
+        p.knots[0].extend(vec![rat(1, 3); degree]);
+        p.knots[0].extend(vec![rat(2, 3); degree]);
+        p.knots[0].extend(vec![rat(1, 1); degree + 1]);
     }
     assert_eq!(count, 2);
     out.validate_structure().unwrap();

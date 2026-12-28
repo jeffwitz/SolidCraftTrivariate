@@ -857,3 +857,6 @@ mod rolling;
 
 #[path = "compact_floor/eased.rs"]
 mod eased;
+
+#[path = "compact_floor/bounded.rs"]
+mod bounded;

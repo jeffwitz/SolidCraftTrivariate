@@ -310,7 +310,7 @@ fn parent_mixed_degree() -> Result<()> {
     check_mixed_degree([2, 4, 3], false, 0, false, 2)?;
     check_mixed_degree([6, 12, 9], true, -17, true, 1)?;
     let mut b = pair([2, 4, 3], false, 0, false, false);
-    b.parents[0] = b.parents[0].elevate_degree(0, 6).unwrap();
+    b.parents[0] = b.parents[0].elevate_degree(0, 8).unwrap();
     let before = b.to_json();
     assert!(solve(&b, &pressure(&b, false, 8.)).is_err());
     assert_eq!(b.to_json(), before);

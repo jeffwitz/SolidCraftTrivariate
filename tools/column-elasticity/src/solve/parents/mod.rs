@@ -42,7 +42,7 @@ pub struct Problem {
 }
 
 const MIN_DEGREE: usize = 3;
-const MAX_DEGREE: usize = 5;
+const MAX_DEGREE: usize = 7;
 
 struct Patch {
     degrees: [usize; 3],
@@ -115,7 +115,7 @@ pub fn solve(body: &WideNurbsBody, problem: &Problem) -> Result<Field> {
             .iter()
             .any(|a| a.degrees.iter().any(|&d| d > MAX_DEGREE))
     {
-        return Err("expected regular untrimmed parents of degree at most five".into());
+        return Err("expected regular untrimmed parents of degree at most seven".into());
     }
     // Every face-connected component needs a support. Do not rely on
     // a numerical factorization rejecting all six free rigid modes.

@@ -24,6 +24,18 @@ pub(super) fn needed(body: &WideNurbsBody, sides: &Sides) -> bool {
         .any(|p| sides.get(&p.id).is_some_and(|s| p.degrees[1 - s.axis] > 2))
 }
 
+// Only request the moving frame for a quadratic when the primitive
+// classifier encounters a genuine noncircular conic on that strip.
+fn noncircular(p: &Parent, face: Side, e: &Edit) -> bool {
+    let ids = face.indices(p, false);
+    ids.windows(3).step_by(2).any(|w| {
+        let v: [H; 3] = std::array::from_fn(|i| e.frame.xy(p.controls[w[i] * p.shape[2]]));
+        let [a, b, c] = v.each_ref().map(affine);
+        (&b[0] - &a[0]) * (&c[1] - &a[1]) != (&c[0] - &a[0]) * (&b[1] - &a[1])
+            && exact_circle(&v).is_none()
+    })
+}
+
 pub(super) fn sweep(
     body: &WideNurbsBody,
     floor: &str,
@@ -34,24 +46,32 @@ pub(super) fn sweep(
     law: Option<&Profile>,
 ) -> Result<WideNurbsBody> {
     let mut lifted = body.clone();
+    let mut bounded_ids = BTreeSet::new();
     for p in &mut lifted.parents {
         let Some(&face) = sides.get(&p.id) else {
             continue;
         };
-        if p.degrees[1 - face.axis] <= 2 {
+        let d = p.degrees[1 - face.axis];
+        if d <= 2 && !(d == 2 && law.is_some_and(|l| l.bounded) && noncircular(p, face, &e)) {
             continue;
         }
-        let (replacement, rail) = lift(p, face, &e, law)?;
+        let (replacement, rail, approx) = lift(p, face, &e, law)?;
+        if approx {
+            bounded_ids.insert(p.id.clone());
+        }
         e.frames.insert(p.id.clone(), Arc::new(rail));
         *p = replacement;
     }
     lifted.validate_structure()?;
     lifted.validate_interface_orientation()?;
     let corners = continuation(&lifted, &e, sides, heights)?;
-    paired(&lifted, floor, op, &e, heights, sides, &corners, law)
+    let mut result = paired(&lifted, floor, op, &e, heights, sides, &corners, law)?;
+    bounded::mark(&mut result, op, &bounded_ids, &e.radius)?;
+    Ok(result)
 }
 
 struct Span {
+    approx: bool,
     speed: Poly,
     // normal x, normal y, speed, each multiplied by the radius numerator
     shift: [Poly; 3],
@@ -77,8 +97,6 @@ fn span(
     };
     let (_, _, w, x, y) =
         planar_hodograph_polynomials(&src).map_err(|_| "invalid rail hodograph")?;
-    let (speed, _) =
-        certified_speed(&x, &y).map_err(|_| "no exact positive rational normal on the rail")?;
     let numerator = match law {
         Some(profile) if profile.eased => {
             let r = profile.hermite(
@@ -99,16 +117,23 @@ fn span(
         ),
     };
     let cross = sub(&mul(&x, &derivative(&y)), &mul(&y, &derivative(&x)));
-    let reach = sub(
-        &mul(&mul(&speed, &speed), &speed),
-        &scale(&mul(&mul(&w, &numerator), &cross), &q(side)),
-    );
-    require(
-        poly::power_to_bernstein(&reach, degree(&reach))?
-            .iter()
-            .all(Signed::is_positive),
-        "unproven rail curvature clearance",
-    )?;
+    let turn = scale(&mul(&mul(&w, &numerator), &cross), &q(side));
+    let (speed, approx) = match certified_speed(&x, &y) {
+        Ok((speed, _)) => {
+            let reach = sub(&mul(&mul(&speed, &speed), &speed), &turn);
+            require(
+                poly::power_to_bernstein(&reach, degree(&reach))?
+                    .iter()
+                    .all(Signed::is_positive),
+                "unproven rail curvature clearance",
+            )?;
+            (speed, false)
+        }
+        Err(_) if law.is_some_and(|l| l.bounded) => {
+            (bounded::speed(&x, &y, &e.radius, &turn)?, true)
+        }
+        Err(_) => return Err("no exact positive rational normal on the rail"),
+    };
     // Adjacent spans must share their endpoint weight even when their
     // parametric speeds differ.
     let factor = weight / &speed[0];
@@ -119,10 +144,14 @@ fn span(
         speed.clone(),
     ]
     .map(|v| mul(&v, &numerator));
-    Ok(Span { speed, shift })
+    Ok(Span {
+        speed,
+        shift,
+        approx,
+    })
 }
 
-fn lift(p: &Parent, face: Side, e: &Edit, law: Option<&Profile>) -> Result<(Parent, Rail)> {
+fn lift(p: &Parent, face: Side, e: &Edit, law: Option<&Profile>) -> Result<(Parent, Rail, bool)> {
     let axis = 1 - face.axis;
     let d = p.degrees[axis];
     let k = &p.knots[axis];
@@ -156,7 +185,7 @@ fn lift(p: &Parent, face: Side, e: &Edit, law: Option<&Profile>) -> Result<(Pare
         })
         .max()
         .ok_or("no rail spans")?;
-    require(n <= MAX_DEGREE, "exact normal exceeds degree budget")?;
+    require(n <= MAX_DEGREE, "normal exceeds degree budget")?;
     let net: Vec<_> = p.controls.iter().map(|c| c.map(q)).collect();
     let (shape, controls) = spline_tensor::map_axis(p.shape, &net, axis, |line| {
         let mut result = Vec::new();
@@ -182,7 +211,7 @@ fn lift(p: &Parent, face: Side, e: &Edit, law: Option<&Profile>) -> Result<(Pare
     let parent = Parent::from_exact(p.id.clone(), degrees, knots, shape, &controls)
         .map_err(|_| "rational frame storage overflow")?;
     let rail = coefficients(&parent, face, &controls, &spans, n)?;
-    Ok((parent, rail))
+    Ok((parent, rail, spans.iter().any(|s| s.approx)))
 }
 
 fn coefficients(

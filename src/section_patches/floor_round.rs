@@ -15,6 +15,7 @@ use crate::{
 use num_traits::{Signed, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod frame;
 mod junction;
 pub(super) use junction::Finish;
 mod selection;
@@ -138,6 +139,7 @@ struct Edit {
     end: Ratio,
     half: Ratio,
     local_rise: bool,
+    frames: frame::Rails,
 }
 fn blend(a: &Point, b: &Point) -> Point {
     std::array::from_fn(|i| (&a[i] + &b[i]) / q(2))
@@ -187,7 +189,8 @@ impl Edit {
         }
         knots[dir].extend([Ratio::one(); 3]);
         let mut net = self.rows(p, side, tall, corners, law, self)?;
-        if let (Some(face), Some(field)) = (side, law) {
+        if let (Some(face), Some(field)) = (side, law.filter(|_| !self.frames.contains_key(&p.id)))
+        {
             let mut zero = self.clone();
             zero.radius = q(0);
             let origin = self.rows(p, side, tall, corners, law, &zero)?;
@@ -233,7 +236,13 @@ impl Edit {
                 let mut local;
                 let mut row_edit = self;
                 let (d, lift) = if let Some(n) = offsets.get(&i) {
-                    row_edit = boundary;
+                    if let Some(rail) = self.frames.get(&p.id) {
+                        local = boundary.clone();
+                        local.radius = rail[&i][2].clone();
+                        row_edit = &local;
+                    } else {
+                        row_edit = boundary;
+                    }
                     (n.clone(), q(1))
                 } else if let Some(n) = corners.get(&affine(&h)) {
                     if let Some(law) = law {
@@ -260,7 +269,15 @@ impl Edit {
             let mut lines = BTreeMap::new();
             for (i, n) in face.offsets(p, self)? {
                 let mut line = vec![];
-                boundary.floor_rows(
+                let mut local;
+                let row_edit = if let Some(rail) = self.frames.get(&p.id) {
+                    local = boundary.clone();
+                    local.radius = rail[&i][2].clone();
+                    &local
+                } else {
+                    boundary
+                };
+                row_edit.floor_rows(
                     &self.frame.xy(p.controls[2 * i]),
                     &n,
                     &self.frame.xy(p.controls[2 * (i + stride)]),
@@ -361,27 +378,32 @@ pub fn round_floor(
     radius: Ratio,
 ) -> Result<WideNurbsBody> {
     let (edit, heights) = context(body, floor, op, radius)?;
-    let (sides, corners) = match supports(body, &edit, &heights, floor)
-        .and_then(|s| Ok((s.clone(), continuation(body, &edit, &s, &heights)?)))
-    {
-        Ok(pair) => pair,
-        Err(_) => {
-            let selected = junction::walls(body, &edit, floor)?
-                .into_iter()
-                .map(|id| {
-                    (
-                        id,
-                        Finish {
-                            operation: op.into(),
-                            size: radius,
-                            bevel: false,
-                        },
-                    )
-                })
-                .collect();
-            return junction::build(body, &edit, &selected);
+    let sides = supports(body, &edit, &heights, floor);
+    if let Ok(ref sides) = sides {
+        if frame::needed(body, sides) {
+            return frame::sweep(body, floor, op, edit, &heights, sides, None);
         }
-    };
+    }
+    let (sides, corners) =
+        match sides.and_then(|s| Ok((s.clone(), continuation(body, &edit, &s, &heights)?))) {
+            Ok(pair) => pair,
+            Err(_) => {
+                let selected = junction::walls(body, &edit, floor)?
+                    .into_iter()
+                    .map(|id| {
+                        (
+                            id,
+                            Finish {
+                                operation: op.into(),
+                                size: radius,
+                                bevel: false,
+                            },
+                        )
+                    })
+                    .collect();
+                return junction::build(body, &edit, &selected);
+            }
+        };
     paired(body, floor, op, &edit, &heights, &sides, &corners, None)
 }
 
@@ -465,6 +487,16 @@ impl Side {
         ids
     }
     fn offsets(self, p: &Parent, e: &Edit) -> Result<Vec<(usize, XY)>> {
+        if let Some(rail) = e.frames.get(&p.id) {
+            return self
+                .indices(p, e.frame.z(p.controls[p.shape[2] - 1]) == e.top)
+                .into_iter()
+                .map(|i| {
+                    let v = rail.get(&i).ok_or("missing rational frame")?;
+                    Ok((i, [v[0].clone(), v[1].clone()]))
+                })
+                .collect();
+        }
         let a = 1 - self.axis;
         if p.degrees[a] == 2 {
             let t = &p.knots[a][3..p.knots[a].len() - 3];
@@ -671,6 +703,7 @@ fn context(
         top,
         radius: r,
         half: Ratio::new(1, 2)?,
+        frames: frame::Rails::default(),
         local_rise: body.boundary_regions.iter().any(|w| {
             w.region.axis == 2
                 && w.region.upper

@@ -772,6 +772,26 @@ fn public_swept_radius() {
     for (axis, scale, shift) in [(0, 1, [0; 3]), (2, 3, [75, 3, -7])] {
         varying_loop(&b, FLOOR, [20., 50., 25., 25.], 5., law, axis, scale, shift);
     }
+    let pocket = built(include_str!(
+        "regressions/closed_arc_columns/cases/rounded_pocket_blind.export.json"
+    ));
+    let oblique = FloorRadius {
+        origin: [rat(40, 1), rat(25, 1), rat(4, 1)],
+        gradient: [rat(1, 50), rat(1, 100), rat(0, 1)],
+        ..law
+    };
+    for (axis, scale, shift) in [(0, 1, [0; 3]), (1, 2, [7, -15, 2])] {
+        varying_loop(
+            &pocket,
+            "composite/feature-2,feature-3,feature-4,feature-5,feature-6,feature-7/end",
+            [24., 56., 15., 35.],
+            4.,
+            oblique,
+            axis,
+            scale,
+            shift,
+        );
+    }
     let flat = FloorRadius {
         gradient: [rat(0, 1); 3],
         ..law
@@ -828,3 +848,6 @@ fn generated_swept_radius() {
         );
     }
 }
+
+#[path = "compact_floor/rational.rs"]
+mod rational;

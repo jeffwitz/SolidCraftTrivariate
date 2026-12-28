@@ -70,6 +70,9 @@ pub fn round_floor_varying(
     // and curvature. The maximum supplies a common knot, never a local size.
     let bound = stored_ratio(max).map_err(|_| "radius bound exceeds storage")?;
     let (e, _) = context(body, floor, operation, bound)?;
+    if frame::needed(body, &sides) {
+        return frame::sweep(body, floor, operation, e, &heights, &sides, Some(&law));
+    }
     let corners = continuation(body, &e, &sides, &heights)?;
     paired(
         body,
@@ -109,20 +112,9 @@ pub(super) fn transport(
                         .map(|h| h[slot].clone())
                         .collect::<Vec<_>>(),
                 );
-                let mut span: Vec<Point> = vec![std::array::from_fn(|_| q(0)); 2 * d + 1];
-                for j in 0..4 {
-                    let v = poly::bernstein_to_power(
-                        &line[i..=i + d]
-                            .iter()
-                            .map(|h| h[j].clone())
-                            .collect::<Vec<_>>(),
-                    );
-                    let c = poly::power_to_bernstein(&poly::mul(&factor, &v), 2 * d)
+                let span =
+                    crate::exact::bezier::multiply_polynomial(&line[i..=i + d], &factor, 2 * d)
                         .map_err(|_| SplineError::InvalidDegree)?;
-                    for (h, w) in span.iter_mut().zip(c) {
-                        h[j] = w;
-                    }
-                }
                 if i > 0 && result.pop().as_ref() != span.first() {
                     return Err(SplineError::InvalidKnots);
                 }

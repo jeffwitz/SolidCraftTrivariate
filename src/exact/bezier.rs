@@ -12,6 +12,27 @@ use num_traits::{One, Zero};
 
 pub type Q = BigRational;
 
+/// Multiply a vector Bernstein curve by one scalar power polynomial.
+/// Keep an explicit target degree across the components and neighboring spans.
+pub(crate) fn multiply_polynomial<const N: usize>(
+    line: &[[Q; N]],
+    factor: &super::polynomial::Polynomial,
+    degree: usize,
+) -> Result<Vec<[Q; N]>, &'static str> {
+    use super::polynomial::{bernstein_to_power, mul, power_to_bernstein};
+    let mut out = vec![std::array::from_fn(|_| Q::zero()); degree + 1];
+    for j in 0..N {
+        let c = bernstein_to_power(&line.iter().map(|h| h[j].clone()).collect::<Vec<_>>());
+        for (h, x) in out
+            .iter_mut()
+            .zip(power_to_bernstein(&mul(factor, &c), degree)?)
+        {
+            h[j] = x;
+        }
+    }
+    Ok(out)
+}
+
 /// Split a homogeneous Bezier polygon at `t`, returning `(left, right)`.
 /// `left` represents `[0, t]` and `right` represents `[t, 1]`, both
 /// reparameterized affinely onto `[0, 1]`.

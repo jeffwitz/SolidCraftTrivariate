@@ -240,3 +240,62 @@ cargo run --locked --offline --profile iter --example compact_floor -- \
   --varying "$work/sharp.body.json" 'composite/feature-2,feature-3,feature-4/end' \
   finish 35 25 4 1 1/40 0 0 "$work/variable"
 ```
+
+### Noncircular spline strips
+
+The exact offset primitive in edge_ops::offset also serves as a frame
+certificate on the wide body. The earlier curved band work e9c8b58fe
+established the local construction. The floor operator now composes it
+on the entire paired strip and checks every neighbor. No sampled circle
+fit or matching by shape name is involved.
+
+For a span (X,Y,W), take D = (X′W − XW′, Y′W − YW′). Require an exact
+polynomial square root S of D · D, strictly positive by the shared
+Bernstein certificate. Orient D in increasing parent parameter and let
+the sign σ put the recess on the left. For r=R/W require a positive
+Bernstein lower bound on
+
+    S³ − σ R W det(D,D′).
+
+This is the local curvature condition 1 − rκ > 0. Scale S and D together
+to match endpoint weights on successive spans. Multiply every row of
+the source parent in this direction by S. The new rail has weight WS.
+At the floor the homogeneous shift is σ R (−Dy,Dx), at the wall the
+height numerator is RS. Both use the same quarter-circle construction
+and the same integer normalization as the other strips. Adjacent spans
+must agree exactly on the normal and the height at their common endpoint.
+
+The extra path accepts fully extracted spans above degree two on
+otherwise admissible paired supports. It applies to constant and affine
+radius fields. The normal denominator raises the contour degree, never
+the parent count. Storage, positive weights, coefficient signs, knot
+multiplicity, degree budget, interface orientation, closed profile and
+the strict determinant check can all cause an atomic refusal. A
+non-polynomial speed is a refusal on this path. The historical bounded
+offset of an isolated curve does not certify a complete volume corner.
+
+The test rational::public_free_form_rail modifies the two incident
+parents of a sharp body using three cubic spans with derivatives
+proportional to (−1+h², 2h) for linear h. It verifies exact rational
+orthogonality, branch and circular section identities on both sides
+of the interface, a transformed copy and a constant size. Perturbing
+one handle preserves the shared input curve and removes its rational
+unit field. Refuse before publication. Seed 20261228 specifies the
+additional generated_free_form_rail test. In the named variable case,
+the STEP reopens as one valid solid. Integrating the signed swept area
+and the analytical strip density above gives 37629.62364687 mm³.
+OCCT adaptive integration at 1e-12 gives 37629.62364687 mm³. Its
+default fast volume estimate via FreeCAD gives 37630.9231 mm³.
+
+**Limits.** The two support surfaces are a plane and an extruded wall.
+The construction is exact for normal sections on a compatible source.
+Matching traces are positional. At a curvature jump the term
+(1 − κd) in the along-rail derivative can change while the radius
+derivative stays nonzero. Tangency between neighboring fillet patches
+then needs separate verification. No assertion of arbitrary surface
+intersection, rolling-ball equivalence, global clearance for an
+unverified input, or analysis accuracy follows. Keep the existing
+whole-cap sphere operator available. On a blind pocket the coincident
+limit r=ρ would also collapse the footprint at an interior radial
+break. Refuse until a corresponding volume construction and its
+singular set are certified.

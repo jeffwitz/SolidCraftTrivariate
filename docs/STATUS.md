@@ -1,5 +1,24 @@
 # Project status
 
+**29 December 2026 · Capability · Paired native history and analysis.**
+[FieldCraft review 6](https://github.com/jeffwitz/fieldcraft/pull/6)
+at 25f4abd5 pins kernel fc21a402f. T4 builds that fork against the actual
+kernel candidate. Both reviews are drafts. No release or merge.
+
+| Capability | Local verification | Limits |
+|---|---|---|
+| [Named edge edits](capabilities/rolling-edge-context.md) | Six exported histories solved by the engine, including a boss foot, a merged recess and vertical rounds before the floor | Exact admitted chains and signed faces only |
+| [Two tool directions](capabilities/solidcraft-column-timeline.md) | Loaded block and bracket, both with a support spanning the stock section. Two kernel tests include 50 poses | [Crossing bores](blockers/2026-12-29-crossing-bores.md) and oblique tools remain outside this route |
+| [Native supports and grading](capabilities/parent-spline-analysis.md) | Y bore with component supports and driven extension. At 8 mm the shoulder test gave 0.205840 N mm with 48,936 unknowns using E = 70,000 MPa and Poisson ratio 0.33 | Partial shoulders only. Keep the column mode for existing steps. No singular stress qualification |
+| [Module review](plans/2026-12-28-module-review.md) | 17 of 90 candidates retained by dependency checks. 73 could be disabled in limited build probes | No removal or archive tag. Approval required before retirement |
+
+Targeted checks during this series passed. The solver ran 38 library
+and seven public tests. Eighteen compact construction tests and 14
+engine checks including the heavy native steps passed. The SolidCraft
+adapter type-checked on wasm32. The graphical interface and the hosted
+T3 and T4 were not exercised. The final Rust inventory has 243 test
+targets and 74 examples across the four complete groups.
+
 **28 December 2026 · Capability · Native prescribed components.**
 [Parent analysis](capabilities/parent-spline-analysis.md#prescribed-components)
 supports component masks and driven displacements on selected records.
@@ -26,10 +45,9 @@ Its tree matches be5dc2578. Desktop and CLI builds and 32 focused checks
 passed. Replaying the pocket and drilled block retained the two solutions
 and ten exported tables. Desktop interaction was not exercised.
 Crossed drill axes, unrestricted interacting edge treatments and local
-stress qualification remain open. The
-[validation proposal](plans/2026-12-28-validation-tiers.md)
-records the observed timings and a possible T4 for releases. It requires
-a separate decision before changing the current gates.
+stress qualification remain open. The subsequent
+[validation design](plans/2026-12-28-validation-tiers.md) preserves
+all T3 suites and pairs a separate T4 with the fork.
 
 **28 December 2026 · Capability · Native face transfer.**
 [Boundary correspondence](capabilities/parent-spline-analysis.md#selection-transfer-on-native-parents)
@@ -37,7 +55,7 @@ now drives support elimination and loaded-span quadrature from the same
 analysis-local map. It exposes selected controls, integrated weights and
 reduced vector slots. Eleven targeted tests passed including clipped loads,
 non-matching traces and a seeded index oracle. The adapter exposes results
-on main in the personal fork. Full zero supports only. No new geometry class,
+on main in the personal fork. That revision required full zero supports. No new geometry class,
 T3, merge, tolerance, persistence or owner decision.
 
 **28 December 2026 · Capability · Transverse construction frame.**

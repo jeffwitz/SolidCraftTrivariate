@@ -119,6 +119,17 @@ pub fn solve_study(body: &WideNurbsBody, p: &Study) -> Result<Field> {
 /// One Cartesian prescription per support in study order, in mm.
 /// None leaves that component free. The same geometry serves every axis.
 pub fn solve_prescribed(body: &WideNurbsBody, p: &Study, values: &[Prescription]) -> Result<Field> {
+    solve_graded(body, p, values, false)
+}
+
+/// In addition to restraints, grade interior shoulders where a contact
+/// ends inside a continuing face. No change to the input spline body.
+pub fn solve_graded(
+    body: &WideNurbsBody,
+    p: &Study,
+    values: &[Prescription],
+    shoulders: bool,
+) -> Result<Field> {
     if !(p.young.is_finite()
         && p.young > 0.
         && p.poisson > -1.
@@ -142,7 +153,7 @@ pub fn solve_prescribed(body: &WideNurbsBody, p: &Study, values: &[Prescription]
         return Err("expected regular untrimmed parents of degree at most seven".into());
     }
     let corners = certify_vertex_spans(body)?;
-    let space = grid::build(body, p, values)?;
+    let space = grid::build(body, p, values, shoulders)?;
     let boundary = BoundaryMap::build(body, &space, p)?;
     components::check_rigid(body, &space, &boundary, p, values)?;
     let mut system = join::connect(body, &space, p, &boundary, values)?;

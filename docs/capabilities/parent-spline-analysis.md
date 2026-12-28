@@ -247,7 +247,7 @@ iteration in each possible span. The smallest accepted physical residual
 wins. Outside queries return no value. A point on a shared side can have
 different stresses on either side. The host shows one evaluated limit.
 
-The optional FieldCraft adapter resolves every active fully fixed face and
+The optional FieldCraft adapter resolves every active prescribed face and
 each named surface load on the native route. The solver consumes the
 resolved region sets, including split walls. Carry vertical
 seam stations in the original contour parameter from the sharp history to
@@ -256,7 +256,7 @@ algorithm inserts full-multiplicity knots at the ends of the prescription,
 then extra tangential and normal knots when grading is requested. CAD
 parents, face IDs and knot vectors are never overwritten.
 
-Select Native volumes · uniform or Native volumes · clamp edges in
+Select a Native volumes preset in
 the fork to opt a sharp part into this solver. Other sharp settings
 keep the column discretization. The adapter replays active terminal
 [fillets and chamfers](compact-floor-round.md) before applying support
@@ -372,3 +372,27 @@ an exhaustive basis-support scan. The public block tests check cubic
 basis integrals on coarse and refined traces, transformed copies, two
 different pressures on a shared span, resultant and moment. Existing
 partial support and orientation checks apply as well.
+
+## Grading at shoulders and supported sheets
+
+In `solve_graded`, the additional option marks the edge between a free
+wall and a partial contact on the same continuing side when a free
+transverse side also terminates on the opposite chart. Map the station
+through the signed interface permutation. Insert the contact break and
+grade both transverse parameters of each incident volume with the same
+quarter-step rule as for clamps. Transfer only the selected lines for
+the extra hop. This handles partial-contact shoulders. It is not a
+general classifier for dihedral angles at arbitrary full patch edges.
+
+A common line between two identical supports inside a single Cartesian
+plane no longer initiates grading. Both control nets must lie in the same
+exact plane. The mapped interval must be fully covered on the opposite
+side with the same Cartesian prescription. Otherwise retain grading.
+The normal restraint direction, strong trace and immutable geometry are
+unchanged. No physical tolerance is used to suppress a mark.
+
+The tests cover 50 seeded poses of a counterbore with a multi-parent
+base, a single isolated support and the two transverse directions at
+the shoulder. The paired engine checks the two distinct cylindrical
+pressures on an 8 mm study. This is an energy regression. Local stress
+at an unrounded re-entrant edge is not qualified.

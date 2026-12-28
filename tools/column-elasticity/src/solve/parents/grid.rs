@@ -1,3 +1,4 @@
+mod edges;
 mod weights;
 use super::*;
 use solidcraft_trivariate::nurbs_volume::WideNurbsVolume;
@@ -105,7 +106,9 @@ fn support(body: &WideNurbsBody, p: &Study, values: &[Prescription]) -> BTreeMap
         m[r.axis].insert(int(r.upper as i128));
         for (j, a) in tangent_axes(r.axis).into_iter().enumerate() {
             for end in 0..2 {
-                if perimeter(body, p, values, owner, r, j, end) {
+                if perimeter(body, p, values, owner, r, j, end)
+                    && !edges::internal(body, p, values, owner, r, j, end)
+                {
                     m[a].insert(q(r.domain[j][end]));
                 }
             }
@@ -115,6 +118,12 @@ fn support(body: &WideNurbsBody, p: &Study, values: &[Prescription]) -> BTreeMap
         for j in &body.interfaces {
             for (here, there) in [(&j.first, &j.second), (&j.second, &j.first)] {
                 if shares_edge(r, here) {
+                    if r.axis != here.axis {
+                        let along = usize::from(tangent_axes(r.axis)[1] == here.axis);
+                        if edges::internal(body, p, values, owner, r, along, here.upper as usize) {
+                            continue;
+                        }
+                    }
                     marks.entry(there.parent_id.clone()).or_default()[there.axis]
                         .insert(int(there.upper as i128));
                 }
@@ -200,8 +209,13 @@ pub(super) fn patch(v: &WideNurbsVolume, plan: &Plan, offset: usize) -> Result<P
     })
 }
 
-pub(super) fn build(body: &WideNurbsBody, p: &Study, values: &[Prescription]) -> Result<Space> {
-    let plans = align(body, p, values)?;
+pub(super) fn build(
+    body: &WideNurbsBody,
+    p: &Study,
+    values: &[Prescription],
+    shoulders: bool,
+) -> Result<Space> {
+    let plans = align(body, p, values, shoulders)?;
     let mut space = Space {
         patches: vec![],
         ids: BTreeMap::new(),
@@ -260,8 +274,12 @@ fn align(
     body: &WideNurbsBody,
     p: &Study,
     values: &[Prescription],
+    shoulders: bool,
 ) -> Result<BTreeMap<String, Plan>> {
-    let marks = support(body, p, values);
+    let mut marks = support(body, p, values);
+    if shoulders {
+        edges::shoulders(body, &mut marks);
+    }
     let mut selected = Lines::new();
     let mut all = Lines::new();
     let mut plans = BTreeMap::new();

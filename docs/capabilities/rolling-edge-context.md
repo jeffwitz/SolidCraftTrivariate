@@ -24,14 +24,15 @@ similarity copies exercise predicates, they do not measure coverage.
 | Transverse drill with two clamps, two pressures, pull and gravity | Accepted | Analytic volume, all force components and summed reactions checked in the design frame |
 | Joined angle bracket with a transverse hole, reopened in FieldCraft | Accepted | Single output identity retained, clamped bore balances the end load |
 | Changed or multiple output names in a regenerated join | Refused | Cannot verify a unique unchanged output |
-| More than one active cylinder direction or an oblique drill | Refused | Coordinate permutation cannot represent the spatial intersection |
+| Named upper stock edge, four pocket uprights, then a bottom round | Accepted | Paired replay checks the world-frame support, pressure and reaction |
+| Two separated Cartesian bore directions on a block or bracket | Accepted | A clear planar stock section and exact rational trace coverage join the two complexes |
+| Intersecting cylinders or an oblique drill | Refused | A separating stock plane cannot represent a curved spatial intersection |
 | STEP alone as IGA input | Refused | Missing constructive history and trivariate maps |
 
-The edge stack ends at [PR 381](https://github.com/jeffwitz/SolidCraftTrivariate/pull/381).
-The analysis rows refer to separate branches based on the validated main
-revision b0b63df71. See the [native load sets](https://github.com/jeffwitz/SolidCraftTrivariate/pull/382),
-[axis adapter](https://github.com/jeffwitz/SolidCraftTrivariate/pull/383)
-and the [FieldCraft fork](https://github.com/jeffwitz/fieldcraft/pull/3).
+The earlier rolling, loading and frame branches were integrated in
+[kernel PR 385](https://github.com/jeffwitz/SolidCraftTrivariate/pull/385)
+and [personal fork PR 5](https://github.com/jeffwitz/fieldcraft/pull/5).
+For later capabilities use the sibling revision in the fork build script.
 These command checks use the native parent solver. They establish neither
 stress convergence nor host editing of the standalone rolling examples.
 

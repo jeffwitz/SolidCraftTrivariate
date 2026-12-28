@@ -134,3 +134,115 @@ fn reject_oversize_or_bad_budget() {
     }
     assert_eq!(old, b.to_json())
 }
+
+fn pocket() -> WideNurbsBody {
+    let source = parse(include_str!("references/rolling_pocket.json")).unwrap();
+    solidcraft_trivariate::section_patches::columns::placed_cells_wide(&source, None)
+        .unwrap()
+        .0
+        .body
+}
+
+#[test]
+fn shared_edge_keeps_neighbors() {
+    let original = pocket();
+    assert_eq!((original.parents.len(), original.interfaces.len()), (5, 8));
+    for (a, b, scale, c) in [
+        (0, 3, 1, [79, 1]),
+        (1, 0, 1, [79, 49]),
+        (2, 1, 1, [1, 49]),
+        (3, 2, 1, [1, 1]),
+        (0, 3, 3, [79, 1]),
+    ] {
+        let mut src = original.clone();
+        if scale != 1 {
+            move_stock(&mut src, scale);
+        }
+        let apply = |id, sign| {
+            whole::construct(
+                &src,
+                &format!("column1/patch{id}_layer0"),
+                2,
+                [sign, false],
+                r(scale, 1),
+                [1, 8],
+                "new",
+            )
+            .unwrap()
+            .body
+        };
+        let result = apply(a, false);
+        assert_eq!(result, apply(b, true));
+        assert_eq!(result.interfaces, src.interfaces);
+        assert_eq!(result.parents.len(), src.parents.len());
+        assert_eq!(
+            result
+                .parents
+                .iter()
+                .filter(|v| src.parent(&v.id).unwrap() == *v)
+                .count(),
+            3
+        );
+        for f in &src.boundary_regions {
+            if f.region.axis == 2 || f.region.upper {
+                assert!(result.boundary_regions.contains(f))
+            }
+        }
+        let mut halves = 0;
+        for f in result
+            .boundary_regions
+            .iter()
+            .filter(|f| f.feature == "new/rolling_surface")
+        {
+            halves += 1;
+            let [u, v] =
+                f.region.domain[0].map(|d| Q::new(d.numerator().into(), d.denominator().into()));
+            let t = (&u + &v) / q(2);
+            let mid = r(t.numer().try_into().unwrap(), t.denom().try_into().unwrap());
+            for z in [0, 1] {
+                for w in [f.region.domain[0][0], mid, f.region.domain[0][1]] {
+                    let p = result
+                        .parent(&f.region.parent_id)
+                        .unwrap()
+                        .evaluate([w, r(0, 1), r(z, 1)])
+                        .unwrap()
+                        .point;
+                    let p = if scale == 1 {
+                        p
+                    } else {
+                        [
+                            (&p[1] + q(137)) / q(scale),
+                            (&p[2] - q(51)) / q(scale),
+                            (&p[0] - q(13)) / q(scale),
+                        ]
+                    };
+                    assert_eq!(p[2], q(z * 10));
+                    assert_eq!((&p[0] - q(c[0])).pow(2) + (&p[1] - q(c[1])).pow(2), q(1));
+                }
+            }
+        }
+        assert_eq!(halves, 2);
+        assert_eq!(
+            WideNurbsBody::from_json(&parse(&result.to_json().to_string()).unwrap()).unwrap(),
+            result
+        );
+    }
+}
+#[test]
+fn fail_closed_on_truncated_or_oversized_shared_edge() {
+    let b = pocket();
+    let before = b.to_json();
+    for (ends, radius) in [([false, true], 1), ([false, false], 15)] {
+        assert!(whole::construct(
+            &b,
+            "column1/patch0_layer0",
+            2,
+            ends,
+            r(radius, 1),
+            [1, 8],
+            "new"
+        )
+        .is_err());
+    }
+    assert_eq!(b.to_json(), before)
+}

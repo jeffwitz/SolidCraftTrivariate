@@ -8,6 +8,7 @@ use crate::exact::{
 };
 use num_traits::Zero;
 use std::array::from_fn;
+mod neighbors;
 mod solid;
 mod system;
 pub use solid::{construct, RoundedStock};

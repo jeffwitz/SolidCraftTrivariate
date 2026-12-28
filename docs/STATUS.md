@@ -1,7 +1,7 @@
 # Project status
 
 **28 December 2026 · Capability · Edge contexts.**
-[Rolling edge ledger](capabilities/rolling-edge-context.md) records the long plate on all axes. Exact straight contact, full end ownership and the scaled global proof passed the focused checks. Neighboring volumes are next. No merge or T3 requested.
+[Rolling edge ledger](capabilities/rolling-edge-context.md) records the long plate on all axes. Exact straight contact, full end ownership and the scaled global proof passed the focused checks. On five-parent pocket stock the four exterior corners pass from either incident parent, preserving all interface records. An independent OCCT comparison of one edge found no material difference. Mixed and incomplete seams remain open. No merge or T3 requested.
 
 **28 December 2026 · Capability · Whole stock fillet.**
 [Native full-edge rounding](capabilities/full-stock-fillet.md)
@@ -467,7 +467,7 @@ stress remain open. No owner decision is needed for this isolated work.
 
 | Area | Available | Boundary / next proof |
 |---|---|---|
-| Rolling edge contexts | [Long prisms](capabilities/rolling-edge-context.md) · Exact reduction on orthogonal stock. | Interior sections and complete isolated edges. Requires transverse clearance and one global injectivity witness. |
+| Rolling edge contexts | [Long prisms](capabilities/rolling-edge-context.md) · Exact reduction on orthogonal stock. | Complete isolated edges and exterior edges shared by two prisms. The latter requires a full internal seam, free ends and opposite-rail clearance. |
 | Whole curved edge | [Full rolling strip](capabilities/rolling-original-ends.md) and [native solid](capabilities/full-stock-fillet.md) · Constant radius on two curved walls, both original end surfaces and six source lineages retained. | One isolated polynomial parent, total degree at most two and one owner per face, subject to clearance and chart proofs. General weights, several spans, interacting edges and local stress accuracy remain open. |
 | Shared interior motion | [Offline transfer review](results/native-conforming-hex/motion.md) · 19 conforming meshes, 18 pass the fixed-grid Hex20 determinant check after moving. | Reject the moved flange. Require metric control, separate map and export certificates, smoothness and affine tests. Keep native parents and the shared-trace solver unchanged. No owner decision required. |
 | Cubic sharing on the hex partition | [Exact diagnostic](results/native-conforming-hex/spline.md) · 528/652 whole interfaces match after oriented closure and C0 cubic extraction, covering 4/18 multiparent public histories. | 124 records have unequal weight functions up to scale. Keep shared traces available. Smoother knots, compatible weights and mechanical verification remain open. No product change or owner decision required. |

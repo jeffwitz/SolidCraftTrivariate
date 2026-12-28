@@ -281,6 +281,9 @@ pub fn construct(
         && spans[1] % 2 == 0
         && spans[0].saturating_mul(spans[1]) <= crate::exact::spline::MAX_EXTRACTED_CELLS
     {
+        if body.parents.len() > 1 {
+            return super::neighbors::construct(body, parent, k, upper, radius, op);
+        }
         if let Some(env) = super::super::straight::exact(
             body,
             parent,

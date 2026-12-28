@@ -16,15 +16,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let body = edits.apply(&source)?;
             (source, body, stem)
         }
-        [mode,input,floor,operation,x,y,z,r,gx,gy,gz,stem] if mode=="--varying"=>{
-            use solidcraft_trivariate::section_patches::floor_round::{round_floor_varying,FloorRadius};
+        [mode,input,floor,operation,x,y,z,r,gx,gy,gz,stem] if mode=="--varying" || mode=="--eased"=>{
+            use solidcraft_trivariate::section_patches::floor_round::{round_floor_eased,round_floor_varying,FloorRadius};
             let source = WideNurbsBody::from_json(&parse(&std::fs::read_to_string(input)?)?)?;
             let value=|s:&str|->Result<Ratio,Box<dyn std::error::Error>>{
                 let (n,d)=s.split_once('/').unwrap_or((s,"1"));
                 Ok(Ratio::new(n.parse()?,d.parse()?)?)
             };
             let field=FloorRadius{ origin:[value(x)?,value(y)?,value(z)?],radius:value(r)?,gradient:[value(gx)?,value(gy)?,value(gz)?]};
-            let body=round_floor_varying(&source,floor,operation,field)?;
+            let build=if mode=="--eased"{round_floor_eased}else{round_floor_varying};
+            let body=build(&source,floor,operation,field)?;
             (source,body,stem)
         }
         [input, floor, operation, num, den, stem] => {
@@ -38,7 +39,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             (source, body, stem)
         }
         _ => return Err(
-            "expected timeline.json stem or body.json floor operation numerator denominator stem or --varying body.json floor operation x y z radius gx gy gz stem"
+            "expected timeline.json stem or body.json floor operation numerator denominator stem or (--varying | --eased) body.json floor operation x y z radius gx gy gz stem"
                 .into(),
         ),
     };

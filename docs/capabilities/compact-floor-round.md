@@ -349,3 +349,46 @@ whole-cap sphere operator available. On a blind pocket the coincident
 limit r=ρ would also collapse the footprint at an interior radial
 break. Refuse until a corresponding volume construction and its
 singular set are certified.
+
+## Shared stations for smooth radius changes
+
+The separate `round_floor_eased` call samples the same field as
+`round_floor_varying` at selected stations. Request it explicitly with
+`--eased` in the compact_floor example. It does not redefine the affine
+law in space. Preserve the source revision because the choice of rail
+stations is part of the design. Additional design stations may change
+the interpolated radii. Later analysis knot insertion preserves the map.
+
+For each wall-to-floor interface use its exact common comparison partition,
+including contact ends, and pull the stations back through the oriented
+affine maps. Insert missing knots with full Bezier multiplicity in the
+two participating parents. Subdividing each rail independently was
+rejected by the interface check on the slot. Its two sides had different
+span counts. No new parent or automatic interface is needed.
+
+On each normalized span with positive endpoint radii A and B use cubic
+Bernstein coefficients (A,A,B,B). The radii agree under reversal. The
+first derivative vanishes at both ends. Multiply homogeneous nets by
+the scalar law exactly, including the control weights. On a rational
+moving frame multiply the radius by the old weight polynomial before
+forming the shift. Preserve the existing reach and closed-span tests.
+
+For the design face write X = C + d N + h Z. C is a regular G1 planar
+rail parameterized by arc length, N the inward normal, Z the common
+upright axis. At each station the along-rail derivatives of d and h
+vanish. Both one-sided tangents of X are then positive multiples
+of the common rail tangent, since 1 − κd is positive. The cross-section
+tangent is shared and nonzero. This gives G1 on the treated boundary,
+including a line meeting an arc. It does not impose derivative
+continuity on the internal volume maps. A true sharp turn, a nonpositive
+station, inadequate clearance, inconsistent contact, unsupported
+normal or storage overflow refuses without changing the source.
+
+The named public_eased_stations test uses exact endpoint, derivative
+and quarter-point checks on a slot, a rounded rectangle and a noncircular
+cubic chain in two frames. The generated test defines 50 further
+instances with seed 20261228. The slot and cubic examples retained all
+24 parents and 54 interfaces and gave a strict map certificate. The
+optional native solver ran at orders seven and nine on each. There is
+no independent stress qualification. No variable-radius host history is
+inferred from a scalar SolidCraft operation.

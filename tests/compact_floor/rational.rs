@@ -2,7 +2,7 @@
 //! with a cubic chain, integrated independently from (-1+h², 2h).
 use super::*;
 
-fn swept(b: &WideNurbsBody, n: i128, perturb: bool) -> WideNurbsBody {
+pub(super) fn swept(b: &WideNurbsBody, n: i128, perturb: bool) -> WideNurbsBody {
     let mut out = b.clone();
     let denom = 9 * n * n - 3;
     let (mut x, mut y) = (50 * denom, 30 * denom);

@@ -22,7 +22,8 @@ mod rolling;
 mod selection;
 mod varying;
 pub(super) use selection::{replay, Pick};
-pub use varying::{round_floor_varying, FloorRadius};
+use varying::Profile;
+pub use varying::{round_floor_eased, round_floor_varying, FloorRadius};
 type Result<T> = std::result::Result<T, &'static str>;
 type Point = [Q; 4];
 fn q(n: i128) -> Q {
@@ -167,7 +168,7 @@ impl Edit {
         side: Option<Side>,
         tall: bool,
         corners: &Corners,
-        law: Option<&FloorRadius>,
+        law: Option<&Profile>,
     ) -> Result<Parent> {
         let mut degrees = p.degrees;
         let mut knots = p.knots.clone();
@@ -196,16 +197,17 @@ impl Edit {
             zero.radius = q(0);
             let origin = self.rows(p, side, tall, corners, law, &zero)?;
             let axis = 1 - face.axis;
-            let factors = field.factors(self, p, face);
-            (shape, net) = varying::transport(shape, axis, degrees[axis], &origin, &net, &factors)?;
             let d = degrees[axis];
-            let mut k = vec![Ratio::zero(); 2 * d + 1];
+            let (m, factors) = field.factors(self, p, face);
+            let n = d + m;
+            (shape, net) = varying::transport(shape, axis, [d, m], &origin, &net, &factors)?;
+            let mut k = vec![Ratio::zero(); n + 1];
             for i in (d + 1..knots[axis].len() - d - 1).step_by(d) {
-                k.extend(std::iter::repeat_n(knots[axis][i], 2 * d));
+                k.extend(std::iter::repeat_n(knots[axis][i], n));
             }
-            k.extend(std::iter::repeat_n(Ratio::one(), 2 * d + 1));
+            k.extend(std::iter::repeat_n(Ratio::one(), n + 1));
             knots[axis] = k;
-            degrees[axis] = 2 * d;
+            degrees[axis] = n;
         }
         Parent::from_exact(p.id.clone(), degrees, knots, shape, &net)
             .map_err(|_| "round storage overflow")
@@ -219,7 +221,7 @@ impl Edit {
         side: Option<Side>,
         tall: bool,
         corners: &Corners,
-        law: Option<&FloorRadius>,
+        law: Option<&Profile>,
         boundary: &Edit,
     ) -> Result<Vec<Point>> {
         let mut net = vec![];
@@ -416,7 +418,7 @@ fn paired(
     heights: &BTreeMap<String, [Q; 2]>,
     sides: &Sides,
     corners: &Corners,
-    law: Option<&FloorRadius>,
+    law: Option<&Profile>,
 ) -> Result<WideNurbsBody> {
     let mut out = body.clone();
     for p in &mut out.parents {

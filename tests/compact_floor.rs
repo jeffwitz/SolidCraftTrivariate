@@ -854,3 +854,6 @@ mod rational;
 
 #[path = "compact_floor/rolling.rs"]
 mod rolling;
+
+#[path = "compact_floor/eased.rs"]
+mod eased;

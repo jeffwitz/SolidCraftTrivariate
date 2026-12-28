@@ -31,7 +31,7 @@ pub(super) fn sweep(
     mut e: Edit,
     heights: &BTreeMap<String, [Q; 2]>,
     sides: &Sides,
-    law: Option<&FloorRadius>,
+    law: Option<&Profile>,
 ) -> Result<WideNurbsBody> {
     let mut lifted = body.clone();
     for p in &mut lifted.parents {
@@ -62,7 +62,7 @@ struct Span {
 fn span(
     e: &Edit,
     points: &[[i128; 4]],
-    law: Option<&FloorRadius>,
+    law: Option<&Profile>,
     side: i128,
     weight: &Q,
 ) -> Result<Span> {
@@ -79,15 +79,25 @@ fn span(
         planar_hodograph_polynomials(&src).map_err(|_| "invalid rail hodograph")?;
     let (speed, _) =
         certified_speed(&x, &y).map_err(|_| "no exact positive rational normal on the rail")?;
-    let numerator = poly::bernstein_to_power(
-        &points
-            .iter()
-            .map(|&c| {
-                let h = e.frame.xy(c);
-                &h[2] * law.map_or_else(|| e.radius.clone(), |law| law.at(e, &h))
-            })
-            .collect::<Vec<_>>(),
-    );
+    let numerator = match law {
+        Some(profile) if profile.eased => {
+            let r = profile.hermite(
+                e,
+                &e.frame.xy(points[0]),
+                &e.frame.xy(points[points.len() - 1]),
+            );
+            mul(&w, &poly::bernstein_to_power(&r))
+        }
+        _ => poly::bernstein_to_power(
+            &points
+                .iter()
+                .map(|&c| {
+                    let h = e.frame.xy(c);
+                    &h[2] * law.map_or_else(|| e.radius.clone(), |law| law.at(e, &h))
+                })
+                .collect::<Vec<_>>(),
+        ),
+    };
     let cross = sub(&mul(&x, &derivative(&y)), &mul(&y, &derivative(&x)));
     let reach = sub(
         &mul(&mul(&speed, &speed), &speed),
@@ -112,7 +122,7 @@ fn span(
     Ok(Span { speed, shift })
 }
 
-fn lift(p: &Parent, face: Side, e: &Edit, law: Option<&FloorRadius>) -> Result<(Parent, Rail)> {
+fn lift(p: &Parent, face: Side, e: &Edit, law: Option<&Profile>) -> Result<(Parent, Rail)> {
     let axis = 1 - face.axis;
     let d = p.degrees[axis];
     let k = &p.knots[axis];
@@ -136,9 +146,14 @@ fn lift(p: &Parent, face: Side, e: &Edit, law: Option<&FloorRadius>) -> Result<(
         weight = poly::evaluate(&section.speed, &q(1));
         spans.push(section);
     }
-    let n = d + spans
+    let n = spans
         .iter()
-        .map(|s| poly::degree(&s.speed))
+        .map(|s| {
+            s.shift
+                .iter()
+                .map(poly::degree)
+                .fold(d + poly::degree(&s.speed), usize::max)
+        })
         .max()
         .ok_or("no rail spans")?;
     require(n <= MAX_DEGREE, "exact normal exceeds degree budget")?;

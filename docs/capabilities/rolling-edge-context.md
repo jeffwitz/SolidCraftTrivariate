@@ -1,7 +1,7 @@
 # Rolling edge contexts
 
 Capability. Use the existing rolling operator on an audited wide complex.
-Keep one row per public situation in this ledger. Examples and their
+Track the related native analysis adapters in this same ledger. Examples and their
 similarity copies exercise predicates, they do not measure coverage.
 
 | Public situation | Verdict | Reason |
@@ -18,6 +18,22 @@ similarity copies exercise predicates, they do not measure coverage.
 | Reloaded native R2 with verified prefix, then R1 | Accepted | Result identical to the ordered construction from the original complex |
 | Reloaded prefix with edited face identity | Refused | Original replay differs from the active operand |
 | Radius reaches opposite face | Refused | Insufficient clearance |
+| Floor-rounded recess, two fixed walls, two pressures, total pull and gravity | Accepted | Reopening the embedded study preserves the active conditions and the summed reactions balance |
+| Missing load, pressure on a fixed face, incomplete or nonzero prescribed translation | Refused | The native static study requires loaded free regions and full zero supports |
+| Box with a transverse through hole, including signed and scaled variants | Accepted | Parallel cylinder axes permit a common construction frame and world-space analysis |
+| Transverse drill with two clamps, two pressures, pull and gravity | Accepted | Analytic volume, all force components and summed reactions checked in the design frame |
+| Joined angle bracket with a transverse hole, reopened in FieldCraft | Accepted | Single output identity retained, clamped bore balances the end load |
+| Changed or multiple output names in a regenerated join | Refused | Cannot verify a unique unchanged output |
+| More than one active cylinder direction or an oblique drill | Refused | Coordinate permutation cannot represent the spatial intersection |
+| STEP alone as IGA input | Refused | Missing constructive history and trivariate maps |
+
+The edge stack ends at [PR 381](https://github.com/jeffwitz/SolidCraftTrivariate/pull/381).
+The analysis rows refer to separate branches based on the validated main
+revision b0b63df71. See the [native load sets](https://github.com/jeffwitz/SolidCraftTrivariate/pull/382),
+[axis adapter](https://github.com/jeffwitz/SolidCraftTrivariate/pull/383)
+and the [FieldCraft fork](https://github.com/jeffwitz/fieldcraft/pull/3).
+These command checks use the native parent solver. They establish neither
+stress convergence nor host editing of the standalone rolling examples.
 
 ## Straight reduction
 

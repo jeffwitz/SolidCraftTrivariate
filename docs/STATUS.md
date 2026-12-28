@@ -1,7 +1,14 @@
 # Project status
 
 **28 December 2026 · Capability · Edge contexts.**
-[Rolling edge ledger](capabilities/rolling-edge-context.md) records the long plate on all axes. Exact straight contact, full end ownership and the scaled global proof passed the focused checks. On five-parent pocket stock the four exterior corners pass from either incident parent, preserving all interface records. An independent OCCT comparison of one edge found no material difference. The same entry point now covers native tangent chains, a three-edge interior vertex, ordered returns and the existing trihedral bevel. A subsequent round can continue on a reloaded result only after exact prefix verification. General interacting corners, missing history and incomplete seams remain open. No merge or T3 requested.
+[Rolling edge ledger](capabilities/rolling-edge-context.md) records the long plate on all axes. Exact straight contact, full end ownership and the scaled global proof passed the focused checks. On five-parent pocket stock the four exterior corners pass from either incident parent, preserving all interface records. An independent OCCT comparison of one edge found no material difference. The same entry point now covers native tangent chains, a three-edge interior vertex, ordered returns and the existing trihedral bevel. A subsequent round can continue on a reloaded result only after exact prefix verification. General interacting corners, missing history and incomplete seams remain open. The same ledger now links the separate native load and transverse-axis drafts.
+On that stack the FieldCraft command reopened a floor-rounded pocket with
+two supports and four loads, a drilled block and a drilled angle bracket.
+All three passed the volume and force checks. Separate reference checks
+of the full edge, the seam, two corner treatments and both drilled parts
+found one valid solid and zero measured material difference in either
+direction. This does not certify local stress or editing of general
+intersecting finishes in the host. No merge or T3 requested.
 
 **28 December 2026 · Capability · Whole stock fillet.**
 [Native full-edge rounding](capabilities/full-stock-fillet.md)

@@ -47,12 +47,14 @@ impl Geometry {
         for (parent, p) in body.parents.iter().enumerate() {
             let a = grid::patch(p, &Default::default(), 0)?;
             let (net, k) = a.numeric();
-            for ijk in coordinates(a.shape.map(|j| j - 3)) {
-                let limits = std::array::from_fn(|i| [k[i][ijk[i] + 3], k[i][ijk[i] + 4]]);
+            for ijk in coordinates(std::array::from_fn(|i| a.shape[i] - a.degrees[i])) {
+                let limits = std::array::from_fn(|i| {
+                    [k[i][ijk[i] + a.degrees[i]], k[i][ijk[i] + a.degrees[i] + 1]]
+                });
                 if limits.iter().any(|w| w[0] >= w[1]) {
                     continue;
                 }
-                let span = Span::new(a.shape, ijk, &net);
+                let span = Span::new(a.shape, a.degrees, ijk, &net);
                 let bounds = std::array::from_fn(|i| {
                     span.points
                         .iter()
@@ -124,8 +126,14 @@ impl Geometry {
             let mut u = c.limits.map(|[a, b]| (a + b) * 0.5);
             let mut prev = f64::INFINITY;
             for _ in 0..24 {
-                let b =
-                    std::array::from_fn(|i| basis(&self.knots[c.parent][i], c.span.start[i], u[i]));
+                let b = std::array::from_fn(|i| {
+                    basis(
+                        &self.knots[c.parent][i],
+                        c.span.degrees[i],
+                        c.span.start[i],
+                        u[i],
+                    )
+                });
                 let Ok(s) = c.span.sample(b) else { break };
                 let r = std::array::from_fn(|i| x[i] - s.x[i]);
                 let d = dot(r, r);

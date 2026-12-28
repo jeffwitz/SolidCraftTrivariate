@@ -1,31 +1,40 @@
 use super::*;
 type Matrix = [Vector; 3];
 type Map = Vec<(usize, f64)>;
-type Basis = [[f64; 2]; 4];
+type Basis = [[f64; 2]; MAX_DEGREE + 1];
 type Point = [f64; 4];
 type Rule = Vec<(Basis, f64)>;
 
 pub(super) struct Span {
-    pub ids: [usize; 64],
+    pub ids: Vec<usize>,
+    pub degrees: [usize; 3],
     pub origin: Vector,
-    pub points: [Point; 64],
+    pub points: Vec<Point>,
     pub start: [usize; 3],
 }
 impl Span {
-    pub(super) fn new(shape: [usize; 3], start: [usize; 3], net: &[Point]) -> Self {
-        let ids = std::array::from_fn(|k| {
-            let d = [k / 16, k / 4 % 4, k % 4];
-            index(shape, std::array::from_fn(|i| start[i] + d[i]))
-        });
+    pub(super) fn new(
+        shape: [usize; 3],
+        degrees: [usize; 3],
+        start: [usize; 3],
+        net: &[Point],
+    ) -> Self {
+        let ids: Vec<_> = coordinates(degrees.map(|d| d + 1))
+            .map(|d| index(shape, std::array::from_fn(|i| start[i] + d[i])))
+            .collect();
         let origin = std::array::from_fn(|i| net[ids[0]][i]);
-        let points = ids.map(|id| {
-            let mut p = net[id];
-            for i in 0..3 {
-                p[i] -= origin[i]
-            }
-            p
-        });
+        let points = ids
+            .iter()
+            .map(|&id| {
+                let mut p = net[id];
+                for i in 0..3 {
+                    p[i] -= origin[i]
+                }
+                p
+            })
+            .collect();
         Self {
+            degrees,
             ids,
             origin,
             points,
@@ -47,13 +56,14 @@ impl Span {
     }
     // Position and oriented area witnesses do not need an inverse Jacobian.
     fn map(&self, uv: [Basis; 3]) -> Result<Sample> {
-        let mut values = [0.; 64];
-        let mut grad = [[0.; 3]; 64];
+        let mut values = vec![0.; self.ids.len()];
+        let mut grad = vec![[0.; 3]; self.ids.len()];
         let mut total = 0.;
         let mut dx = [0.; 3];
         let mut x = [0.; 3];
         for (i, p) in self.points.iter().enumerate() {
-            let [u, v, w] = [uv[0][i / 16], uv[1][i / 4 % 4], uv[2][i % 4]];
+            let [_, b, c] = self.degrees.map(|p| p + 1);
+            let [u, v, w] = [uv[0][i / (b * c)], uv[1][i / c % b], uv[2][i % c]];
             values[i] = u[0] * v[0] * w[0] * p[3];
             grad[i] = [
                 u[1] * v[0] * w[0] * p[3],
@@ -67,7 +77,7 @@ impl Span {
             }
         }
         let mut jac = [[0.; 3]; 3];
-        for i in 0..64 {
+        for i in 0..self.ids.len() {
             values[i] /= total;
             for k in 0..3 {
                 grad[i][k] = (grad[i][k] - values[i] * dx[k]) / total;
@@ -91,24 +101,31 @@ impl Span {
     }
 }
 pub(super) struct Sample {
-    pub values: [f64; 64],
-    pub grad: [Vector; 64],
+    pub values: Vec<f64>,
+    pub grad: Vec<Vector>,
     pub cof: Matrix,
     pub det: f64,
     pub x: Vector,
 }
 
-pub(super) fn basis(k: &[f64], start: usize, t: f64) -> Basis {
-    let b = cubic::on_span(k.len() - 7, start, t, |j| k[j]);
-    std::array::from_fn(|i| b[start + i])
+pub(super) fn basis(k: &[f64], p: usize, start: usize, t: f64) -> Basis {
+    let b = cubic::basis_on_span(p, k.len() - 1, start, t, |j| k[j]);
+    let mut values = [[0.; 2]; MAX_DEGREE + 1];
+    values[..=p].copy_from_slice(&b[start..=start + p]);
+    values
 }
-
-fn rule(k: &[f64], i: usize, quad: &[(f64, f64)], face: Option<(&BoundaryRegion, usize)>) -> Rule {
-    let (mut l, mut r) = (k[i + 3], k[i + 4]);
+fn rule(
+    k: &[f64],
+    p: usize,
+    i: usize,
+    quad: &[(f64, f64)],
+    face: Option<(&BoundaryRegion, usize)>,
+) -> Rule {
+    let (mut l, mut r) = (k[i + p], k[i + p + 1]);
     if let Some((f, a)) = face {
         if f.axis == a {
             if (f.upper && r == 1.) || (!f.upper && l == 0.) {
-                return vec![(basis(k, i, if f.upper { r } else { l }), 1.)];
+                return vec![(basis(k, p, i, if f.upper { r } else { l }), 1.)];
             }
             return vec![];
         }
@@ -121,7 +138,7 @@ fn rule(k: &[f64], i: usize, quad: &[(f64, f64)], face: Option<(&BoundaryRegion,
         return vec![];
     }
     quad.iter()
-        .map(|&(t, w)| (basis(k, i, l + t * (r - l)), w * (r - l)))
+        .map(|&(t, w)| (basis(k, p, i, l + t * (r - l)), w * (r - l)))
         .collect()
 }
 
@@ -132,8 +149,15 @@ pub(super) fn integrate(
     face: Option<&BoundaryRegion>,
     mut visit: impl FnMut(Sample, f64),
 ) -> Result<()> {
-    let [u, v, w] =
-        std::array::from_fn(|i| rule(&grid[i], span.start[i], quad, face.map(|f| (f, i))));
+    let [u, v, w] = std::array::from_fn(|i| {
+        rule(
+            &grid[i],
+            span.degrees[i],
+            span.start[i],
+            quad,
+            face.map(|f| (f, i)),
+        )
+    });
     for &(a, r) in &u {
         for &(b, s) in &v {
             for &(c, t) in &w {
@@ -180,11 +204,16 @@ fn pressure(
 }
 
 // A refined span touches a zero only on its certified one-sided domain.
-fn apex(start: [usize; 3], grid: &[Vec<Q>; 3], v: &SimpleVertex) -> Option<[bool; 3]> {
+fn apex(
+    degrees: [usize; 3],
+    start: [usize; 3],
+    grid: &[Vec<Q>; 3],
+    v: &SimpleVertex,
+) -> Option<[bool; 3]> {
     let mut upper = [false; 3];
     for a in 0..3 {
         upper[a] = v.point[a] == v.domain[a][1];
-        if grid[a][start[a] + 3 + usize::from(upper[a])] != q(v.point[a]) {
+        if grid[a][start[a] + degrees[a] + usize::from(upper[a])] != q(v.point[a]) {
             return None;
         }
     }
@@ -203,8 +232,9 @@ fn bulk(
     let Some(upper) = corner else {
         return integrate(span, grid, quad, None, visit);
     };
-    let width: Vector =
-        std::array::from_fn(|i| grid[i][span.start[i] + 4] - grid[i][span.start[i] + 3]);
+    let width: Vector = std::array::from_fn(|i| {
+        grid[i][span.start[i] + span.degrees[i] + 1] - grid[i][span.start[i] + span.degrees[i]]
+    });
     let jac = width.iter().product::<f64>();
     for axis in 0..3 {
         for &(r, a) in quad {
@@ -212,13 +242,13 @@ fn bulk(
                 for &(t, c) in quad {
                     let uv = std::array::from_fn(|i| {
                         let d = [r, r * s, r * t][(i + 3 - axis) % 3];
-                        let j = span.start[i];
+                        let j = span.start[i] + span.degrees[i];
                         let x = if upper[i] {
-                            grid[i][j + 4] - d * width[i]
+                            grid[i][j + 1] - d * width[i]
                         } else {
-                            grid[i][j + 3] + d * width[i]
+                            grid[i][j] + d * width[i]
                         };
-                        basis(&grid[i], j, x)
+                        basis(&grid[i], span.degrees[i], span.start[i], x)
                     });
                     visit(span.sample(uv)?, a * b * c * jac * r * r);
                 }
@@ -239,11 +269,12 @@ fn stiffness(
     corner: Option<[bool; 3]>,
 ) -> Result<()> {
     let [mu, lambda] = sys.lame;
-    let mut m = vec![[[0.; 3]; 3]; 64 * 64];
+    let count = span.ids.len();
+    let mut m = vec![[[0.; 3]; 3]; count * count];
     bulk(span, grid, quad, corner, |s, w| {
         let dv = w * s.det;
         sys.volume += dv;
-        for (i, row) in m.chunks_mut(64).enumerate() {
+        for (i, row) in m.chunks_mut(count).enumerate() {
             let g = s.grad[i].map(|d| d * dv);
             for (mat, h) in row[..=i].iter_mut().zip(&s.grad) {
                 for k in 0..3 {
@@ -256,7 +287,7 @@ fn stiffness(
     })?;
     for (i, &u) in span.ids.iter().enumerate() {
         for (j, &v) in span.ids.iter().enumerate() {
-            let t = m[i.max(j) * 64 + i.min(j)];
+            let t = m[i.max(j) * count + i.min(j)];
             let lap = mu * (t[0][0] + t[1][1] + t[2][2]);
             let tensor = |a: usize, b: usize| if i >= j { t[a][b] } else { t[b][a] };
             for &(a, x) in &rows[u] {
@@ -303,7 +334,14 @@ pub(super) fn run(
         sys.fixed.insert(d, 0.);
     }
     // The common prescribed translation collects reactions on all fixed faces.
-    let quad = gauss(p.order)?;
+    let order = s
+        .patches
+        .iter()
+        .flat_map(|a| a.degrees)
+        .max()
+        .unwrap_or(MIN_DEGREE)
+        + 1;
+    let quad = gauss(p.order.max(order))?;
     let mut spans = 0;
     let mut knots = vec![];
     let mut geometry = vec![];
@@ -319,15 +357,15 @@ pub(super) fn run(
             }
         }
         let maps = &rows[a.offset..a.offset + net.len()];
-        for ijk in coordinates(a.shape.map(|j| j - 3)) {
-            if (0..3).any(|i| k[i][ijk[i] + 3] == k[i][ijk[i] + 4]) {
+        for ijk in coordinates(std::array::from_fn(|i| a.shape[i] - a.degrees[i])) {
+            if (0..3).any(|i| k[i][ijk[i] + a.degrees[i]] == k[i][ijk[i] + a.degrees[i] + 1]) {
                 continue;
             }
-            let span = Span::new(a.shape, ijk, &net);
+            let span = Span::new(a.shape, a.degrees, ijk, &net);
             let corner = corners
                 .iter()
                 .filter(|z| z.parent == v.id)
-                .find_map(|z| apex(ijk, &a.knots, z));
+                .find_map(|z| apex(a.degrees, ijk, &a.knots, z));
             stiffness(&mut sys, &span, &k, &quad, maps, corner)?;
             for &i in &p.loaded {
                 let face = &body.boundary_regions[i].region;
@@ -358,6 +396,7 @@ pub(super) fn run(
         })
         .collect();
     Ok(Field {
+        degrees: s.patches.iter().map(|a| a.degrees).collect(),
         parents: s.patches.len(),
         singular_vertices: corners
             .iter()

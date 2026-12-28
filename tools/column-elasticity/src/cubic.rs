@@ -18,10 +18,22 @@ pub fn values(grid: Knots, x: f64) -> Vec<[f64; 2]> {
     on_span(n, grid.span(x), x, |j| knot(grid, j))
 }
 pub(super) fn on_span(n: usize, span: usize, x: f64, at: impl Fn(usize) -> f64) -> Vec<[f64; 2]> {
-    let mut b = vec![[0.; 2]; n + 6];
-    b[3 + span][0] = 1.;
-    for d in 1..=3 {
-        for i in 0..n + 6 - d {
+    basis_on_span(3, n + 6, span, x, at)
+}
+
+/// Recursion on a chosen nonempty knot interval. Endpoints use that
+/// interval's limit even if the native surface has a multiple knot.
+pub(super) fn basis_on_span(
+    p: usize,
+    count: usize,
+    span: usize,
+    x: f64,
+    at: impl Fn(usize) -> f64,
+) -> Vec<[f64; 2]> {
+    let mut b = vec![[0.; 2]; count];
+    b[p + span][0] = 1.;
+    for d in 1..=p {
+        for i in 0..count - d {
             let mut a = [0.; 2];
             for (j, upper) in [(i, false), (i + 1, true)] {
                 let l = at(j);
@@ -35,7 +47,7 @@ pub(super) fn on_span(n: usize, span: usize, x: f64, at: impl Fn(usize) -> f64) 
             b[i] = a;
         }
     }
-    b.truncate(n + 3);
+    b.truncate(count - p);
     b
 }
 

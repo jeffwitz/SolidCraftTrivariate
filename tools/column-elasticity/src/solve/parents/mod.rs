@@ -1,4 +1,4 @@
-//! Offline parent-wise cubic elasticity. Every knot and coefficient is private
+//! Offline parent-wise spline elasticity. Every knot and coefficient is private
 //! to this analysis. No assumption on the extrusion axis or design history.
 use super::{System, MAX_TRIPLETS};
 use crate::{
@@ -41,7 +41,11 @@ pub struct Problem {
     pub order: usize,
 }
 
+const MIN_DEGREE: usize = 3;
+const MAX_DEGREE: usize = 5;
+
 struct Patch {
+    degrees: [usize; 3],
     offset: usize,
     knots: [Vec<Q>; 3],
     shape: [usize; 3],
@@ -59,7 +63,8 @@ pub struct Field {
     pub applied: Vector,
     pub reaction: Vector,
     pub residual: f64,
-    /// Cubic displacement control vectors in parent and tensor order.
+    degrees: Vec<[usize; 3]>,
+    /// Spline displacement control vectors in parent and tensor order.
     coefficients: Vec<Vec<Vector>>,
     knots: Vec<[Vec<f64>; 3]>,
     geometry: Vec<Vec<[f64; 4]>>,
@@ -108,9 +113,9 @@ pub fn solve(body: &WideNurbsBody, problem: &Problem) -> Result<Field> {
         || body
             .parents
             .iter()
-            .any(|a| a.degrees.iter().any(|&d| d > 3))
+            .any(|a| a.degrees.iter().any(|&d| d > MAX_DEGREE))
     {
-        return Err("expected regular untrimmed parents of degree at most three".into());
+        return Err("expected regular untrimmed parents of degree at most five".into());
     }
     // Every face-connected component needs a support. Do not rely on
     // a numerical factorization rejecting all six free rigid modes.
@@ -144,6 +149,10 @@ pub struct Sample {
     pub stress: [Vector; 3],
 }
 impl Field {
+    /// Degree used along each parent axis after exact elevation.
+    pub fn degrees(&self) -> &[[usize; 3]] {
+        &self.degrees
+    }
     /// Cartesian control coordinates in mm and their weight, last axis fastest.
     pub fn geometry(&self) -> &[Vec<[f64; 4]>] {
         &self.geometry
@@ -163,12 +172,14 @@ impl Field {
         if uvw.iter().any(|u| !(0.0..=1.).contains(u)) {
             return Err("probe outside parent".into());
         }
-        let shape = std::array::from_fn(|a| k[a].len() - 4);
-        let start =
-            std::array::from_fn(|a| k[a].partition_point(|x| *x <= uvw[a]).min(shape[a]) - 4);
-        let span = integrate::Span::new(shape, start, &self.geometry[parent]);
+        let d = self.degrees[parent];
+        let shape = std::array::from_fn(|a| k[a].len() - d[a] - 1);
+        let start = std::array::from_fn(|a| {
+            k[a].partition_point(|x| *x <= uvw[a]).min(shape[a]) - d[a] - 1
+        });
+        let span = integrate::Span::new(shape, d, start, &self.geometry[parent]);
         let s = span.sample(std::array::from_fn(|a| {
-            integrate::basis(&k[a], start[a], uvw[a])
+            integrate::basis(&k[a], d[a], start[a], uvw[a])
         }))?;
         let mut displacement = [0.; 3];
         let mut grad = [[0.; 3]; 3];

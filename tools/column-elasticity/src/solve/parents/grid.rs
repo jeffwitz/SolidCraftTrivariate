@@ -117,7 +117,7 @@ fn axis_plan(
         .collect();
     let mut support = m.clone();
     for x in m {
-        target.insert(x.clone(), 3);
+        target.insert(x.clone(), v.degrees[a].max(MIN_DEGREE));
     }
     let mut breaks: BTreeSet<_> = target.keys().cloned().collect();
     breaks.extend(v.knots[a].iter().copied().map(q));
@@ -146,6 +146,10 @@ fn axis_plan(
 }
 
 pub(super) fn patch(v: &WideNurbsVolume, plan: &Plan, offset: usize) -> Result<Patch> {
+    let degrees = v.degrees.map(|d| d.max(MIN_DEGREE));
+    if degrees.iter().any(|d| *d > MAX_DEGREE) {
+        return Err("unsupported analysis degree".into());
+    }
     let mut shape = v.shape;
     let mut controls: Vec<_> = v.controls.iter().map(|h| h.map(int)).collect();
     let mut knots: [Vec<Q>; 3] = std::array::from_fn(|_| vec![]);
@@ -153,10 +157,10 @@ pub(super) fn patch(v: &WideNurbsVolume, plan: &Plan, offset: usize) -> Result<P
         let k: Vec<_> = v.knots[a].iter().copied().map(q).collect();
         let target = &plan[a];
         (shape, controls) = map_axis(shape, &controls, a, |line| {
-            let (mut t, mut net) = spline::elevate(v.degrees[a], &k, line, 3)?;
+            let (mut t, mut net) = spline::elevate(v.degrees[a], &k, line, degrees[a])?;
             for (x, &mult) in target {
                 for _ in t.iter().filter(|y| *y == x).count()..mult {
-                    (t, net) = spline::insert_once(3, &t, &net, x)?;
+                    (t, net) = spline::insert_once(degrees[a], &t, &net, x)?;
                 }
             }
             knots[a] = t;
@@ -168,6 +172,7 @@ pub(super) fn patch(v: &WideNurbsVolume, plan: &Plan, offset: usize) -> Result<P
         return Err("invalid elevated weights".into());
     }
     Ok(Patch {
+        degrees,
         offset,
         knots,
         shape,

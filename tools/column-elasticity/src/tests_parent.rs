@@ -271,3 +271,60 @@ fn parent_refuses_unrestrained_component() -> Result<()> {
     );
     Ok(())
 }
+
+fn check_mixed_degree(
+    d: [i128; 3],
+    turn: bool,
+    offset: i128,
+    swap: bool,
+    axis: usize,
+) -> Result<()> {
+    let mut b = pair(d, turn, offset, swap, true);
+    b.parents[0] = b.parents[0].elevate_degree(axis, 4).unwrap();
+    b.parents[1] = b.parents[1].elevate_degree((axis + 1) % 3, 5).unwrap();
+    let before = b.to_json();
+    let mut p = pressure(&b, swap, 30.);
+    p.order = 8;
+    let f = solve(&b, &p)?;
+    assert_eq!(f.degrees()[0][axis], 4);
+    assert_eq!(f.degrees()[1][(axis + 1) % 3], 5);
+    let [a, width, c] = d.map(|x| x as f64);
+    let vol = 3. * a * c * width;
+    assert!((f.volume / vol - 1.).abs() < 1e-10);
+    assert!((2. * f.energy * p.young / (vol * p.pressure.powi(2)) - 1.).abs() < 1e-9);
+    for j in 0..2 {
+        let s = f.sample(j, [0.31, 0.43, 0.63])?;
+        let i = usize::from(!turn);
+        assert!(
+            (s.stress[i][i] + p.pressure).abs() < 1e-8,
+            "stress {:?} on {j}",
+            s.stress
+        );
+    }
+    assert_eq!(b.to_json(), before);
+    Ok(())
+}
+
+#[test]
+fn parent_mixed_degree() -> Result<()> {
+    check_mixed_degree([2, 4, 3], false, 0, false, 2)?;
+    check_mixed_degree([6, 12, 9], true, -17, true, 1)?;
+    let mut b = pair([2, 4, 3], false, 0, false, false);
+    b.parents[0] = b.parents[0].elevate_degree(0, 6).unwrap();
+    let before = b.to_json();
+    assert!(solve(&b, &pressure(&b, false, 8.)).is_err());
+    assert_eq!(b.to_json(), before);
+    Ok(())
+}
+#[test]
+fn parent_generated_mixed_degree() -> Result<()> {
+    let mut seed = 20261228u32;
+    for i in 0..50 {
+        let d = std::array::from_fn(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            i128::from(seed % 9 + 2)
+        });
+        check_mixed_degree(d, i % 2 == 0, i as i128 - 23, i % 3 != 0, i % 3)?;
+    }
+    Ok(())
+}

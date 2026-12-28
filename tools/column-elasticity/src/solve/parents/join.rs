@@ -1,6 +1,6 @@
 //! Intersection of rational traces on the exact common knot partition.
-//! On a comparison rectangle each cleared product has bidegree at most
-//! (6,6). Seven distinct rational stations per direction determine it.
+//! On a common interval a cleared product has degree at most p+q.
+//! Use p+q+1 distinct rational stations after orientation and axis exchange.
 use super::*;
 
 type Row = BTreeMap<usize, Q>;
@@ -84,8 +84,8 @@ impl Elimination {
     }
 }
 
-fn samples(k: &[Q], d: &Interval, t: &Q) -> Result<Values> {
-    let (b, _) = spline::basis(3, k, &mix(d, t)).map_err(|_| "invalid interface station")?;
+fn samples(p: usize, k: &[Q], d: &Interval, t: &Q) -> Result<Values> {
+    let (b, _) = spline::basis(p, k, &mix(d, t)).map_err(|_| "invalid interface station")?;
     Ok(b.into_iter()
         .enumerate()
         .filter(|(_, v)| !v.is_zero())
@@ -99,6 +99,8 @@ fn paired(a: &Patch, b: &Patch, j: &VolumeInterface, i: usize) -> Result<Vec<[Va
         y.reverse()
     }
     let x = j.first.domain[i].map(q);
+    let p = a.degrees[tangent_axes(j.first.axis)[i]];
+    let q2 = b.degrees[tangent_axes(j.second.axis)[l]];
     let u = &a.knots[tangent_axes(j.first.axis)[i]];
     let v = &b.knots[tangent_axes(j.second.axis)[l]];
     let mut cuts = BTreeSet::from([int(0), int(1)]);
@@ -113,11 +115,16 @@ fn paired(a: &Patch, b: &Patch, j: &VolumeInterface, i: usize) -> Result<Vec<[Va
     let n = pts.len();
     for i in 1..n {
         let piece = [pts[i - 1].clone(), pts[i].clone()];
-        pts.extend(stations(&piece, 6).into_iter().skip(1).take(5))
+        pts.extend(
+            stations(&piece, p + q2)
+                .into_iter()
+                .skip(1)
+                .take(p + q2 - 1),
+        )
     }
     let pairs = pts
         .iter()
-        .map(|t| Ok([samples(u, &x, t)?, samples(v, &y, t)?]))
+        .map(|t| Ok([samples(p, u, &x, t)?, samples(q2, v, &y, t)?]))
         .collect::<Result<Vec<_>>>()?;
     if let (Some(left), Some(right)) = (separated(a, &j.first, i), separated(b, &j.second, l)) {
         reduce(pairs, left, right)
@@ -154,7 +161,7 @@ fn clamped(a: &Patch, r: &BoundaryRegion) -> Vec<usize> {
             at[r.axis] == if r.upper { a.shape[r.axis] - 1 } else { 0 }
                 && axes.iter().enumerate().all(|(i, &k)| {
                     let [l, h] = r.domain[i].map(q);
-                    a.knots[k][at[k]] < h && a.knots[k][at[k] + 4] > l
+                    a.knots[k][at[k]] < h && a.knots[k][at[k] + a.degrees[k] + 1] > l
                 })
         })
         .map(|at| a.offset + index(a.shape, at))

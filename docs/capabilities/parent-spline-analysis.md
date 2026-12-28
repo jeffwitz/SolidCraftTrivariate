@@ -1,4 +1,4 @@
-# Cubic elasticity on native tensor parents
+# Mixed-degree elasticity on native tensor parents
 
 Capability · Optional Rust API in `column_elasticity::parents`.
 The original column and desktop solvers keep their existing contracts.
@@ -6,7 +6,7 @@ The original column and desktop solvers keep their existing contracts.
 ## Input and refusal boundary
 
 The caller supplies an audited `WideNurbsBody` with valid, injective material
-coverage, positive weights, unit parameter cubes and degrees one to three.
+coverage, positive weights, unit parameter cubes and degrees one to five.
 The body carries its own oriented, affine, separable interface maps. Its
 parents may have different degrees, knot vectors and rational weights.
 No extrusion test, global vertical axis, CAD feature family or coordinate
@@ -30,11 +30,11 @@ determinant checks alone do not prove global injectivity. No silent fallback.
 ## Construction
 
 1. Preserve one field lattice per design parent. Elevate homogeneous
-   controls exactly to degree three, increasing native knot multiplicities
+   controls exactly to at least degree three on each axis, increasing native knot multiplicities
    by the degree change. Preserve native continuity. Subdivide by the
    longest control polygon in each direction and the requested spacing.
-   This spacing is a sizing heuristic. A new simple interior knot gives C²
-   in that parameter. A partial clamp can require a triple knot at its
+   This spacing is a sizing heuristic. A new simple interior knot gives at least C²
+   in that parameter. A partial clamp can require a knot of multiplicity equal to the axis degree at its
    boundary. Adjacent selected regions do not introduce a support break.
 2. Grade from support edges and into immediately incident neighbors by
    successive quarter steps. Include both orthogonal contacts and contacts
@@ -44,15 +44,16 @@ determinant checks alone do not prove global injectivity. No silent fallback.
    once. Only support stations and their grading traverse a second
    interface. Use separate immutable frontiers so a coincident imported
    station retains its origin, independent of interface order. A support
-   break is triple on its own parent. Importing it elsewhere introduces a
+   break is full multiplicity on its own parent. Importing it elsewhere introduces a
    simple station without lowering any existing multiplicity. The field can
    remain nonmatching. Budget up to 128 basic divisions and 128 internal
    knot locations per direction and the shared tensor control limit.
 3. For each partial interface work on the union of the two knot partitions
    in its own normalized coordinates. For the two rational displacement
-   traces A/W and B/V require AV − BW = 0. It has degree at most six in
-   each direction per common rectangle. Seven distinct exact rational
-   stations per direction give polynomial identities by unisolvence.
+   traces A/W and B/V require AV − BW = 0. After orienting each
+   common rectangle the degree in a direction is at most the sum p+q
+   of the participating degrees along that direction. Use p+q+1 rational
+   stations per direction to prove the polynomial identities by unisolvence.
    The comparison grid introduces no independent solution coefficients.
    When both face weight arrays separate as outer products, each paired
    univariate rational evaluation row lies in the span of its exact row
@@ -74,6 +75,7 @@ determinant checks alone do not prove global injectivity. No silent fallback.
    mortar unknowns, penalty terms or geometric tolerances are introduced.
    Floating point quadrature, conversion and conditioning remain separate
    sources of error. The accepted Gauss order range is 4 through 12.
+   Assembly uses at least one more point than the largest axis degree.
    Use 8 for the regression suite. At order 4 the unequal-weight control
    failed its energy check, and at order 6 it still failed a stress check.
    Order 8 is not a universal bound.
@@ -81,7 +83,7 @@ determinant checks alone do not prove global injectivity. No silent fallback.
 ## Field and replay
 
 `solve` returns the free equation count, strain energy, resultants, volume,
-residual, analysis knots, rational controls and displacement coefficients.
+residual, per-parent axis degrees, analysis knots, rational controls and displacement coefficients.
 `Field::sample` returns position, displacement and the full stress tensor at
 a parent and parameter triple. Interior knot evaluation uses the right
 limit. At the upper endpoint it uses the left limit. Query incident
@@ -193,3 +195,29 @@ from a clean sibling checkout. A fresh directory is required.
 scripts/build-iga.sh
 python3 scripts/check-rounded-iga.py target/debug/fieldcraft-cli demo-junctions --junctions --make-from ../SolidCraftTrivariate
 ```
+
+## Mixed-degree regression
+
+Retain native fourth and fifth degrees in the field, CAD probes, contact
+multiplicities, oriented trace reduction, pressure and bulk integration.
+Never project a high-degree parent into a purely cubic geometry. Query
+`Field::degrees()` in the same order as the coefficient and knot arrays.
+Degree above five refuses before assembly. The older cubic route is unchanged.
+
+Run the named tests from tools/column-elasticity.
+
+```sh
+cargo test --release --locked --offline --lib tests_parent:: -- --skip generated
+cargo test --release --locked --offline --test rolling_pressure
+```
+
+The mixed pair checks volume, work and stress with different weights,
+including scale, translation and rotation. An exploratory order-six
+run failed the stress assertion. The existing order-eight rule passed.
+The separate generated test defines 50 cases with seed 20261228. The
+curved pressure oracle uses the area of a spherical octant and its
+three quarter-disk projections. Only the corner is pressurized.
+In named smoke checks the sphere, torus, cone, two affine-radius
+recesses and a cubic moving frame each solved at orders seven and
+nine. This checks execution and force balance. It cannot certify local
+stress accuracy, stiffness convergence or design equivalence.

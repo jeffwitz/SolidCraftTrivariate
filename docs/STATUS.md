@@ -1,5 +1,13 @@
 # Project status
 
+**28 December 2026 · Capability · Mixed-degree native analysis.**
+[Native parents](capabilities/parent-spline-analysis.md#mixed-degree-regression)
+preserve fourth and fifth degrees in geometry, pressure, exact joins
+and field evaluation. Five named solver tests and one spherical pressure
+check passed. Six offline bodies solved at two quadrature orders.
+The lower quadrature stress failure stays documented. No stress
+qualification, generated campaign, T3, merge or owner decision.
+
 **28 December 2026 · Capability · Rolling across a prior round.**
 The [ordered floor edit](capabilities/compact-floor-round.md#rolling-across-a-prior-round)
 now constructs an exact sphere, torus or cone at a single incident
@@ -265,7 +273,7 @@ stress remain open. No owner decision is needed for this isolated work.
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
 | Loaded step | [Directional grading](capabilities/column-elasticity.md#optional-directional-grading-at-a-loaded-step) on a shared trace at a loaded level | Explicit offline experiment. Twelve focused tests pass including 50 generated steps in two frames. [Independent comparison](results/pressure-shoulder-review/README.md) replicated. No stress admission. |
 | Horizontal loads | [Explicit cubic cap groups](capabilities/column-elasticity.md#optional-pressure-on-horizontal-caps) | Offline. No automatic host identity or stress admission. [Independent FEM study](results/column-face-loads/README.md) includes the unstable first pair and the separate follow-up. |
-| Parent spline field | [Native cubic elasticity](capabilities/parent-spline-analysis.md) · direct 3D geometry, strong partial traces, local support grading and curved pressure | Offline, regular parents only. No desktop routing or local peak qualification. |
+| Parent spline field | [Native elasticity through degree five](capabilities/parent-spline-analysis.md) · direct 3D geometry, strong partial traces, local support grading and curved pressure | Offline, regular parents only. No desktop routing or local peak qualification. |
 | Pocket floor finishes | [Named chains, affine radii and rational spline normals](capabilities/compact-floor-round.md) · ordered rounds and chamfers, variable normal sections in the offline kernel | Two common levels. A surviving straight edge can meet a prior plane or round on orthogonal strips. Reusing an edge, larger second tools and general surface blends remain unsupported. |
 | FieldCraft adapter | [Host library](capabilities/column-elasticity.md#optional-fieldcraft-host-library) · [step method decision](decisions/2026-12-27-fieldcraft-step.md) · [isolated fork](https://github.com/jeffwitz/fieldcraft/tree/review/iga-source) | 16 focused Rust tests pass. Whole horizontal and vertical planes and axial cylinders, translations, symmetry and frictionless axis planes, pressure, traction, total force and gravity. One regular column body, linear isotropic static only. |
 | Installed study | [Saved design to FieldCraft](capabilities/column-study.md) · Six installed replays, including three edits | Optional desktop companion. No automatic live update or stress admission. |

@@ -3,7 +3,8 @@
 **29 December 2026 · Capability · Paired native history and analysis.**
 [FieldCraft review 6](https://github.com/jeffwitz/fieldcraft/pull/6)
 at 25f4abd5 pins kernel fc21a402f. T4 builds that fork against the actual
-kernel candidate. Both reviews are drafts. No release or merge.
+kernel candidate. [Kernel review 387](https://github.com/jeffwitz/SolidCraftTrivariate/pull/387)
+and the paired host review remain drafts. No release or merge.
 
 | Capability | Local verification | Limits |
 |---|---|---|
@@ -15,7 +16,8 @@ kernel candidate. Both reviews are drafts. No release or merge.
 Targeted checks during this series passed. The solver ran 38 library
 and seven public tests. Eighteen compact construction tests and 14
 engine checks including the heavy native steps passed. The SolidCraft
-adapter type-checked on wasm32. The graphical interface and the hosted
+adapter type-checked on wasm32. The first T2 stopped at import ordering. The local Cargo formatting
+check passed after sorting the re-export. The graphical interface and the hosted
 T3 and T4 were not exercised. The final Rust inventory has 243 test
 targets and 74 examples across the four complete groups.
 
@@ -558,15 +560,15 @@ stress remain open. No owner decision is needed for this isolated work.
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents and checked coefficient widths](capabilities/native-nurbs-volumes.md) | Explicit wide construction covers regular column charts, assembled incidence, JSON and split-edge STEP. Host storage remains i64. No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
 | Ordered cells | [History, arrangement and assembly](capabilities/material-cells.md) | Explicit `--cells`, `--cells-relative` and `--placed` (relative contacts, source continuity, hidden events, planar retries). General spline and plugin routes unchanged. |
-| SolidCraft columns | [History translator](capabilities/solidcraft-column-timeline.md) and ordered floor history on placed export | Candidate only. Require independent host verification. |
+| SolidCraft columns | [History translator](capabilities/solidcraft-column-timeline.md) with named upright and floor edits, and separated Cartesian tool frames on native export | Intersecting cutters refused. Require independent host verification. |
 | Lot 2 | [Overlay and curved separation](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md), [cavity supports](capabilities/cavity-supports.md), [oblique gaps](capabilities/projected-hole-gaps.md), [smooth rims](capabilities/smooth-stock-collar.md) and [bounded curved and straight tools](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
 | Column heights | [Local closure](capabilities/column-height-closure.md) for affine extrusions | Offline. No global field qualification. |
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
 | Loaded step | [Directional grading](capabilities/column-elasticity.md#optional-directional-grading-at-a-loaded-step) on a shared trace at a loaded level | Explicit offline experiment. Twelve focused tests pass including 50 generated steps in two frames. [Independent comparison](results/pressure-shoulder-review/README.md) replicated. No stress admission. |
 | Horizontal loads | [Explicit cubic cap groups](capabilities/column-elasticity.md#optional-pressure-on-horizontal-caps) | Offline. No automatic host identity or stress admission. [Independent FEM study](results/column-face-loads/README.md) includes the unstable first pair and the separate follow-up. |
-| Parent spline field | [Native elasticity through degree seven](capabilities/parent-spline-analysis.md) · direct 3D geometry, strong partial traces, local support grading and multiple load sets | Optional FieldCraft fork. Full zero restraints, independent loads, reactions by face. Regular maps and certified simple vertex zeros only. No local peak qualification. |
-| Pocket floor finishes | [Oriented prisms, ordered edges and certified spline normals](capabilities/compact-floor-round.md) · ordered rounds and chamfers with saved-step replay, variable normal sections in the offline kernel | Two common levels. A surviving straight edge can meet a prior plane or round on orthogonal strips. Reusing an edge, larger second tools and general surface blends remain unsupported. |
-| FieldCraft adapter | [Native parent procedure](capabilities/parent-spline-analysis.md) · [step method decision](decisions/2026-12-27-fieldcraft-step.md) · [fork build and use](https://github.com/jeffwitz/fieldcraft/blob/main/docs/iga.md) | Explicit native IGA for one supported body, several fully fixed faces, independent pressures, distributed loads, gravity and active face inspection. The earlier column method remains available. |
+| Parent spline field | [Native elasticity through degree seven](capabilities/parent-spline-analysis.md) · direct 3D geometry, strong partial traces, local support grading and multiple load sets | Optional FieldCraft fork. Cartesian component restraints, driven translation, independent loads, reactions by face. Regular maps and certified simple vertex zeros only. No local peak qualification. |
+| Pocket floor finishes | [Oriented prisms, ordered edges and certified spline normals](capabilities/compact-floor-round.md) · ordered rounds and chamfers with saved-step replay, variable normal sections in the offline kernel | Two common levels or a single connected-cap finish with additional levels above the band. A surviving straight edge can meet a prior plane or round on orthogonal strips. Reusing an edge, larger second tools and general surface blends remain unsupported. |
+| FieldCraft adapter | [Native parent procedure](capabilities/parent-spline-analysis.md) · [step method decision](decisions/2026-12-27-fieldcraft-step.md) · [fork build and use](https://github.com/jeffwitz/fieldcraft/blob/main/docs/iga.md) | Explicit native IGA for one supported body, axis-plane symmetry and frictionless supports, active face inspection, pressures, distributed loads and gravity. The earlier column method remains available. |
 | Installed study | [Saved design to FieldCraft](capabilities/column-study.md) · Six installed replays, including three edits | Optional desktop companion. No automatic live update or stress admission. |
 | Private review | [Local count and eight saved-design slots](capabilities/private-column-replay.md) | Six public checks and two transverse refusals only. Custodian retains held-out inputs. |
 | Column mechanics | [Rust strong field](capabilities/column-elasticity.md) on vertical columns through cubic planar degree | Offline distributed support and load. Horizontal cap groups and saved FieldCraft review available separately. No default migration. |
@@ -578,7 +580,7 @@ stress remain open. No owner decision is needed for this isolated work.
 
 ## Current work
 
-- [FieldCraft native solver](plans/2026-12-27-fieldcraft-native-solver.md#desktop-integration-check) · Stages 1 and 2 verified on the public plate. Keep the 0.10.1 desktop separate. Optional fork persists static method and settings, discards invalidated IGA fields and warns on sharp peaks. Next investigate side faces, symmetry and gravity. No submission upstream or release without owner authorization.
+- [FieldCraft native solver](plans/2026-12-27-fieldcraft-native-solver.md#desktop-integration-check) · Stages 1 and 2 verified on the public plate. Keep the 0.10.1 desktop separate. Optional fork persists static method and settings, discards invalidated IGA fields and warns on sharp peaks. The [paired draft](https://github.com/jeffwitz/fieldcraft/pull/6) supports side faces, Cartesian symmetry and gravity. Keep the existing solver until saved steps and loaded-edge grading have native equivalents. No submission upstream or release without owner authorization.
 
 - [Optional cubic field](capabilities/column-elasticity.md#optional-smooth-cubic-field) · Shared traces on partial vertical walls, with simple interior knots, affine and non-affine factor checks and Q2 retained. Five focused tests and the original 22 solves pass. No host change. The follow-up adds opt-in stress refinement and two-sided parent probes. All seven tool tests pass, including seeded stepped pairs. The two-grid change is diagnostic. The stacked bosses still give a smaller discrepancy with uniform refinement. Non-affine height remains separate.
 - [SolidCraft to FieldCraft](plans/2026-12-27-solidcraft-to-fieldcraft.md) · 27 December working plan. Pause free-end experiments and indicator tuning. Retain the old paths. The public baseline built seven controls. The optional route builds all 19 vertical controls. Six saved designs including edits reopened in FieldCraft. Eight lab slots proposed, pending independent selection. No private histories inspected.

@@ -1,7 +1,6 @@
 //! Explicit, lossless intake for the optional layered-section operator.
 mod frame;
 mod separated;
-pub use separated::separated;
 use super::transverse_profile::decimals;
 use crate::{
     curved_skeleton::decimal,
@@ -10,6 +9,7 @@ use crate::{
 };
 pub use frame::ColumnFrame;
 use num_traits::{One, Signed, Zero};
+pub use separated::separated;
 use std::collections::{BTreeMap, BTreeSet};
 
 type Result<T> = std::result::Result<T, &'static str>;

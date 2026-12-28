@@ -1,7 +1,7 @@
 # Project status
 
 **28 December 2026 · Capability · Transverse construction frame.**
-[Principal-axis intake](capabilities/material-cells.md#native-analysis-in-a-principal-axis-frame) admits parallel cylinders in box histories on any coordinate axis. Public horizontal block and bracket STEP comparisons passed. Crossed drill axes and transverse sketch planes remain open. No new format, merge, or owner decision.
+[Principal-axis intake](capabilities/material-cells.md#native-analysis-in-a-principal-axis-frame) admits parallel cylinders in box histories on any coordinate axis. Replayed joins may repeat the single unchanged output name. Ambiguous split names are refused. Public horizontal block and bracket STEP comparisons passed. Crossed drill axes and transverse sketch planes remain open. No new format, merge, or owner decision.
 
 **28 December 2026 · Capability · Native FieldCraft load sets.**
 [Parent elasticity](capabilities/parent-spline-analysis.md#multiple-supports-and-loads)

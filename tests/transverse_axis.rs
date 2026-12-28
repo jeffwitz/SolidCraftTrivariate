@@ -143,3 +143,21 @@ fn mixed_or_oblique_axes_need_a_spatial_intersection() {
     )]);
     assert_eq!(build(&suppressed.to_string()), build(&s));
 }
+
+#[test]
+fn regenerated_join_preserves_single_identity() {
+    fn replay(names: &str) -> String {
+        BRACKET.replace(
+            r#""operation": "join""#,
+            &format!(r#""operation": "join","split_names":{names}"#),
+        )
+    }
+    let history = replay(r#"["Body1"]"#);
+    assert_ne!(history, BRACKET);
+    assert_eq!(build(BRACKET), build(&history));
+    for names in [r#"["other"]"#, r#"["Body1","other"]"#, "[]"] {
+        let input = parse(&replay(names)).unwrap();
+        let (_, local) = ColumnFrame::align(&input).unwrap();
+        assert!(placed_cells_wide(&local, None).is_err());
+    }
+}

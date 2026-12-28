@@ -319,3 +319,7 @@ translation, permutation and scale variants. Both exported STEP files
 were valid single solids with zero measured directed material differences
 against the corresponding SolidCraft exports in OCCT. No solver accuracy
 claim follows from the material check.
+
+A regenerated join may carry redundant split_names only when both name
+lists identify the same single nonempty output. Real splits, changed
+identities and split metadata on other operations remain unsupported.

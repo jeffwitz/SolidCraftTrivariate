@@ -31,10 +31,9 @@ OK = 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
 EXAMPLE = '{"reason":"compiler-artifact","profile":{"test":false},"target":{"name":"demo","kind":["example"]}}'
 LOGS = {
     't3-rust-a': '\n'.join(['     Running tests/cli.rs (exe)', OK, EXAMPLE]),
-    't3-rust-b': '\n'.join(['     Running unittests src/lib.rs (exe)', OK,
-                            '     Running unittests src/main.rs (exe)', OK,
-                            '     Running tests/new.rs (exe)', OK.replace('0 filtered', '6 filtered'),
-                            OK, '   Doc-tests sample', OK]),
+    't3-rust-b': '\n'.join(['     Running unittests src/lib.rs (exe)', OK, '   Doc-tests sample', OK]),
+    't3-rust-c': '\n'.join(['     Running tests/new.rs (exe)', OK.replace('0 filtered', '6 filtered'), OK]),
+    't3-rust-d': '\n'.join(['     Running unittests src/main.rs (exe)', OK]),
 }
 
 
@@ -43,6 +42,9 @@ class Matrix(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+        self.enterContext(patch.object(rust, 'timings', return_value={
+            'src/lib.rs': 20000, 'src/main.rs': 8000, 'tests/cli.rs': 6000, 'doctests': 0,
+        }))
         self.source = dict(head_commit='one', git_tree='tree', dirty=False,
                            source_tree_sha256='hash', cargo_lockfiles={'Cargo.lock': 'lock'})
 
@@ -134,9 +136,9 @@ class Matrix(unittest.TestCase):
             ('rust', 't3-rust-a', LOGS['t3-rust-a'].replace(EXAMPLE, '')),
             ('rust', 't3-rust-a', LOGS['t3-rust-a'] + '\n' + EXAMPLE),
             ('rust', 't3-rust-a', LOGS['t3-rust-a'].replace('0 filtered', '1 filtered')),
-            ('rust-extra', 't3-rust-b', LOGS['t3-rust-b'].split('   Doc-tests')[0]),
-            ('rust-extra', 't3-rust-b', LOGS['t3-rust-b'].replace('new.rs', 'cli.rs')),
-            ('rust-extra', 't3-rust-b', LOGS['t3-rust-b'] + '\n' + OK),
+            ('rust-b', 't3-rust-b', LOGS['t3-rust-b'].split('   Doc-tests')[0]),
+            ('rust-c', 't3-rust-c', LOGS['t3-rust-c'].replace('new.rs', 'cli.rs')),
+            ('rust-d', 't3-rust-d', LOGS['t3-rust-d'] + '\n' + OK),
         ]:
             folder = self.root / group
             summary = folder / 'summary.json'
@@ -152,14 +154,15 @@ class Matrix(unittest.TestCase):
             summary.write_text(original)
 
     def test_discovery_not_timing_history_controls_coverage(self):
-        a, b = [rust.plan(cargo_plan(), shard) for shard in rust.SHARDS]
+        a, b, c, d = rust.plans(cargo_plan()).values()
         common = ('cargo', 'test', '--locked', '--offline', '--profile', 'checked', '--no-fail-fast')
         self.assertEqual(a.commands, ((*common, '--test', 'cli'),
                                      ('cargo', 'build', '--locked', '--offline', '--profile',
                                       'checked', '--examples', '--message-format=json-render-diagnostics')))
-        self.assertEqual(b.commands, ((*common, '--lib', '--bin', 'tool', '--test', 'brand_new'),
-                                      (*common, '--doc')))
-        self.assertEqual(b.tests, ('src/lib.rs', 'src/main.rs', 'tests/new.rs', 'Doc-tests sample'))
+        self.assertEqual(b.commands, ((*common, '--lib'), (*common, '--doc')))
+        self.assertEqual(b.tests, ('src/lib.rs', 'Doc-tests sample'))
+        self.assertEqual(c.commands, ((*common, '--test', 'brand_new'),))
+        self.assertEqual(d.commands, ((*common, '--bin', 'tool'),))
         with patch.object(rust, 'discover', side_effect=cargo_plan), \
                 patch.object(rust.subprocess, 'run') as command, contextlib.redirect_stdout(io.StringIO()):
             command.side_effect = [SimpleNamespace(returncode=code) for code in (1, 0)]
@@ -170,13 +173,36 @@ class Matrix(unittest.TestCase):
 
     def test_unhandled_build_selection_and_empty_shard_fail_closed(self):
         for change in [{'required-features': ['extra']}, {'kind': ['custom-build']},
-                       {'name': 'not_previously_seen'}]:
+                       {'test': False}]:
             data = cargo_plan()
             data['packages'][0]['targets'][2].update(change)
             with self.subTest(change=change), self.assertRaises(ValueError):
-                rust.plan(data, 't3-rust-a')
+                rust.plans(data)
 
-    def test_second_shard_failure_is_binding(self):
-        self.generate('t3-rust-b')
+    def test_changed_metadata_and_unseen_targets(self):
+        data = cargo_plan()
+        targets = data['packages'][0]['targets']
+        targets.extend(dict(targets[2], name=f'add_{i}', src_path=f'/repo/tests/add_{i}.rs')
+                       for i in range(50))
+        expected = rust.plans(data)
+        targets.reverse()
+        self.assertEqual(rust.plans(data), expected)
+        for plan in expected.values():
+            self.assertTrue(any('add_' in path for path in plan.tests))
+        targets.append(targets[0])
+        with self.assertRaises(ValueError):
+            rust.plans(data)
+
+    def test_missing_and_duplicate_partition_members(self):
+        package, = cargo_plan()['packages']
+        plans = rust.plans(cargo_plan())
+        for wrong in [dict(plans, **{'t3-rust-c': plans['t3-rust-d']}),
+                      {name: p for name, p in plans.items() if name != 't3-rust-d'},
+                      dict(plans, **{'t3-rust-c': rust.Plan((), (), ())})]:
+            with self.assertRaises(ValueError):
+                rust.check_coverage(package, wrong)
+
+    def test_last_shard_failure_is_binding(self):
+        self.generate('t3-rust-d')
         with self.assertRaises(ValueError):
             self.collect()

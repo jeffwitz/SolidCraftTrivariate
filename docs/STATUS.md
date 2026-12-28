@@ -1,5 +1,12 @@
 # Project status
 
+**28 December 2026 · Capability · Complete validation tiers.**
+[Validation](validation.md) retains the full T3 inventory in four Rust
+groups and adds paired FieldCraft T4 for release candidates and changed
+main overnight. The [timing replay](plans/2026-12-28-validation-tiers.md)
+and 21 driver checks passed. Hosted elapsed time and the first paired
+run remain open. No qualification run, merge or distribution change.
+
 **28 December 2026 · Capability · Combined qualification and integration.**
 [Kernel PR 385](https://github.com/jeffwitz/SolidCraftTrivariate/pull/385)
 merged 370–384 into main at c7c48c918. The tree matches bce9af53d,

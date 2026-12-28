@@ -16,7 +16,9 @@ from validation_state import file_hash, repo_root, source_state
 # Published geometry produces the axial reduction used by the cylinder audit.
 GROUPS = {
     'rust': ('check-edge-generality', rust.SHARDS[0]),
-    'rust-extra': (rust.SHARDS[1],),
+    'rust-b': (rust.SHARDS[1],),
+    'rust-c': (rust.SHARDS[2],),
+    'rust-d': (rust.SHARDS[3],),
     'python': ('t3-python', 'check-design-brep'),
     'edges': ('check-embedded-edges',),
     'vertical': ('t3-vertical', 't3-spline'),
@@ -51,7 +53,7 @@ def collect(directory, source, attempt, base):
     if {p.name for p in directory.iterdir()} != set(GROUPS):
         raise ValueError('unexpected or missing group')
     results = {}
-    metadata = rust.discover()
+    partition = rust.plans(rust.discover())
     shards = {}
     for group, names in GROUPS.items():
         folder = directory / group
@@ -73,7 +75,7 @@ def collect(directory, source, attempt, base):
                     or not log.stat().st_size):
                 raise ValueError(f'{name}: failed or invalid evidence')
             if name in rust.SHARDS:
-                coverage = rust.verify(rust.plan(metadata, name), log)
+                coverage = rust.verify(partition[name], log)
                 shards[name] = dict(result, **coverage)
             else:
                 results[name] = result

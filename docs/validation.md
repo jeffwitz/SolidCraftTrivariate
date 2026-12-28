@@ -12,7 +12,7 @@ Time budgets are warm-cache targets. Cold compilation and installation of
 optional tools are recorded separately. They are targets to measure, not
 claims that every machine meets them.
 
-## Four tiers
+## Five tiers
 
 | Tier | Command | Routine scope | Warm target |
 |---|---|---|---:|
@@ -20,10 +20,11 @@ claims that every machine meets them.
 | T1 | `make check-fast` | T0 plus representative parent, interface, classification, treatment and refusal cases | < 60 s |
 | T2 | `make check-integration` | T1 plus replacement and atomicity workflows; use plugin tests when the adapter changed | < 3 min |
 | T3 | `make check-full` | Full seeded corpora, long transaction sequences, published geometry, historical replay, STEP and mechanical campaigns | No routine limit |
+| T4 | Kernel validation, tier T4 | Complete T3 plus paired FieldCraft build and workspace tests | Release candidates and changed main at night |
 
 `make check` remains a compatibility alias for T2. The standalone
 edge-generality workflow stays manual. The [kernel workflow](../.github/workflows/kernel-validation.yml)
-runs T2 on code PRs and full T3 on a schedule or by explicit dispatch.
+runs T2 on code PRs, full T3 by dispatch and T4 nightly or by dispatch.
 Only plain, non-executable Markdown notes directly in `docs/capabilities/`,
 `docs/blockers/`, `docs/plans/` or `docs/STATUS.md` take the lighter PR check.
 It retains the policy and driver tests. The merge tree is compared to the base,
@@ -264,29 +265,30 @@ campaigns that write in `build/` or `target/`. Each fresh run creates
 `build/t3/<run>/summary.json` and one log per suite. Failures are retained;
 a change of source or commit stops the run. There is no partial pass.
 
-The hosted job uses ten [private groups](../scripts/qualification_matrix.py),
+The hosted job uses twelve [private groups](../scripts/qualification_matrix.py),
 not concurrent writers in one checkout. Published geometry and its dependent
 cylinder audit stay together. The Python runner builds the required native
 helpers first. Independent failures do not cancel the other groups. Inspect
 per-suite seconds in the job summary and logs in `t3-<attempt>-<group>`.
-Hosted `t3-rust` runs in two private checkouts. [Cargo discovery](../scripts/qualification_rust.py)
-selects every test target; the two-way time balance from `46cdcaef` only
-assigns work. New integrations run in the second group unless reassigned.
-Both keep the checked profile, an independent STEP reader and unfiltered
-libtest runs. The first also builds examples; the second runs doctests.
-The collector rediscovers the targets and checks every launch, unfiltered
-completion and example artifact, not just the command exit codes. A new
-workspace or conditional target requires explicit review. See the two
-log hashes and times in `results.t3-rust.shards`; the suite time is their
-maximum, not the sum or elapsed workflow time. Compare actual workflow
-start and finish separately. Local `t3-rust` still uses one Cargo command.
+Hosted `t3-rust` uses four private checkouts. [Cargo discovery](../scripts/qualification_rust.py)
+defines the exhaustive inventory. The [weights](../scripts/qualification_rust_times.csv)
+come from run 52372178162 in hundredths of a second. Assign the longest
+targets first to the lightest group, charging one second per target for
+linking and the observed example build to A. Unseen targets get the mean
+weight. B runs the doctests. Every group retains the checked profile,
+independent STEP reader and unfiltered libtest runs. The collector checks
+the union against Cargo, rejects duplicates, checks every launch and
+completion and verifies the example build artifacts. A new workspace
+or conditional target requires explicit review. See the four hashes and
+times under `results.t3-rust.shards`. The suite time uses the maximum.
+Local `t3-rust` still uses one Cargo command.
 
-A full pass requires all 18 successful results and 19 matching hosted log hashes on one
+A full pass requires all 18 successful results and 21 matching hosted log hashes on one
 clean commit, base, plan and run attempt. Rerun **all** jobs, not failed jobs
 alone. The aggregate verdict is `verdict-<attempt>/verdict.json`.
 
 - Nightly at 01:17 UTC on main: compare to the preceding qualified ancestor
-  (initial baseline `931df713`). Only a successful scheduled run on main may
+  (initial baseline `931df713`). Only a successful scheduled T4 on main may
   create `qualified/<full SHA>`; never move a tag or resolve a newer HEAD.
   A schedule at exactly that SHA skips the matrix if the same lightweight
   tag already points there. A mismatched tag fails planning. This is not a
@@ -296,3 +298,23 @@ alone. The aggregate verdict is `verdict-<attempt>/verdict.json`.
 - Scheduling requires the workflow on the default branch.
   The PR job has read-only permissions. Driver tests and PR checks are **not**
   a hosted T3. Existing campaigns, solver gates and reserved draws are unchanged.
+
+
+## T4 release candidates and nightly integration
+
+Dispatch Kernel validation with tier T4 and a strict ancestor before
+releasing the candidate. A dispatch defaults to T3. The 01:17 UTC
+schedule requests T4 on unmarked main. Updating the pinned FieldCraft
+SHA in the workflow is itself a kernel revision. The parallel host job
+checks both sibling revisions and verifies both Cargo paths to the tested
+kernel. It builds desktop and CLI and runs the locked Linux workspace
+tests with software Vulkan, plus the ignored native IGA and Hex20 engine
+checks. The standalone fork helper retains its distribution pin.
+This tests compatibility with the kernel candidate. Confirm the
+distribution pin before shipping. No desktop interaction, packaging,
+hardware GPU or separate upstream monthly campaigns are implied.
+
+The paired collector checks the complete T3 verdict, base, run attempt,
+kernel, FieldCraft and completed host log. Its artifact is
+`t4-verdict-<attempt>/t4.json`. A failing companion prevents a T4
+verdict and nightly mark. A kernel-only verdict remains identifiable.

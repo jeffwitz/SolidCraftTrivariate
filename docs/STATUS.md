@@ -1,5 +1,12 @@
 # Project status
 
+**28 December 2026 · Capability · Native prescribed components.**
+[Parent analysis](capabilities/parent-spline-analysis.md#prescribed-components)
+supports component masks and driven displacements on selected records.
+Axis-plane supports use the host's checked world direction. The eight load
+tests include 50 two-frame steps and conflicting or underconstrained
+restraints. Inclined normal constraints are outside this Cartesian contract.
+
 **28 December 2026 · Capability · Complete validation tiers.**
 [Validation](validation.md) retains the full T3 inventory in four Rust
 groups and adds paired FieldCraft T4 for release candidates and changed

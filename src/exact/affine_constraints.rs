@@ -11,6 +11,10 @@ pub(crate) struct System<const M: usize> {
     order: Vec<usize>,
 }
 impl<const M: usize> System<M> {
+    pub(crate) fn rank(&self) -> usize {
+        self.order.len()
+    }
+
     pub fn impose(&mut self, mut row: Row, mut rhs: [Q; M]) -> Result<(), &'static str> {
         row.retain(|_, x| !x.is_zero());
         for i in &self.order {

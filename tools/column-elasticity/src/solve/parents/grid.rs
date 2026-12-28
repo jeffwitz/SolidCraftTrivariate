@@ -35,10 +35,24 @@ type Marks = [BTreeSet<Q>; 3];
 
 // A face selection can comprise several design records. A shared record
 // boundary inside the support is neither a crease nor a refinement target.
-fn perimeter(body: &WideNurbsBody, p: &Study, r: &BoundaryRegion, i: usize, end: usize) -> bool {
+fn perimeter(
+    body: &WideNurbsBody,
+    p: &Study,
+    values: &[Prescription],
+    owner: usize,
+    r: &BoundaryRegion,
+    i: usize,
+    end: usize,
+) -> bool {
     let [lo, hi] = r.domain[1 - i].map(q);
     let mut covered = int(0);
-    for &j in p.fixed.iter().flatten() {
+    for &j in p
+        .fixed
+        .iter()
+        .zip(values)
+        .filter(|(_, v)| **v == values[owner])
+        .flat_map(|(ids, _)| ids)
+    {
         let f = &body.boundary_regions[j].region;
         if f.axis == r.axis
             && f.upper == r.upper
@@ -78,15 +92,20 @@ fn shares_edge(r: &BoundaryRegion, here: &BoundaryRegion) -> bool {
         && q(here.domain[v][r.upper as usize]) == int(r.upper as i128)
 }
 
-fn support(body: &WideNurbsBody, p: &Study) -> BTreeMap<String, Marks> {
+fn support(body: &WideNurbsBody, p: &Study, values: &[Prescription]) -> BTreeMap<String, Marks> {
     let mut marks: BTreeMap<String, Marks> = BTreeMap::new();
-    for &i in p.fixed.iter().flatten() {
+    for (owner, &i) in p
+        .fixed
+        .iter()
+        .enumerate()
+        .flat_map(|(g, ids)| ids.iter().map(move |i| (g, i)))
+    {
         let r = &body.boundary_regions[i].region;
         let m = marks.entry(r.parent_id.clone()).or_default();
         m[r.axis].insert(int(r.upper as i128));
         for (j, a) in tangent_axes(r.axis).into_iter().enumerate() {
             for end in 0..2 {
-                if perimeter(body, p, r, j, end) {
+                if perimeter(body, p, values, owner, r, j, end) {
                     m[a].insert(q(r.domain[j][end]));
                 }
             }
@@ -181,8 +200,8 @@ pub(super) fn patch(v: &WideNurbsVolume, plan: &Plan, offset: usize) -> Result<P
     })
 }
 
-pub(super) fn build(body: &WideNurbsBody, p: &Study) -> Result<Space> {
-    let plans = align(body, p)?;
+pub(super) fn build(body: &WideNurbsBody, p: &Study, values: &[Prescription]) -> Result<Space> {
+    let plans = align(body, p, values)?;
     let mut space = Space {
         patches: vec![],
         ids: BTreeMap::new(),
@@ -237,8 +256,12 @@ fn transfer(body: &WideNurbsBody, seed: &Lines) -> Lines {
     lines
 }
 
-fn align(body: &WideNurbsBody, p: &Study) -> Result<BTreeMap<String, Plan>> {
-    let marks = support(body, p);
+fn align(
+    body: &WideNurbsBody,
+    p: &Study,
+    values: &[Prescription],
+) -> Result<BTreeMap<String, Plan>> {
+    let marks = support(body, p, values);
     let mut selected = Lines::new();
     let mut all = Lines::new();
     let mut plans = BTreeMap::new();

@@ -234,3 +234,79 @@ fn clipped_surface_load_keeps_its_fraction_of_one_span() -> Result<()> {
     assert!((f.resultants[1].moment[2] - 64.).abs() < 1e-10);
     Ok(())
 }
+
+// Parallel guide planes suppress only their normal motion. Axial extension
+// with Poisson contraction is affine even on the nonmatching step, when
+// both parts of the loaded end are driven by consistent axial values.
+#[test]
+fn prescribed_components_on_partial_joins() -> Result<()> {
+    use parents::solve_prescribed;
+    let mut seed = 413_u32;
+    for _ in 0..50 {
+        let size: [i128; 3] = std::array::from_fn(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            i128::from(seed % 7 + 1)
+        });
+        for (scale, turn, offset) in [(1, false, 0), (2, true, -7)] {
+            let dims = size.map(|x| x * scale);
+            let b = stepped(dims, turn, offset);
+            let mut p = study();
+            p.body_force = [0.; 3];
+            p.poisson = 0.25;
+            p.fixed = vec![
+                [0].into(),
+                [1].into(),
+                [6].into(),
+                [2, 8].into(),
+                [4, 9].into(),
+            ];
+            let axis = usize::from(turn);
+            let one = |d, v| std::array::from_fn(|i| (i == d).then_some(v));
+            let strain = 0.001;
+            let u = strain * dims[0] as f64;
+            let bc = [
+                one(axis, 0.),
+                one(axis, u),
+                one(axis, 2. * u),
+                one(1 - axis, 0.),
+                one(2, 0.),
+            ];
+            let f = solve_prescribed(&b, &p, &bc)?;
+            let expected = 0.5 * p.young * strain * strain * f.volume;
+            assert!((f.energy / expected - 1.).abs() < 1e-8);
+            for (id, point) in [(0, [0.36, 0.43, 0.71]), (1, [0.79, 0.83, 0.4])] {
+                let t = f.sample(id, point)?;
+                assert!((t.stress[axis][axis] - p.young * strain).abs() < 1e-7);
+                assert!(t.stress[1 - axis][1 - axis].abs() < 1e-7);
+            }
+            assert!(f.reactions[3][axis].abs() < 1e-9);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn partial_supports_require_rigid_rank_and_compatible_shared_values() -> Result<()> {
+    use parents::solve_prescribed;
+    let b = bar();
+    let before = b.to_json();
+    let mut p = study();
+    let x = [Some(0.), None, None];
+    let full = [Some(0.); 3];
+    assert!(solve_prescribed(&b, &p, &[x, x]).is_err());
+    p.fixed[1] = [2].into();
+    for bad in [
+        [Some(0.1), None, None],
+        [None; 3],
+        [None, Some(f64::NAN), None],
+    ] {
+        assert!(solve_prescribed(&b, &p, &[full, bad]).is_err());
+    }
+    assert!(solve_prescribed(&b, &p, &[full]).is_err());
+    p.loads.push(([2].into(), Load::Traction([0., 0., 1.])));
+    let f = solve_prescribed(&b, &p, &[full, x])?;
+    assert!((f.applied[2] - 20.).abs() < 1e-8);
+    assert_eq!(f.reactions[1][2], 0.);
+    assert_eq!(before, b.to_json());
+    Ok(())
+}

@@ -1,6 +1,5 @@
 use super::*;
 type Matrix = [Vector; 3];
-type Map = Vec<(usize, f64)>;
 type Basis = [[f64; 2]; MAX_DEGREE + 1];
 type Point = [f64; 4];
 type Rule = Vec<(Basis, f64)>;
@@ -277,7 +276,7 @@ fn stiffness(
                     }
                     let block = std::array::from_fn(|r| {
                         std::array::from_fn(|c| {
-                            x * y
+                            x[r] * y[c]
                                 * (lambda * tensor(r, c)
                                     + mu * tensor(c, r)
                                     + if r == c { lap } else { 0. })
@@ -306,7 +305,7 @@ fn recover(s: &Space, rows: &[Map], displacement: &[f64]) -> Vec<Vec<Vector>> {
                 .iter()
                 .map(|r| {
                     std::array::from_fn(|j| {
-                        r.iter().map(|&(i, w)| w * displacement[3 * i + j]).sum()
+                        r.iter().map(|&(i, w)| w[j] * displacement[3 * i + j]).sum()
                     })
                 })
                 .collect()
@@ -318,18 +317,16 @@ pub(super) fn run(
     body: &WideNurbsBody,
     p: &Study,
     s: &Space,
-    rows: &[Map],
-    n: usize,
+    transform: &Transform,
     corners: &[SimpleVertex],
     boundary: BoundaryMap,
 ) -> Result<(Field, BTreeMap<usize, loads::Surface>)> {
     let mu = p.young / (2. * (1. + p.poisson));
     let lame = [mu, 2. * mu * p.poisson / (1. - 2. * p.poisson)];
     let mut sys = System::new(lame);
-    sys.rhs.resize(3 * n, 0.);
-    for d in 0..3 * p.fixed.len() {
-        sys.fixed.insert(d, 0.);
-    }
+    let rows = &transform.rows;
+    sys.rhs.resize(3 * transform.slots, 0.);
+    sys.fixed.clone_from(&transform.fixed);
     let mut surfaces: BTreeMap<_, loads::Surface> = p
         .loads
         .iter()
@@ -406,7 +403,7 @@ pub(super) fn run(
                 .map(|z| (s.ids[&z.parent], z.point.map(|t| real(&q(t)))))
                 .collect(),
             spans,
-            free: 3 * (n - p.fixed.len()),
+            free: 3 * transform.slots - transform.fixed.len(),
             reactions,
             resultants,
             volume: sol.volume,

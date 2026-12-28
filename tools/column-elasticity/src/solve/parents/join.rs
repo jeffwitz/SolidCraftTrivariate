@@ -5,10 +5,10 @@ use super::*;
 
 type Row = BTreeMap<usize, Q>;
 type Values = Vec<(usize, Q)>;
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Elimination {
-    // Translation slots cannot be pivots. A condition on those alone is
-    // redundant because all prescribed values are zero.
+    // With nonzero translations a dependent constraint can be incompatible.
+    compatibility: Vec<Row>,
     prescribed: usize,
     pivots: BTreeMap<usize, Row>,
     order: Vec<usize>,
@@ -41,6 +41,7 @@ impl Elimination {
             if row.values().sum::<Q>() != int(0) {
                 return Err("inconsistent clamp".into());
             }
+            self.compatibility.push(row);
             return Ok(());
         };
         let scale = -row.remove(&pivot).unwrap();
@@ -56,13 +57,11 @@ impl Elimination {
         Ok(())
     }
 
-    fn finish(mut self, size: usize) -> Result<(Vec<Vec<(usize, f64)>>, usize)> {
+    fn finish(mut self, size: usize) -> Result<Vec<Vec<(usize, f64)>>> {
         let mut rows = vec![Row::new(); size];
-        let mut n = 0;
         for (i, row) in rows.iter_mut().enumerate() {
             if !self.pivots.contains_key(&i) {
-                row.insert(n, int(1));
-                n += 1;
+                row.insert(i, int(1));
             }
         }
         for i in self.order.into_iter().rev() {
@@ -84,7 +83,7 @@ impl Elimination {
             }
             out.push(v)
         }
-        Ok((out, n))
+        Ok(out)
     }
 }
 
@@ -158,8 +157,17 @@ fn trace(base: usize, a: &Patch, r: &BoundaryRegion, x: &Values, y: &Values, swa
     out
 }
 
-fn clamps(e: &mut Elimination, map: &BoundaryMap, s: &Space, p: &Study) -> Result<()> {
+fn clamps(
+    e: &mut Elimination,
+    map: &BoundaryMap,
+    s: &Space,
+    p: &Study,
+    active: &[bool],
+) -> Result<()> {
     for (group, fixed) in p.fixed.iter().enumerate() {
+        if !active[group] {
+            continue;
+        }
         for &i in fixed {
             let trace = &map.traces[&i];
             let offset = s.patches[trace.parent].offset;
@@ -180,7 +188,8 @@ pub(super) fn connect(
     s: &Space,
     p: &Study,
     map: &BoundaryMap,
-) -> Result<(Vec<Vec<(usize, f64)>>, usize)> {
+    values: &[Prescription],
+) -> Result<Transform> {
     let base = p.fixed.len();
     let mut e = Elimination {
         prescribed: base,
@@ -190,7 +199,7 @@ pub(super) fn connect(
     // impose all joins first so virtual support motions respect continuity.
     // The first independent prescription owns a shared trace coefficient.
     if base == 1 {
-        clamps(&mut e, map, s, p)?;
+        clamps(&mut e, map, s, p, &[true])?;
     }
     for j in &body.interfaces {
         let (a, b) = (s.patch(&j.first), s.patch(&j.second));
@@ -204,18 +213,96 @@ pub(super) fn connect(
             }
         }
     }
-    if base > 1 {
-        clamps(&mut e, map, s, p)?;
+    let mut groups = BTreeMap::<Vec<bool>, Vec<usize>>::new();
+    for d in 0..3 {
+        groups
+            .entry(values.iter().map(|v| v[d].is_some()).collect())
+            .or_default()
+            .push(d);
     }
-    let (mut rows, n) = e.finish(s.count + base)?;
-    if rows
-        .drain(..base)
-        .enumerate()
-        .any(|(i, row)| row != [(i, 1.)])
-    {
-        return Err("lost prescribed displacement".into());
+    let mut rows = vec![Map::new(); s.count];
+    let mut active = vec![[false; 3]; base + s.count];
+    let mut joins = Some(e);
+    let mut pending = groups.into_iter().peekable();
+    while let Some((mask, axes)) = pending.next() {
+        let mut system = if pending.peek().is_none() {
+            joins.take().ok_or("missing interface equations")?
+        } else {
+            joins.as_ref().ok_or("missing interface equations")?.clone()
+        };
+        if base > 1 {
+            clamps(&mut system, map, s, p, &mask)?;
+        }
+        system.check(values, &axes)?;
+        let reduced = system.finish(base + s.count)?;
+        for (row, r) in rows.iter_mut().zip(reduced.into_iter().skip(base)) {
+            for (slot, factor) in r {
+                let mut weights = [0.; 3];
+                for &d in &axes {
+                    active[slot][d] = true;
+                    weights[d] = factor;
+                }
+                row.push((slot, weights));
+            }
+        }
     }
-    Ok((rows, n))
+    Ok(compact(rows, active, values))
+}
+
+impl Elimination {
+    fn check(&self, values: &[Prescription], axes: &[usize]) -> Result<()> {
+        for &d in axes {
+            let v = values
+                .iter()
+                .map(|r| Q::from_float(r[d].unwrap_or_default()).ok_or("invalid support"))
+                .collect::<std::result::Result<Vec<_>, _>>()?;
+            for row in &self.compatibility {
+                if !row.iter().map(|(&i, w)| w * &v[i]).sum::<Q>().is_zero() {
+                    return Err("conflicting prescribed displacements on a shared trace".into());
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+// Use the union of surviving original indices so different axis pivots
+// do not create long-range couplings between unrelated vector slots.
+fn compact(mut rows: Vec<Map>, active: Vec<[bool; 3]>, values: &[Prescription]) -> Transform {
+    let mut slots = 0;
+    let mut fixed = BTreeMap::new();
+    let mut labels = vec![0; active.len()];
+    for (i, axes) in active.into_iter().enumerate() {
+        if i >= values.len() && !axes.contains(&true) {
+            continue;
+        }
+        labels[i] = slots;
+        for d in 0..3 {
+            if i < values.len() || !axes[d] {
+                fixed.insert(
+                    3 * slots + d,
+                    values.get(i).and_then(|v| v[d]).unwrap_or_default(),
+                );
+            }
+        }
+        slots += 1;
+    }
+    for row in &mut rows {
+        row.sort_unstable_by_key(|x| x.0);
+        row.dedup_by(|a, b| {
+            if a.0 != b.0 {
+                return false;
+            }
+            for d in 0..3 {
+                b.1[d] += a.1[d];
+            }
+            true
+        });
+        for (slot, _) in row {
+            *slot = labels[*slot];
+        }
+    }
+    Transform { rows, slots, fixed }
 }
 
 // A rank-one face weight net separates the rational basis into two curves.

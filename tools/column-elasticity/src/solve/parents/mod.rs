@@ -22,6 +22,9 @@ use solidcraft_trivariate::{
     section_patches::{certify_vertex_spans, SimpleVertex},
 };
 use std::collections::{BTreeMap, BTreeSet};
+mod components;
+pub use components::Prescription;
+use components::{Map, Transform};
 mod boundary;
 pub use boundary::{BoundaryMap, FaceTrace};
 mod geometry;
@@ -110,6 +113,12 @@ pub fn solve(body: &WideNurbsBody, p: &Problem) -> Result<Field> {
 }
 
 pub fn solve_study(body: &WideNurbsBody, p: &Study) -> Result<Field> {
+    solve_prescribed(body, p, &vec![[Some(0.); 3]; p.fixed.len()])
+}
+
+/// One Cartesian prescription per support in study order, in mm.
+/// None leaves that component free. The same geometry serves every axis.
+pub fn solve_prescribed(body: &WideNurbsBody, p: &Study, values: &[Prescription]) -> Result<Field> {
     if !(p.young.is_finite()
         && p.young > 0.
         && p.poisson > -1.
@@ -121,7 +130,7 @@ pub fn solve_study(body: &WideNurbsBody, p: &Study) -> Result<Field> {
     {
         return Err("invalid material, load or resolution".into());
     }
-    p.check(body.boundary_regions.len())?;
+    p.check(body.boundary_regions.len(), values)?;
     body.validate_structure()?;
     body.validate_interface_orientation()?;
     if !body.embedded_edges.is_empty()
@@ -132,32 +141,13 @@ pub fn solve_study(body: &WideNurbsBody, p: &Study) -> Result<Field> {
     {
         return Err("expected regular untrimmed parents of degree at most seven".into());
     }
-    // Every face-connected component needs a support. Do not rely on
-    // a numerical factorization rejecting all six free rigid modes.
-    let mut supported: BTreeSet<_> = p
-        .fixed
-        .iter()
-        .flatten()
-        .map(|&i| &body.boundary_regions[i].region.parent_id)
-        .collect();
-    while supported.len() < body.parents.len() {
-        let n = supported.len();
-        for j in &body.interfaces {
-            let (a, b) = (&j.first.parent_id, &j.second.parent_id);
-            if supported.contains(a) || supported.contains(b) {
-                supported.extend([a, b]);
-            }
-        }
-        if n == supported.len() {
-            return Err("unrestrained parent component".into());
-        }
-    }
     let corners = certify_vertex_spans(body)?;
-    let space = grid::build(body, p)?;
+    let space = grid::build(body, p, values)?;
     let boundary = BoundaryMap::build(body, &space, p)?;
-    let (mut rows, n) = join::connect(body, &space, p, &boundary)?;
-    let (mut field, surfaces) = integrate::run(body, p, &space, &rows, n, &corners, boundary)?;
-    field.boundary.finish(&space, &mut rows, surfaces)?;
+    components::check_rigid(body, &space, &boundary, p, values)?;
+    let mut system = join::connect(body, &space, p, &boundary, values)?;
+    let (mut field, surfaces) = integrate::run(body, p, &space, &system, &corners, boundary)?;
+    field.boundary.finish(&space, &mut system.rows, surfaces)?;
     Ok(field)
 }
 

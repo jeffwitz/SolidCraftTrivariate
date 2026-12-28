@@ -14,8 +14,8 @@ search establishes connectivity. All selected boundary records belong to
 that exact immutable revision. The caller must renew selections after an edit.
 
 Use millimetres, one isotropic linear elastic material, positive finite
-Young's modulus in MPa, Poisson ratio in (-1, 0.5), complete zero displacement
-on fixed regions and one or more loads as described below.
+Young's modulus in MPa, Poisson ratio in (-1, 0.5), Cartesian translation constraints
+and surface, body or displacement loading as described below.
 Positive pressure acts inward. Rectangular portions of a parent face may
 be selected separately. The single-pressure entry point remains available.
 
@@ -62,9 +62,9 @@ determinant checks alone do not prove global injectivity. No silent fallback.
 4. Eliminate the scalar equations in exact rationals. A zero displacement
    trace on an open knot rectangle fixes every active numerator coefficient
    by local independence. Prescribe each independent support translation
-   to zero and keep its equilibrium row for reaction recovery.
-   Apply the same transformation to all three components, stiffness and
-   loads. The free trace space is the intersection on the two sides. It
+   and keep its equilibrium row for reaction recovery.
+   Use each component’s transformation on both sides of stiffness
+   and its transpose on loads. The free trace space is the intersection on the two sides. It
    contains affine physical fields before clamping, but can be restrictive
    if knots or weights disagree. Shared values give C⁰ across parents.
    Derivatives and tractions may still jump.
@@ -125,6 +125,29 @@ to its projected area and repeats after a rigid motion and rescaling.
 These engineering checks establish neither convergence at a clamp endpoint
 nor a general cost advantage. Spatially varying loads, general singular maps and automatic error
 estimation remain outside this path.
+
+## Prescribed components
+
+`solve_prescribed` adds a list of three optional constant translations in
+mm per group in study order. Free components retain their trace. Cartesian
+symmetry and frictionless axis planes use a single zero normal component.
+Frame validation belongs to the host. A driven support can supply all work.
+Only fully prescribed faces exclude overlapping loads. Prescribed values
+must be finite and compatible on every common trace. Their exact binary64
+values enter the rational dependency equations. No penalty or tolerance
+is used. The rank of the homogeneous control traces of the six rigid
+motions must be six on each face-connected component before assembly.
+
+Reduce one system per distinct component mask. A change of mask or
+prescription across a split side retains its knot. Reactions and strain
+energy include prescribed work. Padding in vector storage is excluded from
+the scalar equation count. `component_rows` exposes three rows per control.
+The original `reduction` is available only for identical rows.
+
+The independent regression uses 50 seeded stepped bars at two scales and
+orientations with imposed extension and free Poisson contraction, plus
+inconsistent, under-restrained and partially loaded controls. Run
+`cargo test --locked --lib tests_load_sets` in tools/column-elasticity.
 
 ## Multiple supports and loads
 
@@ -321,7 +344,7 @@ side restriction. No geometric matching tolerance enters this step.
 
 Use this same table for both operations.
 
-* Full zero supports constrain the coefficients with nonzero restriction.
+* Prescribed components constrain the coefficients with nonzero restriction.
   First insert the perimeter knot with degree multiplicity. After strong
   joining, retain each selected control's sparse change of basis to vector
   slots. Slots before the support count are prescribed translations.
@@ -339,7 +362,7 @@ The table contains active regions only. It lives with the field, uses
 zero-based indices and is rebuilt on every solve. A missing region, empty
 trace, budget overflow, unresolved knot, incomplete integration or absence
 of a required slot prevents a usable result. Existing regularity and
-analysis gates apply unchanged. No STEP inference, nonzero displacement
+analysis gates apply unchanged. No STEP inference, spatially varying displacement
 interpolation, point force or new geometry admission.
 
 From tools/column-elasticity run

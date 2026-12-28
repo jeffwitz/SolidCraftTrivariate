@@ -19,7 +19,7 @@ similarity copies exercise predicates, they do not measure coverage.
 | Reloaded prefix with edited face identity | Refused | Original replay differs from the active operand |
 | Radius reaches opposite face | Refused | Insufficient clearance |
 | Floor-rounded recess, two fixed walls, two pressures, total pull and gravity | Accepted | Reopening the embedded study preserves the active conditions and the summed reactions balance |
-| Missing load, pressure on a fixed face, incomplete or nonzero prescribed translation | Refused | The native static study requires loaded free regions and full zero supports |
+| No driving data, pressure on a fully fixed face or inconsistent translations | Refused | The native static study requires independent restraints and positive work |
 | Box with a transverse through hole, including signed and scaled variants | Accepted | Parallel cylinder axes permit a common construction frame and world-space analysis |
 | Transverse drill with two clamps, two pressures, pull and gravity | Accepted | Analytic volume, all force components and summed reactions checked in the design frame |
 | Joined angle bracket with a transverse hole, reopened in FieldCraft | Accepted | Single output identity retained, clamped bore balances the end load |

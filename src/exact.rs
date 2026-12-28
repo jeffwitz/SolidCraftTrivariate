@@ -28,6 +28,20 @@ pub mod vector;
 
 use std::cmp::Ordering;
 
+/// Incremental rank of exact rows with a fixed number of columns.
+#[derive(Default)]
+pub struct RowBasis<const N: usize>(affine_constraints::System<0>);
+
+impl<const N: usize> RowBasis<N> {
+    pub fn insert(&mut self, row: [bezier::Q; N]) -> Result<(), &'static str> {
+        self.0.impose(row.into_iter().enumerate().collect(), [])
+    }
+
+    pub fn rank(&self) -> usize {
+        self.0.rank()
+    }
+}
+
 /// Greatest common divisor of signed integers, including `i128::MIN`.
 pub fn gcd_i128(a: i128, b: i128) -> u128 {
     gcd_u128(a.unsigned_abs(), b.unsigned_abs())

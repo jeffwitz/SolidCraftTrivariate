@@ -1,3 +1,4 @@
+mod weights;
 use super::*;
 use solidcraft_trivariate::nurbs_volume::WideNurbsVolume;
 
@@ -277,5 +278,6 @@ fn align(body: &WideNurbsBody, p: &Problem) -> Result<BTreeMap<String, Plan>> {
             }
         }
     }
+    weights::enrich(body, &mut plans)?;
     Ok(plans)
 }

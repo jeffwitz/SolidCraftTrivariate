@@ -221,3 +221,31 @@ In named smoke checks the sphere, torus, cone, two affine-radius
 recesses and a cubic moving frame each solved at orders seven and
 nine. This checks execution and force balance. It cannot certify local
 stress accuracy, stiffness convergence or design equivalence.
+
+## Rational contacts in the native parent space
+
+After the bounded exchange in step 2, compare the two **native**
+denominators on every oriented interface, including partial faces.
+For a fixed transverse parameter, a constant ratio along the other
+direction is equivalent to the vanishing cross product with its value
+at the start of the row. The same test applies to columns. Partition
+the unit square at both sides' normalized native knots. On each rectangle
+the cross product has degree at most the sum of the two degrees in each
+direction. Evaluate at one more distinct rational station than that
+degree on each axis. Positivity of the audited weights permits division.
+This detects interior dependence even when the four rails agree.
+
+In a direction with nonconstant ratio raise both multiplicities to at
+least two at existing, shared, strictly interior field knots. Preserve
+support breaks, unmatched stations and CAD controls. Introduce no new
+station, field variable on the interface, penalty or propagation pass.
+Step 3 still enforces the full rational identity. The enrichment can
+relieve locking without guaranteeing convergence on every contact.
+Existing degree, regularity, integration and control budgets still apply.
+
+Run `cargo test --release --locked --offline --manifest-path tools/column-elasticity/Cargo.toml --lib --test parent_public`.
+The exact tests cover 50 denominator pairs including swapped axes,
+reflections, partial intervals, constant gauges and an interior bubble.
+The nonaffine bore-clamp regression uses a separate review input and
+checks the review energy interval, reaction and unchanged body. This
+is a regression threshold, not a local stress qualification.

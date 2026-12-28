@@ -1,5 +1,14 @@
 # Project status
 
+**28 December 2026 · Capability · Rational interface enrichment.**
+The [native parent solver](capabilities/parent-spline-analysis.md#rational-contacts-in-the-native-parent-space)
+detects varying denominator ratios exactly and raises shared interior
+field multiplicities by direction. The bore-clamp regression gives
+0.469638 N mm and 56,724 free unknowns at 6 mm with balanced 500 N.
+All 28 library and 7 public parent tests passed. CAD and the strong
+trace equality are unchanged. No general convergence or stress claim,
+desktop deployment or new owner decision.
+
 **28 December 2026 · Capability · Research history consolidation.**
 PR 363 merged at 82be7fa62 with the exact tree of
 [the successful T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52261649691).

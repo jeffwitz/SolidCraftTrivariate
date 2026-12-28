@@ -324,3 +324,53 @@ fn clamp_above_a_free_floor() -> Result<(), Box<dyn std::error::Error>> {
     assert!((0.0025..0.0028).contains(&norm));
     Ok(())
 }
+
+/// A pair of planar contacts has a nonconstant rational denominator ratio.
+/// Uniform compression cannot catch the resulting loss of trace freedom.
+#[test]
+fn separated_bore_clamp_on_a_pocketed_plate() -> Result<(), Box<dyn std::error::Error>> {
+    let recipe = parse(include_str!(
+        "../../../tests/regressions/parent_weight_contact.json"
+    ))?;
+    let (built, _) = placed_cells_wide(&recipe, None)?;
+    let b = built.body;
+    let select = |op: &str, edge: Option<&str>| {
+        b.boundary_regions
+            .iter()
+            .enumerate()
+            .filter_map(|(i, f)| {
+                let owner = f.lineage.field("operation_id").and_then(|v| v.text()).ok();
+                let side = f
+                    .lineage
+                    .field("sketch_entity_id")
+                    .and_then(|v| v.text())
+                    .ok();
+                (owner == Some(op) && (edge.is_none() || side == edge)).then_some(i)
+            })
+            .collect()
+    };
+    let p = Problem {
+        fixed: select("feature-3", None),
+        loaded: select("feature-1", Some("feature-1/3")),
+        young: 70000.,
+        poisson: 0.33,
+        pressure: 1.,
+        spacing: 6.,
+        depth: 3,
+        order: 8,
+    };
+    assert_eq!(p.fixed.len(), 4);
+    assert_eq!(p.loaded.len(), 1);
+    let before = b.to_json();
+    let field = solve(&b, &p)?;
+    assert_eq!(before, b.to_json());
+    assert!((field.applied[0] - 500.).abs() < 1e-6);
+    assert!((field.reaction[0] + 500.).abs() < 1e-6);
+    assert!(
+        (0.469..0.471).contains(&field.energy),
+        "{} N mm",
+        field.energy
+    );
+    println!("bore clamp: {} free, {} N mm", field.free, field.energy);
+    Ok(())
+}

@@ -70,7 +70,7 @@ pub struct Resultant {
 #[derive(Default)]
 pub(super) struct Surface {
     // Integrated scalar and outward vector areas per raw control.
-    weights: BTreeMap<usize, (f64, Vector)>,
+    pub(super) weights: BTreeMap<usize, (f64, Vector)>,
 }
 
 impl Surface {

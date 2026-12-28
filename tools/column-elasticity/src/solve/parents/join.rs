@@ -158,29 +158,13 @@ fn trace(base: usize, a: &Patch, r: &BoundaryRegion, x: &Values, y: &Values, swa
     out
 }
 
-fn clamped(a: &Patch, r: &BoundaryRegion) -> Vec<usize> {
-    let axes = tangent_axes(r.axis);
-    coordinates(a.shape)
-        .filter(|at| {
-            at[r.axis] == if r.upper { a.shape[r.axis] - 1 } else { 0 }
-                && axes.iter().enumerate().all(|(i, &k)| {
-                    let [l, h] = r.domain[i].map(q);
-                    a.knots[k][at[k]] < h && a.knots[k][at[k] + a.degrees[k] + 1] > l
-                })
-        })
-        .map(|at| a.offset + index(a.shape, at))
-        .collect()
-}
-
-fn clamps(e: &mut Elimination, body: &WideNurbsBody, s: &Space, p: &Study) -> Result<()> {
+fn clamps(e: &mut Elimination, map: &BoundaryMap, s: &Space, p: &Study) -> Result<()> {
     for (group, fixed) in p.fixed.iter().enumerate() {
         for &i in fixed {
-            let r = &body.boundary_regions[i].region;
-            let ids = clamped(s.patch(r), r);
-            if ids.is_empty() {
-                return Err("empty clamp".into());
-            }
-            for id in ids {
+            let trace = &map.traces[&i];
+            let offset = s.patches[trace.parent].offset;
+            for local in &trace.controls {
+                let id = offset + local;
                 e.impose(BTreeMap::from([
                     (group, int(-1)),
                     (e.prescribed + id, int(1)),
@@ -195,6 +179,7 @@ pub(super) fn connect(
     body: &WideNurbsBody,
     s: &Space,
     p: &Study,
+    map: &BoundaryMap,
 ) -> Result<(Vec<Vec<(usize, f64)>>, usize)> {
     let base = p.fixed.len();
     let mut e = Elimination {
@@ -205,7 +190,7 @@ pub(super) fn connect(
     // impose all joins first so virtual support motions respect continuity.
     // The first independent prescription owns a shared trace coefficient.
     if base == 1 {
-        clamps(&mut e, body, s, p)?;
+        clamps(&mut e, map, s, p)?;
     }
     for j in &body.interfaces {
         let (a, b) = (s.patch(&j.first), s.patch(&j.second));
@@ -220,7 +205,7 @@ pub(super) fn connect(
         }
     }
     if base > 1 {
-        clamps(&mut e, body, s, p)?;
+        clamps(&mut e, map, s, p)?;
     }
     let (mut rows, n) = e.finish(s.count + base)?;
     if rows

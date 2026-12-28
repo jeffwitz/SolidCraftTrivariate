@@ -299,3 +299,53 @@ reflections, partial intervals, constant gauges and an interior bubble.
 The nonaffine bore-clamp regression uses a separate review input and
 checks the review energy interval, reaction and unchanged body. This
 is a regression threshold, not a local stress qualification.
+
+## Selection transfer on native parents
+
+Capability. Build a sparse correspondence per solved revision. The host
+maps the selected B-rep face identity to verified native boundary records.
+Each record has a parent, side and two exact parameter intervals. Never
+infer an owner from display nodes. A face can own several records and a
+parent side can carry records for distinct faces.
+
+After support grading, elevation and knot insertion, intersect the two
+intervals with positive knot spans using rational comparisons. A span
+touching the selection only on its boundary contributes no area. Store
+the first tensor index of every incident element. For an open knot
+vector the first or last normal coefficient is the only one with
+nonzero trace. In each tangent direction, the active indices on a span
+with start i and degree p are i through i+p. The union is contiguous
+over a rectangular interval because adjacent spans share a knot with
+multiplicity at most p+1. Retain the sorted tensor product and the exact
+side restriction. No geometric matching tolerance enters this step.
+
+Use this same table for both operations.
+
+* Full zero supports constrain the coefficients with nonzero restriction.
+  First insert the perimeter knot with degree multiplicity. After strong
+  joining, retain each selected control's sparse change of basis to vector
+  slots. Slots before the support count are prescribed translations.
+  Each other slot represents three free displacement components. A local
+  coefficient need not be an independent unknown.
+* Visit only incident loaded spans and clip quadrature to the stored
+  rectangle. Integrate each rational basis against area and oriented
+  area once per distinct loaded region. Pressure uses the negative
+  oriented weight. A total force uses the scalar weight divided by the
+  integrated area of its entire selection. Apply the transpose of the
+  same change of basis, including prescribed slots for reactions.
+  Gravity stays a volume integral.
+
+The table contains active regions only. It lives with the field, uses
+zero-based indices and is rebuilt on every solve. A missing region, empty
+trace, budget overflow, unresolved knot, incomplete integration or absence
+of a required slot prevents a usable result. Existing regularity and
+analysis gates apply unchanged. No STEP inference, nonzero displacement
+interpolation, point force or new geometry admission.
+
+From tools/column-elasticity run
+`cargo test --locked --lib -- tests_load_sets:: tests_parent:: tests_boundary:: --skip generated`.
+The seeded index check compares 50 rectangles on repeated knots against
+an exhaustive basis-support scan. The public block tests check cubic
+basis integrals on coarse and refined traces, transformed copies, two
+different pressures on a shared span, resultant and moment. Existing
+partial support and orientation checks apply as well.

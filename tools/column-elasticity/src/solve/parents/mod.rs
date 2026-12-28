@@ -22,6 +22,8 @@ use solidcraft_trivariate::{
     section_patches::{certify_vertex_spans, SimpleVertex},
 };
 use std::collections::{BTreeMap, BTreeSet};
+mod boundary;
+pub use boundary::{BoundaryMap, FaceTrace};
 mod geometry;
 mod grid;
 pub use geometry::{Face, Geometry};
@@ -55,6 +57,7 @@ struct Patch {
 }
 
 pub struct Field {
+    pub boundary: BoundaryMap,
     pub parents: usize,
     /// Isolated map zeros, indexed by parent and native parameters.
     pub singular_vertices: Vec<(usize, Vector)>,
@@ -151,8 +154,11 @@ pub fn solve_study(body: &WideNurbsBody, p: &Study) -> Result<Field> {
     }
     let corners = certify_vertex_spans(body)?;
     let space = grid::build(body, p)?;
-    let (rows, n) = join::connect(body, &space, p)?;
-    integrate::run(body, p, &space, &rows, n, &corners)
+    let boundary = BoundaryMap::build(body, &space, p)?;
+    let (mut rows, n) = join::connect(body, &space, p, &boundary)?;
+    let (mut field, surfaces) = integrate::run(body, p, &space, &rows, n, &corners, boundary)?;
+    field.boundary.finish(&space, &mut rows, surfaces)?;
+    Ok(field)
 }
 
 /// Physical sample from one parent, with stress in MPa.

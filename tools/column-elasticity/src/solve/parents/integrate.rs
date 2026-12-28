@@ -321,7 +321,8 @@ pub(super) fn run(
     rows: &[Map],
     n: usize,
     corners: &[SimpleVertex],
-) -> Result<Field> {
+    boundary: BoundaryMap,
+) -> Result<(Field, BTreeMap<usize, loads::Surface>)> {
     let mu = p.young / (2. * (1. + p.poisson));
     let lame = [mu, 2. * mu * p.poisson / (1. - 2. * p.poisson)];
     let mut sys = System::new(lame);
@@ -334,6 +335,13 @@ pub(super) fn run(
         .iter()
         .flat_map(|(set, _)| set.iter().map(|&i| (i, Default::default())))
         .collect();
+    let mut pending = BTreeMap::<_, Vec<_>>::new();
+    for &region in surfaces.keys() {
+        let t = &boundary.traces[&region];
+        for &start in &t.spans {
+            pending.entry((t.parent, start)).or_default().push(region);
+        }
+    }
     let order = s
         .patches
         .iter()
@@ -345,7 +353,7 @@ pub(super) fn run(
     let mut spans = 0;
     let mut knots = vec![];
     let mut geometry = vec![];
-    for (v, a) in body.parents.iter().zip(&s.patches) {
+    for (parent, (v, a)) in body.parents.iter().zip(&s.patches).enumerate() {
         let (net, k) = a.numeric();
         for i in 0..3 {
             if a.knots[i]
@@ -367,9 +375,10 @@ pub(super) fn run(
                 .filter(|z| z.parent == v.id)
                 .find_map(|z| apex(a.degrees, ijk, &a.knots, z));
             stiffness(&mut sys, &span, &k, &quad, maps, corner, p.body_force)?;
-            for (&i, surface) in &mut surfaces {
-                let face = &body.boundary_regions[i].region;
-                if face.parent_id == v.id {
+            if let Some(regions) = pending.remove(&(parent, ijk)) {
+                for i in regions {
+                    let face = &boundary.traces[&i].region;
+                    let surface = surfaces.get_mut(&i).ok_or("missing loaded region")?;
                     integrate(&span, &k, &quad, Some(face), |sample, w| {
                         surface.add(face.axis, face.upper, w, sample, a.offset, &span.ids)
                     })?;
@@ -380,31 +389,38 @@ pub(super) fn run(
         knots.push(k);
         geometry.push(net);
     }
+    if !pending.is_empty() {
+        return Err("loaded knot span was not visited".into());
+    }
     sys.load = dot(p.body_force, p.body_force).sqrt() * sys.volume;
     let resultants = loads::apply(&mut sys, p, &surfaces, rows, &geometry)?;
     let mut reactions = vec![[0.; 3]; p.fixed.len()];
     let sol = sys.solve_reactions(Audit::default(), Traces::default(), &mut reactions)?;
-    Ok(Field {
-        degrees: s.patches.iter().map(|a| a.degrees).collect(),
-        parents: s.patches.len(),
-        singular_vertices: corners
-            .iter()
-            .map(|z| (s.ids[&z.parent], z.point.map(|t| real(&q(t)))))
-            .collect(),
-        spans,
-        free: 3 * (n - p.fixed.len()),
-        reactions,
-        resultants,
-        volume: sol.volume,
-        energy: sol.work / 2.,
-        applied: sol.applied,
-        reaction: sol.total_reaction,
-        residual: sol.residual,
-        coefficients: recover(s, rows, &sol.displacement),
-        knots,
-        geometry,
-        lame,
-    })
+    Ok((
+        Field {
+            boundary,
+            degrees: s.patches.iter().map(|a| a.degrees).collect(),
+            parents: s.patches.len(),
+            singular_vertices: corners
+                .iter()
+                .map(|z| (s.ids[&z.parent], z.point.map(|t| real(&q(t)))))
+                .collect(),
+            spans,
+            free: 3 * (n - p.fixed.len()),
+            reactions,
+            resultants,
+            volume: sol.volume,
+            energy: sol.work / 2.,
+            applied: sol.applied,
+            reaction: sol.total_reaction,
+            residual: sol.residual,
+            coefficients: recover(s, rows, &sol.displacement),
+            knots,
+            geometry,
+            lame,
+        },
+        surfaces,
+    ))
 }
 
 impl Patch {

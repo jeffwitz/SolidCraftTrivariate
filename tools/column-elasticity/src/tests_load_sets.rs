@@ -152,3 +152,85 @@ fn reject_invalid_load_sets_without_editing() {
     });
     assert_eq!(before, b.to_json());
 }
+
+#[test]
+fn boundary_control_weights_follow_knots_and_world_normals() -> Result<()> {
+    for (s, turn, offset) in [(1, false, 0), (3, true, -17)] {
+        let mut b = stepped([4 * s, 4 * s, 2 * s], turn, offset);
+        b.parents.truncate(1);
+        b.interfaces.clear();
+        b.boundary_regions.truncate(6);
+        b.boundary_regions[1].region.domain = b.boundary_regions[0].region.domain;
+        let mut p = study();
+        p.fixed.truncate(1);
+        p.body_force = [0.; 3];
+        p.loads = vec![
+            (BTreeSet::from([1]), Load::Pressure(2.)),
+            (BTreeSet::from([1]), Load::Force([1., 2., 3.])),
+        ];
+        let length = (4 * s) as f64;
+        let coarse = solve_study(&b, &p)?;
+        assert_eq!(coarse.boundary.traces[&1].controls.len(), 16);
+        p.spacing = length / 2.;
+        let f = solve_study(&b, &p)?;
+        let m = &f.boundary;
+        assert_eq!(m.traces.len(), 2);
+        assert!(m.reduction(0, 62).is_none());
+        let fixed = &m.traces[&0];
+        assert_eq!(fixed.controls.len(), 25);
+        assert_eq!(fixed.spans.len(), 4);
+        for &c in &fixed.controls {
+            assert_eq!(m.reduction(0, c), Some([(0, 1.)].as_slice()));
+        }
+        let loaded = &m.traces[&1];
+        assert_eq!(loaded.spans, [[1, 0, 0], [1, 0, 1], [1, 1, 0], [1, 1, 1]]);
+        // The integral of an open cubic B-spline equals its support length
+        // divided by four. A uniform split over the controls would fail.
+        let w = [1., 2., 2., 2., 1.];
+        for i in 0..5 {
+            for j in 0..5 {
+                let c = 100 + 5 * i + j;
+                let (area, normal) = loaded.integrals[&c];
+                let expected = length * length * w[i] * w[j] / 64.;
+                assert!((area - expected).abs() < 1e-10);
+                assert!((normal[usize::from(turn)] - expected).abs() < 1e-10);
+                let terms = m.reduction(0, c).unwrap();
+                assert_eq!(terms.len(), 1);
+                assert!(terms[0].0 >= m.prescribed);
+            }
+        }
+        assert_eq!(coarse.boundary.traces[&1].controls.len(), 16);
+    }
+    Ok(())
+}
+
+#[test]
+fn clipped_surface_load_keeps_its_fraction_of_one_span() -> Result<()> {
+    use solidcraft_trivariate::constraint_system::Ratio;
+    let mut b = bar();
+    let mut other = b.boundary_regions[1].clone();
+    let cut = Ratio::new(1, 3)?;
+    b.boundary_regions[1].region.domain[0][1] = cut;
+    other.region.domain[0][0] = cut;
+    b.boundary_regions.push(other);
+    let mut p = study();
+    p.fixed.truncate(1);
+    p.body_force = [0.; 3];
+    p.loads = vec![
+        (BTreeSet::from([1]), Load::Pressure(2.)),
+        (BTreeSet::from([6]), Load::Pressure(1.)),
+    ];
+    let f = solve_study(&b, &p)?;
+    let left = &f.boundary.traces[&1];
+    let right = &f.boundary.traces[&6];
+    assert_eq!(left.spans, right.spans);
+    assert_eq!(left.controls, right.controls);
+    assert_ne!(left.region.domain, right.region.domain);
+    for (t, area) in [(left, 8.), (right, 16.)] {
+        assert!((t.integrals.values().map(|x| x.0).sum::<f64>() - area).abs() < 1e-10);
+    }
+    assert!((f.applied[0] + 32.).abs() < 1e-10);
+    assert!((f.resultants[0].moment[2] - 16.).abs() < 1e-10);
+    assert!((f.resultants[1].moment[2] - 64.).abs() < 1e-10);
+    Ok(())
+}

@@ -119,9 +119,59 @@ and circle equations, a rotated and scaled copy, and atomic refusals.
 Seed 20261228 defines 50 additional cases in generated_ordered_bevel_corners.
 The directed OCCT checks used two bevels of sizes (1,1) and (2,1) mm
 and a bevel followed by a round with the same two size pairs.
-A prior round can introduce a vertical treatment plus a spherical, conical
-or spline corner on replay. The unoriented union of the old edge names
-would lose the distinction. Refuse that case before constructing a miter.
+
+## Rolling across a prior round
+
+Replay the ordered terminal history from the sharp parent complex. Resolve
+both names and verify a surviving witness on the second edge. One incoming
+round R can meet one smaller positive treatment S at a convex right angle
+in the recess. Equal radii are also admitted for two rounds. Require a
+tensor floor and complete orthogonal wall strips in the local frame with
+two levels, bilinear footprints, constant weights, adequate clearance and
+common interface maps. Reordering parents or reversing a legal local axis
+does not define the tool order. Reject a lost witness, multiple turns,
+non-tensor supports, S > R or the collapsed cone apex at S = R.
+
+Take distances x and y into the recess from the respective planes and
+height z from its floor. For the second round use the meridian (y,g)
+given below with r = S. For a bevel take y = S(1-v), g = Sv. Sweeping
+this profile over the old round gives
+
+```text
+x = R - (R-g) 2u/(1+u²)
+z = R - (R-g) (1-u²)/(1+u²)
+```
+
+This continues onto both the upright edge and the surviving floor. The
+turn is respectively a torus or a cone. At equal radii the meridian
+description would collapse a whole trace at the pole. Instead map a
+partition of the octant disk by inverse stereographic projection. Split
+the outer quarter circle at (3/5,4/5). The three charts meet along
+shared homogeneous curves. The new sphere and all three cylinders have
+the same normal along their common arcs. The cone retains sharp seams.
+
+Within each knot box, cleared coordinates have degree at most two on
+the lower chart and four along a moving wall or meridian. The wall
+extension is linear in its transverse coordinate. Exact tensor Bernstein
+interpolation at degree plus one distinct rational stations per direction
+is an identity by unisolvence. No fitting tolerance is used. Retain the
+parent and interface identities. Split only boundary ownership at the
+setback and return stations. The new return and corner belong to the
+later operation. Recheck traces, orientation and the span certificate.
+An isolated simple vertex is recorded individually. No automatic
+authorization of analysis or replacement of a host operand follows.
+
+Run `cargo test --locked --offline --test compact_floor public_`.
+The rolling test checks the implicit equations in rationals in two frames,
+ordering, and immutable refusal. The separate generated_rolling_corner
+test defines 50 cases with seed 20261228. It was not run in this review.
+For the three terminal histories (two unit rounds, a round of two then a
+unit round or a unit bevel), the host STEP and exported STEP each gave one
+valid solid in OCCT. Both directed material differences measured zero.
+The five parents and eight joins survived. There were respectively 28,
+31 and 31 CAD spans and two, three and three isolated simple map zeros.
+These comparisons are checks on the named histories only.
+
 
 ## Geometry and regularity
 

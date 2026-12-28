@@ -633,7 +633,7 @@ fn public_ordered_bevel_corners() {
         check_bevel_pair(&b, 2, 1, [3, -5, 9], a, d, bevel);
     }
     let before = b.to_json();
-    for (first, size, x) in [(false, "1", 40), (true, "3", 40), (true, "1", 21)] {
+    for (first, size, x) in [(false, "3", 40), (true, "3", 40), (true, "1", 21)] {
         let pair = [
             op(7, first, "2", &[("F2:-x|F2:-z", [20, 25, 4])]),
             op(12, first, size, &[("F2:+y|F2:-z", [x, 35, 4])]),
@@ -851,3 +851,6 @@ fn generated_swept_radius() {
 
 #[path = "compact_floor/rational.rs"]
 mod rational;
+
+#[path = "compact_floor/rolling.rs"]
+mod rolling;

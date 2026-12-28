@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod frame;
 mod junction;
 pub(super) use junction::Finish;
+mod rolling;
 mod selection;
 mod varying;
 pub(super) use selection::{replay, Pick};

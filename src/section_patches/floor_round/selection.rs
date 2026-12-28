@@ -198,6 +198,8 @@ fn incident(
     f: &Finish,
     p: &Pick,
     e: &Edit,
+    floor: &str,
+    turn: &mut Option<super::rolling::Corner>,
 ) -> Result<()> {
     let (a, b) = match (&old.1, tip) {
         (Some(a), Some(b)) if a.first != b.first => (a, b),
@@ -210,18 +212,23 @@ fn incident(
         dot(u, v).is_zero() && det.is_positive() != a.first,
         "expected a convex right angle in the recess",
     )?;
-    require(
-        old.0.bevel,
-        "a previous fillet can propagate onto the upright corner",
-    )?;
+    if !old.0.bevel {
+        require(turn.is_none(), "multiple upright propagations meet")?;
+        *turn = Some(super::rolling::Corner {
+            origin: x.clone(),
+            axes: [u.clone(), v.clone()],
+            ops: [old.0.clone(), f.clone()],
+            floor: floor.to_owned(),
+        });
+    }
     let size = rational(old.0.size);
     require(
         size >= rational(f.size),
-        "later finish exceeds the incident bevel",
+        "later finish exceeds the incident setback",
     )?;
     let at = p.at.as_ref().ok_or("missing surviving edge witness")?;
     let delta = std::array::from_fn(|i| &at[e.frame.axes[i]] - &x[i]);
-    require(dot(&delta, u) > size, "witness removed by earlier bevel")
+    require(dot(&delta, u) > size, "witness removed by earlier treatment")
 }
 
 /// Resolve each prefix on the original supported half-edges. Never run
@@ -233,6 +240,7 @@ pub(in super::super) fn replay(
     let mut selected = BTreeMap::new();
     let mut occupied = BTreeMap::new();
     let mut shared = false;
+    let mut turn = None;
     let mut reference: Option<Edit> = None;
     let mut result = None;
     for (finish, picks) in edits {
@@ -246,7 +254,7 @@ pub(in super::super) fn replay(
             let (group, ends) = chain(body, &e, &ids, pick)?;
             for (x, tip) in ends {
                 if let Some(old) = occupied.get(&x) {
-                    incident(&x, old, &tip, finish, pick, &e)?;
+                    incident(&x, old, &tip, finish, pick, &e, name, &mut turn)?;
                     shared = true;
                 }
                 points
@@ -270,18 +278,23 @@ pub(in super::super) fn replay(
                 "finish overlaps a previously treated chain",
             )?;
         }
-        result = Some(
-            if let Some(name) = complete.filter(|_| edits.len() == 1 && picks.len() == 1) {
-                round_floor(body, name, &finish.operation, finish.size)?
-            } else {
-                junction::assemble(
-                    body,
-                    reference.as_ref().ok_or("empty selection")?,
-                    &selected,
-                    shared,
-                )?
-            },
-        );
+        result = Some(if let Some(corner) = &turn {
+            super::rolling::build(
+                body,
+                reference.as_ref().ok_or("missing edit")?,
+                corner,
+                &selected,
+            )?
+        } else if let Some(name) = complete.filter(|_| edits.len() == 1 && picks.len() == 1) {
+            round_floor(body, name, &finish.operation, finish.size)?
+        } else {
+            junction::assemble(
+                body,
+                reference.as_ref().ok_or("empty selection")?,
+                &selected,
+                shared,
+            )?
+        });
     }
     result.ok_or("no terminal finishes")
 }

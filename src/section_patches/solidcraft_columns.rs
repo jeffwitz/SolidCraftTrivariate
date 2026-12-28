@@ -1,12 +1,12 @@
 //! Explicit, lossless intake for the optional layered-section operator.
 mod frame;
-pub use frame::ColumnFrame;
 use super::transverse_profile::decimals;
 use crate::{
     curved_skeleton::decimal,
     exact::{bezier::Q, vector::encode_homogeneous_q},
     json::{object, parse, Json},
 };
+pub use frame::ColumnFrame;
 use num_traits::{One, Signed, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 

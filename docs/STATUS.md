@@ -1,5 +1,8 @@
 # Project status
 
+**28 December 2026 · Capability · Transverse construction frame.**
+[Principal-axis intake](capabilities/material-cells.md#native-analysis-in-a-principal-axis-frame) admits parallel cylinders in box histories on any coordinate axis. Public horizontal block and bracket STEP comparisons passed. Crossed drill axes and transverse sketch planes remain open. No new format, merge, or owner decision.
+
 **28 December 2026 · Capability · Native FieldCraft load sets.**
 [Parent elasticity](capabilities/parent-spline-analysis.md#multiple-supports-and-loads)
 at 0d090af58 supports several fixed faces, independent pressures, global
@@ -387,7 +390,7 @@ stress remain open. No owner decision is needed for this isolated work.
 | Shared interior motion | [Offline transfer review](results/native-conforming-hex/motion.md) · 19 conforming meshes, 18 pass the fixed-grid Hex20 determinant check after moving. | Reject the moved flange. Require metric control, separate map and export certificates, smoothness and affine tests. Keep native parents and the shared-trace solver unchanged. No owner decision required. |
 | Cubic sharing on the hex partition | [Exact diagnostic](results/native-conforming-hex/spline.md) · 528/652 whole interfaces match after oriented closure and C0 cubic extraction, covering 4/18 multiparent public histories. | 124 records have unequal weight functions up to scale. Keep shared traces available. Smoother knots, compatible weights and mechanical verification remain open. No product change or owner decision required. |
 | Native conforming FE mesh | [Offline claim from trivariate columns](results/native-conforming-hex/README.md) · 19 public vertical histories give conforming Hex20/Quad8 and pass host determinant checks at the nominal 6 mm target. | Seven have distortion warnings. Two linear meshes fail validity. [H0](capabilities/curved-hex-analysis.md), boundary error and mechanical qualification remain open. No product, CAD or default change. No owner decision needed for this diagnostic. |
-| Mixed outlines | [Closed arcs and continuous bands](capabilities/material-cells.md) on the optional placed path | 19 public vertical histories give one valid solid each with zero measured differences in both directions against SolidCraft STEP. Two transverse controls refuse. Private replay and new blind set pending. |
+| Mixed outlines | [Closed arcs and continuous bands](capabilities/material-cells.md) on the optional placed path | 19 public vertical histories give one valid solid each with zero measured differences in both directions against SolidCraft STEP. Two transverse controls refuse on the vertical path. Both pass the opt-in principal-axis frame. Private replay and new blind set pending. |
 | Active timeline | [Optional placed snapshot](capabilities/solidcraft-column-timeline.md#explicit-active-placed-export) | Six public installed-host runs. Full staged plugin suite 96 passed, 0 failed, 0 skipped. Undisplaced only. No desktop installation or change to the default. |
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents and checked coefficient widths](capabilities/native-nurbs-volumes.md) | Explicit wide construction covers regular column charts, assembled incidence, JSON and split-edge STEP. Host storage remains i64. No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |

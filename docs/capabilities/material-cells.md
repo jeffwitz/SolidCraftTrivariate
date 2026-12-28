@@ -289,3 +289,33 @@ Two pairs reached the D8 cost limit, including the first failure at
 seed index 12 in the initial 50. Keep both refusals. The extension to
 64 supplies 50 admitted tests without removing a failing case. This is
 a regression suite. The independent 100 and historical 131 gates are open.
+
+## Native analysis in a principal-axis frame
+
+Use `wide_columns history.json output --oriented` to opt in. Without
+this flag the vertical contract above stays unchanged. For box operations
+and parallel signed coordinate-axis cylinders, `ColumnFrame::align` rotates
+the literal coordinates and the three dimensions by a cyclic permutation.
+It keeps the saved history intact. Suppressed tools do not select a frame.
+Use that same permutation on host seam witnesses. Restore the homogeneous
+controls to world coordinates before testing the body and named boundary
+regions against SolidCraft or solving the fully spatial parent problem.
+The legacy column solver and Hex20 keep their own vertical admission rules.
+
+The frame is a proper rigid motion. Knots, trace directions, weights,
+contact budgets and the existing regularity proofs are unchanged. End and
+wall labels describe the local construction. Host identity comes from
+the operation and an oriented geometric check in world coordinates.
+Contact reports use the construction frame. No change to physical
+displacement, support directions or gravity is made. The adapter refuses
+oblique axes, multiple tool directions and a transverse interpretation of
+an XY sketch. It does not construct a Boolean intersection between two
+independent swept coordinate systems.
+
+Run `cargo test --test transverse_axis`. Public block and bracket histories
+are under tests/regressions/closed_arc_columns/cases. Check their drill
+radii and endpoints, native replay, normalized orientation and signed
+translation, permutation and scale variants. Both exported STEP files
+were valid single solids with zero measured directed material differences
+against the corresponding SolidCraft exports in OCCT. No solver accuracy
+claim follows from the material check.

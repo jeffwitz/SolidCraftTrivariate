@@ -1,0 +1,7 @@
+B [{'group': 0, 'interfaces': 54, 'boundary': 8}, {'group': 1, 'interfaces': 32, 'boundary': 8}]
+S [{'group': 0, 'interfaces': 48, 'boundary': 16}, {'group': 1, 'interfaces': 32, 'boundary': 8}]
+M [{'group': 0, 'interfaces': 21, 'boundary': 36}]
+B2 [{'group': 0, 'interfaces': 54, 'boundary': 8}, {'group': 1, 'interfaces': 32, 'boundary': 8}]
+S2 [{'group': 0, 'interfaces': 48, 'boundary': 16}, {'group': 1, 'interfaces': 32, 'boundary': 8}]
+M2 [{'group': 0, 'interfaces': 29, 'boundary': 53}]
+M3 [{'group': 0, 'interfaces': 21, 'boundary': 36}]

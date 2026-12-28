@@ -1,0 +1,10 @@
+{
+  "pocket": [
+    {"command":"solid.box","params":{"corner":[0,0,0],"length":48,"width":32,"height":16,"operation":"new"}},
+    {"command":"solid.box","params":{"corner":[17,7,8],"length":18,"width":14,"height":8,"operation":"cut"}}
+  ],
+  "boss": [
+    {"command":"solid.box","params":{"corner":[0,0,0],"length":48,"width":32,"height":8,"operation":"new"}},
+    {"command":"solid.box","params":{"corner":[19,11,8],"length":18,"width":14,"height":8,"operation":"join"}}
+  ]
+}

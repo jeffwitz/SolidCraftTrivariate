@@ -1,5 +1,14 @@
 # Project status
 
+**28 December 2026 · Capability · Research history consolidation.**
+PR 363 merged at 82be7fa62 with the exact tree of
+[the successful T3](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52261649691).
+The [research index](reviews/2026-12-28-research/README.md) records
+the eight research branches, their replay tools, retained counterexamples
+and unresolved gates. Section contact proposals stay offline and the
+free-end stress and displacement gates remain open. No new owner
+decision or production change. The earlier T3 covers PR 363 only.
+
 **28 December 2026 · Capability · Native integration candidate.**
 The integration branch combines the 63 commits from main at 7a86339f1
 through 5bb5740be. The production delta check caught a newly public

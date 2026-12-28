@@ -1,5 +1,17 @@
 # Project status
 
+**28 December 2026 · Capability · Native integration candidate.**
+The integration branch combines the 63 commits from main at 7a86339f1
+through 5bb5740be. The production delta check caught a newly public
+elasticity helper and a duplicate planar determinant. Use the shared
+vector and planar operations, preserving the solver API and arithmetic.
+The edge generality check and 16 qualification driver tests passed.
+Run the ten T3 groups on the integration revision with that main base
+and check their aggregate verdict and PR jobs before merging. The
+FieldCraft fork is a separate repository. Previously recorded missed
+scientific gates and the free-surface exclusions still apply.
+No change to the default route or qualification criteria.
+
 **28 December 2026 · Capability · Saved step on ordered returns.**
 The [host regression](capabilities/compact-floor-round.md#saved-step-on-ordered-returns)
 builds three incident designs via SolidCraft and reopens each embedded

@@ -1,4 +1,18 @@
-//! Checked integer vector predicates shared by geometric constructors.
+//! Shared vector operations. Use integer or rational predicates for exact geometry.
+
+/// Floating-point scalar product for analysis.
+pub fn dot3_f64(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+/// Floating-point vector product for analysis.
+pub fn cross3_f64(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
 
 /// Compute the exact three-dimensional cross product without wrapping.
 pub fn cross3_i128(a: [i128; 3], b: [i128; 3]) -> Result<[i128; 3], &'static str> {

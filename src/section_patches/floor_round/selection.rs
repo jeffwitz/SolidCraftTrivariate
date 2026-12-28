@@ -1,6 +1,7 @@
 //! Resolve persistent incident names first. The exact edge witness
 //! disambiguates siblings. Only tangent spans propagate a seed.
 use super::*;
+use crate::exact::planar::{cross2, dot, orient};
 
 pub(in super::super) struct Pick {
     pub owners: BTreeSet<String>,
@@ -30,9 +31,6 @@ struct Span {
     ends: [End; 2],
     circle: Option<(XY, Q)>,
 }
-fn cross(a: &XY, b: &XY, x: &XY) -> Q {
-    (&b[0] - &a[0]) * (&x[1] - &a[1]) - (&b[1] - &a[1]) * (&x[0] - &a[0])
-}
 impl Span {
     fn new(ctrl: &[H]) -> Result<Self> {
         let last = ctrl.len() - 1;
@@ -50,10 +48,10 @@ impl Span {
         if let Some((c, r)) = &self.circle {
             let d = [&x[0] - &c[0], &x[1] - &c[1]];
             &d[0] * &d[0] + &d[1] * &d[1] == r * r
-                && cross(c, a, x) >= q(0)
-                && cross(c, x, b) >= q(0)
+                && orient(c, a, x) >= q(0)
+                && orient(c, x, b) >= q(0)
         } else {
-            cross(a, b, x).is_zero() && (0..2).all(|i| (&x[i] - &a[i]) * (&x[i] - &b[i]) <= q(0))
+            orient(a, b, x).is_zero() && (0..2).all(|i| (&x[i] - &a[i]) * (&x[i] - &b[i]) <= q(0))
         }
     }
     fn matches(&self, w: &DesignBoundaryRegion, e: &Edit, p: &Pick) -> bool {
@@ -206,8 +204,7 @@ fn incident(
         _ => return Err("expected two terminating straight edges"),
     };
     let (u, v) = (&a.normal, &b.normal);
-    let dot = |u: &XY, v: &XY| &u[0] * &v[0] + &u[1] * &v[1];
-    let det = &u[0] * &v[1] - &u[1] * &v[0];
+    let det = cross2(u, v);
     require(
         dot(u, v).is_zero() && det.is_positive() != a.first,
         "expected a convex right angle in the recess",

@@ -75,7 +75,7 @@ pub(crate) fn interior_knots(p: usize, knots: &[Q]) -> Vec<(Q, usize)> {
 }
 
 /// One Boehm insertion, over a common homogeneous gauge.
-pub(crate) fn insert_once<const N: usize>(
+pub fn insert_once<const N: usize>(
     p: usize,
     knots: &[Q],
     controls: &[[Q; N]],
@@ -154,7 +154,7 @@ pub(crate) fn remove_once<const N: usize>(
 }
 
 /// Preserve continuity: an old multiplicity m becomes m + target - p.
-pub(crate) fn elevate<const N: usize>(
+pub fn elevate<const N: usize>(
     p: usize,
     knots: &[Q],
     controls: &[[Q; N]],
@@ -201,7 +201,7 @@ pub(crate) fn elevate<const N: usize>(
 
 /// Basis values and global-parameter derivatives. Knot values use the right
 /// limit, except the final domain endpoint, which uses the left limit.
-pub(crate) fn basis(p: usize, knots: &[Q], u: &Q) -> Result<(Vec<Q>, Vec<Q>)> {
+pub fn basis(p: usize, knots: &[Q], u: &Q) -> Result<(Vec<Q>, Vec<Q>)> {
     let count = knots
         .len()
         .checked_sub(p + 1)

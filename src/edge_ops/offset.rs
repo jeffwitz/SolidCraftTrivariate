@@ -100,30 +100,7 @@ pub enum OffsetRefusal {
 pub fn offset_planar_bezier(request: OffsetRequest) -> Result<OffsetOutput, OffsetRefusal> {
     validate_request(&request)?;
     let (x, y, w, dx, dy) = planar_hodograph_polynomials(&request.source)?;
-    if is_zero_poly(&dx) && is_zero_poly(&dy) {
-        return Err(OffsetRefusal::DegenerateHodograph);
-    }
-    let zero = Q::zero();
-    let one = Q::one();
-    if (evaluate(&dx, &zero).is_zero() && evaluate(&dy, &zero).is_zero())
-        || (evaluate(&dx, &one).is_zero() && evaluate(&dy, &one).is_zero())
-    {
-        return Err(OffsetRefusal::DegenerateHodograph);
-    }
-    let speed_sq = add_poly(&mul_poly(&dx, &dx), &mul_poly(&dy, &dy));
-    let speed =
-        polynomial_square_root(&speed_sq).ok_or(OffsetRefusal::NormalLengthNotPolynomialSquare)?;
-    let speed_bernstein = power_to_bernstein(&speed, degree_of(&speed))
-        .map_err(|_| OffsetRefusal::ArithmeticFailure)?;
-    let normal_positivity = certify_strict_positive_bernstein(
-        &speed_bernstein,
-        MAX_NORMAL_CERTIFICATE_NODES,
-        MAX_NORMAL_CERTIFICATE_DEPTH,
-    )
-    .map_err(|error| match error {
-        StrictPositivityError::NonPositive => OffsetRefusal::NormalNotPositiveOnClosedSpan,
-        StrictPositivityError::BudgetExceeded => OffsetRefusal::OffsetNotCertifiable,
-    })?;
+    let (speed, normal_positivity) = certified_speed(&dx, &dy)?;
     let normal_degree = degree_of(&speed);
     let (components, common_factor_degree) =
         offset_components(&request, &x, &y, &w, &dx, &dy, &speed)?;
@@ -155,6 +132,38 @@ pub fn offset_planar_bezier(request: OffsetRequest) -> Result<OffsetOutput, Offs
             },
         },
     })
+}
+
+/// Positive length of a planar rational hodograph numerator over a closed span.
+pub(crate) fn certified_speed(
+    dx: &Poly,
+    dy: &Poly,
+) -> Result<(Poly, crate::exact::polynomial::StrictPositivityCertificate), OffsetRefusal> {
+    if is_zero_poly(dx) && is_zero_poly(dy) {
+        return Err(OffsetRefusal::DegenerateHodograph);
+    }
+    let zero = Q::zero();
+    let one = Q::one();
+    if (evaluate(dx, &zero).is_zero() && evaluate(dy, &zero).is_zero())
+        || (evaluate(dx, &one).is_zero() && evaluate(dy, &one).is_zero())
+    {
+        return Err(OffsetRefusal::DegenerateHodograph);
+    }
+    let speed_sq = add_poly(&mul_poly(dx, dx), &mul_poly(dy, dy));
+    let speed =
+        polynomial_square_root(&speed_sq).ok_or(OffsetRefusal::NormalLengthNotPolynomialSquare)?;
+    let speed_bernstein = power_to_bernstein(&speed, degree_of(&speed))
+        .map_err(|_| OffsetRefusal::ArithmeticFailure)?;
+    let normal_positivity = certify_strict_positive_bernstein(
+        &speed_bernstein,
+        MAX_NORMAL_CERTIFICATE_NODES,
+        MAX_NORMAL_CERTIFICATE_DEPTH,
+    )
+    .map_err(|error| match error {
+        StrictPositivityError::NonPositive => OffsetRefusal::NormalNotPositiveOnClosedSpan,
+        StrictPositivityError::BudgetExceeded => OffsetRefusal::OffsetNotCertifiable,
+    })?;
+    Ok((speed, normal_positivity))
 }
 
 /// Algebraic helper; callers first apply `validate_request` to the same span.

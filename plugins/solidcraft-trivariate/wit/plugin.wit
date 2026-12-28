@@ -223,3 +223,10 @@ interface ui-provider {
   on-enter: func(workspace: string) -> result<_, plugin-error>;
   on-exit: func(workspace: string) -> result<_, plugin-error>;
 }
+
+/// Dedicated desktop handoff. No design edits, panels or result commands.
+world timeline-handoff {
+    import commands;
+    import files;
+    export entry;
+}

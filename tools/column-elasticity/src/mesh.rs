@@ -48,7 +48,7 @@ pub fn count(len: f64, h: f64) -> Result<usize> {
     }
     Ok((n as usize).max(1))
 }
-fn height(v: &WideNurbsVolume) -> Result<Interval> {
+pub fn height(v: &WideNurbsVolume) -> Result<Interval> {
     let n = v.shape[2];
     if v.degrees[2] != 1
         || v.domain()

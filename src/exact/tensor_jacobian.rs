@@ -201,9 +201,9 @@ fn exact_homogeneous_jacobian_numerator(
 /// det(H_u, H_v, H_w, H) in the scaled Bernstein basis. Each
 /// coefficient includes its positive tensor binomial. This is enough for
 /// sign and zero-set checks. Remove the scaling before subdivision.
-pub(crate) fn scaled_jacobian(
+pub(crate) fn scaled_jacobian<C: Copy + Into<i128>>(
     degrees: [usize; 3],
-    controls: &[[i64; 4]],
+    controls: &[[C; 4]],
 ) -> Result<([usize; 3], Vec<BigInt>), &'static str> {
     if degrees.contains(&0) || coefficient_count(degrees)? != controls.len() {
         return Err("invalid exact Jacobian control net");
@@ -214,7 +214,7 @@ pub(crate) fn scaled_jacobian(
     let scaled = std::array::from_fn(|component| {
         let mut values = Vec::with_capacity(controls.len());
         for_each_index(degrees, |[i, j, k]| {
-            let v = controls[values.len()][component];
+            let v: i128 = controls[values.len()][component].into();
             values.push(&weights[0][i] * &weights[1][j] * &weights[2][k] * v);
         });
         change_basis(&mut values, degrees, false);

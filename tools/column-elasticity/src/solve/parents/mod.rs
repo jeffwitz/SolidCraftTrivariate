@@ -1,0 +1,208 @@
+//! Offline parent-wise spline elasticity. Every knot and coefficient is private
+//! to this analysis. No assumption on the extrusion axis or design history.
+use super::{System, MAX_TRIPLETS};
+use crate::{
+    cubic,
+    integration::Audit,
+    mesh::{int, local, mix, q, real, stations, Interval},
+    traces::Traces,
+    Result,
+};
+use faer::sparse::Triplet;
+use num_traits::{Signed, Zero};
+use solidcraft_trivariate::{
+    elasticity::{cross, dot, gauss, Vector},
+    exact::{
+        bezier::Q,
+        spline,
+        spline_tensor::{coordinates, index, map_axis},
+    },
+    nurbs_body::WideNurbsBody,
+    nurbs_interface::{reversed, source_tangent, tangent_axes, BoundaryRegion, VolumeInterface},
+    section_patches::{certify_vertex_spans, SimpleVertex},
+};
+use std::collections::{BTreeMap, BTreeSet};
+mod geometry;
+mod grid;
+pub use geometry::{Face, Geometry};
+mod integrate;
+mod join;
+
+/// Select complete native boundary records, including partial parent sides.
+pub struct Problem {
+    pub fixed: BTreeSet<usize>,
+    pub loaded: BTreeSet<usize>,
+    pub pressure: f64,
+    pub young: f64,
+    pub poisson: f64,
+    pub spacing: f64,
+    /// Number of additional quarter steps at support edges. Zero disables grading.
+    pub depth: usize,
+    pub order: usize,
+}
+
+const MIN_DEGREE: usize = 3;
+const MAX_DEGREE: usize = 7;
+
+struct Patch {
+    degrees: [usize; 3],
+    offset: usize,
+    knots: [Vec<Q>; 3],
+    shape: [usize; 3],
+    controls: Vec<[Q; 4]>,
+}
+
+pub struct Field {
+    pub parents: usize,
+    /// Isolated map zeros, indexed by parent and native parameters.
+    pub singular_vertices: Vec<(usize, Vector)>,
+    pub spans: usize,
+    pub free: usize,
+    pub energy: f64,
+    pub volume: f64,
+    pub applied: Vector,
+    pub reaction: Vector,
+    pub residual: f64,
+    degrees: Vec<[usize; 3]>,
+    /// Spline displacement control vectors in parent and tensor order.
+    coefficients: Vec<Vec<Vector>>,
+    knots: Vec<[Vec<f64>; 3]>,
+    geometry: Vec<Vec<[f64; 4]>>,
+    lame: [f64; 2],
+}
+
+struct Space {
+    patches: Vec<Patch>,
+    ids: BTreeMap<String, usize>,
+    count: usize,
+}
+
+impl Space {
+    fn patch(&self, r: &BoundaryRegion) -> &Patch {
+        &self.patches[self.ids[&r.parent_id]]
+    }
+}
+
+pub fn solve(body: &WideNurbsBody, problem: &Problem) -> Result<Field> {
+    let p = problem;
+    if !(p.young.is_finite()
+        && p.young > 0.
+        && p.poisson > -1.
+        && p.poisson < 0.5
+        && p.pressure.is_finite()
+        && p.pressure != 0.
+        && p.spacing.is_finite()
+        && p.spacing > 0.
+        && p.depth <= 6
+        && (4..=12).contains(&p.order))
+    {
+        return Err("invalid material, load or resolution".into());
+    }
+    if p.fixed.is_empty()
+        || p.loaded.is_empty()
+        || !p.fixed.is_disjoint(&p.loaded)
+        || p.fixed
+            .union(&p.loaded)
+            .any(|&i| i >= body.boundary_regions.len())
+    {
+        return Err("missing, conflicting or unknown boundary regions".into());
+    }
+    body.validate_structure()?;
+    body.validate_interface_orientation()?;
+    if !body.embedded_edges.is_empty()
+        || body
+            .parents
+            .iter()
+            .any(|a| a.degrees.iter().any(|&d| d > MAX_DEGREE))
+    {
+        return Err("expected regular untrimmed parents of degree at most seven".into());
+    }
+    // Every face-connected component needs a support. Do not rely on
+    // a numerical factorization rejecting all six free rigid modes.
+    let mut supported: BTreeSet<_> = p
+        .fixed
+        .iter()
+        .map(|&i| &body.boundary_regions[i].region.parent_id)
+        .collect();
+    while supported.len() < body.parents.len() {
+        let n = supported.len();
+        for j in &body.interfaces {
+            let (a, b) = (&j.first.parent_id, &j.second.parent_id);
+            if supported.contains(a) || supported.contains(b) {
+                supported.extend([a, b]);
+            }
+        }
+        if n == supported.len() {
+            return Err("unrestrained parent component".into());
+        }
+    }
+    let corners = certify_vertex_spans(body)?;
+    let space = grid::build(body, p)?;
+    let (rows, n) = join::connect(body, &space, p)?;
+    integrate::run(body, p, &space, &rows, n, &corners)
+}
+
+/// Physical sample from one parent, with stress in MPa.
+pub struct Sample {
+    pub position: Vector,
+    pub displacement: Vector,
+    pub stress: [Vector; 3],
+}
+impl Field {
+    /// Degree used along each parent axis after exact elevation.
+    pub fn degrees(&self) -> &[[usize; 3]] {
+        &self.degrees
+    }
+    /// Cartesian control coordinates in mm and their weight, last axis fastest.
+    pub fn geometry(&self) -> &[Vec<[f64; 4]>] {
+        &self.geometry
+    }
+    pub fn coefficients(&self) -> &[Vec<Vector>] {
+        &self.coefficients
+    }
+    pub fn knots(&self) -> &[[Vec<f64>; 3]] {
+        &self.knots
+    }
+    /// Knot values use the right limit except at the upper end.
+    pub fn sample(&self, parent: usize, uvw: Vector) -> Result<Sample> {
+        if self.singular_vertices.contains(&(parent, uvw)) {
+            return Err("stress at an isolated singular vertex is undefined".into());
+        }
+        let k = self.knots.get(parent).ok_or("unknown parent")?;
+        if uvw.iter().any(|u| !(0.0..=1.).contains(u)) {
+            return Err("probe outside parent".into());
+        }
+        let d = self.degrees[parent];
+        let shape = std::array::from_fn(|a| k[a].len() - d[a] - 1);
+        let start = std::array::from_fn(|a| {
+            k[a].partition_point(|x| *x <= uvw[a]).min(shape[a]) - d[a] - 1
+        });
+        let span = integrate::Span::new(shape, d, start, &self.geometry[parent]);
+        let s = span.sample(std::array::from_fn(|a| {
+            integrate::basis(&k[a], d[a], start[a], uvw[a])
+        }))?;
+        let mut displacement = [0.; 3];
+        let mut grad = [[0.; 3]; 3];
+        for (i, id) in span.ids.into_iter().enumerate() {
+            let u = self.coefficients[parent][id];
+            for j in 0..3 {
+                displacement[j] += u[j] * s.values[i];
+                for a in 0..3 {
+                    grad[j][a] += u[j] * s.grad[i][a];
+                }
+            }
+        }
+        let [mu, lambda] = self.lame;
+        let tr = grad[0][0] + grad[1][1] + grad[2][2];
+        let stress = std::array::from_fn(|i| {
+            std::array::from_fn(|j| {
+                mu * (grad[i][j] + grad[j][i]) + if i == j { lambda * tr } else { 0. }
+            })
+        });
+        Ok(Sample {
+            position: s.x,
+            displacement,
+            stress,
+        })
+    }
+}

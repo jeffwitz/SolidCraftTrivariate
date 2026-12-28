@@ -1,0 +1,29 @@
+reference,field,signed_half_work_pct,displacement_pct
+reviewed T2,IGA previous,-0.544660,0.614038
+reviewed T2,IGA joint,+0.431013,0.515462
+reviewed T2,reviewed T2.4,-0.107428,0.175247
+reviewed T2,reviewed T2,+0.000000,0.000000
+reviewed T2,own 1.6,+0.278978,0.373673
+reviewed T2,own 1.25,+0.431467,0.483673
+reviewed T2,own 1.0,+0.504875,0.553949
+own 1.0,IGA previous,-1.044264,1.092406
+own 1.0,IGA joint,-0.073491,0.153877
+own 1.0,reviewed T2.4,-0.609228,0.654988
+own 1.0,reviewed T2,-0.502339,0.551541
+own 1.0,own 1.6,-0.224762,0.260483
+own 1.0,own 1.25,-0.073039,0.109800
+own 1.0,own 1.0,+0.000000,0.000000
+max rounding difference 0.000000492 pp
+own 1.6 vs own 1.25: -0.151834 0.213285
+own 1.25 vs own 1.0: -0.073039 0.109800
+nodes 66297 164929 455641
+displacement increment cosine 0.221592
+energy exponent 0.878149 factor 0.694011
+estimated energy correction 0.050664%
+own 1.0 vs energy-based displacement estimate 0.076164%
+IGA joint vs energy-based displacement estimate 0.182638%
+reviewed T2 vs energy-based displacement estimate 0.606767%
+displacement exponent 0.806747 factor 0.787362
+own 1.0 vs displacement-based displacement estimate 0.086403%
+IGA joint vs displacement-based displacement estimate 0.188526%
+reviewed T2 vs displacement-based displacement estimate 0.614529%

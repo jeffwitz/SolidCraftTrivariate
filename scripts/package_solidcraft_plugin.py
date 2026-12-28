@@ -147,7 +147,29 @@ def fitted_form(manifest):
     entry["slots"][0]["name"] = form["title"]
 
 
-def package(staged, destination, guest_ms=None, fuel=None, design=False, fitted=False):
+def fieldcraft_ribbon(manifest):
+    """Use only the existing read-only timeline export in the standard design UI."""
+    rt = manifest["runtime"]
+    entry = next(item for item in rt["entries"] if item["name"] == "snapshot-timeline")
+    entry["slots"] = [{"kind": "ribbon", "name": "Model", "label": "FieldCraft"}]
+    entry["input_schema"] = {
+        "type": "object", "title": "FieldCraft", "properties": {},
+        "description": "Open a new study from the current design history in the paired FieldCraft desktop.",
+        "x-solidcraft-icon": "icons/simulation-solve.svg",
+    }
+    manifest["name"] = "SolidCraft to FieldCraft"
+    manifest["description"] = "Transfer the design history to the paired FieldCraft desktop."
+    rt["entries"] = [entry]
+    rt["commands"] = ["plugin.preview", "timeline.export_script"]
+    rt.pop("listeners", None)
+    rt.pop("ui", None)
+    rt["module"] = "solidcraft-fieldcraft.wasm"
+    manifest["capabilities"] = ["commands@0.2"]
+    manifest["id"] = "solidcraft-fieldcraft"
+    rt["permissions"]["files"][0]["read"] = False
+
+
+def package(staged, destination, guest_ms=None, fuel=None, design=False, fitted=False, handoff=False):
     manifest_bytes = (staged / "plugin.json").read_bytes()
     manifest = json.loads(manifest_bytes)
     check_manifest(manifest)
@@ -163,7 +185,11 @@ def package(staged, destination, guest_ms=None, fuel=None, design=False, fitted=
         design_ribbon(manifest)
     if fitted:
         fitted_form(manifest)
-    if guest_ms is not None or fuel is not None or design or fitted:
+    if handoff:
+        if design or fitted:
+            raise ValueError("Use the standalone FieldCraft profile with the standard SolidCraft ribbon")
+        fieldcraft_ribbon(manifest)
+    if guest_ms is not None or fuel is not None or design or fitted or handoff:
         manifest_bytes = (json.dumps(manifest, indent=2) + "\n").encode()
     module = manifest["runtime"]["module"]
     if Path(module).name != module:
@@ -198,5 +224,6 @@ if __name__ == "__main__":
     parser.add_argument("--fuel", type=int, help="override this package’s requested instruction budget")
     parser.add_argument("--design-ribbon", action="store_true", help="French native design ribbon and Simulation workspace")
     parser.add_argument("--fitted-thb", action="store_true", help="Dedicated fitted-only simulation form")
+    parser.add_argument("--fieldcraft-handoff", action="store_true", help="Single design-to-FieldCraft command on the Model ribbon")
     args = parser.parse_args()
-    print(package(args.staged, args.destination, args.guest_ms, args.fuel, args.design_ribbon, args.fitted_thb))
+    print(package(args.staged, args.destination, args.guest_ms, args.fuel, args.design_ribbon, args.fitted_thb, args.fieldcraft_handoff))

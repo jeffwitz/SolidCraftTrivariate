@@ -103,7 +103,7 @@ fn ratio(value: &Q) -> Result<Ratio> {
     .map_err(|_| InterfaceError::ArithmeticOverflow)
 }
 
-fn tangent_axes(normal: usize) -> [usize; 2] {
+pub fn tangent_axes(normal: usize) -> [usize; 2] {
     match normal {
         0 => [1, 2],
         1 => [0, 2],
@@ -111,7 +111,7 @@ fn tangent_axes(normal: usize) -> [usize; 2] {
     }
 }
 
-pub(crate) fn source_tangent(orientation: Orientation, output: usize) -> usize {
+pub fn source_tangent(orientation: Orientation, output: usize) -> usize {
     if orientation.swap {
         1 - output
     } else {
@@ -119,7 +119,7 @@ pub(crate) fn source_tangent(orientation: Orientation, output: usize) -> usize {
     }
 }
 
-pub(crate) fn reversed(orientation: Orientation, output: usize) -> bool {
+pub fn reversed(orientation: Orientation, output: usize) -> bool {
     if output == 0 {
         orientation.flip_first
     } else {

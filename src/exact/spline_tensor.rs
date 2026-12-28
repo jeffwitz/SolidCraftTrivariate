@@ -5,11 +5,11 @@ use super::{
     spline::{Result, SplineError, MAX_CONTROLS},
 };
 
-pub(crate) fn index(shape: [usize; 3], at: [usize; 3]) -> usize {
+pub fn index(shape: [usize; 3], at: [usize; 3]) -> usize {
     (at[0] * shape[1] + at[1]) * shape[2] + at[2]
 }
 
-pub(crate) fn coordinates(shape: [usize; 3]) -> impl Iterator<Item = [usize; 3]> {
+pub fn coordinates(shape: [usize; 3]) -> impl Iterator<Item = [usize; 3]> {
     (0..shape[0])
         .flat_map(move |i| (0..shape[1]).flat_map(move |j| (0..shape[2]).map(move |k| [i, j, k])))
 }
@@ -28,7 +28,7 @@ pub(crate) fn control_count(shape: [usize; 3]) -> Result<usize> {
     Ok(count)
 }
 
-pub(crate) fn map_axis<const N: usize>(
+pub fn map_axis<const N: usize>(
     shape: [usize; 3],
     controls: &[[Q; N]],
     axis: usize,
@@ -65,4 +65,69 @@ pub(crate) fn map_axis<const N: usize>(
         }
     }
     Ok((new_shape, result))
+}
+
+/// Recover the homogeneous coefficients of piecewise tensor polynomials
+/// of known degrees. The caller must establish the degree bounds. Distinct
+/// rational stations on each interval give an exact change of basis.
+pub(crate) fn interpolate_pieces<const N: usize>(
+    degrees: [usize; 3],
+    breaks: &[Vec<Q>; 3],
+    mut value: impl FnMut([Q; 3]) -> std::result::Result<[Q; N], &'static str>,
+) -> std::result::Result<([usize; 3], Vec<[Q; N]>), &'static str> {
+    use super::{affine_constraints::System, bezier::evaluate};
+    use num_traits::{One, Zero};
+    let mut stations: [Vec<Q>; 3] = std::array::from_fn(|_| vec![Q::zero()]);
+    for (a, &d) in degrees.iter().enumerate() {
+        if d == 0
+            || d > super::spline::MAX_DEGREE
+            || breaks[a].first() != Some(&Q::zero())
+            || breaks[a].last() != Some(&Q::one())
+        {
+            return Err("invalid extraction domain");
+        }
+        for w in breaks[a].windows(2) {
+            if w[0] >= w[1] {
+                return Err("nonincreasing polynomial breaks");
+            }
+            for i in 1..=d {
+                stations[a].push(&w[0] + (&w[1] - &w[0]) * Q::new(i.into(), d.into()));
+            }
+        }
+    }
+    let shape = std::array::from_fn(|i| stations[i].len());
+    control_count(shape).map_err(|_| "interpolation storage")?;
+    let mut data = coordinates(shape)
+        .map(|p| value(std::array::from_fn(|a| stations[a][p[a]].clone())))
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    for (a, &d) in degrees.iter().enumerate() {
+        if d == 1 {
+            continue;
+        }
+        let mut basis = vec![];
+        for i in 0..=d {
+            let t = Q::new(i.into(), d.into());
+            let mut row = super::affine_constraints::Row::new();
+            for j in 0..=d {
+                let mut b = vec![[Q::zero()]; d + 1];
+                b[j][0] = Q::one();
+                row.insert(j, evaluate(&b, &t)[0].clone());
+            }
+            basis.push(row)
+        }
+        (_, data) = map_axis(shape, &data, a, |line| {
+            let mut result = vec![];
+            for start in (0..line.len() - 1).step_by(d) {
+                let mut sys = System::<N>::default();
+                for (i, row) in basis.iter().enumerate() {
+                    sys.impose(row.clone(), line[start + i].clone())
+                        .map_err(|_| SplineError::InvalidShape)?;
+                }
+                result.extend(sys.solve(d + 1).into_iter().skip(usize::from(start > 0)));
+            }
+            Ok(result)
+        })
+        .map_err(|_| "invalid homogeneous tensor interpolation")?;
+    }
+    Ok((shape, data))
 }

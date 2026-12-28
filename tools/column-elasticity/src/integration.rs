@@ -4,6 +4,7 @@ use solidcraft_trivariate::elasticity::gauss;
 pub struct Planar {
     pub ids: Vec<usize>,
     pub area: f64,
+    pub cap: Vec<f64>,
     pub load: Vec<f64>,
     pub bed: Vec<f64>,
     pub m: Vec<[[f64; 3]; 3]>,
@@ -16,17 +17,21 @@ pub struct Audit {
 }
 impl Audit {
     // Compare all basis coefficients, including zeros away from the trace.
-    pub fn wall(&mut self, e: &Element) -> Result<()> {
-        for (s, segments) in e.sides.iter().enumerate() {
+    pub fn wall(
+        &mut self,
+        ids: &[usize],
+        sides: &[Vec<traces::Segment>],
+        sample_at: impl Fn([f64; 2]) -> Result<Sample>,
+    ) -> Result<()> {
+        for (s, segments) in sides.iter().enumerate() {
             for seg in segments {
                 for (k, t) in [0.125, 0.5, 0.875].into_iter().enumerate() {
                     let mut uv = [0.; 2];
                     uv[s / 2] = (s % 2) as f64;
                     let [a, b] = seg.range;
                     uv[1 - s / 2] = a + (b - a) * if seg.reverse { 1. - t } else { t };
-                    let sample = e.sample(uv)?;
-                    let mut row = e
-                        .ids
+                    let sample = sample_at(uv)?;
+                    let mut row = ids
                         .iter()
                         .copied()
                         .zip(sample.basis.iter().map(|r| r[2]))
@@ -92,11 +97,11 @@ impl Audit {
         Ok(())
     }
 }
-fn rule(cuts: &[f64]) -> Result<Vec<(f64, f64)>> {
+fn rule(cuts: &[f64], order: usize) -> Result<Vec<(f64, f64)>> {
     let mut out = Vec::new();
     for pair in cuts.windows(2) {
         let h = pair[1] - pair[0];
-        for (t, w) in gauss(5)? {
+        for (t, w) in gauss(order)? {
             out.push((pair[0] + h * t, w * h))
         }
     }
@@ -108,26 +113,45 @@ pub fn integrate(
     bounds: [f64; 2],
     audit: &mut Audit,
 ) -> Result<Planar> {
-    audit.wall(&e)?;
-    let n = e.ids.len();
+    audit.wall(&e.ids, e.sides, |uv| e.sample(uv))?;
+    integrate_basis(&e.ids, &e.cuts, xy, bounds, audit, 5, |uv| e.sample(uv))
+}
+pub fn integrate_basis(
+    ids: &[usize],
+    cuts: &[Vec<f64>; 2],
+    xy: &[[f64; 2]],
+    bounds: [f64; 2],
+    audit: &mut Audit,
+    order: usize,
+    sample: impl Fn([f64; 2]) -> Result<Sample>,
+) -> Result<Planar> {
+    let n = ids.len();
     let mut load = vec![0.; n];
     let mut bed = vec![0.; n * n];
     let mut m = vec![[[0.; 3]; 3]; n * n];
     let mut area = 0.;
+    let mut cap = vec![0.; n];
     let [lo, hi] = bounds;
-    let vs = rule(&e.cuts[1])?;
-    for (u, wu) in rule(&e.cuts[0])? {
+    let vs = rule(&cuts[1], order)?;
+    for (u, wu) in rule(&cuts[0], order)? {
         for &(v, wv) in &vs {
-            let s = e.sample([u, v])?;
-            audit.patch(&e.ids, xy, &s)?;
+            let s = sample([u, v])?;
+            audit.patch(ids, xy, &s)?;
             let w = wu * wv * s.det;
             let g = |x: f64| (-((s.xy[0] - x) / (0.25 * (hi - lo))).powi(2)).exp();
             let foundation = 2e4 * g(lo);
             let force = g(hi);
             area += w;
-            for (i, a) in s.basis.iter().enumerate() {
+            let active = s
+                .basis
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| **r != [0.; 3])
+                .collect::<Vec<_>>();
+            for &(i, a) in &active {
+                cap[i] += w * a[2];
                 load[i] += w * a[2] * force;
-                for (j, b) in s.basis.iter().enumerate() {
+                for &(j, b) in &active {
                     bed[i * n + j] += w * a[2] * b[2] * foundation;
                     for r in 0..3 {
                         for c in 0..3 {
@@ -139,17 +163,25 @@ pub fn integrate(
         }
     }
     Ok(Planar {
-        ids: e.ids,
+        ids: ids.to_vec(),
         area,
+        cap,
         load,
         bed,
         m,
     })
 }
-#[derive(Default)]
-pub struct Axial {
-    pub moment: [[[[f64; 2]; 2]; 3]; 3],
-    pub load: [f64; 3],
+pub struct Axial<const N: usize = 3> {
+    pub moment: [[[[f64; 2]; 2]; N]; N],
+    pub load: [f64; N],
+}
+impl<const N: usize> Default for Axial<N> {
+    fn default() -> Self {
+        Self {
+            load: [0.; N],
+            moment: [[[[0.; 2]; 2]; N]; N],
+        }
+    }
 }
 pub fn axial() -> Result<Axial> {
     let mut a = Axial::default();

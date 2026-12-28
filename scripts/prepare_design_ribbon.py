@@ -8,12 +8,13 @@ import subprocess
 from solidcraft_compact_profile import seed
 
 
-def prepare(package, profile, companion):
+def prepare(package, profile, companion, *, handoff=False):
     profile, companion = profile.resolve(), companion.resolve()
     data, settings = profile / "donnees", profile / "reglages"
     for folder in (data, settings, companion):
         folder.mkdir(parents=True, exist_ok=True)
-    seed(settings, update_ribbon=True)
+    if not handoff:
+        seed(settings, update_ribbon=True)
     env = dict(os.environ, XDG_DATA_HOME=str(data), SOLIDCRAFT_SETTINGS_DIR=str(settings))
 
     def command(name, params):
@@ -25,12 +26,13 @@ def prepare(package, profile, companion):
 
     review = command("plugin.install", {"path": str(package.resolve()), "dry_run": True, "replace": True})
     permission = review["permissions"]
-    expected = {"name": "companion", "read": True, "write": True}
-    if (review["id"] != "solidcraft-trivariate" or permission["command_groups"] != ["file"]
+    expected = {"name": "companion", "read": not handoff, "write": True}
+    identity = "solidcraft-fieldcraft" if handoff else "solidcraft-trivariate"
+    if (review["id"] != identity or permission["command_groups"] != ["file"]
             or permission["files"] != [expected] or permission.get("net")):
         raise ValueError("Unexpected permissions in the design ribbon package")
     current = command("plugin.grants", {})["grants"]
-    granted = dict(name="companion", folder=str(companion), read=True, write=True)
+    granted = dict(name="companion", folder=str(companion), read=not handoff, write=True)
     if not any(g["id"] == review["id"] and g["status"] == "current"
                and g["package_hash"] == review["approval"] and g["folders"] == [granted]
                and g["command_groups"] == ["file"] for g in current):
@@ -47,5 +49,6 @@ if __name__ == "__main__":
     parser.add_argument("package", type=Path)
     parser.add_argument("profile", type=Path)
     parser.add_argument("companion", type=Path)
+    parser.add_argument("--fieldcraft-handoff", action="store_true")
     args = parser.parse_args()
-    print(prepare(args.package, args.profile, args.companion))
+    print(prepare(args.package, args.profile, args.companion, handoff=args.fieldcraft_handoff))

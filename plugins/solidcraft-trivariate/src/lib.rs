@@ -46,6 +46,12 @@ impl Guest for Plugin {
         }
         match entry.as_str() {
             "drill" | "boolean" | "chamfer" | "fillet" => ribbon::apply(&entry, &params),
+            "snapshot-timeline" if params["build_placed"] == true => {
+                if params["build_columns"] == true {
+                    return Err(invalid("timeline", "select only one column builder"));
+                }
+                build_placed_timeline()
+            }
             "snapshot-timeline" if params["build_columns"] == true => build_column_timeline(),
             "snapshot-timeline" => snapshot_timeline(),
             "show-sketch-stage" => set_sketch_stage(&params, true),
@@ -100,6 +106,51 @@ fn validate_timeline_export(export: &Value) -> Result<(), PluginError> {
         return Err(invalid("timeline", "host export did not return a script"));
     }
     Ok(())
+}
+
+/// Keep the placed candidate separate from the current host operand.
+/// Do not publish a displaced shape without the full contact record.
+fn build_placed_timeline() -> Result<String, PluginError> {
+    use solidcraft_trivariate::{
+        json::parse,
+        section_patches::{columns::placed_cells_wide, floor_history::FloorRound},
+    };
+    let raw = commands::run("timeline.export_script", "{}")?;
+    validate_timeline_export(&serde_json::from_str(&raw).map_err(|e| invalid("timeline", e))?)?;
+    let export = parse(&raw).map_err(|e| invalid("timeline", e))?;
+    let split = FloorRound::split(&export).map_err(|e| invalid("finish history", e))?;
+    let source = split.as_ref().map_or(&export, |(prefix, _)| prefix);
+    let (answer, contacts) =
+        placed_cells_wide(source, None).map_err(|e| invalid("placed columns", e))?;
+    if !contacts.is_empty() {
+        return Err(invalid(
+            "placed columns",
+            "host review requires undisplaced contacts",
+        ));
+    }
+    let finished = split.is_some();
+    let candidate = match split {
+        Some((_, edit)) => edit
+            .apply(&answer.body)
+            .map_err(|e| invalid("floor finish", e))?,
+        None => answer.body,
+    };
+    candidate
+        .validate_interface_orientation()
+        .map_err(|e| invalid("orientation", e))?;
+    let step = candidate
+        .export_step_wide()
+        .map_err(|e| invalid("step", e))?;
+    let body = candidate.to_json().to_string();
+    files::write_file(GRANT, "placed.body.json", body.as_bytes())?;
+    files::write_file(GRANT, "placed.step", step.as_bytes())?;
+    files::write_file(GRANT, "placed.timeline.json", raw.as_bytes())?;
+    Ok(json!({
+        "timeline": "placed.timeline.json", "body": "placed.body.json", "step": "placed.step",
+        "parents": candidate.parents.len(), "floor_finishes":finished,
+        "host_verified": false, "analysis_admitted": false
+    })
+    .to_string())
 }
 
 /// Export a candidate without editing the host body or the native operand.

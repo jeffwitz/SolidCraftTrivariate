@@ -8,6 +8,7 @@ type Piece = (Line, Interval);
 type Links = BTreeMap<Line, Vec<(Interval, Line, Interval)>>;
 type Marks = BTreeMap<Line, BTreeSet<Q>>;
 pub struct Segment {
+    pub domain: Interval,
     pub range: [f64; 2],
     pub ids: Vec<usize>,
     pub weights: Vec<f64>,
@@ -54,6 +55,14 @@ fn graph(body: &WideNurbsBody, cells: &[Cell]) -> Result<(Links, Marks)> {
             z.clone(),
         ))
     };
+    // Wall selections may terminate inside a native span. Carry their
+    // endpoints through the same oriented closure as volume interfaces.
+    for wall in &body.boundary_regions {
+        if wall.region.axis < 2 {
+            let (line, range, _, _) = face(&wall.region)?;
+            marks.get_mut(&line).ok_or("lost wall trace")?.extend(range);
+        }
+    }
     for link in &body.interfaces {
         let (l, a, z, x) = face(&link.first)?;
         let (r, mut b, w, y) = face(&link.second)?;
@@ -135,7 +144,7 @@ fn orient(
     Ok(())
 }
 // Interpolate the homogeneous polynomial at a trace station exactly.
-fn sample(c: &Cell, s: usize, p: usize, x: &Q) -> H {
+pub(crate) fn sample(c: &Cell, s: usize, p: usize, x: &Q) -> H {
     let t = x * int(p as i128);
     let mut h = std::array::from_fn(|_| int(0));
     for i in 0..=p {
@@ -216,6 +225,7 @@ impl Traces {
                         out.shared += 1
                     }
                     edge.push(Segment {
+                        domain: t,
                         range,
                         ids,
                         weights: common.iter().map(real).collect(),

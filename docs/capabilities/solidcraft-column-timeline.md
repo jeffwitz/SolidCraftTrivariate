@@ -19,8 +19,8 @@ All prior offline modes remain explicit. Use a fresh stem per run.
 
 - One active stock starting at z = 0. Literal vertical boxes, cylinders
   and signed distance extrusions of one XY origin or offset sketch.
-  The latter uses all profiles, one ordered line loop with shared point
-  indices or one circle, excluding construction curves. The exported
+  The latter uses all profiles, ordered closed loops of lines and CCW arcs
+  with shared endpoint indices, or circles, excluding construction curves. The exported
   point positions are the snapshot. No constraint solver is run.
 - A top addition starts on the stock cap. Cuts are within stock height
   or through raised material. The column operator checks interval
@@ -41,3 +41,51 @@ All prior offline modes remain explicit. Use a fresh stem per run.
   Host comparison and actual two-direction analysis admission remain separate.
   No mechanical solve. Tests use three actual SolidCraft 0.63 exports,
   the public decimal pair and 50 seeded transformed block histories.
+
+## Terminal floor history in the placed export
+
+For the optional placed command check design omissions, preserve the
+complete raw timeline and replay the ordered active suffix with
+[the floor operator](compact-floor-round.md). The sharp prefix alone
+must satisfy the undisplaced contact rule. A rejected finish never
+falls back to the sharp prefix. Only an accepted body reaches STEP
+and the file writes. The response flag floor_finishes identifies
+successful replay. The native operand, default snapshot, constant-radius
+host controls and analysis status are unchanged. Geometric admissibility,
+tolerance and generated pose/refusal tests belong to the same kernel
+used offline. This adapter does not infer a radius law.
+
+Run `python3 tests/regressions/closed_arc_columns/rolling_plugin.py COMPONENT FRESH_DIRECTORY`
+for ordered host histories alongside the standard installed cases.
+Use the same installed command for a design without a terminal edit.
+
+## Explicit active placed export
+
+On the review branch, pass {"build_placed":true} to snapshot-timeline.
+The existing command still exports the original snapshot by default.
+Combining the two build options refuses. On the active timeline use
+the same checked wide constructor as wide_columns --placed. Require
+an empty displacement record, verified orientation and a successful
+split-edge STEP export before writing placed.body.json, placed.step
+and placed.timeline.json into the companion grant. Treat this as a
+candidate. The response explicitly withholds host verification and
+analysis admission. Never reuse any files on command failure. A write
+failure can leave partial files. No design edits, promotion, parameter
+refitting, route switch or budget override.
+
+Build for wasm32-unknown-unknown and wrap the component as described in
+the plugin README. Use tests/regressions/closed_arc_columns/installed_plugin.py
+with the component, a directory containing the six public .sc study
+designs and a fresh stage directory. It exercises the host's actual
+timeline.export_script and tests all three companion outputs.
+The generated geometry, invariance, material and near-miss checks
+are shared with the placed operator. The installed FieldCraft companion
+independently rebuilds from the saved revision. It never trusts a candidate
+left by an earlier invocation.
+
+The full installed suite must also supply parameters for the seven
+tree entries. With no selected history row they must reject the request
+before editing. The source-sketch.sc control already contains one solid
+(552 mm³ from solidcraft-cli run). Check the missing-selection diagnostic
+and preserve that body count. This exercises the missing-selection path
+only. It does not validate successful desktop history edits.

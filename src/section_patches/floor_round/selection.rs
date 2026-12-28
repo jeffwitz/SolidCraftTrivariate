@@ -85,12 +85,21 @@ impl Span {
     }
 }
 
+// Only an end of an isolated straight run can meet a previous planar cut.
+// A tangent continuation, two ends on the same point or an arc is not a tip.
+#[derive(Clone)]
+struct Tip {
+    normal: XY,
+    first: bool,
+}
+type Ends = BTreeMap<XY, Option<Tip>>;
+
 fn chain(
     body: &WideNurbsBody,
     e: &Edit,
     ids: &BTreeSet<usize>,
     p: &Pick,
-) -> Result<(BTreeSet<usize>, BTreeSet<XY>)> {
+) -> Result<(BTreeSet<usize>, Ends)> {
     let axis = e.frame.axes[2];
     let bottom = format!(
         "{}{}",
@@ -108,6 +117,7 @@ fn chain(
     let (charts, _) = junction::charts(body, e)?;
     let mut at: BTreeMap<End, BTreeSet<usize>> = BTreeMap::new();
     let mut links = BTreeMap::new();
+    let mut straight = BTreeSet::new();
     let mut hit = BTreeSet::new();
     for &id in ids {
         let w = &body.boundary_regions[id];
@@ -127,7 +137,10 @@ fn chain(
             if span.matches(w, e, p) {
                 hit.insert(id);
             }
-            for (x, n) in span.ends {
+            for (i, (x, n)) in span.ends.into_iter().enumerate() {
+                if span.circle.is_none() {
+                    straight.insert((id, x.clone(), i == 0));
+                }
                 require(
                     points
                         .insert(x.clone(), n.clone())
@@ -157,11 +170,58 @@ fn chain(
         hit.is_subset(&found) && (p.at.is_some() || &found == ids),
         "ambiguous floor edge witness",
     )?;
-    let endpoints = found
-        .iter()
-        .flat_map(|i| links[i].iter().map(|(x, _)| x.clone()))
-        .collect();
+    let mut endpoints = Ends::new();
+    for &id in &found {
+        for (x, n) in &links[&id] {
+            let tip = [true, false]
+                .into_iter()
+                .find(|&first| straight.contains(&(id, x.clone(), first)))
+                .map(|first| Tip {
+                    normal: n.clone(),
+                    first,
+                });
+            endpoints
+                .entry(x.clone())
+                .and_modify(|t| *t = None)
+                .or_insert(tip);
+        }
+    }
     Ok((found, endpoints))
+}
+
+// Keep the physical setback of the earlier plane. Following a round can
+// roll into the upright edge even for two identical radii.
+fn incident(
+    x: &XY,
+    old: &(Finish, Option<Tip>),
+    tip: &Option<Tip>,
+    f: &Finish,
+    p: &Pick,
+    e: &Edit,
+) -> Result<()> {
+    let (a, b) = match (&old.1, tip) {
+        (Some(a), Some(b)) if a.first != b.first => (a, b),
+        _ => return Err("expected two terminating straight edges"),
+    };
+    let (u, v) = (&a.normal, &b.normal);
+    let dot = |u: &XY, v: &XY| &u[0] * &v[0] + &u[1] * &v[1];
+    let det = &u[0] * &v[1] - &u[1] * &v[0];
+    require(
+        dot(u, v).is_zero() && det.is_positive() != a.first,
+        "expected a convex right angle in the recess",
+    )?;
+    require(
+        old.0.bevel,
+        "a previous fillet can propagate onto the upright corner",
+    )?;
+    let size = rational(old.0.size);
+    require(
+        size >= rational(f.size),
+        "later finish exceeds the incident bevel",
+    )?;
+    let at = p.at.as_ref().ok_or("missing surviving edge witness")?;
+    let delta = std::array::from_fn(|i| &at[e.frame.axes[i]] - &x[i]);
+    require(dot(&delta, u) > size, "witness removed by earlier bevel")
 }
 
 /// Resolve each prefix on the original supported half-edges. Never run
@@ -171,23 +231,29 @@ pub(in super::super) fn replay(
     edits: &[(Finish, Vec<Pick>)],
 ) -> Result<WideNurbsBody> {
     let mut selected = BTreeMap::new();
-    let mut occupied = BTreeSet::new();
+    let mut occupied = BTreeMap::new();
+    let mut shared = false;
     let mut reference: Option<Edit> = None;
     let mut result = None;
     for (finish, picks) in edits {
         let mut requested = BTreeSet::new();
         let mut complete = None;
-        let mut points = BTreeSet::new();
+        let mut points = BTreeMap::new();
         for pick in picks {
             let name = floor(body, pick)?;
             let (e, _) = context(body, name, &finish.operation, finish.size)?;
             let ids = junction::walls(body, &e, name)?;
             let (group, ends) = chain(body, &e, &ids, pick)?;
-            require(
-                occupied.is_disjoint(&ends),
-                "successive finishes meet on an already changed corner",
-            )?;
-            points.extend(ends);
+            for (x, tip) in ends {
+                if let Some(old) = occupied.get(&x) {
+                    incident(&x, old, &tip, finish, pick, &e)?;
+                    shared = true;
+                }
+                points
+                    .entry(x)
+                    .and_modify(|v: &mut (Finish, Option<Tip>)| v.1 = None)
+                    .or_insert((finish.clone(), tip));
+            }
             if group == ids && !finish.bevel {
                 complete = Some(name);
             }
@@ -208,10 +274,11 @@ pub(in super::super) fn replay(
             if let Some(name) = complete.filter(|_| edits.len() == 1 && picks.len() == 1) {
                 round_floor(body, name, &finish.operation, finish.size)?
             } else {
-                junction::build(
+                junction::assemble(
                     body,
                     reference.as_ref().ok_or("empty selection")?,
                     &selected,
+                    shared,
                 )?
             },
         );

@@ -532,3 +532,135 @@ fn public_separate_annular_edits() {
             == Ok(operation)));
     }
 }
+
+// The second edge stops against an earlier plane. Independent equations
+// in the original coordinates also cover the shared part of each face.
+fn check_bevel_pair(
+    b: &WideNurbsBody,
+    scale: i32,
+    axis: usize,
+    offset: [i32; 3],
+    a: i32,
+    d: i32,
+    bevel: bool,
+) {
+    let pose = |p: [i32; 3]| {
+        let mut x = offset;
+        for i in 0..3 {
+            x[(i + axis) % 3] += scale * p[i];
+        }
+        x
+    };
+    let mut body = b.clone();
+    for p in &mut body.parents {
+        for h in &mut p.controls {
+            let g = *h;
+            for i in 0..3 {
+                let j = (i + axis) % 3;
+                h[j] = i128::from(scale) * g[i] + i128::from(offset[j]) * g[3];
+            }
+        }
+    }
+    body.parents.reverse();
+    body.boundary_regions.reverse();
+    let names = ["x", "y", "z"];
+    let left = format!("F2:-{}|F2:-{}", names[axis], names[(axis + 2) % 3]);
+    let back = format!(
+        "F2:+{}|F2:-{}",
+        names[(axis + 1) % 3],
+        names[(axis + 2) % 3]
+    );
+    let out = suffix(&[
+        op(
+            7,
+            true,
+            &(a * scale).to_string(),
+            &[(&left, pose([20, 25, 4]))],
+        ),
+        op(
+            12,
+            bevel,
+            &(d * scale).to_string(),
+            &[(&back, pose([40, 35, 4]))],
+        ),
+    ])
+    .apply(&body)
+    .unwrap();
+    assert_eq!(out.interfaces, b.interfaces);
+    assert_eq!(out.parents.len(), b.parents.len());
+    let mut seen = [false; 2];
+    for f in &out.boundary_regions {
+        let first = match f.lineage.field("operation_id").and_then(Json::text) {
+            Ok("feature-7") => true,
+            Ok("feature-12") => false,
+            _ => continue,
+        };
+        seen[usize::from(first)] = true;
+        let r = &f.region;
+        let p = out.parents.iter().find(|p| p.id == r.parent_id).unwrap();
+        for t in [rat(0, 1), rat(2, 5), rat(1, 1)] {
+            for z in [r.domain[1][0], mean(r.domain[1]), r.domain[1][1]] {
+                let mut u = [rat(i128::from(r.upper), 1); 3];
+                u[1 - r.axis] = t;
+                u[2] = z;
+                let x = p.evaluate(u).unwrap().point;
+                let [x, y, z]: [f64; 3] = std::array::from_fn(|i| {
+                    let j = (i + axis) % 3;
+                    (x[j].to_f64().unwrap() - f64::from(offset[j])) / f64::from(scale)
+                });
+                let (h, u, v) = (z - 4., x - 20., 35. - y);
+                let error = if first {
+                    h + u - f64::from(a)
+                } else if bevel {
+                    h + v - f64::from(d)
+                } else {
+                    let rad = f64::from(d);
+                    (h - rad).hypot(v - rad) - rad
+                };
+                assert!(error.abs() < 1e-10);
+                assert!(u + h >= f64::from(a) - 1e-10);
+            }
+        }
+    }
+    assert!(seen.into_iter().all(|v| v));
+}
+
+#[test]
+fn public_ordered_bevel_corners() {
+    let b = built(RECT);
+    for (a, d, bevel) in [(1, 1, true), (2, 1, true), (2, 1, false)] {
+        check_bevel_pair(&b, 1, 0, [0; 3], a, d, bevel);
+        check_bevel_pair(&b, 2, 1, [3, -5, 9], a, d, bevel);
+    }
+    let before = b.to_json();
+    for (first, size, x) in [(false, "1", 40), (true, "3", 40), (true, "1", 21)] {
+        let pair = [
+            op(7, first, "2", &[("F2:-x|F2:-z", [20, 25, 4])]),
+            op(12, first, size, &[("F2:+y|F2:-z", [x, 35, 4])]),
+        ];
+        assert!(suffix(&pair).apply(&b).is_err());
+    }
+    assert_eq!(before, b.to_json());
+}
+#[test]
+fn generated_ordered_bevel_corners() {
+    let b = built(RECT);
+    let mut seed = 20261228u64;
+    let mut next = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 32) as u32
+    };
+    for _ in 0..50 {
+        let a = 1 + (next() % 4) as i32;
+        let d = 1 + (next() % a as u32) as i32;
+        check_bevel_pair(
+            &b,
+            1 + (next() % 5) as i32,
+            (next() % 3) as usize,
+            std::array::from_fn(|_| (next() % 201) as i32 - 100),
+            a,
+            d,
+            next() % 2 == 0,
+        );
+    }
+}

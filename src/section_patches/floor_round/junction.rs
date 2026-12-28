@@ -148,8 +148,9 @@ impl Plan {
         c: &Chart,
         r: &BoundaryRegion,
         finish: Option<&Finish>,
+        cuts: &Cuts,
     ) -> Result<()> {
-        let size = finish.map_or_else(|| q(0), |f| rational(f.size));
+        let size = finish.map_or_else(|| q(0), |f| (rational(f.size) - &cuts.at).max(q(0)));
         let bevel = finish.is_some_and(|f| f.bevel);
         for ids in c.spans(r)? {
             let ctrl: Vec<_> = ids
@@ -163,25 +164,40 @@ impl Plan {
                 .map(|(n, h)| n.clone().map(|x| x / &h[2]))
                 .collect();
             let line = dirs.iter().all(|n| n == &dirs[0]);
-            for (i, normal) in ids.into_iter().zip(dirs) {
+            for ((i, normal), h) in ids.into_iter().zip(dirs).zip(&ctrl) {
                 let k = c.start + i;
                 let unit = Row::from([(k, q(1))]);
                 self.rim.impose(unit.clone(), [q(1)])?;
-                let heights = if bevel { &size / q(2) } else { q(0) };
+                let rise = cuts.first.as_ref().unwrap_or(&size);
+                let base = cuts.first.as_ref().unwrap_or(&e.radius);
+                let meets_round = bevel && cuts.rounds.contains(&affine(h));
+                require(
+                    !meets_round || line,
+                    "round termination requires a straight bevel",
+                )?;
+                let heights = if bevel && !meets_round {
+                    rise / q(2)
+                } else {
+                    q(0)
+                };
                 if finish.is_some() {
                     self.rise
-                        .impose(unit, [heights - &e.radius / q(2), &size - &e.radius])?;
+                        .impose(unit, [&heights - base / q(2), rise - base])?;
                 }
-                let shift = |s: Q| [s.clone(), if bevel { s / q(2) } else { q(0) }];
+                let shift = |v: Q| {
+                    [
+                        &v * &size,
+                        if bevel { v * (&size - &heights) } else { q(0) },
+                    ]
+                };
                 if line {
                     self.xy.impose(
                         Row::from([(2 * k, normal[0].clone()), (2 * k + 1, normal[1].clone())]),
-                        shift(size.clone()),
+                        shift(q(1)),
                     )?;
                 } else {
                     for (j, v) in normal.into_iter().enumerate() {
-                        self.xy
-                            .impose(Row::from([(2 * k + j, q(1))]), shift(v * &size))?;
+                        self.xy.impose(Row::from([(2 * k + j, q(1))]), shift(v))?;
                     }
                 }
             }
@@ -218,14 +234,24 @@ pub(super) fn charts<'a>(
     Ok((c, start))
 }
 
-fn roll(c: &Chart, e: &Edit, xy: &[[Q; 2]], rim: &[[Q; 1]], rise: &[[Q; 2]]) -> Result<Parent> {
+fn roll(
+    c: &Chart,
+    e: &Edit,
+    xy: &[[Q; 2]],
+    rim: &[[Q; 1]],
+    rise: &[[Q; 2]],
+    layers: &[Layer],
+) -> Result<Parent> {
     let p = c.p;
     let (mut degrees, mut shape, mut knots) = (p.degrees, p.shape, p.knots.clone());
     if c.tall {
         degrees[2] = 2;
-        shape[2] = 7;
+        shape[2] = 5 + 2 * layers.len();
         knots[2] = vec![Ratio::zero(); 3];
-        knots[2].extend([e.contact, e.contact, e.end, e.end]);
+        knots[2].extend([e.contact, e.contact]);
+        for layer in layers {
+            knots[2].extend([layer.knot; 2]);
+        }
         knots[2].extend([Ratio::one(); 3]);
     }
     let drop = e.radius.clone().min((&e.floor - &e.base) / q(2));
@@ -243,18 +269,30 @@ fn roll(c: &Chart, e: &Edit, xy: &[[Q; 2]], rim: &[[Q; 1]], rise: &[[Q; 2]]) -> 
         let base = e.frame.point(&h, &e.base);
         if c.tall {
             let foot = moved(0, &(&e.floor - &drop * (q(1) - &rim[k][0])));
-            let mid = moved(1, &(&e.floor + &e.radius / q(2) + &rise[k][0]));
-            let end = times(&e.frame.point(&h, &(&e.floor + &e.radius + &rise[k][1])), 2);
+            let mid = moved(1, &(&e.floor + &layers[0].height / q(2) + &rise[k][0]));
             let top = times(&e.frame.point(&h, &e.top), 2);
-            net.extend([
-                base.clone(),
-                blend(&base, &foot),
-                foot,
-                mid,
-                end.clone(),
-                blend(&end, &top),
-                top,
-            ]);
+            let mut last = mid.clone();
+            net.extend([base.clone(), blend(&base, &foot), foot, mid]);
+            for (j, layer) in layers.iter().enumerate() {
+                let z = if j == 0 {
+                    &e.floor + &layer.height + &rise[k][1]
+                } else {
+                    &e.floor + &layer.height
+                };
+                let mut a = h.clone();
+                if let Some(step) = &layer.offset {
+                    for d in 0..2 {
+                        a[d] += &step[2 * k + d][0] * &h[2];
+                    }
+                }
+                let end = times(&e.frame.point(&a, &z), 2);
+                if j > 0 {
+                    net.push(blend(&last, &end));
+                }
+                net.push(end.clone());
+                last = end;
+            }
+            net.extend([blend(&last, &top), top]);
         } else {
             let foot = moved(0, &e.floor);
             for &t in &knots[2][1..=p.shape[2]] {
@@ -362,16 +400,135 @@ fn separate_stops(
     Ok(out)
 }
 
+// Each incident plane has inset max(distance - h, 0). Synchronize the
+// physical heights at which these slopes change. Only the lowest band
+// can contain a round. Its neighbor uses the same height controls there.
+struct Cuts {
+    first: Option<Q>,
+    rounds: BTreeSet<XY>,
+    at: Q,
+}
+struct Layer {
+    height: Q,
+    knot: Ratio,
+    offset: Option<Vec<[Q; 2]>>,
+}
+fn stations(e: &Edit, selected: &BTreeMap<usize, Finish>, shared: bool) -> Result<Vec<Layer>> {
+    let steps: BTreeSet<_> = if shared {
+        selected.values().map(|f| rational(f.size)).collect()
+    } else {
+        BTreeSet::from([e.radius.clone()])
+    };
+    let first = steps.first().ok_or("missing finish size")?;
+    require(
+        !shared
+            || selected
+                .values()
+                .all(|f| f.bevel || rational(f.size) == *first),
+        "incident rounds require one common lowest band",
+    )?;
+    steps
+        .into_iter()
+        .map(|height| {
+            let knot = stored_ratio((&e.floor + &height - &e.base) / (&e.top - &e.base))
+                .map_err(|_| "station overflow")?;
+            Ok(Layer {
+                height,
+                knot,
+                offset: None,
+            })
+        })
+        .collect()
+}
+fn constraints(
+    body: &WideNurbsBody,
+    e: &Edit,
+    c: &BTreeMap<String, Chart>,
+    selected: &BTreeMap<usize, Finish>,
+    cuts: &Cuts,
+) -> Result<Plan> {
+    let mut plan = Plan::default();
+    for (id, w) in body.boundary_regions.iter().enumerate() {
+        let r = &w.region;
+        if r.axis == 2 {
+            continue;
+        }
+        let a = &c[&r.parent_id];
+        if a.tall && r.domain[1] == [e.contact, Ratio::one()] {
+            plan.wall(e, a, r, selected.get(&id), cuts)?;
+        } else {
+            // The exterior and through walls must stay fixed.
+            for ids in a.spans(r)? {
+                for i in ids {
+                    for d in 0..2 {
+                        plan.xy
+                            .impose(Row::from([(2 * (a.start + i) + d, q(1))]), [q(0), q(0)])?;
+                    }
+                }
+            }
+        }
+    }
+    plan.join(c, body)?;
+    Ok(plan)
+}
+
+fn bands(
+    body: &WideNurbsBody,
+    e: &Edit,
+    c: &BTreeMap<String, Chart>,
+    selected: &BTreeMap<usize, Finish>,
+    size: usize,
+    shared: bool,
+) -> Result<(Plan, Vec<Layer>)> {
+    let mut layers = stations(e, selected, shared)?;
+    let mut cuts = Cuts {
+        first: shared.then(|| layers[0].height.clone()),
+        rounds: BTreeSet::new(),
+        at: q(0),
+    };
+    if shared {
+        for (&id, f) in selected {
+            if f.bevel {
+                continue;
+            }
+            let r = &body.boundary_regions[id].region;
+            let a = &c[&r.parent_id];
+            for i in a.spans(r)?.into_iter().flatten() {
+                cuts.rounds
+                    .insert(affine(&e.frame.xy(a.p.controls[i * a.p.shape[2]])));
+            }
+        }
+    }
+    let plan = constraints(body, e, c, selected, &cuts)?;
+    for layer in &mut layers {
+        if layer.height == e.radius {
+            break;
+        }
+        cuts.at = layer.height.clone();
+        let step = constraints(body, e, c, selected, &cuts)?;
+        layer.offset = Some(step.xy.solve(2 * size));
+    }
+    Ok((plan, layers))
+}
+
 pub(super) fn build(
     body: &WideNurbsBody,
     e: &Edit,
     selected: &BTreeMap<usize, Finish>,
 ) -> Result<WideNurbsBody> {
+    assemble(body, e, selected, false)
+}
+pub(super) fn assemble(
+    body: &WideNurbsBody,
+    e: &Edit,
+    selected: &BTreeMap<usize, Finish>,
+    shared: bool,
+) -> Result<WideNurbsBody> {
     require(!selected.is_empty(), "no selected wall")?;
     let refined = separate_stops(body, e, selected)?;
     let body = &refined;
     let (c, size) = charts(body, e)?;
-    let mut plan = Plan::default();
+    let (plan, layers) = bands(body, e, &c, selected, size, shared)?;
     let mut out = body.clone();
     let mut extra = vec![];
     for (id, w) in out.boundary_regions.iter_mut().enumerate() {
@@ -381,11 +538,19 @@ pub(super) fn build(
         }
         let a = &c[&r.parent_id];
         if a.tall && r.domain[1] == [e.contact, Ratio::one()] {
-            plan.wall(e, a, r, selected.get(&id))?;
             if let Some(s) = selected.get(&id) {
                 let mut piece = w.clone();
-                piece.region.domain[1][1] = e.end;
-                w.region.domain[1][0] = e.end;
+                let end = if shared {
+                    layers
+                        .iter()
+                        .find(|l| l.height == rational(s.size))
+                        .ok_or("no station")?
+                        .knot
+                } else {
+                    e.end
+                };
+                piece.region.domain[1][1] = end;
+                w.region.domain[1][0] = end;
                 let role = if s.bevel {
                     "floor_chamfer"
                 } else {
@@ -399,28 +564,17 @@ pub(super) fn build(
                 piece.metadata = object([("source_face", Json::String(w.feature.clone()))]);
                 extra.push(piece);
             }
-        } else {
-            // The exterior and through walls must stay fixed.
-            for ids in a.spans(r)? {
-                for i in ids {
-                    for d in 0..2 {
-                        plan.xy
-                            .impose(Row::from([(2 * (a.start + i) + d, q(1))]), [q(0), q(0)])?;
-                    }
-                }
-            }
         }
     }
     require(
         extra.len() == selected.len(),
         "unknown or incomplete floor support",
     )?;
-    plan.join(&c, body)?;
     let xy = plan.xy.solve(2 * size);
     let rim = plan.rim.solve(size);
     let rise = plan.rise.solve(size);
     for p in &mut out.parents {
-        *p = roll(&c[&p.id], e, &xy, &rim, &rise)?;
+        *p = roll(&c[&p.id], e, &xy, &rim, &rise, &layers)?;
     }
     out.boundary_regions.extend(extra);
     out.validate_structure()?;

@@ -71,8 +71,7 @@ The directions of Cartesian wall names must agree with the tool normals.
 A missing witness is admissible only when the matching wall carries the
 whole tangent loop. Walk shared endpoints with the same oriented normal.
 A sharp turn terminates propagation. Select adjacent edges together for
-a common miter. Separate operations may not reuse a wall or meet at a
-previously changed vertex. Reject a selected region that straddles a
+a common miter. Separate operations may not reuse a wall. Only the incident plane rule below permits meeting a previously changed vertex. Reject a selected region that straddles a
 sharp turn. A new edge created by an earlier fillet is outside the contract.
 
 Resolve every operation on the immutable original complex and check every
@@ -94,6 +93,35 @@ followed by an output stem. The six-argument form still consumes an
 audited sharp body and a full floor selection. Use the named tests
 public_ordered_finishes and public_separate_annular_edits for transformed
 histories, distinct distances, partial chains, repeats and ambiguous picks.
+
+## Incident plane in a later operation
+
+Recover the independent setback construction from selective stock edges
+on the common height of a recess. The first operation must be a symmetric
+bevel. Require two terminating straight spans making a convex right angle
+inside the recess. Require a witness on the surviving edge, strictly beyond
+the first setback. A later bevel or round may reach at most that setback.
+When operations meet, any rounds must share the smallest selected size.
+The names of both operations survive. No tolerances are consumed.
+
+For a bevel of size b, the inward displacement at height h is
+max(b − h, 0). Collect the positive break heights in order. At each,
+solve the same coupled trace equations with the remaining displacements.
+Interpolate linearly between successive upper stations. On the first
+band at a round contact, use the round's exact quadratic height controls
+for both faces. The adjacent plane then satisfies inset + height = b
+identically. The first band uses its own height even inside unselected
+blocks. Each named face stops at its own knot. The CAD partition remains
+unchanged. The mixed contact can have a certified isolated vertex.
+
+Run the named public_ordered_bevel_corners test for material-side plane
+and circle equations, a rotated and scaled copy, and atomic refusals.
+Seed 20261228 defines 50 additional cases in generated_ordered_bevel_corners.
+The directed OCCT checks used two bevels of sizes (1,1) and (2,1) mm
+and a bevel followed by a round with the same two size pairs.
+A prior round can introduce a vertical treatment plus a spherical, conical
+or spline corner on replay. The unoriented union of the old edge names
+would lose the distinction. Refuse that case before constructing a miter.
 
 ## Geometry and regularity
 

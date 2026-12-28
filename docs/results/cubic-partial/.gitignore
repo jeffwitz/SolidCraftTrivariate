@@ -1,0 +1,5 @@
+*.json
+*.npz
+*.step
+*.txt
+*.log

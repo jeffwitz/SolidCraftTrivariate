@@ -1,0 +1,9 @@
+M6 {'loops': [[[0, 0], [136, 0], [136, 116], [0, 116]], [[18, 13], [48, 13], [48, 40], [41, 40], [41, 20], [25, 20], [25, 40], [18, 40]], [[86, 58], [113, 62], [110, 97], [90, 96]]], 'H': 16, 'L': 136, 'D': 116, 'V': 230872.0}
+matching Err("view parameter overflow on parent patch2_layer0 axis 1")
+M6 0 parents 8 spans 15
+M6: BodyStructure { parents: 8, spans: 15, controls: 86, compared_interface_cells: 12 } tensor closure Err("view parameter overflow on parent patch2_layer0 axis 1")
+M6 {"Regular": 15}
+M6 no matching control
+M6 [{'group': 0, 'interfaces': 9, 'boundary': 19}]
+M6 shape 1 1 True True
+M6 {'step': 230871.9999999999, 'native_step': 230872.00000000003, 'missing': 0.0, 'extra': 0.0, 'bbox': [[68.0, 58.0, 8.0, 136.0, 116.0, 16.0], [68.0, 58.0, 8.0, 136.0, 116.0, 16.0]]}

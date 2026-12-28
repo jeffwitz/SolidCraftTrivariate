@@ -1,0 +1,8 @@
+# Local replay outputs. Keep the compact table and the analytic control inputs.
+*.npz
+*.step
+*.log
+*.json
+!controls/*.body.json
+*.wall.csv
+rails.png

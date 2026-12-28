@@ -177,5 +177,10 @@ pub(super) fn evaluate(edit: &FloorRound, body: &WideNurbsBody) -> Result<WideNu
         }
         return replay(&rounded, &edit.edits[1..], false, None);
     }
-    replay(body, &edit.edits, false, None)
+    match replay(body, &edit.edits, false, None) {
+        Err(original) if edit.edits.len() == 1 => {
+            super::super::floor_round::connected(body, first, picks).map_err(|_| original)
+        }
+        result => result,
+    }
 }

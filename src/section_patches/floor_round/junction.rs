@@ -157,7 +157,7 @@ impl Plan {
                 .iter()
                 .map(|&i| e.frame.xy(c.p.controls[i * c.p.shape[2]]))
                 .collect();
-            let d = normals(&ctrl, ctrl.len() - 1, &size)?;
+            let d = oriented_normals(&ctrl, ctrl.len() - 1, &size, true)?;
             let dirs: Vec<XY> = d
                 .iter()
                 .zip(&ctrl)
@@ -215,7 +215,7 @@ pub(super) fn charts<'a>(
     for p in &body.parents {
         let h = e.frame.heights(p)?;
         require(
-            h[0] == e.base && (h[1] == e.floor || h[1] == e.top),
+            h[0] == e.base && (h[1] == e.floor || h[1] > &e.floor + &e.radius),
             "inconsistent floor levels",
         )?;
         c.insert(
@@ -223,7 +223,7 @@ pub(super) fn charts<'a>(
             Chart {
                 p,
                 start: 0,
-                tall: h[1] == e.top,
+                tall: h[1] != e.floor,
             },
         );
     }
@@ -244,13 +244,16 @@ fn roll(
 ) -> Result<Parent> {
     let p = c.p;
     let (mut degrees, mut shape, mut knots) = (p.degrees, p.shape, p.knots.clone());
+    let height = e.frame.heights(p)?[1].clone();
+    let fraction =
+        |z: &Q| stored_ratio((z - &e.base) / (&height - &e.base)).map_err(|_| "station overflow");
     if c.tall {
         degrees[2] = 2;
         shape[2] = 5 + 2 * layers.len();
         knots[2] = vec![Ratio::zero(); 3];
-        knots[2].extend([e.contact, e.contact]);
+        knots[2].extend([fraction(&e.floor)?; 2]);
         for layer in layers {
-            knots[2].extend([layer.knot; 2]);
+            knots[2].extend([fraction(&(&e.floor + &layer.height))?; 2]);
         }
         knots[2].extend([Ratio::one(); 3]);
     }
@@ -270,7 +273,7 @@ fn roll(
         if c.tall {
             let foot = moved(0, &(&e.floor - &drop * (q(1) - &rim[k][0])));
             let mid = moved(1, &(&e.floor + &layers[0].height / q(2) + &rise[k][0]));
-            let top = times(&e.frame.point(&h, &e.top), 2);
+            let top = times(&e.frame.point(&h, &height), 2);
             let mut last = mid.clone();
             net.extend([base.clone(), blend(&base, &foot), foot, mid]);
             for (j, layer) in layers.iter().enumerate() {
@@ -308,15 +311,23 @@ fn roll(
 }
 
 pub(super) fn walls(body: &WideNurbsBody, e: &Edit, floor: &str) -> Result<BTreeSet<usize>> {
+    let selected = body
+        .boundary_regions
+        .iter()
+        .filter(|w| w.feature == floor && w.region.axis == 2 && w.region.upper)
+        .map(|w| w.region.parent_id.clone())
+        .collect();
+    walls_at(body, e, &selected)
+}
+pub(super) fn walls_at(
+    body: &WideNurbsBody,
+    e: &Edit,
+    selected: &BTreeSet<String>,
+) -> Result<BTreeSet<usize>> {
     let mut ids = BTreeSet::new();
     for a in &body.interfaces {
         for (lo, hi) in [(&a.first, &a.second), (&a.second, &a.first)] {
-            if !body.boundary_regions.iter().any(|w| {
-                w.feature == floor
-                    && w.region.parent_id == lo.parent_id
-                    && w.region.axis == 2
-                    && w.region.upper
-            }) {
+            if !selected.contains(&lo.parent_id) {
                 continue;
             }
             if hi.domain[1] != [Ratio::zero(), e.contact] {

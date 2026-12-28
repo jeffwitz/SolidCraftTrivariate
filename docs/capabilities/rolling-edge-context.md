@@ -25,6 +25,7 @@ similarity copies exercise predicates, they do not measure coverage.
 | Joined angle bracket with a transverse hole, reopened in FieldCraft | Accepted | Single output identity retained, clamped bore balances the end load |
 | Changed or multiple output names in a regenerated join | Refused | Cannot verify a unique unchanged output |
 | Named upper stock edge, four pocket uprights, then a bottom round | Accepted | Paired replay checks the world-frame support, pressure and reaction |
+| Connected recess across two cap owners, separate recess depths and a cylindrical boss foot | Accepted | Exact support continuation, signed radial offset and common physical band heights |
 | Two separated Cartesian bore directions on a block or bracket | Accepted | A clear planar stock section and exact rational trace coverage join the two complexes |
 | Intersecting cylinders or an oblique drill | Refused | A separating stock plane cannot represent a curved spatial intersection |
 | STEP alone as IGA input | Refused | Missing constructive history and trivariate maps |

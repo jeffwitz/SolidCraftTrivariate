@@ -1,5 +1,18 @@
 # Project status
 
+**28 December 2026 · Capability · Native FieldCraft load sets.**
+[Parent elasticity](capabilities/parent-spline-analysis.md#multiple-supports-and-loads)
+at 0d090af58 supports several fixed faces, independent pressures, global
+tractions, distributed total forces and gravity in one static solve.
+Eight focused kernel and six fork command tests passed. An embedded
+four-round R2 pocket rebuilt from the public rectangular floor history
+reopened with both negative pocket walls fixed. The two pressures,
+one shared force and weight gave (−487, −183, 28.06501) N on
+35,299.94103 mm³ with balancing reactions. Shared constraints count once
+in face tag order. Partial or nonzero prescriptions on native parents,
+support moments and local stress qualification remain outside this
+change. No generated campaign, T3, desktop deployment or owner decision.
+
 **28 December 2026 · Capability · Qualification of PRs 365 through 368.**
 [Merge 42f0d5d1b](https://github.com/jeffwitz/SolidCraftTrivariate/commit/42f0d5d1b0a2350422f1f19863aeaf24432bf12c)
 preserves all four commits and the exact tree of
@@ -385,7 +398,7 @@ stress remain open. No owner decision is needed for this isolated work.
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |
 | Loaded step | [Directional grading](capabilities/column-elasticity.md#optional-directional-grading-at-a-loaded-step) on a shared trace at a loaded level | Explicit offline experiment. Twelve focused tests pass including 50 generated steps in two frames. [Independent comparison](results/pressure-shoulder-review/README.md) replicated. No stress admission. |
 | Horizontal loads | [Explicit cubic cap groups](capabilities/column-elasticity.md#optional-pressure-on-horizontal-caps) | Offline. No automatic host identity or stress admission. [Independent FEM study](results/column-face-loads/README.md) includes the unstable first pair and the separate follow-up. |
-| Parent spline field | [Native elasticity through degree seven](capabilities/parent-spline-analysis.md) · direct 3D geometry, strong partial traces, local support grading and curved pressure | Offline, regular parents only. No desktop routing or local peak qualification. |
+| Parent spline field | [Native elasticity through degree seven](capabilities/parent-spline-analysis.md) · direct 3D geometry, strong partial traces, local support grading and multiple load sets | Optional FieldCraft fork. Full zero restraints, independent loads, reactions by face. Regular maps and certified simple vertex zeros only. No local peak qualification. |
 | Pocket floor finishes | [Oriented prisms, ordered edges and certified spline normals](capabilities/compact-floor-round.md) · ordered rounds and chamfers with saved-step replay, variable normal sections in the offline kernel | Two common levels. A surviving straight edge can meet a prior plane or round on orthogonal strips. Reusing an edge, larger second tools and general surface blends remain unsupported. |
 | FieldCraft adapter | [Host library](capabilities/column-elasticity.md#optional-fieldcraft-host-library) · [step method decision](decisions/2026-12-27-fieldcraft-step.md) · [isolated fork](https://github.com/jeffwitz/fieldcraft/tree/review/iga-source) | 16 focused Rust tests pass. Whole horizontal and vertical planes and axial cylinders, translations, symmetry and frictionless axis planes, pressure, traction, total force and gravity. One regular column body, linear isotropic static only. |
 | Installed study | [Saved design to FieldCraft](capabilities/column-study.md) · Six installed replays, including three edits | Optional desktop companion. No automatic live update or stress admission. |

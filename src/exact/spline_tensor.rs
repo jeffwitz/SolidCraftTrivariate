@@ -75,7 +75,7 @@ pub(crate) fn interpolate_pieces<const N: usize>(
     breaks: &[Vec<Q>; 3],
     mut value: impl FnMut([Q; 3]) -> std::result::Result<[Q; N], &'static str>,
 ) -> std::result::Result<([usize; 3], Vec<[Q; N]>), &'static str> {
-    use super::{affine_constraints::System, bezier::evaluate};
+    use super::affine_constraints::System;
     use num_traits::{One, Zero};
     let mut stations: [Vec<Q>; 3] = std::array::from_fn(|_| vec![Q::zero()]);
     for (a, &d) in degrees.iter().enumerate() {
@@ -104,17 +104,7 @@ pub(crate) fn interpolate_pieces<const N: usize>(
         if d == 1 {
             continue;
         }
-        let mut basis = vec![];
-        for i in 0..=d {
-            let t = Q::new(i.into(), d.into());
-            let mut row = super::affine_constraints::Row::new();
-            for j in 0..=d {
-                let mut b = vec![[Q::zero()]; d + 1];
-                b[j][0] = Q::one();
-                row.insert(j, evaluate(&b, &t)[0].clone());
-            }
-            basis.push(row)
-        }
+        let basis = sample_matrix(d);
         (_, data) = map_axis(shape, &data, a, |line| {
             let mut result = vec![];
             for start in (0..line.len() - 1).step_by(d) {
@@ -130,4 +120,35 @@ pub(crate) fn interpolate_pieces<const N: usize>(
         .map_err(|_| "invalid homogeneous tensor interpolation")?;
     }
     Ok((shape, data))
+}
+
+fn sample_matrix(d: usize) -> Vec<super::affine_constraints::Row> {
+    use super::bezier::evaluate;
+    use num_traits::{One, Zero};
+    let mut basis = vec![];
+    for i in 0..=d {
+        let t = Q::new(i.into(), d.into());
+        let mut row = super::affine_constraints::Row::new();
+        for j in 0..=d {
+            let mut b = vec![[Q::zero()]; d + 1];
+            b[j][0] = Q::one();
+            row.insert(j, evaluate(&b, &t)[0].clone());
+        }
+        basis.push(row)
+    }
+    basis
+}
+
+/// Exact Bernstein coefficients at equally spaced rational stations.
+pub(crate) fn interpolate_line<const N: usize>(
+    samples: &[[Q; N]],
+) -> std::result::Result<Vec<[Q; N]>, &'static str> {
+    if samples.len() < 2 || samples.len() > super::spline::MAX_DEGREE + 1 {
+        return Err("invalid interpolation degree");
+    }
+    let mut system = super::affine_constraints::System::<N>::default();
+    for (row, rhs) in sample_matrix(samples.len() - 1).into_iter().zip(samples) {
+        system.impose(row, rhs.clone())?;
+    }
+    Ok(system.solve(samples.len()))
 }

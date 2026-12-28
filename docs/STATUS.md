@@ -1,5 +1,15 @@
 # Project status
 
+**28 December 2026 · Capability · Bounded rolling surface.**
+The [new envelope](capabilities/curved-rolling-envelope.md) produces a
+regular rational patch tangent to both exact support restrictions.
+The saddle example uses 60 controls for 512 proof intervals. Its
+certified surface deviation is below 1.412e-6 mm. An independent
+two-offset calculation checked 66,625 Cartesian points. Three tests
+passed including 50 seeded shapes and their transformed copies.
+This stage returns a surface only. Volumetric continuation, end treatment
+and mechanical admission remain separate. No change to owner decisions.
+
 **28 December 2026 · Capability · Rolling contact on curved supports.**
 The [native contact predicate](capabilities/curved-rolling-contact.md)
 isolates a constant-radius branch on two adjacent faces of one

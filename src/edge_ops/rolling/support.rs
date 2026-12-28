@@ -3,8 +3,8 @@ use super::*;
 use crate::exact::{enclosure::patch_hull, spline_tensor::index, tensor_jacobian::TensorBernstein};
 
 pub(super) struct Net {
-    shape: [usize; 2],
-    points: Vec<[Q; 4]>,
+    pub(super) shape: [usize; 2],
+    pub(super) points: Vec<[Q; 4]>,
 }
 impl Net {
     // The last axis is fixed to one of the two ends of the parent.
@@ -62,9 +62,9 @@ impl Net {
 
 pub(super) struct Face {
     metric: [Q; 3],
-    net: Net,
-    du: Net,
-    dv: Net,
+    pub(super) net: Net,
+    pub(super) du: Net,
+    pub(super) dv: Net,
     second: [Net; 3],
 }
 pub(super) struct Jet {

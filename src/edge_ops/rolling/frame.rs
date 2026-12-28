@@ -9,8 +9,8 @@ use crate::exact::{
 
 type Point = [Q; 3];
 pub(super) struct Frame {
-    origin: Point,
-    axes: [Point; 3],
+    pub(super) origin: Point,
+    pub(super) axes: [Point; 3],
     pub metric: Point,
     pub radius: Q,
 }

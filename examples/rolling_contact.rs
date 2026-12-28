@@ -1,4 +1,4 @@
-//! Diagnostic only. No trims or modifications to the input body.
+//! Diagnostic output only. --envelope <degree> prints an exact control table.
 use num_traits::ToPrimitive;
 use solidcraft_trivariate::{
     constraint_system::Ratio, edge_ops::rolling::certify_path, exact::bezier::Q, json::parse,
@@ -10,7 +10,14 @@ fn ratio(s: &str) -> Result<Ratio, Error> {
     Ok(Ratio::new(a.parse()?, b.parse()?)?)
 }
 fn main() -> Result<(), Error> {
-    let args: Vec<_> = std::env::args().skip(1).collect();
+    let mut iter = std::env::args().skip(1).peekable();
+    let degree = if iter.peek().is_some_and(|s| s == "--envelope") {
+        iter.next();
+        Some(iter.next().ok_or("missing fit degree")?.parse::<usize>()?)
+    } else {
+        None
+    };
+    let args: Vec<_> = iter.collect();
     let [path, parent, axis, ends, lo, hi, r, pieces] = args.as_slice() else {
         return Err("expected native body, parent, station axis, two end bits, start, end, radius in mm and interval count".into());
     };
@@ -19,6 +26,29 @@ fn main() -> Result<(), Error> {
         return Err("invalid support ends".into());
     }
     let body = WideNurbsBody::from_json(&parse(&std::fs::read_to_string(path)?)?)?;
+    if let Some(d) = degree {
+        let env = solidcraft_trivariate::edge_ops::rolling::envelope::construct(
+            &body,
+            parent,
+            axis.parse()?,
+            bits.map(|b| b == b'1'),
+            [ratio(lo)?, ratio(hi)?],
+            ratio(r)?,
+            pieces.parse()?,
+            d,
+        )?;
+        eprintln!("Degrees {:?}, {} controls, {} proof intervals. Displayed upper bounds in mm for contacts {:.9e} and surface {:.9e}.",
+            env.degrees,env.controls.len(),env.proof_intervals,env.max_contact_deviation_mm.to_f64().unwrap(),env.max_deviation_mm.to_f64().unwrap());
+        println!("i,j,Xw,Yw,Zw,w");
+        for (k, [x, y, z, w]) in env.controls.iter().enumerate() {
+            println!(
+                "{},{},{x},{y},{z},{w}",
+                k / (env.degrees[1] + 1),
+                k % (env.degrees[1] + 1)
+            );
+        }
+        return Ok(());
+    }
     let arcs = certify_path(
         &body,
         parent,

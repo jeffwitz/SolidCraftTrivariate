@@ -735,3 +735,31 @@ mod boundary_division_tests {
         assert!(divide_tensor_bernstein_boundary([1, 1, 1], &values, 0, false).is_err());
     }
 }
+
+/// Compose a tensor Bézier net with two power polynomials. Both input
+/// coordinates use the same local parameter. Keep one homogeneous gauge.
+pub(crate) fn patch_trace<const N: usize>(
+    net: &[[BigRational; N]],
+    shape: [usize; 2],
+    uv: [&Polynomial; 2],
+) -> Result<[Polynomial; N], &'static str> {
+    if shape.contains(&0) || shape[0].checked_mul(shape[1]) != Some(net.len()) {
+        return Err("invalid trace net");
+    }
+    fn reduce(mut row: Vec<Polynomial>, x: &Polynomial) -> Polynomial {
+        while row.len() > 1 {
+            row = row
+                .windows(2)
+                .map(|p| add(&p[0], &mul(x, &sub(&p[1], &p[0]))))
+                .collect();
+        }
+        row.pop().unwrap()
+    }
+    Ok(std::array::from_fn(|k| {
+        let lines = net
+            .chunks_exact(shape[1])
+            .map(|line| reduce(line.iter().map(|p| vec![p[k].clone()]).collect(), uv[1]))
+            .collect();
+        reduce(lines, uv[0])
+    }))
+}

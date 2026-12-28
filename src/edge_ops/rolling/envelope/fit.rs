@@ -1,0 +1,75 @@
+//! Interpolation proposes a branch. Only the subsequent uniform residual
+//! bound, against the same isolated solutions, can admit the proposal.
+use super::super::support::Jet;
+use super::*;
+use crate::exact::{
+    polynomial::{bernstein_to_power, sqrt_enclosure},
+    spline_tensor::interpolate_line,
+};
+
+fn dot(a: &[Q; 3], b: &[Q; 3], g: &[Q; 3]) -> Q {
+    (0..3).map(|k| &a[k] * &b[k] * &g[k]).sum()
+}
+
+// Coefficients in the two exact support tangents. Use the closest
+// tangent vector to the weighted middle-control displacement.
+fn direction(j: &Jet, target: &[Q; 3]) -> Result<[Q; 2]> {
+    let (a, b) = (&j.u, &j.v);
+    let at = |x: &V| from_fn(|i| x[i].0.clone());
+    let (a, b) = (at(a), at(b));
+    let g = &j.metric;
+    let (aa, ab, bb) = (dot(&a, &a, g), dot(&a, &b, g), dot(&b, &b, g));
+    let (x, y) = (dot(&a, target, g), dot(&b, target, g));
+    let det = &aa * &bb - &ab * &ab;
+    if !det.is_positive() {
+        return Err("degenerate tangent frame");
+    }
+    Ok([(&bb * &x - &ab * &y) / &det, (&aa * y - ab * x) / det])
+}
+fn sample(s: &Setup, u: Q) -> Result<[Q; 11]> {
+    let u = I::point(u);
+    let (x, _) = s.pair.seed(&u)?;
+    let v = x.clone().map(I::point);
+    let a = s.pair.a.jet([&u, &v[0]])?;
+    let b = s.pair.b.jet([&v[1], &v[2]])?;
+    let mid = from_fn(|i| (&a.p[i].0 + &b.p[i].0) / int(2) - &x[3 + i]);
+    let w = sqrt_enclosure(&dot(&mid, &mid, &s.frame.metric), 48)?.1;
+    if w.is_zero() {
+        return Err("antipodal contacts");
+    }
+    let tangent = |j: &Jet| direction(j, &from_fn(|i| &mid[i] / &w - &w * (&j.p[i].0 - &x[3 + i])));
+    let [a0, a1] = tangent(&a)?;
+    let [b0, b1] = tangent(&b)?;
+    let [v, s, t, cx, cy, cz] = x;
+    Ok([v, s, t, cx, cy, cz, w, a0, a1, b0, b1])
+}
+
+pub(super) fn model(s: &Setup, degree: usize) -> Result<Model> {
+    if !(1..=crate::exact::spline::MAX_DEGREE).contains(&degree) {
+        return Err("invalid rolling fit order");
+    }
+    let samples = (0..=degree)
+        .map(|i| sample(s, &s.lo + (&s.hi - &s.lo) * Q::new(i.into(), degree.into())))
+        .collect::<Result<Vec<_>>>()?;
+    let net = interpolate_line(&samples)?;
+    // Bound the size of the proposal. No rounding is applied to source
+    // controls or the exact composition with either support.
+    let factor = Q::from_integer((1_u64 << 29).into());
+    let field = |k: usize| {
+        bernstein_to_power(
+            &net.iter()
+                .map(|p| (&p[k] * &factor).round() / &factor)
+                .collect::<Vec<_>>(),
+        )
+    };
+    let x: [P; 6] = from_fn(field);
+    let w = field(6);
+    let u = vec![s.lo.clone(), &s.hi - &s.lo];
+    let a = Rail::new(&s.pair.a, [&u, &x[0]], field(7), field(8))?;
+    let b = Rail::new(&s.pair.b, [&x[1], &x[2]], field(9), field(10))?;
+    Ok(Model {
+        x,
+        w,
+        rails: [a, b],
+    })
+}

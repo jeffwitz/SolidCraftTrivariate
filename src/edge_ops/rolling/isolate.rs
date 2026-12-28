@@ -80,6 +80,9 @@ fn action(row: &State<Q>, v: &State<I>) -> I {
 }
 
 pub(super) struct Tube {
+    pub span: State<I>,
+    pub widths: State<Q>,
+    pub inverse: Matrix<Q>,
     pub bounds: State<I>,
     pub right: State<I>,
     pub contraction: Q,
@@ -97,7 +100,7 @@ impl Pair {
         Ok(eq)
     }
 
-    fn seed(&self, u: &I) -> Result<(State<Q>, State<Q>)> {
+    pub(super) fn seed(&self, u: &I) -> Result<(State<Q>, State<Q>)> {
         let ends = self
             .upper
             .map(|b| I::point(if b { Q::one() } else { Q::zero() }));
@@ -187,6 +190,9 @@ impl Pair {
             }
         }
         Ok(Tube {
+            span,
+            widths,
+            inverse: inv,
             bounds,
             right,
             contraction,

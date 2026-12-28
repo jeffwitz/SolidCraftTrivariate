@@ -1,5 +1,6 @@
 //! Certified branch of interior rolling balls between two adjacent
 //! free-form faces. This is a geometric predicate and edits no geometry.
+pub mod envelope;
 mod frame;
 mod isolate;
 use frame::Frame;
@@ -58,32 +59,13 @@ pub fn certify_path(
     radius: Ratio,
     pieces: usize,
 ) -> Result<Vec<ContactArc>> {
-    if !(1..=crate::exact::spline::MAX_EXTRACTED_CELLS).contains(&pieces) {
-        return Err("invalid contact path budget");
-    }
-    let [lo, hi] = station.map(rational);
-    let r = rational(radius);
-    if k >= 3 || !r.is_positive() || !lo.is_positive() || hi >= Q::one() || lo >= hi {
-        return Err("invalid edge axis, station interval or radius");
-    }
-    let v = super::trihedral::certified_parent(body, parent)?;
-    if v.shape != v.degrees.map(|d| d + 1) {
-        return Err("rolling contact needs a single source span");
-    }
-    let [a, b] = [(k + 1) % 3, (k + 2) % 3];
-    let frame = Frame::new(v, r)?;
-    let face = |axes, end| Net::face(v, axes, end, &frame);
-    let pair = Pair {
-        a: Face::new(face([k, a, b], upper[1]), &frame.metric)?,
-        b: Face::new(face([k, b, a], upper[0]), &frame.metric)?,
-        upper,
-    };
-    let others = [
-        face([a, b, k], false),
-        face([a, b, k], true),
-        face([k, a, b], !upper[1]),
-        face([k, b, a], !upper[0]),
-    ];
+    let Setup {
+        frame,
+        pair,
+        others,
+        lo,
+        hi,
+    } = setup(body, parent, k, upper, station, radius, pieces)?;
     let step = (&hi - &lo) / Q::from_integer(pieces.into());
     let mut previous = None;
     let mut arcs = Vec::with_capacity(pieces);
@@ -139,5 +121,56 @@ fn enclose(
         centers: world(&c),
         radius: frame.radius.clone(),
         contraction,
+    })
+}
+
+struct Setup {
+    frame: Frame,
+    pair: Pair,
+    others: [Net; 4],
+    lo: Q,
+    hi: Q,
+}
+fn setup(
+    body: &WideNurbsBody,
+    parent: &str,
+    k: usize,
+    upper: [bool; 2],
+    station: [Ratio; 2],
+    radius: Ratio,
+    pieces: usize,
+) -> Result<Setup> {
+    if !(1..=crate::exact::spline::MAX_EXTRACTED_CELLS).contains(&pieces) {
+        return Err("invalid contact path budget");
+    }
+    let [lo, hi] = station.map(rational);
+    let r = rational(radius);
+    if k >= 3 || !r.is_positive() || !lo.is_positive() || hi >= Q::one() || lo >= hi {
+        return Err("invalid edge axis, station interval or radius");
+    }
+    let v = super::trihedral::certified_parent(body, parent)?;
+    if v.shape != v.degrees.map(|d| d + 1) {
+        return Err("rolling contact needs a single source span");
+    }
+    let [a, b] = [(k + 1) % 3, (k + 2) % 3];
+    let frame = Frame::new(v, r)?;
+    let face = |axes, end| Net::face(v, axes, end, &frame);
+    let pair = Pair {
+        a: Face::new(face([k, a, b], upper[1]), &frame.metric)?,
+        b: Face::new(face([k, b, a], upper[0]), &frame.metric)?,
+        upper,
+    };
+    let others = [
+        face([a, b, k], false),
+        face([a, b, k], true),
+        face([k, a, b], !upper[1]),
+        face([k, b, a], !upper[0]),
+    ];
+    Ok(Setup {
+        frame,
+        pair,
+        others,
+        lo,
+        hi,
     })
 }

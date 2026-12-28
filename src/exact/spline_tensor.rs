@@ -75,7 +75,7 @@ pub(crate) fn interpolate_pieces<const N: usize>(
     breaks: &[Vec<Q>; 3],
     mut value: impl FnMut([Q; 3]) -> std::result::Result<[Q; N], &'static str>,
 ) -> std::result::Result<([usize; 3], Vec<[Q; N]>), &'static str> {
-    use super::{affine_constraints::System, bezier::evaluate};
+    use super::affine_constraints::System;
     use num_traits::{One, Zero};
     let mut stations: [Vec<Q>; 3] = std::array::from_fn(|_| vec![Q::zero()]);
     for (a, &d) in degrees.iter().enumerate() {
@@ -104,17 +104,7 @@ pub(crate) fn interpolate_pieces<const N: usize>(
         if d == 1 {
             continue;
         }
-        let mut basis = vec![];
-        for i in 0..=d {
-            let t = Q::new(i.into(), d.into());
-            let mut row = super::affine_constraints::Row::new();
-            for j in 0..=d {
-                let mut b = vec![[Q::zero()]; d + 1];
-                b[j][0] = Q::one();
-                row.insert(j, evaluate(&b, &t)[0].clone());
-            }
-            basis.push(row)
-        }
+        let basis = sample_matrix(d);
         (_, data) = map_axis(shape, &data, a, |line| {
             let mut result = vec![];
             for start in (0..line.len() - 1).step_by(d) {
@@ -130,4 +120,109 @@ pub(crate) fn interpolate_pieces<const N: usize>(
         .map_err(|_| "invalid homogeneous tensor interpolation")?;
     }
     Ok((shape, data))
+}
+
+fn sample_matrix(d: usize) -> Vec<super::affine_constraints::Row> {
+    use super::bezier::evaluate;
+    use num_traits::{One, Zero};
+    let mut basis = vec![];
+    for i in 0..=d {
+        let t = Q::new(i.into(), d.into());
+        let mut row = super::affine_constraints::Row::new();
+        for j in 0..=d {
+            let mut b = vec![[Q::zero()]; d + 1];
+            b[j][0] = Q::one();
+            row.insert(j, evaluate(&b, &t)[0].clone());
+        }
+        basis.push(row)
+    }
+    basis
+}
+
+/// Exact Bernstein coefficients at equally spaced rational stations.
+pub(crate) fn interpolate_line<const N: usize>(
+    samples: &[[Q; N]],
+) -> std::result::Result<Vec<[Q; N]>, &'static str> {
+    if samples.len() < 2 || samples.len() > super::spline::MAX_DEGREE + 1 {
+        return Err("invalid interpolation degree");
+    }
+    let mut system = super::affine_constraints::System::<N>::default();
+    for (row, rhs) in sample_matrix(samples.len() - 1).into_iter().zip(samples) {
+        system.impose(row, rhs.clone())?;
+    }
+    Ok(system.solve(samples.len()))
+}
+
+/// Remove redundant station degree in a single tensor Bézier span.
+/// Retain at least degree one and verify every line by exact re-elevation.
+pub(crate) fn compact_bezier_axis<const N: usize>(
+    shape: [usize; 3],
+    controls: &[[Q; N]],
+    axis: usize,
+) -> Result<([usize; 3], Vec<[Q; N]>)> {
+    use super::{
+        bezier,
+        polynomial::{bernstein_to_power, degree, power_to_bernstein},
+    };
+    let mut target = 1;
+    let powers = |line: &[[Q; N]], k: usize| {
+        bernstein_to_power(&line.iter().map(|h| h[k].clone()).collect::<Vec<_>>())
+    };
+    map_axis(shape, controls, axis, |line| {
+        for k in 0..N {
+            target = target.max(degree(&powers(line, k)))
+        }
+        Ok(line.to_vec())
+    })?;
+    map_axis(shape, controls, axis, |line| {
+        let columns = (0..N)
+            .map(|k| {
+                power_to_bernstein(&powers(line, k), target)
+                    .map_err(|_| SplineError::DegreeReduction)
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let reduced: Vec<_> = (0..=target)
+            .map(|i| std::array::from_fn(|k| columns[k][i].clone()))
+            .collect();
+        if bezier::elevate(&reduced, line.len() - 1).map_err(|_| SplineError::DegreeReduction)?
+            != line
+        {
+            return Err(SplineError::DegreeReduction);
+        }
+        Ok(reduced)
+    })
+}
+
+/// Join equal-length Bezier pieces with degree minus one copies of each
+/// interior knot. Reinsertion restores both shared endpoints by averaging
+/// the adjacent poles. Check the inverse on every homogeneous line.
+pub(crate) fn join_uniform_c1<const N: usize>(
+    shape: [usize; 3],
+    controls: &[[Q; N]],
+    axis: usize,
+    degree: usize,
+) -> Result<([usize; 3], Vec<[Q; N]>)> {
+    if !(2..=super::spline::MAX_DEGREE).contains(&degree) {
+        return Err(SplineError::InvalidDegree);
+    }
+    let n = degree + 1;
+    map_axis(shape, controls, axis, |line| {
+        if line.len() % n != 0 {
+            return Err(SplineError::InvalidShape);
+        }
+        let mut out = Vec::new();
+        for j in (0..line.len()).step_by(n) {
+            if j > 0
+                && (line[j] != line[j - 1]
+                    || (0..N)
+                        .any(|k| &line[j][k] + &line[j][k] != &line[j - 2][k] + &line[j + 1][k]))
+            {
+                return Err(SplineError::KnotRemovalFailed);
+            }
+            let start = j + usize::from(j > 0);
+            let stop = j + n - usize::from(j + n < line.len());
+            out.extend_from_slice(&line[start..stop]);
+        }
+        Ok(out)
+    })
 }

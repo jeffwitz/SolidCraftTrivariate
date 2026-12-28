@@ -4,6 +4,7 @@ use super::*;
 use crate::exact::planar::{cross2, dot, orient};
 
 pub(in super::super) struct Pick {
+    pub native: Option<(String, usize)>,
     pub owners: BTreeSet<String>,
     pub faces: Vec<(String, String)>,
     pub at: Option<[Q; 3]>,
@@ -17,6 +18,14 @@ fn owns(w: &DesignBoundaryRegion, id: &str) -> bool {
             .is_ok_and(|v| v.iter().any(|k| k.text() == Ok(id)))
 }
 fn floor<'a>(body: &'a WideNurbsBody, p: &Pick) -> Result<&'a str> {
+    if let Some((name, _)) = &p.native {
+        return body
+            .boundary_regions
+            .iter()
+            .find(|f| f.region.axis == 2 && f.region.upper && &f.feature == name)
+            .map(|w| w.feature.as_str())
+            .ok_or("missing selected floor");
+    }
     let names: BTreeSet<_> = body
         .boundary_regions
         .iter()
@@ -54,13 +63,16 @@ impl Span {
             orient(a, b, x).is_zero() && (0..2).all(|i| (&x[i] - &a[i]) * (&x[i] - &b[i]) <= q(0))
         }
     }
-    fn matches(&self, w: &DesignBoundaryRegion, e: &Edit, p: &Pick) -> bool {
+    fn matches(&self, id: usize, w: &DesignBoundaryRegion, e: &Edit, p: &Pick) -> bool {
         if let Some(at) = &p.at {
             if at[e.frame.axes[2]].clone() * q(e.frame.sign) != e.floor
                 || !self.contains(&[at[e.frame.axes[0]].clone(), at[e.frame.axes[1]].clone()])
             {
                 return false;
             }
+        }
+        if let Some((_, wall)) = &p.native {
+            return id == *wall;
         }
         p.faces.iter().any(|(op, role)| {
             if !owns(w, op) {
@@ -105,11 +117,12 @@ fn chain(
         ["x", "y", "z"][axis]
     );
     require(
-        p.faces
-            .iter()
-            .filter(|(_, r)| r == &bottom || r == "bottom")
-            .count()
-            == 1,
+        p.native.is_some()
+            || p.faces
+                .iter()
+                .filter(|(_, r)| r == &bottom || r == "bottom")
+                .count()
+                == 1,
         "expected the incident floor cap and a wall",
     )?;
     let (charts, _) = junction::charts(body, e)?;
@@ -132,7 +145,7 @@ fn chain(
                 .map(|i| e.frame.xy(parent.controls[i * parent.shape[2]]))
                 .collect();
             let span = Span::new(&ctrl)?;
-            if span.matches(w, e, p) {
+            if span.matches(id, w, e, p) {
                 hit.insert(id);
             }
             for (i, (x, n)) in span.ends.into_iter().enumerate() {
@@ -236,6 +249,8 @@ fn incident(
 pub(in super::super) fn replay(
     body: &WideNurbsBody,
     edits: &[(Finish, Vec<Pick>)],
+    vertex: bool,
+    previous: Option<&WideNurbsBody>,
 ) -> Result<WideNurbsBody> {
     let mut selected = BTreeMap::new();
     let mut occupied = BTreeMap::new();
@@ -243,7 +258,10 @@ pub(in super::super) fn replay(
     let mut turn = None;
     let mut reference: Option<Edit> = None;
     let mut result = None;
-    for (finish, picks) in edits {
+    for (i, (finish, picks)) in edits.iter().enumerate() {
+        if i + 1 == edits.len() && previous.is_some() && result.as_ref() != previous {
+            return Err("stale rolling prefix or modified operand");
+        }
         let mut requested = BTreeSet::new();
         let mut complete = None;
         let mut points = BTreeMap::new();
@@ -278,6 +296,10 @@ pub(in super::super) fn replay(
                 "finish overlaps a previously treated chain",
             )?;
         }
+        if vertex && turn.is_none() {
+            // A simultaneous vertex has no single-chain intermediate solid.
+            continue;
+        }
         result = Some(if let Some(corner) = &turn {
             super::rolling::build(
                 body,
@@ -296,5 +318,49 @@ pub(in super::super) fn replay(
             )?
         });
     }
+    if vertex && turn.is_none() {
+        return Err("the two chains do not meet at an upright edge");
+    }
     result.ok_or("no terminal finishes")
+}
+
+/// Reuse the same incidence graph, geometric checks and rolling maps as the
+/// named host route. The wall is identified by its explicit boundary record.
+/// A vertex is one operation. An ordered continuation has distinct identities.
+pub(crate) fn native(
+    body: &WideNurbsBody,
+    name: &str,
+    steps: &[crate::edge_ops::rolling::Stroke<'_>],
+    vertex: bool,
+    previous: Option<&WideNurbsBody>,
+) -> Result<WideNurbsBody> {
+    require(
+        !steps.is_empty()
+            && (!vertex || steps.len() == 2)
+            && steps.len() <= body.boundary_regions.len(),
+        "invalid rolling sequence length",
+    )?;
+    let mut ids = BTreeSet::new();
+    let mut edits = Vec::new();
+    for step in steps {
+        require(
+            !step.operation.trim().is_empty()
+                && !step.operation.chars().any(char::is_control)
+                && (vertex || ids.insert(step.operation)),
+            "missing or repeated operation",
+        )?;
+        let pick = Pick {
+            native: Some((name.into(), step.seed.wall)),
+            owners: BTreeSet::new(),
+            faces: vec![],
+            at: Some(step.seed.at.map(rational)),
+        };
+        let finish = Finish {
+            operation: step.operation.into(),
+            size: step.radius,
+            bevel: false,
+        };
+        edits.push((finish, vec![pick]));
+    }
+    replay(body, &edits, vertex, previous)
 }

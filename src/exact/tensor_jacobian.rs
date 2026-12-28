@@ -29,7 +29,7 @@ impl TensorBernstein {
         )
     }
 
-    fn derivative(&self, axis: usize) -> Result<Self, &'static str> {
+    pub(crate) fn derivative(&self, axis: usize) -> Result<Self, &'static str> {
         if axis >= 3 || self.degrees[axis] == 0 {
             return Err("exact tensor Bernstein derivative requires positive degree");
         }
@@ -93,7 +93,7 @@ impl TensorBernstein {
         (terms, denominator)
     }
 
-    pub(super) fn add_signed(&mut self, other: &Self, sign: i8) -> Result<(), &'static str> {
+    pub(crate) fn add_signed(&mut self, other: &Self, sign: i8) -> Result<(), &'static str> {
         if self.degrees != other.degrees {
             return Err("exact Jacobian determinant terms have inconsistent degrees");
         }

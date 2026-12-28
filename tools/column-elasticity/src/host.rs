@@ -49,6 +49,16 @@ impl Volumes {
         })
     }
 
+    /// Finish seam transfer in the construction frame before restoring
+    /// the world coordinates for the fully spatial parent solver.
+    pub fn into_world(
+        mut self,
+        frame: solidcraft_trivariate::section_patches::solidcraft_columns::ColumnFrame,
+    ) -> WideNurbsBody {
+        frame.restore(&mut self.body);
+        self.body
+    }
+
     /// Native geometry for analysis adapters. Never serialize the analysis
     /// windows as a change to the design or its parent volumes.
     pub fn body(&self) -> &WideNurbsBody {

@@ -1,6 +1,11 @@
-//! Three incident full-length bevels on a rectangular stock.
+//! Three incident full-length bevels on a rectangular stock or in a certified volume chart.
 //! The operator consumes native parents and never inspects recipe types.
+mod mapped;
+pub(super) use mapped::certified_parent;
+pub use mapped::mapped_junction;
 mod sew;
+pub(super) use sew::{sew as sew_cells, Side};
+pub(super) use stock::metadata;
 mod split;
 mod stock;
 use crate::{
@@ -29,6 +34,12 @@ pub fn chamfer(
     setbacks: [Ratio; 3],
     operation: &str,
 ) -> Result<WideNurbsBody> {
+    identity(body, operation)?;
+    let stock = stock::Stock::read(body, parent, upper, setbacks.map(rational))?;
+    construct(&stock, operation, |p| Ok(p))
+}
+
+pub(super) fn identity(body: &WideNurbsBody, operation: &str) -> Result<()> {
     if operation.trim().is_empty()
         || operation.chars().any(char::is_control)
         || body
@@ -38,7 +49,14 @@ pub fn chamfer(
     {
         return Err("missing or reused chamfer operation identity");
     }
-    let stock = stock::Stock::read(body, parent, upper, setbacks.map(rational))?;
+    Ok(())
+}
+
+fn construct(
+    stock: &stock::Stock,
+    operation: &str,
+    mut convert: impl FnMut(WideNurbsVolume) -> Result<WideNurbsVolume>,
+) -> Result<WideNurbsBody> {
     let mut cells = split::partition(&stock.limit);
     let mut parents = Vec::new();
     for (i, c) in cells.iter_mut().enumerate() {
@@ -56,13 +74,17 @@ pub fn chamfer(
             return Err("trihedral map lacks strict Bernstein certificate");
         }
         let (a, b) = (Ratio::new(0, 1)?, Ratio::new(1, 1)?);
-        parents.push(WideNurbsVolume {
+        parents.push(convert(WideNurbsVolume {
             id: format!("{operation}/cell{i}"),
             degrees: [1; 3],
             shape: [2; 3],
             knots: from_fn(|_| vec![a, a, b, b]),
             controls,
-        });
+        })?);
     }
-    sew::assemble(&stock, &cells, parents, operation)
+    sew::assemble(stock, &cells, parents, operation)
+}
+
+pub(super) fn origin_chord(v: &WideNurbsVolume, axis: usize) -> Point {
+    stock::ray(v, [false; 3], axis)
 }

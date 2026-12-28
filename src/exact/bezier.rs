@@ -102,7 +102,7 @@ pub fn evaluate_tensor<const N: usize>(
     Ok((value, derivatives))
 }
 
-fn tensor_value<const N: usize>(
+pub(crate) fn tensor_value<const N: usize>(
     degrees: [usize; 3],
     controls: &[[Q; N]],
     parameter: &[Q; 3],

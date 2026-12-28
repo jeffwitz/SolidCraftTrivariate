@@ -43,7 +43,12 @@ fn pick(name: &Json, point: Option<&Json>) -> Result<Pick> {
     } else {
         None
     };
-    Ok(Pick { owners, faces, at })
+    Ok(Pick {
+        owners,
+        faces,
+        at,
+        native: None,
+    })
 }
 
 fn read(feature: &Json, bevel: bool) -> Result<(Finish, Vec<Pick>)> {
@@ -141,6 +146,10 @@ impl FloorRound {
         Ok(Some((raw, Self { edits })))
     }
     pub fn apply(&self, body: &WideNurbsBody) -> Result<WideNurbsBody> {
-        replay(body, &self.edits)
+        use crate::edge_ops::rolling::{apply, Request};
+        Ok(apply(body, Request::History(self))?.body)
+    }
+    pub(crate) fn evaluate(&self, body: &WideNurbsBody) -> Result<WideNurbsBody> {
+        replay(body, &self.edits, false, None)
     }
 }

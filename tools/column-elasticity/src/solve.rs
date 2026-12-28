@@ -221,7 +221,17 @@ impl System {
             .collect())
     }
 
-    fn solve(mut self, audit: Audit, tr: traces::Traces) -> Result<Solution> {
+    fn solve(self, audit: Audit, tr: traces::Traces) -> Result<Solution> {
+        self.solve_reactions(audit, tr, &mut [])
+    }
+
+    // Parent studies reserve one prescribed translation per support.
+    fn solve_reactions(
+        mut self,
+        audit: Audit,
+        tr: traces::Traces,
+        forces: &mut [[f64; 3]],
+    ) -> Result<Solution> {
         let x = self.displacements()?;
         let f = self.rhs;
         let mut r = f.clone();
@@ -255,6 +265,9 @@ impl System {
                 work -= r[i] * value;
                 scale += r[i] * r[i];
                 reaction[i % 3] -= r[i];
+                if let Some(force) = forces.get_mut(i / 3) {
+                    force[i % 3] -= r[i];
+                }
                 r[i] = 0.;
             }
             let gap = (0..3)

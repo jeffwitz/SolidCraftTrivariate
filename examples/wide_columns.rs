@@ -2,6 +2,7 @@
 mod column_record;
 use solidcraft_trivariate::{
     json::parse, nurbs_body::WideNurbsBody, section_patches::columns::placed_cells_wide,
+    section_patches::solidcraft_columns::ColumnFrame,
 };
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -10,9 +11,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         args.next().ok_or("missing history")?,
     )?)?;
     let stem = args.next().ok_or("missing output stem")?;
-    if args.next().as_deref() != Some("--placed") {
-        return Err("expected --placed".into());
-    }
+    let (frame, recipe) = match args.next().as_deref() {
+        Some("--placed") => (ColumnFrame::default(), recipe),
+        Some("--oriented") => ColumnFrame::align(&recipe)?,
+        _ => return Err("expected --placed or --oriented".into()),
+    };
     let cap = match args.next().as_deref() {
         None => None,
         Some("--cap-mm") => Some(parse(&args.next().ok_or("missing limit")?)?),
@@ -21,7 +24,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if args.next().is_some() {
         return Err("unexpected argument".into());
     }
-    let (answer, contacts) = placed_cells_wide(&recipe, cap.as_ref())?;
+    let (mut answer, contacts) = placed_cells_wide(&recipe, cap.as_ref())?;
+    frame.restore(&mut answer.body);
     let encoded = answer.body.to_json().to_string();
     let restored = WideNurbsBody::from_json(&parse(&encoded)?)?;
     restored.validate_interface_orientation()?;

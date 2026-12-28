@@ -7,6 +7,9 @@ type Row = BTreeMap<usize, Q>;
 type Values = Vec<(usize, Q)>;
 #[derive(Default)]
 struct Elimination {
+    // Translation slots cannot be pivots. A condition on those alone is
+    // redundant because all prescribed values are zero.
+    prescribed: usize,
     pivots: BTreeMap<usize, Row>,
     order: Vec<usize>,
     rank: BTreeMap<usize, usize>,
@@ -34,11 +37,12 @@ impl Elimination {
         if row.is_empty() {
             return Ok(());
         }
-        let (&pivot, _) = row
-            .iter()
-            .filter(|(i, _)| **i != 0)
-            .max_by_key(|(_, v)| v.abs())
-            .ok_or("inconsistent clamp")?;
+        let Some((&pivot, _)) = row.range(self.prescribed..).max_by_key(|(_, v)| v.abs()) else {
+            if row.values().sum::<Q>() != int(0) {
+                return Err("inconsistent clamp".into());
+            }
+            return Ok(());
+        };
         let scale = -row.remove(&pivot).unwrap();
         for v in row.values_mut() {
             *v /= &scale
@@ -133,7 +137,7 @@ fn paired(a: &Patch, b: &Patch, j: &VolumeInterface, i: usize) -> Result<Vec<[Va
     }
 }
 
-fn trace(a: &Patch, r: &BoundaryRegion, x: &Values, y: &Values, swap: bool) -> Row {
+fn trace(base: usize, a: &Patch, r: &BoundaryRegion, x: &Values, y: &Values, swap: bool) -> Row {
     let [u, v] = tangent_axes(r.axis);
     let mut at = [0; 3];
     if r.upper {
@@ -144,7 +148,7 @@ fn trace(a: &Patch, r: &BoundaryRegion, x: &Values, y: &Values, swap: bool) -> R
         for (j, z) in y {
             [at[u], at[v]] = if swap { [*j, *i] } else { [*i, *j] };
             let k = index(a.shape, at);
-            out.insert(1 + a.offset + k, w * z * &a.controls[k][3]);
+            out.insert(base + a.offset + k, w * z * &a.controls[k][3]);
         }
     }
     let s = out.values().sum::<Q>();
@@ -154,55 +158,63 @@ fn trace(a: &Patch, r: &BoundaryRegion, x: &Values, y: &Values, swap: bool) -> R
     out
 }
 
-fn clamped(a: &Patch, r: &BoundaryRegion) -> Vec<usize> {
-    let axes = tangent_axes(r.axis);
-    coordinates(a.shape)
-        .filter(|at| {
-            at[r.axis] == if r.upper { a.shape[r.axis] - 1 } else { 0 }
-                && axes.iter().enumerate().all(|(i, &k)| {
-                    let [l, h] = r.domain[i].map(q);
-                    a.knots[k][at[k]] < h && a.knots[k][at[k] + a.degrees[k] + 1] > l
-                })
-        })
-        .map(|at| a.offset + index(a.shape, at))
-        .collect()
+fn clamps(e: &mut Elimination, map: &BoundaryMap, s: &Space, p: &Study) -> Result<()> {
+    for (group, fixed) in p.fixed.iter().enumerate() {
+        for &i in fixed {
+            let trace = &map.traces[&i];
+            let offset = s.patches[trace.parent].offset;
+            for local in &trace.controls {
+                let id = offset + local;
+                e.impose(BTreeMap::from([
+                    (group, int(-1)),
+                    (e.prescribed + id, int(1)),
+                ]))?;
+            }
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn connect(
     body: &WideNurbsBody,
     s: &Space,
-    p: &Problem,
+    p: &Study,
+    map: &BoundaryMap,
 ) -> Result<(Vec<Vec<(usize, f64)>>, usize)> {
-    // One common translation of all clamps, subsequently held at zero.
-    // Its generalized force is the total reaction, even with partial faces.
-    let mut e = Elimination::default();
-    for &i in &p.fixed {
-        let r = &body.boundary_regions[i].region;
-        let ids = clamped(s.patch(r), r);
-        if ids.is_empty() {
-            return Err("empty clamp".into());
-        }
-        for id in ids {
-            e.impose(BTreeMap::from([(0, int(-1)), (1 + id, int(1))]))?;
-        }
+    let base = p.fixed.len();
+    let mut e = Elimination {
+        prescribed: base,
+        ..Default::default()
+    };
+    // Preserve the single-support pivot order. For distinct reactions,
+    // impose all joins first so virtual support motions respect continuity.
+    // The first independent prescription owns a shared trace coefficient.
+    if base == 1 {
+        clamps(&mut e, map, s, p)?;
     }
     for j in &body.interfaces {
         let (a, b) = (s.patch(&j.first), s.patch(&j.second));
         let ys = paired(a, b, j, 1)?;
         for x in paired(a, b, j, 0)? {
             for y in &ys {
-                let mut row = trace(a, &j.first, &x[0], &y[0], false);
-                let other = trace(b, &j.second, &x[1], &y[1], j.orientation.swap);
+                let mut row = trace(base, a, &j.first, &x[0], &y[0], false);
+                let other = trace(base, b, &j.second, &x[1], &y[1], j.orientation.swap);
                 add(&mut row, &other, &int(-1));
                 e.impose(row)?;
             }
         }
     }
-    let (mut rows, n) = e.finish(s.count + 1)?;
-    if rows[0] != [(0, 1.)] {
+    if base > 1 {
+        clamps(&mut e, map, s, p)?;
+    }
+    let (mut rows, n) = e.finish(s.count + base)?;
+    if rows
+        .drain(..base)
+        .enumerate()
+        .any(|(i, row)| row != [(i, 1.)])
+    {
         return Err("lost prescribed displacement".into());
     }
-    rows.remove(0);
     Ok((rows, n))
 }
 

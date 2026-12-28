@@ -24,6 +24,7 @@ pub mod offset_nurbs;
 pub mod offset_validity;
 mod parent_orientation;
 pub mod request;
+pub mod rolling;
 pub mod trihedral;
 pub use request::{classify_request, treat_edges};
 

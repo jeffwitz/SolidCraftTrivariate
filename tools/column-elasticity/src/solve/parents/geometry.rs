@@ -8,6 +8,8 @@ pub struct Face {
     pub area: f64,
     pub vector: Vector,
     pub first: Vector,
+    /// Integral of position cross outward unit normal, in mm³.
+    pub normal_moment: Vector,
     /// Interior witnesses and oriented differential area on each span.
     pub samples: Vec<(Vector, Vector)>,
 }
@@ -77,9 +79,11 @@ impl Geometry {
                         let n = s.cof[r.axis];
                         let area = dot(n, n).sqrt() * w;
                         face.area += area;
+                        let moment = cross(s.x, n);
                         for d in 0..3 {
                             face.vector[d] += sign * n[d] * w;
                             face.first[d] += s.x[d] * area;
+                            face.normal_moment[d] += moment[d] * sign * w;
                         }
                     })?;
                     integrate::integrate(

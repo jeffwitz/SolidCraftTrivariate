@@ -22,6 +22,7 @@ mod pose;
 pub(super) use junction::Finish;
 mod rolling;
 mod selection;
+pub(crate) use selection::native;
 mod varying;
 pub(super) use selection::{replay, Pick};
 use varying::Profile;

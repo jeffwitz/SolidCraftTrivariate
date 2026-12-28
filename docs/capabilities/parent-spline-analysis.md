@@ -15,9 +15,9 @@ that exact immutable revision. The caller must renew selections after an edit.
 
 Use millimetres, one isotropic linear elastic material, positive finite
 Young's modulus in MPa, Poisson ratio in (-1, 0.5), complete zero displacement
-on fixed regions and one nonzero pressure in MPa on loaded regions.
-Positive pressure acts inward. The index sets must be nonempty and disjoint.
-Rectangular portions of a parent face may be selected separately.
+on fixed regions and one or more loads as described below.
+Positive pressure acts inward. Rectangular portions of a parent face may
+be selected separately. The single-pressure entry point remains available.
 
 Refuse invalid inputs, unrestrained connected components, embedded edges,
 unproved regularity outside the certified vertices, collapsed numerical knots, exhausted grid
@@ -61,8 +61,8 @@ determinant checks alone do not prove global injectivity. No silent fallback.
    the same equations. Otherwise keep the complete comparison grid.
 4. Eliminate the scalar equations in exact rationals. A zero displacement
    trace on an open knot rectangle fixes every active numerator coefficient
-   by local independence. Tie all of these to one common translation and
-   prescribe it to zero. This also collects the total support reaction.
+   by local independence. Prescribe each independent support translation
+   to zero and keep its equilibrium row for reaction recovery.
    Apply the same transformation to all three components, stiffness and
    loads. The free trace space is the intersection on the two sides. It
    contains affine physical fields before clamping, but can be restrictive
@@ -123,8 +123,58 @@ compression against the recorded volumes and the analytical stress on
 every parent. A second test compares pressure on a complete curved round
 to its projected area and repeats after a rigid motion and rescaling.
 These engineering checks establish neither convergence at a clamp endpoint
-nor a general cost advantage. General loads, general singular maps and automatic error estimation remain
-outside this path.
+nor a general cost advantage. Spatially varying loads, general singular maps and automatic error
+estimation remain outside this path.
+
+## Multiple supports and loads
+
+`solve_study` takes one `Study` on the same audited body and field space.
+Group fixed regions by support face. Refuse missing, empty, overlapping
+or out-of-range supports, loads on fixed regions, empty surface sets,
+zero or nonfinite surface data, nonfinite body forces and an unloaded
+study. Different surface loads can share regions. Body force alone is
+sufficient. The existing positive work, residual and force balance
+requirements still apply, including the relative 1e-8 limits. A vanishing
+resultant need not mean zero work.
+
+Use the union of supports for knot planning. For multiple supports
+impose exact interface identities first. Eliminate independent clamp
+equations in input order against a separate prescribed translation for
+each group. A row reduced to prescribed slots alone is redundant at zero
+displacement. In particular a shared coefficient is held only once.
+The corresponding rows of K u − f give reactions in group order.
+This discrete assignment on shared traces is conventional. Individual
+reactions can depend on that order. Their sum and the field do not.
+A single group retains the original elimination order.
+
+On each selected boundary record integrate the scalar and outward vector
+area against every active rational basis function on the clipped analysis
+spans. Contract the vector weights with negative pressure (MPa), or
+multiply the scalar weights by a global traction (MPa). A total force
+(N) multiplies the same scalar weights divided by their sum over that
+selection only. Accumulate the force and its moment about the origin
+before trace reduction using the physical control points. Integrate a
+constant body force (N/mm³) against the volume basis with the stiffness
+quadrature, including the transformed rule at simple vertex zeros.
+All contributions use the same trace transformation and one solve.
+No change to the CAD, map or singularity contract.
+
+In the FieldCraft fork compare force and moment for each named load to
+the unrefined parent measures before accepting the field. Check the
+assembled total including density times acceleration times solved volume.
+Keep the host area and orientation checks for every selected face.
+No support moments or local stress qualification.
+
+Run the named tests from the repository root.
+
+```sh
+cargo test --locked --offline --manifest-path tools/column-elasticity/Cargo.toml --lib tests_load_sets:: -- --skip generated
+```
+
+The doubly restrained bar has a quadratic solution. The stepped solid
+checks independent load moments, force, volume and reactions in two
+frames. The separate generator uses seed 20261228 and 50 dimension
+triples with rotation, scaling and translation for full qualification.
 
 ## Nonaffine clamp regression
 
@@ -174,9 +224,9 @@ iteration in each possible span. The smallest accepted physical residual
 wins. Outside queries return no value. A point on a shared side can have
 different stresses on either side. The host shows one evaluated limit.
 
-The optional FieldCraft adapter currently accepts one fully fixed face and
-one normal pressure face on the native route. The solver
-consumes the resolved region set, including split walls. Carry vertical
+The optional FieldCraft adapter resolves every active fully fixed face and
+each named surface load on the native route. The solver consumes the
+resolved region sets, including split walls. Carry vertical
 seam stations in the original contour parameter from the sharp history to
 a temporary analysis copy after the round. The existing support perimeter
 algorithm inserts full-multiplicity knots at the ends of the prescription,
@@ -249,3 +299,53 @@ reflections, partial intervals, constant gauges and an interior bubble.
 The nonaffine bore-clamp regression uses a separate review input and
 checks the review energy interval, reaction and unchanged body. This
 is a regression threshold, not a local stress qualification.
+
+## Selection transfer on native parents
+
+Capability. Build a sparse correspondence per solved revision. The host
+maps the selected B-rep face identity to verified native boundary records.
+Each record has a parent, side and two exact parameter intervals. Never
+infer an owner from display nodes. A face can own several records and a
+parent side can carry records for distinct faces.
+
+After support grading, elevation and knot insertion, intersect the two
+intervals with positive knot spans using rational comparisons. A span
+touching the selection only on its boundary contributes no area. Store
+the first tensor index of every incident element. For an open knot
+vector the first or last normal coefficient is the only one with
+nonzero trace. In each tangent direction, the active indices on a span
+with start i and degree p are i through i+p. The union is contiguous
+over a rectangular interval because adjacent spans share a knot with
+multiplicity at most p+1. Retain the sorted tensor product and the exact
+side restriction. No geometric matching tolerance enters this step.
+
+Use this same table for both operations.
+
+* Full zero supports constrain the coefficients with nonzero restriction.
+  First insert the perimeter knot with degree multiplicity. After strong
+  joining, retain each selected control's sparse change of basis to vector
+  slots. Slots before the support count are prescribed translations.
+  Each other slot represents three free displacement components. A local
+  coefficient need not be an independent unknown.
+* Visit only incident loaded spans and clip quadrature to the stored
+  rectangle. Integrate each rational basis against area and oriented
+  area once per distinct loaded region. Pressure uses the negative
+  oriented weight. A total force uses the scalar weight divided by the
+  integrated area of its entire selection. Apply the transpose of the
+  same change of basis, including prescribed slots for reactions.
+  Gravity stays a volume integral.
+
+The table contains active regions only. It lives with the field, uses
+zero-based indices and is rebuilt on every solve. A missing region, empty
+trace, budget overflow, unresolved knot, incomplete integration or absence
+of a required slot prevents a usable result. Existing regularity and
+analysis gates apply unchanged. No STEP inference, nonzero displacement
+interpolation, point force or new geometry admission.
+
+From tools/column-elasticity run
+`cargo test --locked --lib -- tests_load_sets:: tests_parent:: tests_boundary:: --skip generated`.
+The seeded index check compares 50 rectangles on repeated knots against
+an exhaustive basis-support scan. The public block tests check cubic
+basis integrals on coarse and refined traces, transformed copies, two
+different pressures on a shared span, resultant and moment. Existing
+partial support and orientation checks apply as well.

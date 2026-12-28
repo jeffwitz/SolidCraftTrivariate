@@ -192,3 +192,37 @@ pub(crate) fn compact_bezier_axis<const N: usize>(
         Ok(reduced)
     })
 }
+
+/// Join equal-length Bezier pieces with degree minus one copies of each
+/// interior knot. Reinsertion restores both shared endpoints by averaging
+/// the adjacent poles. Check the inverse on every homogeneous line.
+pub(crate) fn join_uniform_c1<const N: usize>(
+    shape: [usize; 3],
+    controls: &[[Q; N]],
+    axis: usize,
+    degree: usize,
+) -> Result<([usize; 3], Vec<[Q; N]>)> {
+    if !(2..=super::spline::MAX_DEGREE).contains(&degree) {
+        return Err(SplineError::InvalidDegree);
+    }
+    let n = degree + 1;
+    map_axis(shape, controls, axis, |line| {
+        if line.len() % n != 0 {
+            return Err(SplineError::InvalidShape);
+        }
+        let mut out = Vec::new();
+        for j in (0..line.len()).step_by(n) {
+            if j > 0
+                && (line[j] != line[j - 1]
+                    || (0..N)
+                        .any(|k| &line[j][k] + &line[j][k] != &line[j - 2][k] + &line[j + 1][k]))
+            {
+                return Err(SplineError::KnotRemovalFailed);
+            }
+            let start = j + usize::from(j > 0);
+            let stop = j + n - usize::from(j + n < line.len());
+            out.extend_from_slice(&line[start..stop]);
+        }
+        Ok(out)
+    })
+}

@@ -8,7 +8,9 @@ use crate::exact::{
 };
 use num_traits::Zero;
 use std::array::from_fn;
+mod solid;
 mod system;
+pub use solid::{construct, RoundedStock};
 mod verify;
 const N: usize = 10;
 const GRID: f64 = (1_u64 << 36) as f64;
@@ -33,6 +35,9 @@ impl<T: Copy> Map<T> {
     }
 }
 struct Stock {
+    origin: P<Q>,
+    line: [P<Q>; 3],
+    hess: [[P<Q>; 3]; 3],
     model: Map<B>,
 }
 impl Stock {
@@ -45,7 +50,7 @@ impl Stock {
         }
         let frame = Frame::new(v, radius)?;
         let shape = from_fn(|i| v.shape[(k + i) % 3]);
-        let mut data: Vec<[Q; 3]> = coordinates(shape)
+        let mut data: Vec<[Q; 6]> = coordinates(shape)
             .map(|p| {
                 let mut at = [0; 3];
                 for i in 0..3 {
@@ -57,13 +62,19 @@ impl Stock {
                 }
                 let h = v.controls[index(v.shape, at)];
                 let f = frame.local(h);
-                from_fn(|j| &f[j] / &f[3])
+                from_fn(|j| {
+                    if j < 3 {
+                        &f[j] / &f[3]
+                    } else {
+                        Q::new(h[j - 3].into(), h[3].into())
+                    }
+                })
             })
             .collect();
         for a in 0..3 {
             (_, data) = map_axis(shape, &data, a, |row| {
                 let mut out = vec![from_fn(|_| Q::zero()); row.len()];
-                for j in 0..3 {
+                for j in 0..6 {
                     let line = row.iter().map(|x| x[j].clone()).collect::<Vec<_>>();
                     for (i, c) in bernstein_to_power(&line).into_iter().enumerate() {
                         out[i][j] = c
@@ -78,7 +89,7 @@ impl Stock {
                 return Err("whole fillet needs total polynomial degree at most two");
             }
         }
-        let term = |i: usize, j: Option<usize>| {
+        let term = |i: usize, j: Option<usize>, offset: usize| {
             let mut at = [0; 3];
             at[i] += 1;
             if let Some(b) = j {
@@ -88,7 +99,7 @@ impl Stock {
                 if at[i] >= shape[i] {
                     Q::zero()
                 } else {
-                    let x = &data[index(shape, at)][h];
+                    let x = &data[index(shape, at)][h + offset];
                     if j == Some(i) {
                         x + x
                     } else {
@@ -99,10 +110,15 @@ impl Stock {
         };
         let model = Map {
             metric: frame.metric.each_ref().map(B::rational),
-            line: from_fn(|i| term(i, None).each_ref().map(B::rational)),
-            hess: from_fn(|i| from_fn(|j| term(i, Some(j)).each_ref().map(B::rational))),
+            line: from_fn(|i| term(i, None, 0).each_ref().map(B::rational)),
+            hess: from_fn(|i| from_fn(|j| term(i, Some(j), 0).each_ref().map(B::rational))),
         };
-        Ok(Self { model })
+        Ok(Self {
+            origin: from_fn(|i| data[0][i + 3].clone()),
+            line: from_fn(|i| term(i, None, 3)),
+            hess: from_fn(|i| from_fn(|j| term(i, Some(j), 3))),
+            model,
+        })
     }
 }
 pub struct Path {
@@ -127,6 +143,16 @@ pub fn fit(
     radius: Ratio,
     spans: [usize; 2],
 ) -> Result<Path> {
+    Ok(prepare(body, parent, k, upper, radius, spans)?.0)
+}
+fn prepare(
+    body: &WideNurbsBody,
+    parent: &str,
+    k: usize,
+    upper: [bool; 2],
+    radius: Ratio,
+    spans: [usize; 2],
+) -> Result<(Path, Stock)> {
     let [nu, nz] = spans;
     if radius.numerator() <= 0
         || nu == 0
@@ -141,9 +167,12 @@ pub fn fit(
     let stock = Stock::read(source, k, upper, r.clone())?;
     let nets = stock.model.cast(B::mid).fit(nu, nz)?;
     let max_deviation_mm = verify::check(&stock.model, &nets, spans, &r, k)?;
-    Ok(Path {
-        max_deviation_mm,
-        spans,
-        nets,
-    })
+    Ok((
+        Path {
+            max_deviation_mm,
+            spans,
+            nets,
+        },
+        stock,
+    ))
 }

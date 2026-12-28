@@ -1,7 +1,7 @@
 //! A new, explicitly sectioned solid. Its two closing surfaces follow the
 //! independent support stations. It never replaces a full-length parent.
 mod certify;
-mod charts;
+pub(super) mod charts;
 mod spans;
 use super::super::trihedral;
 use super::envelope::Envelope;
@@ -95,10 +95,18 @@ impl Section<'_> {
 // Dyadic logical setbacks depend only on transverse rail coordinates.
 // These affect the internal chart proof, never the two support trims.
 fn layout(env: &Envelope, upper: [bool; 2]) -> Result<[Q; 2]> {
-    let mut cut = from_fn(|_| Q::zero());
-    for i in 0..2 {
+    setbacks(from_fn(|i| {
         let t = bezier::evaluate(&env.trims[i], &Q::new(1.into(), 2.into()))[1].clone();
-        let size = if upper[i] { Q::one() - t } else { t };
+        if upper[i] {
+            Q::one() - t
+        } else {
+            t
+        }
+    }))
+}
+pub(super) fn setbacks(sizes: [Q; 2]) -> Result<[Q; 2]> {
+    let mut cut = from_fn(|_| Q::zero());
+    for (i, size) in sizes.into_iter().enumerate() {
         if !size.is_positive() {
             return Err("empty rolling setback");
         }

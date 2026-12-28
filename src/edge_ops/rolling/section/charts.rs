@@ -5,17 +5,17 @@ use super::*;
 use crate::exact::spline::MAX_DEGREE;
 use crate::exact::spline_tensor::interpolate_line;
 
-enum Strip {
+pub(in crate::edge_ops::rolling) enum Strip {
     Core,
     Wall(usize),
     Round(usize),
 }
-struct Chart {
-    quad: Quad,
-    kind: Strip,
+pub(in crate::edge_ops::rolling) struct Chart {
+    pub(in crate::edge_ops::rolling) quad: Quad,
+    pub(in crate::edge_ops::rolling) kind: Strip,
 }
 
-fn layout(c: &[Q; 2]) -> Vec<Chart> {
+pub(in crate::edge_ops::rolling) fn layout(c: &[Q; 2]) -> Vec<Chart> {
     let d: [Q; 2] = from_fn(|i| &c[i] + &c[i]);
     let e: [Q; 2] = from_fn(|i| &d[i] + &c[i]);
     let mid = from_fn(|i| &c[i] / Q::from_integer(4.into()));

@@ -1,5 +1,19 @@
 # Project status
 
+**28 December 2026 · Capability · Whole stock fillet.**
+[Native full-edge rounding](capabilities/full-stock-fillet.md)
+keeps the original end surfaces and face lineage. Only the corner is
+cut away. The exact stock restriction and positive chart proofs passed
+on 50 seeded stocks and their rotated, translated and scaled copies.
+Both curved references reimported as one valid STEP solid with zero
+measured extra material. Independent point probes, pressure resultants
+and volume quadrature passed. The native IGA solution on each complete
+body gave continuous displacements at 1,683 paired interface samples.
+Original end preservation is now covered for this single-span polynomial
+class. Open work includes genuine rational weights, multiple spans,
+interacting treatments, host editing and local stress accuracy.
+No owner decision, tolerance, default route or solver change.
+
 **28 December 2026 · Capability · Original station surfaces.**
 [Whole rolling strip](capabilities/rolling-original-ends.md) now
 intersects the rolling envelope with every original section including
@@ -450,6 +464,7 @@ stress remain open. No owner decision is needed for this isolated work.
 
 | Area | Available | Boundary / next proof |
 |---|---|---|
+| Whole curved edge | [Full rolling strip](capabilities/rolling-original-ends.md) and [native solid](capabilities/full-stock-fillet.md) · Constant radius on two curved walls, both original end surfaces and six source lineages retained. | One isolated polynomial parent, total degree at most two and one owner per face, subject to clearance and chart proofs. General weights, several spans, interacting edges and local stress accuracy remain open. |
 | Shared interior motion | [Offline transfer review](results/native-conforming-hex/motion.md) · 19 conforming meshes, 18 pass the fixed-grid Hex20 determinant check after moving. | Reject the moved flange. Require metric control, separate map and export certificates, smoothness and affine tests. Keep native parents and the shared-trace solver unchanged. No owner decision required. |
 | Cubic sharing on the hex partition | [Exact diagnostic](results/native-conforming-hex/spline.md) · 528/652 whole interfaces match after oriented closure and C0 cubic extraction, covering 4/18 multiparent public histories. | 124 records have unequal weight functions up to scale. Keep shared traces available. Smoother knots, compatible weights and mechanical verification remain open. No product change or owner decision required. |
 | Native conforming FE mesh | [Offline claim from trivariate columns](results/native-conforming-hex/README.md) · 19 public vertical histories give conforming Hex20/Quad8 and pass host determinant checks at the nominal 6 mm target. | Seven have distortion warnings. Two linear meshes fail validity. [H0](capabilities/curved-hex-analysis.md), boundary error and mechanical qualification remain open. No product, CAD or default change. No owner decision needed for this diagnostic. |

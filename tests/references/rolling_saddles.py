@@ -83,7 +83,8 @@ def native_halves(path, h, z, exact):
         net = np.array(parent["controls"], float).reshape(*parent["shape"], 4)
         knots = [a / b for a, b in parent["knots"][0]]
         line = BSpline(knots, net[:, :, 0], parent["degrees"][0])(h)
-        values = np.einsum("zj,ujk->uzk", basis(parent["degrees"][1], half), line)
+        knots = [a / b for a, b in parent["knots"][1]]
+        values = BSpline(knots, line, parent["degrees"][1], axis=1)(half)
         # Determine which endpoint lies on which support by geometry alone.
         ends = values[0, [0, -1]]
         xyz = ends[:, :3] / ends[:, 3:]

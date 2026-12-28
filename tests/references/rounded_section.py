@@ -1,9 +1,9 @@
 """Check both STEP reimports and compare a planar limit with an OCCT fillet."""
+import FreeCAD as App
+import Part
 import sys
 import json
 from pathlib import Path
-import FreeCAD as App
-import Part
 from math import pi
 
 
@@ -16,21 +16,21 @@ def read(path):
     return part.Solids[0]
 
 
-def check_box(path):
+def check_box(path, length=8, start=16):
     section = read(path)
-    box = Part.makeBox(8, 30, 20, App.Vector(16, 0, 0))
+    box = Part.makeBox(length, 30, 20, App.Vector(start, 0, 0))
     rail, = [e for e in box.Edges if e.CenterOfMass.y == e.CenterOfMass.z == 0]
     reference = box.makeFillet(2, [rail])
     assert reference.isValid()
-    expected = 8 * (30 * 20 - (4 - pi))
+    expected = length * (30 * 20 - (4 - pi))
     removed = reference.cut(section)
     extra = section.cut(reference)
     print("ideal_mm3", expected, "OCCT_mm3", reference.Volume,
           "missing_mm3", removed.Volume, "extra_mm3", extra.Volume, flush=True)
     assert removed.isValid() and extra.isValid()
     # Allow a 1 micron skin on the only approximated face.
-    assert abs(section.Volume - expected) < 8 * pi * 1e-3
-    assert abs(removed.Volume) + abs(extra.Volume) < 8 * pi * 1e-3
+    assert abs(section.Volume - expected) < length * pi * 1e-3
+    assert abs(removed.Volume) + abs(extra.Volume) < length * pi * 1e-3
 
 
 if __name__ == "__main__":

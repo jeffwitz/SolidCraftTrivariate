@@ -277,6 +277,36 @@ pub fn construct(
     op: &str,
 ) -> Result<RoundedStock> {
     trihedral::identity(body, op)?;
+    if !spans.contains(&0)
+        && spans[1] % 2 == 0
+        && spans[0].saturating_mul(spans[1]) <= crate::exact::spline::MAX_EXTRACTED_CELLS
+    {
+        if let Some(env) = super::super::straight::exact(
+            body,
+            parent,
+            k,
+            upper,
+            [Ratio::zero(), Ratio::one()],
+            radius,
+        )? {
+            let mut out =
+                super::super::section::straight_body(body, parent, k, upper, op, env)?.body;
+            for f in &mut out.boundary_regions {
+                if f.region.axis != 0 {
+                    continue;
+                }
+                let src = owner(body, k, f.region.upper)?;
+                f.feature = src.feature.clone();
+                f.lineage = src.lineage.clone();
+                f.metadata = trihedral::metadata(src);
+            }
+            out.validate_structure()?;
+            return Ok(RoundedStock {
+                body: out,
+                max_deviation_mm: Q::zero(),
+            });
+        }
+    }
     let (strip, stock) = prepare(body, parent, k, upper, radius, spans)?;
     strip.perimeter()?;
     let pair = |i: usize, flip| -> Result<_> {

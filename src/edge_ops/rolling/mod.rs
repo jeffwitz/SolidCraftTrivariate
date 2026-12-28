@@ -6,6 +6,7 @@ mod isolate;
 pub mod section;
 pub mod whole;
 use frame::Frame;
+mod straight;
 mod support;
 use crate::{
     constraint_system::Ratio,

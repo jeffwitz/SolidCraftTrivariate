@@ -196,6 +196,7 @@ impl Section<'_> {
         &self,
         op: &str,
         uniform: bool,
+        witnesses: &mut [bool; 2],
     ) -> Result<(Vec<Block>, Vec<WideNurbsVolume>)> {
         let mut cells = vec![];
         let mut parents = vec![];
@@ -233,7 +234,7 @@ impl Section<'_> {
             let volume =
                 WideNurbsVolume::from_exact(format!("{op}/cell{i}"), degrees, knots, shape, &net)
                     .map_err(|_| "rolling section exceeds native storage")?;
-            self.prove(&volume, &chart.quad)?;
+            self.prove(&volume, &chart.quad, witnesses)?;
             parents.push(volume);
             cells.push(from_fn(|j| {
                 let [a, b] = chart.quad[((j >> 1) & 1) + 2 * (j & 1)].clone();

@@ -53,7 +53,12 @@ impl Change {
     }
 }
 impl Section<'_> {
-    pub(super) fn prove(&self, p: &WideNurbsVolume, q: &Quad) -> Result<()> {
+    pub(super) fn prove(
+        &self,
+        p: &WideNurbsVolume,
+        q: &Quad,
+        witnesses: &mut [bool; 2],
+    ) -> Result<()> {
         let change = Change::new(q, self.upper[0] != self.upper[1])?;
         let edges: [Point; 3] = from_fn(|i| trihedral::origin_chord(self.source, (self.k + i) % 3));
         let dual: [Point; 3] = from_fn(|i| {
@@ -64,6 +69,17 @@ impl Section<'_> {
                 v
             }
         });
+        // A common positive diagonal scaling of the output preserves
+        // injectivity. Chord lengths remove the artificial aspect ratio
+        // introduced by the dual basis on long, thin stock. Only exact
+        // rational comparisons decide the proof, even for skew chords.
+        let mut scales = [Q::one(), Q::one(), Q::one()];
+        for (i, e) in edges.iter().enumerate() {
+            scales[i] = crate::exact::polynomial::sqrt_enclosure(&dot3_q(e, e), 32)?.1;
+            if !scales[i].is_positive() {
+                return Err("zero section frame direction");
+            }
+        }
         let rows = [
             change.columns(p, 0)?,
             change.columns(p, 1)?,
@@ -73,7 +89,14 @@ impl Section<'_> {
             for i in 0..rows[0][j].len() {
                 let column = from_fn(|k| rows[k][j][i].clone());
                 let d: Point = from_fn(|a| dot3_q(&dual[a], &column));
-                if d[j] <= d[(j + 1) % 3].abs() + d[(j + 2) % 3].abs() {
+                let a = (j + 1) % 3;
+                let b = (j + 2) % 3;
+                witnesses[0] &= d[j] > d[a].abs() + d[b].abs();
+                if witnesses[1] {
+                    witnesses[1] =
+                        &scales[j] * &d[j] > &scales[a] * d[a].abs() + &scales[b] * d[b].abs();
+                }
+                if !witnesses.iter().any(|x| *x) {
                     return Err("unproved global injectivity of the rounded section");
                 }
             }

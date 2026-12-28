@@ -137,6 +137,16 @@ pub fn construct(
     degree: usize,
     op: &str,
 ) -> Result<RoundedSection> {
+    if (1..=crate::exact::spline::MAX_DEGREE).contains(&degree)
+        && (1..=crate::exact::spline::MAX_EXTRACTED_CELLS).contains(&pieces)
+        && rational(station[0]) > Q::zero()
+        && rational(station[1]) < Q::one()
+        && rational(station[0]) < rational(station[1])
+    {
+        if let Some(env) = super::straight::exact(body, parent, k, upper, station, radius)? {
+            return straight_body(body, parent, k, upper, op, env);
+        }
+    }
     build(body, parent, k, upper, op, || {
         let s = setup(body, parent, k, upper, station, radius, pieces)?;
         Ok(vec![super::envelope::single(&s, degree, pieces, true)?])
@@ -210,8 +220,11 @@ fn build(
     let first = section(&patches[0]);
     let mut sets = vec![];
     let mut cells = vec![];
+    // A single witness must cover the entire prism, including all
+    // station spans. Never choose a different metric per cell.
+    let mut witnesses = [true; 2];
     for env in &patches {
-        let (reference, parents) = section(env).build(op, patches.len() > 1)?;
+        let (reference, parents) = section(env).build(op, patches.len() > 1, &mut witnesses)?;
         cells = reference;
         sets.push(parents);
     }
@@ -232,4 +245,15 @@ fn build(
             .unwrap()
             .clone(),
     })
+}
+
+pub(super) fn straight_body(
+    body: &WideNurbsBody,
+    parent: &str,
+    k: usize,
+    upper: [bool; 2],
+    op: &str,
+    env: Envelope,
+) -> Result<RoundedSection> {
+    build(body, parent, k, upper, op, || Ok(vec![env]))
 }

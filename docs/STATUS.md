@@ -1,5 +1,19 @@
 # Project status
 
+**29 December 2026 · Capability · Crossing routes retained.**
+[PR 387 integration](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52405763864)
+passed on c88ae8aa2. The signed, dedicated [C5 desktop study](capabilities/canonical-crossing.md#shared-desktop-reception-2026-12-21)
+and the [Rust transverse profile cut](capabilities/transverse-profile-cut.md#crossing-mixed-nurbs-sweeps)
+already cover intersecting closed contours with a through removal and a
+blind lateral removal. The four [mixed field regressions](results/mixed-separated-field.md#two-intersecting-cuts)
+reproduced from the archived sketches and job, with the saved body removed.
+This was a separate replay from the archived C5 desktop solve. The same
+lateral cut at full stock depth refused in both mixed variants. The
+[equal-radius through-bore construction](steinmetz.md) has its own
+contract. Neither route is called by the new FieldCraft separated-frame
+adapter. Its [crossing refusal](blockers/2026-12-29-crossing-bores.md) is
+specific to that path. No removal or change of solver.
+
 **29 December 2026 · Capability · Paired native history and analysis.**
 [FieldCraft review 6](https://github.com/jeffwitz/fieldcraft/pull/6)
 at 56180759 pins kernel ad398cafa. T4 builds that fork against the actual

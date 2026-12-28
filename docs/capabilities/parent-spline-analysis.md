@@ -159,7 +159,7 @@ The isolated_vertex_bulk_rule regression checks resultant, equilibrium,
 volume and energy under an order change on a fixed space. No mesh
 convergence or peak-stress verdict follows.
 
-## Host use on rounded parents
+## Host use on sharp and finished parents
 
 The parent geometry query builds a degree-elevated copy of each original
 span using shared spline operations. Integrate volume, boundary area,
@@ -173,10 +173,23 @@ wins. Outside queries return no value. A point on a shared side can have
 different stresses on either side. The host shows one evaluated limit.
 
 The optional FieldCraft adapter currently accepts one fully fixed face and
-one normal pressure face on the terminal closed-floor route. The solver
+one normal pressure face on the native route. The solver
 consumes the resolved region set, including split walls. Carry vertical
 seam stations in the original contour parameter from the sharp history to
 a temporary analysis copy after the round. The existing support perimeter
 algorithm inserts full-multiplicity knots at the ends of the prescription,
 then extra tangential and normal knots when grading is requested. CAD
 parents, face IDs and knot vectors are never overwritten.
+
+Select Native volumes · uniform or Native volumes · clamp edges in
+the fork to opt a sharp part into this solver. Other sharp settings
+keep the column discretization. The adapter replays active terminal
+[fillets and chamfers](compact-floor-round.md) before applying support
+marks. The result gives the volume solver and one-sided singular
+vertices. Rebuild and replay the stored-step regressions in the fork
+from a clean sibling checkout. A fresh directory is required.
+
+```sh
+scripts/build-iga.sh
+python3 scripts/check-rounded-iga.py target/debug/fieldcraft-cli demo-junctions --junctions --make-from ../SolidCraftTrivariate
+```

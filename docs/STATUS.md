@@ -1,5 +1,21 @@
 # Project status
 
+**28 December 2026 · Capability · Native FieldCraft steps.**
+The [personal fork](https://github.com/jeffwitz/fieldcraft/tree/f76a8b848d6905206588b78d92716c2918aee596)
+pins the solver and geometry at 7cc0c1beb. The native volume options
+are explicit on sharp designs. Old grading settings still select the
+previous sharp-column implementation. Imported boundaries remain ineligible.
+The [host procedure](capabilities/parent-spline-analysis.md) ran via
+solve.run with named faces on six embedded studies. The sharp slot gave
+0.392506 N mm and 0.00261583 mm at the loaded corner. The round slot,
+mixed miter, unequal opposite fillets and paired fillet and chamfer
+operations on one recess or two counterbores all solved. The desktop
+compiled. The tests used the engine without exercising the graphical
+forms. Remaining limits include a single normal pressure and fully fixed
+face on the native path, converged stress at restraints, and edits touching
+previously treated corners. No T3, merge, upstream request or owner
+decision.
+
 **28 December 2026 · Capability · Ordered floor finishes.**
 The [floor edit](capabilities/compact-floor-round.md) resolves named
 straight or circular wall chains on a sharp two-level source. Adjacent

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["chamfer"]};
+window.SIDEBAR_ITEMS = {"fn":["chamfer","mapped_junction"]};

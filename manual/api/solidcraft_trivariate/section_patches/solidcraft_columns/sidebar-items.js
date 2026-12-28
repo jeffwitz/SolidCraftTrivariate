@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["decimal_recipe","timeline_recipe"]};
+window.SIDEBAR_ITEMS = {"fn":["decimal_recipe","timeline_recipe"],"struct":["ColumnFrame"]};

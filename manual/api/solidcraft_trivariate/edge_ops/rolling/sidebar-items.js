@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Request"],"fn":["apply","certify","certify_path"],"mod":["envelope","section","whole"],"struct":["ContactArc","Seed","Stroke"]};

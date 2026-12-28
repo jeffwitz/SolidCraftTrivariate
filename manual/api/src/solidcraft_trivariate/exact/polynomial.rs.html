@@ -738,4 +738,32 @@
 <a href=#735 id=735 data-nosnippet>735</a>        <span class="macro">assert!</span>(divide_tensor_bernstein_boundary([<span class="number">1</span>, <span class="number">1</span>, <span class="number">1</span>], <span class="kw-2">&amp;</span>values, <span class="number">0</span>, <span class="bool-val">false</span>).is_err());
 <a href=#736 id=736 data-nosnippet>736</a>    }
 <a href=#737 id=737 data-nosnippet>737</a>}
+<a href=#738 id=738 data-nosnippet>738</a>
+<a href=#739 id=739 data-nosnippet>739</a><span class="doccomment">/// Compose a tensor Bézier net with two power polynomials. Both input
+<a href=#740 id=740 data-nosnippet>740</a>/// coordinates use the same local parameter. Keep one homogeneous gauge.
+<a href=#741 id=741 data-nosnippet>741</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>patch_trace&lt;<span class="kw">const </span>N: usize&gt;(
+<a href=#742 id=742 data-nosnippet>742</a>    net: <span class="kw-2">&amp;</span>[[BigRational; N]],
+<a href=#743 id=743 data-nosnippet>743</a>    shape: [usize; <span class="number">2</span>],
+<a href=#744 id=744 data-nosnippet>744</a>    uv: [<span class="kw-2">&amp;</span>Polynomial; <span class="number">2</span>],
+<a href=#745 id=745 data-nosnippet>745</a>) -&gt; <span class="prelude-ty">Result</span>&lt;[Polynomial; N], <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt; {
+<a href=#746 id=746 data-nosnippet>746</a>    <span class="kw">if </span>shape.contains(<span class="kw-2">&amp;</span><span class="number">0</span>) || shape[<span class="number">0</span>].checked_mul(shape[<span class="number">1</span>]) != <span class="prelude-val">Some</span>(net.len()) {
+<a href=#747 id=747 data-nosnippet>747</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid trace net"</span>);
+<a href=#748 id=748 data-nosnippet>748</a>    }
+<a href=#749 id=749 data-nosnippet>749</a>    <span class="kw">fn </span>reduce(<span class="kw-2">mut </span>row: Vec&lt;Polynomial&gt;, x: <span class="kw-2">&amp;</span>Polynomial) -&gt; Polynomial {
+<a href=#750 id=750 data-nosnippet>750</a>        <span class="kw">while </span>row.len() &gt; <span class="number">1 </span>{
+<a href=#751 id=751 data-nosnippet>751</a>            row = row
+<a href=#752 id=752 data-nosnippet>752</a>                .windows(<span class="number">2</span>)
+<a href=#753 id=753 data-nosnippet>753</a>                .map(|p| add(<span class="kw-2">&amp;</span>p[<span class="number">0</span>], <span class="kw-2">&amp;</span>mul(x, <span class="kw-2">&amp;</span>sub(<span class="kw-2">&amp;</span>p[<span class="number">1</span>], <span class="kw-2">&amp;</span>p[<span class="number">0</span>]))))
+<a href=#754 id=754 data-nosnippet>754</a>                .collect();
+<a href=#755 id=755 data-nosnippet>755</a>        }
+<a href=#756 id=756 data-nosnippet>756</a>        row.pop().unwrap()
+<a href=#757 id=757 data-nosnippet>757</a>    }
+<a href=#758 id=758 data-nosnippet>758</a>    <span class="prelude-val">Ok</span>(std::array::from_fn(|k| {
+<a href=#759 id=759 data-nosnippet>759</a>        <span class="kw">let </span>lines = net
+<a href=#760 id=760 data-nosnippet>760</a>            .chunks_exact(shape[<span class="number">1</span>])
+<a href=#761 id=761 data-nosnippet>761</a>            .map(|line| reduce(line.iter().map(|p| <span class="macro">vec!</span>[p[k].clone()]).collect(), uv[<span class="number">1</span>]))
+<a href=#762 id=762 data-nosnippet>762</a>            .collect();
+<a href=#763 id=763 data-nosnippet>763</a>        reduce(lines, uv[<span class="number">0</span>])
+<a href=#764 id=764 data-nosnippet>764</a>    }))
+<a href=#765 id=765 data-nosnippet>765</a>}
 </code></pre></div></section></main></body></html>

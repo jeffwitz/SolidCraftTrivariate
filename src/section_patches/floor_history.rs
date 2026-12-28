@@ -6,9 +6,12 @@ use crate::{
 };
 use std::collections::BTreeSet;
 
+mod context;
+mod upright;
 type Result<T> = std::result::Result<T, &'static str>;
 
 pub struct FloorRound {
+    prefix: Json,
     edits: Vec<(Finish, Vec<Pick>)>,
 }
 
@@ -143,13 +146,13 @@ impl FloorRound {
         };
         script.insert("commands".into(), Json::Array(cmds[..count].to_vec()));
         obj.insert("steps".into(), Json::Number(count.to_string()));
-        Ok(Some((raw, Self { edits })))
+        Ok(Some((raw.clone(), Self { edits, prefix: raw })))
     }
     pub fn apply(&self, body: &WideNurbsBody) -> Result<WideNurbsBody> {
         use crate::edge_ops::rolling::{apply, Request};
         Ok(apply(body, Request::History(self))?.body)
     }
     pub(crate) fn evaluate(&self, body: &WideNurbsBody) -> Result<WideNurbsBody> {
-        replay(body, &self.edits, false, None)
+        context::evaluate(self, body)
     }
 }

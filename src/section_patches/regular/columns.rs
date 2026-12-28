@@ -173,13 +173,25 @@ fn place<C: Coefficient + Copy>(
     export: &Json,
     cap_mm: Option<&Json>,
 ) -> Result<(LayeredSection<C>, Vec<Contact>)> {
+    place_edited(export, cap_mm, |_, _| Ok(()))
+}
+
+pub(crate) fn place_edited<C: Coefficient + Copy>(
+    export: &Json,
+    cap_mm: Option<&Json>,
+    mut edit: impl FnMut(
+        &mut [crate::section_patches::solidcraft_columns::Feature],
+        &crate::section_patches::solidcraft_columns::units::Frame,
+    ) -> std::result::Result<(), &'static str>,
+) -> Result<(LayeredSection<C>, Vec<Contact>)> {
     let cap = cap_mm.map(crate::curved_skeleton::decimal).transpose()?;
     if cap.as_ref().is_some_and(|x| !x.is_positive()) {
         return Err("expected positive contact limit in mm".into());
     }
     let (input, frame) = crate::section_patches::solidcraft_columns::units::normalize(export)?;
-    let run = |reverse_clock: bool, coalesce: bool| {
-        let features = crate::section_patches::solidcraft_columns::ordered(&input)?;
+    let mut run = |reverse_clock: bool, coalesce: bool| {
+        let mut features = crate::section_patches::solidcraft_columns::ordered(&input)?;
+        edit(&mut features, &frame)?;
         let limit = cap.as_ref().map(|x| (x / &frame.unit).pow(2));
         let mut contacts = vec![];
         let (mut body, _) = overlay::arrangement::ordered::build(

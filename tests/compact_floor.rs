@@ -863,3 +863,65 @@ mod bounded;
 
 #[path = "compact_floor/pose.rs"]
 mod pose;
+
+#[test]
+fn public_named_edge_context() {
+    use solidcraft_trivariate::section_patches::floor_history::FloorRound;
+    let base = parse(RECT).unwrap();
+    let commands = base
+        .field("script")
+        .unwrap()
+        .field("commands")
+        .unwrap()
+        .items()
+        .unwrap();
+    let finish = |count: usize, ops: &[String]| {
+        let mut rows: Vec<_> = commands[..count].iter().map(Json::to_string).collect();
+        rows.extend_from_slice(ops);
+        let history = parse(&format!(
+            r#"{{"omitted":[],"script":{{"commands":[{}]}},"steps":{}}}"#,
+            rows.join(","),
+            rows.len()
+        ))
+        .unwrap();
+        let (prefix, edit) = FloorRound::split(&history).unwrap().unwrap();
+        let original = placed_cells_wide(&prefix, None).unwrap().0.body;
+        let snapshot = original.to_json();
+        let out = edit.apply(&original);
+        assert_eq!(original.to_json(), snapshot);
+        out
+    };
+    let top = finish(1, &[op(7, false, "1", &[("F1:+z|F1:-y", [40, 0, 10])])]).unwrap();
+    top.validate_interface_orientation().unwrap();
+    let picks = [
+        ("F2:-x|F2:-y", [20, 15, 7]),
+        ("F2:+x|F2:-y", [60, 15, 7]),
+        ("F2:-x|F2:+y", [20, 35, 7]),
+        ("F2:+x|F2:+y", [60, 35, 7]),
+    ];
+    let uprights = op(11, false, "4", &picks);
+    let pocket = finish(2, std::slice::from_ref(&uprights)).unwrap();
+    let floor = finish(
+        2,
+        &[
+            uprights,
+            op(12, false, "1", &[("F2:-z|F2:-y", [40, 15, 4])]),
+        ],
+    )
+    .unwrap();
+    assert_eq!(floor.parents.len(), pocket.parents.len());
+    for id in ["feature-11", "feature-12"] {
+        assert!(floor.boundary_regions.iter().any(|w| w
+            .lineage
+            .field("operation_id")
+            .and_then(Json::text)
+            == Ok(id)));
+    }
+    for p in [
+        ("F2:+x|F2:-y", [20, 15, 7]),
+        ("F2:-x|F2:-y", [20, 15, 3]),
+        ("F1:-x|F1:-y", [20, 15, 7]),
+    ] {
+        assert!(finish(2, &[op(7, false, "4", &[p])]).is_err());
+    }
+}

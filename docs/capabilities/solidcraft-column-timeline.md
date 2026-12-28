@@ -61,7 +61,7 @@ Use the same installed command for a design without a terminal edit.
 
 ## Explicit active placed export
 
-On the review branch, pass {"build_placed":true} to snapshot-timeline.
+Pass {"build_placed":true} to snapshot-timeline.
 The existing command still exports the original snapshot by default.
 Combining the two build options refuses. On the active timeline use
 the same checked wide constructor as wide_columns --placed. Require
@@ -89,3 +89,25 @@ before editing. The source-sketch.sc control already contains one solid
 (552 mm³ from solidcraft-cli run). Check the missing-selection diagnostic
 and preserve that body count. This exercises the missing-selection path
 only. It does not validate successful desktop history edits.
+
+## Named straight edges and upright corners
+
+The terminal history resolver uses two incident owner names, signed
+Cartesian faces and an interior edge point. A full exposed parent edge
+uses the exact Whole route. Three consistent exterior bevel picks at
+one vertex use BevelVertex. Their existing certificates still apply.
+A set of upright picks on the final XY prismatic profile must also hit
+both exposed side traces of the sharp operand. Check exact replay before
+trimming the incident segments. Insert a circular rational quarter or
+a straight setback, rebuild through the shared arrangement and transfer
+the finish owner. Subsequent bottom edits see this new complex.
+Conflicting signs, clipped corners, exhausted spans, stale bodies and
+displaced contacts refuse. A rotated floor remains a floor even if the
+pair of signed names would also describe an XY corner. No distance-only
+matching or tolerance relaxation. The ordinary regularity checks apply
+to the new profile and the separate contact rules to the floor.
+
+The generated rolling and junction suites cover the underlying operators.
+The adapter replay in compact_floor checks the full edge, four upright
+edges, a second floor operation and three invalid witnesses. The paired
+engine tests start with SolidCraft commands and exercise named supports.

@@ -1,5 +1,15 @@
 # Project status
 
+**28 December 2026 · Capability · Support propagation.**
+The [parent space](capabilities/parent-spline-analysis.md) grades the free
+neighbor touching a clamp along the same side. Only support knots continue
+to the second ring. The public nonaffine slot regression changed from
+0.362332 to 0.392506 N mm at 38,001 unknowns. The parent integration suite
+passed, including all 19 vertical compression inputs. Half-wall pressure
+gave 358.787 N mm against 362.310 supplied independently. A single supported
+corner remains a sensitive case. Keep the column route available and do not
+infer convergence of local stress. No owner decision, T3 or merge.
+
 **28 December 2026 · Capability · Sharp floor junctions.**
 The [floor operator](capabilities/compact-floor-round.md) now solves shared
 offsets at sharp intersections, retaining the original partition. A four-sided

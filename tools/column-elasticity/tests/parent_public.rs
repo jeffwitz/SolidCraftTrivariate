@@ -290,3 +290,37 @@ fn isolated_vertex_bulk_rule() -> Result<(), Box<dyn std::error::Error>> {
     assert!((a.energy / b.energy - 1.).abs() < 1e-4);
     Ok(())
 }
+
+// A constant strain patch cannot reveal a locked trace. This load bends
+// the floor under a clamp ending on an internal contact.
+#[test]
+fn clamp_above_a_free_floor() -> Result<(), Box<dyn std::error::Error>> {
+    let history = include_str!(
+        "../../../tests/regressions/closed_arc_columns/cases/blind_obround_slot.export.json"
+    );
+    let (built, _) = placed_cells_wide(&parse(history)?, None)?;
+    let b = &built.body;
+    let p = Problem {
+        fixed: [54, 55].into(),
+        loaded: [40].into(),
+        pressure: 1.,
+        young: 70000.,
+        poisson: 0.33,
+        spacing: 12.,
+        depth: 3,
+        order: 8,
+    };
+    let a = solve(b, &p)?;
+    let s = a.sample(20, [0.; 3])?;
+    let norm = s.displacement.iter().map(|x| x * x).sum::<f64>().sqrt();
+    println!(
+        "{} free, energy {}, displacement {}",
+        a.free, a.energy, norm
+    );
+    assert_eq!(s.position, [80., 0., 0.]);
+    assert!((a.applied[0] + 500.).abs() < 1e-6);
+    assert!((a.applied[0] + a.reaction[0]).abs() < 1e-5);
+    assert!((0.392..0.395).contains(&a.energy), "energy {}", a.energy);
+    assert!((0.0025..0.0028).contains(&norm));
+    Ok(())
+}

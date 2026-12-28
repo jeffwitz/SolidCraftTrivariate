@@ -51,6 +51,32 @@ fn perimeter(body: &WideNurbsBody, p: &Problem, r: &BoundaryRegion, i: usize, en
     covered < hi - lo
 }
 
+// A load-free contact and a support can occupy adjacent portions of
+// the very same parent side. Require a common line, never a point.
+fn shares_edge(r: &BoundaryRegion, here: &BoundaryRegion) -> bool {
+    if here.parent_id != r.parent_id {
+        return false;
+    }
+    if here.axis == r.axis {
+        return here.upper == r.upper
+            && (0..2).any(|axis| {
+                let [a, b] = r.domain[axis];
+                let [c, d] = here.domain[axis];
+                let [l, h] = r.domain[1 - axis].map(q);
+                let [u, v] = here.domain[1 - axis].map(q);
+                (a == d || b == c) && l < v && u < h
+            });
+    }
+    let u = usize::from(tangent_axes(r.axis)[1] == here.axis);
+    let v = usize::from(tangent_axes(here.axis)[1] == r.axis);
+    let [a, b] = r.domain[1 - u].map(q);
+    let [c, d] = here.domain[1 - v].map(q);
+    a < d
+        && c < b
+        && q(r.domain[u][here.upper as usize]) == int(here.upper as i128)
+        && q(here.domain[v][r.upper as usize]) == int(r.upper as i128)
+}
+
 fn support(body: &WideNurbsBody, p: &Problem) -> BTreeMap<String, Marks> {
     let mut marks: BTreeMap<String, Marks> = BTreeMap::new();
     for &i in &p.fixed {
@@ -68,18 +94,7 @@ fn support(body: &WideNurbsBody, p: &Problem) -> BTreeMap<String, Marks> {
         // parent in its own normal direction, even on a reversed chart.
         for j in &body.interfaces {
             for (here, there) in [(&j.first, &j.second), (&j.second, &j.first)] {
-                if here.parent_id != r.parent_id || here.axis == r.axis {
-                    continue;
-                }
-                let u = usize::from(tangent_axes(r.axis)[1] == here.axis);
-                let v = usize::from(tangent_axes(here.axis)[1] == r.axis);
-                let [a, b] = r.domain[1 - u].map(q);
-                let [c, d] = here.domain[1 - v].map(q);
-                if a < d
-                    && c < b
-                    && q(r.domain[u][here.upper as usize]) == int(here.upper as i128)
-                    && q(here.domain[v][r.upper as usize]) == int(r.upper as i128)
-                {
+                if shares_edge(r, here) {
                     marks.entry(there.parent_id.clone()).or_default()[there.axis]
                         .insert(int(there.upper as i128));
                 }
@@ -94,12 +109,13 @@ fn axis_plan(
     a: usize,
     m: &BTreeSet<Q>,
     p: &Problem,
-) -> Result<BTreeMap<Q, usize>> {
+) -> Result<(BTreeMap<Q, usize>, BTreeSet<Q>)> {
     let n = divisions(v, a, p.spacing)?;
     let mut target: BTreeMap<Q, usize> = stations(&[int(0), int(1)], n)
         .into_iter()
         .map(|t| (t, 1))
         .collect();
+    let mut support = m.clone();
     for x in m {
         target.insert(x.clone(), 3);
     }
@@ -117,14 +133,16 @@ fn axis_plan(
         for j in 0..2 {
             if m.contains(&w[j]) {
                 for l in 1..=p.depth {
-                    target.insert(&w[j] + (&w[1 - j] - &w[j]) / int(4_i128.pow(l as u32)), 1);
+                    let station = &w[j] + (&w[1 - j] - &w[j]) / int(4_i128.pow(l as u32));
+                    support.insert(station.clone());
+                    target.insert(station, 1);
                 }
             }
         }
     }
     target.remove(&int(0));
     target.remove(&int(1));
-    Ok(target)
+    Ok((target, support))
 }
 
 pub(super) fn patch(v: &WideNurbsVolume, plan: &Plan, offset: usize) -> Result<Patch> {
@@ -178,24 +196,15 @@ pub(super) fn build(body: &WideNurbsBody, p: &Problem) -> Result<Space> {
 
 type Plan = [BTreeMap<Q, usize>; 3];
 
-// Exchange the original knots directly across each interface once. Do not
-// propagate imported lines through an unrelated side of the same volume.
-fn align(body: &WideNurbsBody, p: &Problem) -> Result<BTreeMap<String, Plan>> {
-    let marks = support(body, p);
-    let mut plans = BTreeMap::new();
-    for v in &body.parents {
-        let empty = Marks::default();
-        let m = marks.get(&v.id).unwrap_or(&empty);
-        let mut plan = Plan::default();
-        for a in 0..3 {
-            plan[a] = axis_plan(v, a, &m[a], p)?;
-            for x in v.knots[a].iter().copied().map(q) {
-                plan[a].entry(x).or_insert(1);
-            }
-        }
-        plans.insert(v.id.clone(), plan);
-    }
-    let seed = plans.clone();
+// Each transfer reads an immutable frontier. Every ordinary station
+// travels one interface. Only the support perimeter and its grading
+// travel a second interface, even if a coincident knot already existed.
+type Lines = BTreeMap<String, Marks>;
+fn transfer(body: &WideNurbsBody, seed: &Lines) -> Lines {
+    let mut lines: Lines = seed
+        .keys()
+        .map(|id| (id.clone(), Marks::default()))
+        .collect();
     for j in &body.interfaces {
         for i in 0..2 {
             let l = source_tangent(j.orientation, i);
@@ -209,13 +218,48 @@ fn align(body: &WideNurbsBody, p: &Problem) -> Result<BTreeMap<String, Plan>> {
             let a = &j.first.parent_id;
             let b = &j.second.parent_id;
             for (from, to, k, r, s, t) in [(a, b, u, v, &x, &y), (b, a, v, u, &y, &x)] {
-                let target = &mut plans.get_mut(to).unwrap()[r];
-                for z in seed[from][k].keys() {
+                let target = &mut lines.get_mut(to).unwrap()[r];
+                for z in &seed[from][k] {
                     let c = local(s, z);
                     if c >= int(0) && c <= int(1) {
-                        target.entry(mix(t, &c)).or_insert(1);
+                        target.insert(mix(t, &c));
                     }
                 }
+            }
+        }
+    }
+    lines
+}
+
+fn align(body: &WideNurbsBody, p: &Problem) -> Result<BTreeMap<String, Plan>> {
+    let marks = support(body, p);
+    let mut selected = Lines::new();
+    let mut all = Lines::new();
+    let mut plans = BTreeMap::new();
+    for v in &body.parents {
+        let empty = Marks::default();
+        let m = marks.get(&v.id).unwrap_or(&empty);
+        let mut plan = Plan::default();
+        let mut focus = Marks::default();
+        for a in 0..3 {
+            (plan[a], focus[a]) = axis_plan(v, a, &m[a], p)?;
+            for x in v.knots[a].iter().copied().map(q) {
+                plan[a].entry(x).or_insert(1);
+            }
+        }
+        selected.insert(v.id.clone(), focus);
+        all.insert(
+            v.id.clone(),
+            std::array::from_fn(|a| plan[a].keys().cloned().collect()),
+        );
+        plans.insert(v.id.clone(), plan);
+    }
+    let near = transfer(body, &all);
+    let far = transfer(body, &transfer(body, &selected));
+    for (id, plan) in &mut plans {
+        for a in 0..3 {
+            for x in near[id][a].union(&far[id][a]) {
+                plan[a].entry(x.clone()).or_insert(1);
             }
         }
     }

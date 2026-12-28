@@ -37,9 +37,15 @@ determinant checks alone do not prove global injectivity. No silent fallback.
    in that parameter. A partial clamp can require a triple knot at its
    boundary. Adjacent selected regions do not introduce a support break.
 2. Grade from support edges and into immediately incident neighbors by
-   successive quarter steps. Depth zero disables grading. Each oriented
-   interface exchanges the original analysis marks in both directions
-   once. Imported lines are never recursively forwarded. The field can
+   successive quarter steps. Include both orthogonal contacts and contacts
+   on the same side as the fixed face sharing an interval of positive
+   length. A single shared point does not qualify. Depth zero disables
+   grading. Each oriented interface exchanges the original analysis marks
+   once. Only support stations and their grading traverse a second
+   interface. Use separate immutable frontiers so a coincident imported
+   station retains its origin, independent of interface order. A support
+   break is triple on its own parent. Importing it elsewhere introduces a
+   simple station without lowering any existing multiplicity. The field can
    remain nonmatching. Budget up to 128 basic divisions and 128 internal
    knot locations per direction and the shared tensor control limit.
 3. For each partial interface work on the union of the two knot partitions
@@ -115,8 +121,19 @@ compression against the recorded volumes and the analytical stress on
 every parent. A second test compares pressure on a complete curved round
 to its projected area and repeats after a rigid motion and rescaling.
 These engineering checks establish neither convergence at a clamp endpoint
-nor a general cost advantage. General loads, singular maps and automatic error estimation remain
+nor a general cost advantage. General loads, general singular maps and automatic error estimation remain
 outside this path.
+
+## Nonaffine clamp regression
+
+Run the parent_public test clamp_above_a_free_floor. Use the sharp slot
+from its existing public timeline, support regions 54 and 55, 1 MPa on
+region 40, 70 000 MPa, Poisson ratio 0.33, spacing 12 mm, grading depth
+three and order eight. The supplied independent Tet10 check gives 0.392156
+N mm. The prior column calculation gives 0.394044 N mm. Require the supplied
+0.392 to 0.395 N mm energy window, the loaded corner displacement check and
+force balance. An affine compression test alone missed this overconstraint.
+This is a regression window, not a bound on the exact solution.
 
 ## Isolated simple map zeros
 

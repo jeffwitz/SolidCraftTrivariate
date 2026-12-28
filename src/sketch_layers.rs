@@ -5,7 +5,7 @@ use crate::{
     constraint_system::Ratio,
     incidence::enumerate_faces,
     sketch_arrangement::{arrange, LineageKey, LineageRole, Role, Segment},
-    sketch_quads::quadrangulate,
+    sketch_quads::{cross, quadrangulate},
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -20,6 +20,7 @@ pub struct SketchLoop {
 pub enum PlannerStrategy {
     #[default]
     Automatic,
+    Compact,
     Triangulate,
     RingPlanarRerank,
     RingPlanarLookahead,
@@ -34,7 +35,7 @@ pub struct SketchLayers {
     /// Ordered add (true) / remove (false) operations, if the recipe carries Boolean history.
     pub operations: Option<Vec<bool>>,
     pub shift: [i32; 2],
-    /// Opt-in planner variant. `Automatic` preserves the historical policy.
+    /// Automatic preserves the original capacity policy. Compact is opt-in.
     pub strategy: PlannerStrategy,
     /// Explicit operation and directed-segment identity; absent on legacy V-rep inputs.
     pub lineage: Option<SketchLineageInput>,
@@ -66,8 +67,9 @@ pub(crate) fn ratio(i: i32) -> Ratio {
     Ratio::new(i128::from(i), 1).expect("integer")
 }
 pub(crate) fn orient(a: [i32; 2], b: [i32; 2], p: [i32; 2]) -> i64 {
-    i64::from(b[0] - a[0]) * i64::from(p[1] - a[1])
-        - i64::from(b[1] - a[1]) * i64::from(p[0] - a[0])
+    let delta = |q: [i32; 2]| [0, 1].map(|i| i128::from(q[i]) - i128::from(a[i]));
+    let det = crate::exact::vector::cross2_i128(delta(b), delta(p)).expect("i32 sketch points");
+    det.try_into().expect("validated sketch bounds")
 }
 pub(crate) fn edges(l: &SketchLoop) -> impl Iterator<Item = ([i32; 2], [i32; 2])> + '_ {
     l.vertices
@@ -84,17 +86,7 @@ pub(crate) fn area2(l: &SketchLoop) -> i64 {
     signed_area2(l).abs()
 }
 pub(crate) fn signed_area2(l: &SketchLoop) -> i64 {
-    edges(l)
-        .map(|(a, b)| i64::from(a[0]) * i64::from(b[1]) - i64::from(a[1]) * i64::from(b[0]))
-        .sum::<i64>()
-}
-fn cross(a: Point, b: Point, p: Point) -> Result<Ratio, &'static str> {
-    b[0].checked_sub(a[0])?
-        .checked_mul(p[1].checked_sub(a[1])?)?
-        .checked_sub(
-            b[1].checked_sub(a[1])?
-                .checked_mul(p[0].checked_sub(a[0])?)?,
-        )
+    edges(l).map(|(a, b)| orient([0, 0], a, b)).sum::<i64>()
 }
 pub(crate) fn inside(l: &SketchLoop, p: Point) -> Result<bool, &'static str> {
     let mut yes = false;
@@ -111,15 +103,7 @@ pub(crate) fn inside(l: &SketchLoop, p: Point) -> Result<bool, &'static str> {
 }
 fn on_edge(l: &SketchLoop, p: Point) -> Result<bool, &'static str> {
     for (a, b) in edges(l) {
-        if cross(a.map(ratio), b.map(ratio), p)? != Ratio::zero() {
-            continue;
-        }
-        let mut in_box = true;
-        for k in 0..2 {
-            in_box &= p[k].checked_sub(ratio(a[k].min(b[k])))?.numerator() >= 0
-                && p[k].checked_sub(ratio(a[k].max(b[k])))?.numerator() <= 0;
-        }
-        if in_box {
+        if point_on_segment(a.map(ratio), b.map(ratio), p)? {
             return Ok(true);
         }
     }
@@ -242,12 +226,6 @@ fn mean(points: &[Point]) -> Result<Point, &'static str> {
     let s = Ratio::new(1, points.len() as i128)?;
     Ok([p[0].checked_mul(s)?, p[1].checked_mul(s)?])
 }
-fn gcd(mut a: i128, mut b: i128) -> i128 {
-    while b != 0 {
-        (a, b) = (b, a % b);
-    }
-    a.abs()
-}
 fn make_block(
     q: &Quad,
     z: [i32; 2],
@@ -266,7 +244,7 @@ fn make_block(
                 Ratio::one(),
             ];
             for v in p {
-                w = (w / gcd(w, v.denominator()))
+                w = (w / crate::exact::gcd_i128(w, v.denominator()) as i128)
                     .checked_mul(v.denominator())
                     .ok_or("sketch_homogeneous_scale_overflow")?;
             }
@@ -556,7 +534,8 @@ fn prefer(candidate: &Partition, current: &Partition, quality_ties: bool) -> boo
         std::cmp::Ordering::Less => true,
         std::cmp::Ordering::Greater => false,
         std::cmp::Ordering::Equal if quality_ties => {
-            sample_condition(candidate) < sample_condition(current) * (1.0 - 1e-12)
+            sample_condition(candidate)
+                < sample_condition(current) * (1.0 - crate::tolerance::PLANNER_SCORE_TIE)
         }
         _ => false,
     }
@@ -639,23 +618,82 @@ pub fn partition(job: &SketchLayers) -> Result<Partition, &'static str> {
     if job.strategy == PlannerStrategy::RingPlanarRerank {
         return partition_ring_planar_rerank(job);
     }
-    with_corner_capacity(job, partition_automatic(job)?)
+    let best = partition_automatic(job)?;
+    if job.strategy != PlannerStrategy::Compact {
+        return original_capacity(job, best);
+    }
+    compact_with_capacity(job, best, |new, old| prefer(new, old, true))
 }
 
-/// Try a supported partition when the selected candidate fails the capacity
-/// filter, even if it increases the block count. Keep the original candidate
-/// if that construction or its capacity check fails; this is not a
-/// minimum-size guarantee.
-fn with_corner_capacity(job: &SketchLayers, best: Partition) -> Result<Partition, &'static str> {
+/// The two compact proposals are for initial construction, not for editing
+/// a stored volume. Only compare counts after the same exact capacity test.
+fn compact_with_capacity(
+    job: &SketchLayers,
+    mut best: Partition,
+    better: impl Fn(&Partition, &Partition) -> bool,
+) -> Result<Partition, &'static str> {
+    use crate::sketch_corner_supports::{capacity_admissible, supports};
+    let supports = supports(job);
+    let mut sufficient = supports.is_empty() || capacity_admissible(&supports, &best.blocks);
+    if !sufficient {
+        if let Ok(Some(graph)) = crate::sketch_ring_footprint::retreat(job, &best, &supports) {
+            if let Ok(candidate) = partition_from_graph(job, Some((graph, "adjusted_corner_ring")))
+            {
+                if capacity_admissible(&supports, &candidate.blocks) {
+                    best = candidate;
+                    sufficient = true;
+                }
+            }
+        }
+    }
+    crate::sketch_ring_footprint::visit_facing(job, |graph| {
+        if let Ok(candidate) = partition_from_graph(job, Some((graph, "facing_edge_ring"))) {
+            if capacity_admissible(&supports, &candidate.blocks)
+                && (!sufficient || better(&candidate, &best))
+                && facing_spans_certified(&candidate)
+            {
+                best = candidate;
+                sufficient = true;
+            }
+        }
+    });
+    if sufficient {
+        Ok(best)
+    } else {
+        supported_fallback(job, best, &supports)
+    }
+}
+
+/// A short path between two holes can produce a sliver. Only introduce this
+/// new connection if every resulting unit span, including the surrounding
+/// ring, meets the geometric quality bound. Failure discards this proposal,
+/// not the underlying solid or its independent corner-capacity check.
+fn facing_spans_certified(plan: &Partition) -> bool {
+    let cap = crate::exact::bezier::Q::from_integer(crate::tolerance::SHARED_MAX_KAPPA.into());
+    plan.blocks
+        .iter()
+        .all(|block| crate::exact::regular::certify(block.degrees, &block.controls, &cap).is_ok())
+}
+
+fn original_capacity(job: &SketchLayers, best: Partition) -> Result<Partition, &'static str> {
     let supports = crate::sketch_corner_supports::supports(job);
     if supports.is_empty()
         || crate::sketch_corner_supports::capacity_admissible(&supports, &best.blocks)
     {
         return Ok(best);
     }
+    supported_fallback(job, best, &supports)
+}
+
+/// The original triangulated support policy is still the last resort.
+fn supported_fallback(
+    job: &SketchLayers,
+    best: Partition,
+    supports: &[crate::sketch_corner_supports::Support],
+) -> Result<Partition, &'static str> {
     match partition_from_graph_with(job, None, true) {
         Ok(mut candidate)
-            if crate::sketch_corner_supports::capacity_admissible(&supports, &candidate.blocks) =>
+            if crate::sketch_corner_supports::capacity_admissible(supports, &candidate.blocks) =>
         {
             candidate.method = "corner_supported_footprint";
             Ok(candidate)
@@ -737,7 +775,9 @@ fn consider_planar_candidate(
     let replace = match candidate.blocks.len().cmp(&best.blocks.len()) {
         std::cmp::Ordering::Less => true,
         std::cmp::Ordering::Greater => false,
-        std::cmp::Ordering::Equal => candidate_quality < *best_quality * (1.0 - 1e-12),
+        std::cmp::Ordering::Equal => {
+            candidate_quality < *best_quality * (1.0 - crate::tolerance::PLANNER_SCORE_TIE)
+        }
     };
     if replace {
         *best = candidate;
@@ -745,7 +785,7 @@ fn consider_planar_candidate(
     }
 }
 
-fn point_on_segment(a: Point, b: Point, p: Point) -> Result<bool, &'static str> {
+pub(super) fn point_on_segment(a: Point, b: Point, p: Point) -> Result<bool, &'static str> {
     if cross(a, b, p)? != Ratio::zero() {
         return Ok(false);
     }
@@ -1012,33 +1052,45 @@ pub fn partition_nurbs_aware(job: &SketchLayers) -> Result<Partition, &'static s
     if job.force_triangulation || !job.guides.is_empty() {
         return partition(job);
     }
-    // Start from the plain arrangement, then enumerate the same underlying
-    // separator families directly. This avoids running the composite default
-    // planner and repeating its candidate searches.
-    let mut best = partition_from_graph(job, None).or_else(|_| partition(job))?;
-    let score = |part: &Partition| {
-        let cells = part
-            .blocks
-            .iter()
-            .map(|b| b.controls.as_slice().try_into())
-            .collect::<Result<Vec<[[i64; 4]; 8]>, _>>();
-        let patches = cells
-            .ok()
-            .map(|c| crate::sketch_nurbs::assemble(&c).len())
-            .unwrap_or(usize::MAX);
-        (patches, part.blocks.len(), sample_condition(part))
-    };
-    let mut best_score = score(&best);
+    let best = nurbs_candidates(job, partition)?;
+    if job.strategy != PlannerStrategy::Compact {
+        return original_capacity(job, best);
+    }
+    compact_with_capacity(job, best, |new, old| {
+        improves_nurbs(nurbs_score(new), nurbs_score(old))
+    })
+}
+
+fn nurbs_score(part: &Partition) -> (usize, usize, f64) {
+    let cells = part
+        .blocks
+        .iter()
+        .map(|b| b.controls.as_slice().try_into())
+        .collect::<Result<Vec<[[i64; 4]; 8]>, _>>();
+    let patches = cells
+        .ok()
+        .map(|c| crate::sketch_nurbs::assemble(&c).len())
+        .unwrap_or(usize::MAX);
+    (patches, part.blocks.len(), sample_condition(part))
+}
+
+fn improves_nurbs(x: (usize, usize, f64), y: (usize, usize, f64)) -> bool {
+    (x.0, x.1) < (y.0, y.1)
+        || ((x.0, x.1) == (y.0, y.1) && x.2 < y.2 * (1.0 - crate::tolerance::PLANNER_SCORE_TIE))
+}
+
+fn nurbs_candidates(
+    job: &SketchLayers,
+    fallback: fn(&SketchLayers) -> Result<Partition, &'static str>,
+) -> Result<Partition, &'static str> {
+    let mut best = partition_from_graph(job, None).or_else(|_| fallback(job))?;
+    let mut best_score = nurbs_score(&best);
     let mut consider = |candidate: Partition| {
         if candidate.blocks == best.blocks {
             return;
         }
-        let candidate_score = score(&candidate);
-        if (candidate_score.0, candidate_score.1) < (best_score.0, best_score.1)
-            || (candidate_score.0 == best_score.0
-                && candidate_score.1 == best_score.1
-                && candidate_score.2 < best_score.2 * (1.0 - 1e-12))
-        {
+        let candidate_score = nurbs_score(&candidate);
+        if improves_nurbs(candidate_score, best_score) {
             best = candidate;
             best_score = candidate_score;
         }
@@ -1093,7 +1145,7 @@ pub fn partition_nurbs_aware(job: &SketchLayers) -> Result<Partition, &'static s
             consider(candidate);
         }
     });
-    with_corner_capacity(job, best)
+    Ok(best)
 }
 
 /// Replay the pre-planner partition for stored models created before guided

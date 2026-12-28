@@ -9,6 +9,10 @@ pub const QUANTUM: RationalMeasure = RationalMeasure {
     denominator: 1_000_000,
 };
 
+/// Relative tie band for ranking otherwise equally small certified partitions.
+/// A score comparison is never a geometric or regularity certificate.
+pub(crate) const PLANNER_SCORE_TIE: f64 = 1e-12;
+
 /// Maximum spectral condition number of a closed shared unit span.
 pub const SHARED_MAX_KAPPA: usize = 50;
 

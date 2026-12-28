@@ -1,5 +1,14 @@
 # Project status
 
+**28 December 2026 · Capability · Facing through cuts.**
+The optional [compact strategy](capabilities/planner-corner-supports.md#selection-capacity)
+retains corner capacity and wall identities. The two-triangle input
+audits at 7 blocks versus 96 on the original automatic path, both at
+174,990 cubic millimetres. Nine compact tests passed including 50 seeded
+pairs, similarity copies and native edge preparation. Leave the automatic
+partition and support pins intact. A default change requires a separate
+decision. No analysis or general optimality claim.
+
 **28 December 2026 · Capability · Rational interface enrichment.**
 The [native parent solver](capabilities/parent-spline-analysis.md#rational-contacts-in-the-native-parent-space)
 detects varying denominator ratios exactly and raises shared interior

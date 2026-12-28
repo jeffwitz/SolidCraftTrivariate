@@ -14,7 +14,9 @@ type Quad = [Point; 4];
 type Cell = (Quad, FaceClass);
 
 fn det(a: Vector, b: Vector) -> i128 {
-    a[0] * b[1] - a[1] * b[0]
+    // Validated sketch coordinates and bounded vertex counts keep all
+    // products in range, including the unnormalised ray directions.
+    crate::exact::vector::cross2_i128(a, b).expect("bounded sketch ray")
 }
 fn turn_sign(l: &SketchLoop) -> Option<i128> {
     let v = &l.vertices;
@@ -54,7 +56,7 @@ fn exit(l: &SketchLoop, sign: i128, c: Vector, n: i128, d: Vector) -> Result<Poi
     };
     Ok([coordinate(0)?, coordinate(1)?])
 }
-fn convex(q: Quad) -> Result<bool, &'static str> {
+pub(super) fn convex(q: Quad) -> Result<bool, &'static str> {
     for i in 0..4 {
         if cross(q[i], q[(i + 1) % 4], q[(i + 2) % 4])?.numerator() <= 0 {
             return Ok(false);
@@ -119,6 +121,7 @@ pub(crate) fn graph(
     cells: Vec<Cell>,
     guide: &str,
 ) -> Result<Arrangement, &'static str> {
+    let boundaries = crate::sketch_quads::footprint_segments(job)?;
     let mut result = Arrangement {
         vertices: vec![],
         edges: vec![],
@@ -148,33 +151,19 @@ pub(crate) fn graph(
             } else {
                 let [p, q] = key.map(|v| result.vertices[v]);
                 let mut source = None;
-                for contour in std::iter::once(&job.outer).chain(job.cuts.iter().map(|(l, _)| l)) {
-                    for (j, (u, v)) in edges(contour).enumerate() {
-                        let [u, v] = [u, v].map(|p| p.map(|x| Ratio::new(x.into(), 1).unwrap()));
-                        if cross(u, v, p)?.numerator() == 0 && cross(u, v, q)?.numerator() == 0 {
-                            let k = usize::from(u[0] == v[0]);
-                            let lo = if u[k].cmp_value(&v[k]).is_lt() {
-                                u[k]
-                            } else {
-                                v[k]
-                            };
-                            let hi = if lo == u[k] { v[k] } else { u[k] };
-                            if [p[k], q[k]]
-                                .into_iter()
-                                .any(|x| x.cmp_value(&lo).is_lt() || x.cmp_value(&hi).is_gt())
-                            {
-                                continue;
-                            }
-                            source = Some(Provenance {
-                                segment_id: format!("boundary/{}/{j}", contour.id),
-                                role: Role::Boundary,
-                                forward: p[k].cmp_value(&q[k]) == u[k].cmp_value(&v[k]),
-                                lineage: None,
-                            });
-                            break;
-                        }
-                    }
-                    if source.is_some() {
+                for edge in boundaries.iter().filter(|e| e.role == Role::Boundary) {
+                    let [u, v] = [edge.a, edge.b]
+                        .map(|p| p.map(|x| Ratio::new(x.into(), 2).expect("doubled sketch grid")));
+                    if crate::sketch_layers::point_on_segment(u, v, p)?
+                        && crate::sketch_layers::point_on_segment(u, v, q)?
+                    {
+                        let k = usize::from(u[0] == v[0]);
+                        source = Some(Provenance {
+                            segment_id: edge.id.clone(),
+                            role: Role::Boundary,
+                            forward: p[k].cmp_value(&q[k]) == u[k].cmp_value(&v[k]),
+                            lineage: edge.lineage.clone(),
+                        });
                         break;
                     }
                 }
@@ -229,7 +218,10 @@ pub(crate) fn graph(
     Ok(result)
 }
 pub(crate) fn footprint(job: &SketchLayers) -> Result<Option<Arrangement>, &'static str> {
-    if job.force_triangulation
+    // Keep the historical single-cut fan in its geometry-only scope. It
+    // never supplied lineage and was not a candidate for typed operands.
+    if job.lineage.is_some()
+        || job.force_triangulation
         || !job.guides.is_empty()
         || job.operations.as_ref().is_some_and(|ops| ops != &[false])
         || job.cuts.len() != 1

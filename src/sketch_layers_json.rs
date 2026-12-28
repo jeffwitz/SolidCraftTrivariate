@@ -101,7 +101,10 @@ fn parse(j: &Json, model: bool) -> Result<SketchLayers, &'static str> {
     if !lineage && j.field("top_shift_mm").is_ok() {
         keys.push("top_shift_mm");
     }
-    let strategy = if !lineage {
+    let strategy = if j.field("partition_strategy").and_then(Json::text) == Ok("compact") {
+        keys.push("partition_strategy");
+        PlannerStrategy::Compact
+    } else if !lineage {
         if let Ok(v) = j.field("partition_strategy") {
             keys.push("partition_strategy");
             match v.text()? {
@@ -657,7 +660,7 @@ pub(crate) fn audit(model: &Json) -> Result<Json, &'static str> {
         crate::sketch_layers::partition_legacy,
     ];
     let mut found = None;
-    if mode.is_some() {
+    if mode.is_some() || job.strategy == PlannerStrategy::Compact {
         let p = select(&job, mode)?;
         if replay(&p)? {
             found = Some(p);

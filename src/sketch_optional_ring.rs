@@ -60,7 +60,7 @@ struct State {
     prev: Option<(usize, usize, usize)>,
 }
 
-fn walk(
+pub(super) fn walk(
     points: &[Point],
     required: &[bool],
     hole: &[Point],

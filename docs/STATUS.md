@@ -1,5 +1,16 @@
 # Project status
 
+**28 December 2026 · Capability · Three incident chamfers.**
+The [explicit native operator](capabilities/trihedral-chamfer.md)
+continues the four vertex charts into the complete supported stock
+with matching faces. Independent boundary integration passed on 50
+stocks and their transformed copies. FreeCAD read one valid solid with
+zero measured difference in both directions on the example. Native
+pressure balanced 1,666 N. The full stock must be orthogonal with
+unambiguous design ownership. This does not cover trimmed junctions,
+fillet ends or local stress qualification. No desktop or default change.
+No T3 or merge. Review the four optional and solver changes before release.
+
 **28 December 2026 · Capability · Locked rational section layouts.**
 The optional [bridge search](capabilities/section-bridges.md#curved-outlines-and-through-openings)
 now checks cut clearance against rational walls. The [locked library reader](capabilities/section-replay.md#curved-source-intervals)

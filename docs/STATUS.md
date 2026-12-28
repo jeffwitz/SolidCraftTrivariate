@@ -2,7 +2,7 @@
 
 **29 December 2026 · Capability · Paired native history and analysis.**
 [FieldCraft review 6](https://github.com/jeffwitz/fieldcraft/pull/6)
-at 25f4abd5 pins kernel fc21a402f. T4 builds that fork against the actual
+at 56180759 pins kernel ad398cafa. T4 builds that fork against the actual
 kernel candidate. [Kernel review 387](https://github.com/jeffwitz/SolidCraftTrivariate/pull/387)
 and the paired host review remain drafts. No release or merge.
 

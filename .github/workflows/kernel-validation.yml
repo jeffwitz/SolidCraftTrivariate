@@ -26,7 +26,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  FIELDCRAFT_SHA: 25f4abd5cc53e1241a99c2932b8579bffd24288a
+  FIELDCRAFT_SHA: 5618075924dade3c21a51cf9c0d11fa7ab308ddb
   OPENBLAS_NUM_THREADS: '1'
   OMP_NUM_THREADS: '1'
   VALIDATION_NO_CACHE: '1'

@@ -34,8 +34,7 @@ impl Geometry {
     pub fn new(body: &WideNurbsBody, order: usize) -> Result<Self> {
         body.validate_structure()?;
         body.validate_interface_orientation()?;
-        let orders = integration_orders(body, order)?;
-        certify_vertex_spans(body)?;
+        let (orders, _) = integration_rules(body, order)?;
         let mut g = Self {
             volume: 0.,
             faces: body

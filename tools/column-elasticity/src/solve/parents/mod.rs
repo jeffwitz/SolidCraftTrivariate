@@ -29,6 +29,8 @@ mod boundary;
 pub use boundary::{BoundaryMap, FaceTrace};
 mod geometry;
 mod grid;
+#[cfg(test)]
+mod vertex_tests;
 pub use geometry::{Face, Geometry};
 mod integrate;
 mod join;
@@ -51,26 +53,51 @@ pub struct Problem {
 const MIN_DEGREE: usize = 3;
 const MAX_DEGREE: usize = 8;
 
-/// Keep the face audit and the solve on the same minimum rule. Analysis
-/// elevates only directions below the cubic floor. This is a lower bound
-/// on quadrature order, not an exactness claim for rational integrals.
-fn integration_orders(body: &WideNurbsBody, requested: usize) -> Result<Vec<usize>> {
+// The element next to a simple vertex zero uses a transformed rule.
+// Increase the order on its parent and on the immediate trace neighbours.
+// The second ring retains the ordinary rule. This adds no field coefficients.
+const VERTEX_ORDER: usize = 12;
+const NEIGHBOUR_ORDER: usize = 10;
+
+/// Keep face verification, pressure transfer and stiffness on the same
+/// parent-wise order. Degree plus one is a floor for rational integration.
+fn integration_rules(
+    body: &WideNurbsBody,
+    requested: usize,
+) -> Result<(Vec<usize>, Vec<SimpleVertex>)> {
     if requested == 0 {
         return Err("positive quadrature order required".into());
     }
-    body.parents
-        .iter()
-        .map(|p| {
-            let degree = p.degrees.into_iter().max().unwrap().max(MIN_DEGREE);
-            if degree > MAX_DEGREE {
-                return Err(format!(
-                    "native degree {degree} exceeds the analysis limit {MAX_DEGREE}"
-                )
-                .into());
+    let mut orders = Vec::with_capacity(body.parents.len());
+    for parent in &body.parents {
+        let degree = parent.degrees.into_iter().max().unwrap().max(MIN_DEGREE);
+        if degree > MAX_DEGREE {
+            return Err(
+                format!("native degree {degree} exceeds the analysis limit {MAX_DEGREE}").into(),
+            );
+        }
+        orders.push(requested.max(degree + 1));
+    }
+    let vertices = certify_vertex_spans(body)?;
+    if !vertices.is_empty() {
+        let singular: BTreeSet<_> = vertices.iter().map(|z| z.parent.as_str()).collect();
+        let mut neighbours = BTreeSet::new();
+        for joint in &body.interfaces {
+            for (here, there) in [(&joint.first, &joint.second), (&joint.second, &joint.first)] {
+                if singular.contains(here.parent_id.as_str()) {
+                    neighbours.insert(there.parent_id.as_str());
+                }
             }
-            Ok(requested.max(degree + 1))
-        })
-        .collect()
+        }
+        for (parent, order) in body.parents.iter().zip(&mut orders) {
+            if singular.contains(parent.id.as_str()) {
+                *order = (*order).max(VERTEX_ORDER);
+            } else if neighbours.contains(parent.id.as_str()) {
+                *order = (*order).max(NEIGHBOUR_ORDER);
+            }
+        }
+    }
+    Ok((orders, vertices))
 }
 
 struct Patch {
@@ -170,8 +197,7 @@ pub fn solve_graded(
     if !body.embedded_edges.is_empty() {
         return Err("expected untrimmed parents without embedded edges".into());
     }
-    let orders = integration_orders(body, p.order)?;
-    let corners = certify_vertex_spans(body)?;
+    let (orders, corners) = integration_rules(body, p.order)?;
     let space = grid::build(body, p, values, shoulders)?;
     let boundary = BoundaryMap::build(body, &space, p)?;
     components::check_rigid(body, &space, &boundary, p, values)?;

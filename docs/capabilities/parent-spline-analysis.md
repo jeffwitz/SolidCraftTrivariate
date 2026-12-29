@@ -230,9 +230,22 @@ integrand is O(r), so the energy is finite. Integrate with interior Gauss
 points. This argument assumes a valid body and does not establish a finite
 stress at the vertex. Exclude direct stress queries at the declared point.
 
+The transformed element and all other spans of a parent with a certified
+simple vertex use order 12 or the requested order, whichever is larger.
+Only direct neighbours on its original interfaces receive a floor of
+10. The extra integration has no effect on the knots, field degree,
+constraints or partition. The same per-parent orders govern the geometric
+audit, loads and solve. Singularities outside this profile remain refused.
+
 The isolated_vertex_bulk_rule regression checks resultant, equilibrium,
-volume and energy under an order change on a fixed space. No mesh
-convergence or peak-stress verdict follows.
+volume and energy under an order change on a fixed space. The hydrostatic
+regression uses pressure on the complete free skin with independent
+normal supports on three mutually perpendicular symmetry planes. The
+affine solution has constant stress minus the pressure times the identity.
+Check coefficients and all stress components along seven inward directions
+near each vertex. Sampling the excluded vertex must still fail. Fifty
+seeded changes of frame, scale and requested order check locality.
+Neither test establishes mesh convergence or peak stress under other loads.
 
 ## Host use on sharp and finished parents
 

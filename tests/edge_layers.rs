@@ -337,9 +337,15 @@ fn a_failed_placement_never_returns_a_partial_body() {
         assert!(f(&[[4, 6]], 1, 2).is_err());
         assert!(f(&[[4, 6], [6, 4]], 1, 3).is_err());
         assert!(f(&[[4, 6]], 40, 3).is_err());
-        assert!(f(&[[4, 6], [4, 5], [0, 4]], 1, 12)
-            .unwrap_err()
-            .contains("corner"));
+        assert!(fit(
+            &b,
+            &[[4, 6], [4, 5], [0, 4]],
+            Finish::Bevel,
+            Ratio::new(s, 1).unwrap(),
+            12
+        )
+        .unwrap_err()
+        .contains("corner"));
         assert_eq!(b, before);
     }
 }
@@ -449,5 +455,73 @@ fn reapply_on_the_modified_boundary_at_a_rounded_pocket_floor() {
         .unwrap();
         assert_eq!(w.body.parents.len(), 45);
         assert_eq!(original, v.body);
+    }
+}
+
+#[test]
+fn spherical_tiles_have_a_single_joint_identity_and_known_radius() {
+    use num_rational::BigRational;
+    let q = |a: i64| BigRational::from_integer(a.into());
+    let b = body(BOX);
+    let edges: Vec<_> = SharpView::from_body(&b, 1)
+        .unwrap()
+        .turns
+        .into_keys()
+        .collect();
+    let v = fit(&b, &edges, Finish::Round, Ratio::new(3, 1).unwrap(), 7).unwrap();
+    let mut ids = BTreeMap::new();
+    for (&i, &joint) in &v.corners {
+        *ids.entry(joint).or_insert(0) += 1;
+        let f = &v.body.boundary_regions[i];
+        let g = &f.region;
+        assert!(f.feature.starts_with("corner/"));
+        let p = v.body.parents.iter().find(|p| p.id == g.parent_id).unwrap();
+        let tangents = [[1, 2], [0, 2], [0, 1]][g.axis];
+        let mut t = [Ratio::zero(); 3];
+        if g.upper {
+            t[g.axis] = Ratio::one()
+        }
+        for (j, a) in tangents.into_iter().enumerate() {
+            t[a] = if g.domain[j][0] == Ratio::zero() {
+                Ratio::new(1, 7).unwrap()
+            } else {
+                Ratio::new(6, 7).unwrap()
+            };
+        }
+        let x = p.evaluate(t).unwrap().point;
+        let d2: BigRational = x
+            .into_iter()
+            .zip([60, 40, 30])
+            .map(|(a, d)| (&a - q(3)).pow(2).min((a - q(d - 3)).pow(2)))
+            .sum();
+        assert_eq!(d2, q(9));
+    }
+    assert_eq!(ids.len(), 8);
+    assert!(ids.values().all(|n| *n == 3));
+    let copy = moved(b, 2, 43, 2);
+    assert_eq!(
+        fit(&copy, &edges, Finish::Round, Ratio::new(6, 1).unwrap(), 7)
+            .unwrap()
+            .corners,
+        v.corners
+    );
+}
+
+#[test]
+fn the_same_chart_closes_the_reentrant_octants() {
+    let src = include_str!("regressions/edge_layers/x_boite_interieur_R2.body.json");
+    for (b, s) in [(body(src), 1), (moved(body(src), 3, -28, 1), 3)] {
+        let e = [
+            [4, 6],
+            [5, 7],
+            [6, 7],
+            [4, 5],
+            [6, 23],
+            [4, 14],
+            [7, 19],
+            [5, 15],
+        ];
+        let v = fit(&b, &e, Finish::Round, Ratio::new(s * 2, 1).unwrap(), 16).unwrap();
+        assert_eq!(v.corners.len(), 12);
     }
 }

@@ -14,6 +14,7 @@ use crate::{
 use num_traits::{One, Signed, Zero};
 use std::array::from_fn;
 mod assemble;
+mod cap;
 mod inset;
 mod profiles;
 mod relax;
@@ -34,6 +35,8 @@ pub struct FittedView {
     pub body: WideNurbsBody,
     /// Corresponding original region and, on a contact strip, its crease.
     pub origins: Vec<(usize, Option<Edge>)>,
+    /// Boundary region index to the joint shared by three spherical tiles.
+    pub corners: Map<usize, usize>,
     pub layers: usize,
 }
 
@@ -124,7 +127,9 @@ pub fn fit_separated(
         if plan.sheet.is_empty() {
             let mut profiles = profiles::Profiles::new(&stock, &plan, &ancestry, &specs)?;
             let mut parents = tensor::parents(&stock, &profiles)?;
-            if stock.tubes.is_empty() && relax::improve(&stock, &plan, &mut profiles, &parents, &r)?
+            if profiles.charts.is_empty()
+                && stock.tubes.is_empty()
+                && relax::improve(&stock, &plan, &mut profiles, &parents, &r)?
             {
                 profiles.check(&stock)?;
                 parents = tensor::parents(&stock, &profiles)?;

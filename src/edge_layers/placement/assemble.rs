@@ -16,25 +16,51 @@ fn patch(c: Cell, s: usize) -> Face {
 /// Split only the boundary metadata at the exact contact parameters.
 fn regions(
     q: Face,
-    mut region: BoundaryRegion,
+    region: BoundaryRegion,
     p: &Profiles,
-) -> Result<Vec<(BoundaryRegion, Option<Edge>)>> {
-    let mut result = vec![];
+) -> Result<Vec<(BoundaryRegion, Option<Edge>, Option<usize>)>> {
+    let mut bands = [[None; 2]; 2];
     for e in p.strips.get(&key(q)).into_iter().flatten() {
         let i = rim(q)
             .iter()
             .position(|k| k == e)
             .ok_or("lost contact edge")?;
-        let axis = 1 - i % 2;
-        let upper = usize::from(i == 1 || i == 2);
-        let cut = Ratio::new((1 + upper) as i128, 3)?;
-        let mut strip = region.clone();
-        strip.domain[axis][1 - upper] = cut;
-        region.domain[axis][upper] = cut;
-        result.push((strip, Some(*e)));
+        bands[1 - i % 2][usize::from(i == 1 || i == 2)] = Some(*e);
     }
-    result.push((region, None));
-    Ok(result)
+    let parts = |[left, right]: [Option<Edge>; 2]| {
+        let mut spans = vec![];
+        let mut mid = [Ratio::zero(), Ratio::one()];
+        if let Some(e) = left {
+            mid[0] = Ratio::new(1, 3)?;
+            spans.push(([Ratio::zero(), mid[0]], Some(e)));
+        }
+        if let Some(e) = right {
+            mid[1] = Ratio::new(2, 3)?;
+            spans.push(([mid[1], Ratio::one()], Some(e)));
+        }
+        spans.push((mid, None));
+        Ok(spans)
+    };
+    let mut out = vec![];
+    for (u, a) in parts(bands[0])? {
+        for (v, b) in parts(bands[1])? {
+            let mut tile = region.clone();
+            tile.domain = [u, v];
+            if let (Some(i), Some(j)) = (a, b) {
+                if !p.charts.contains_key(&key(q)) {
+                    return Err("missing corner chart");
+                }
+                let vertex = i
+                    .into_iter()
+                    .find(|k| j.contains(k))
+                    .ok_or("missing corner identity")?;
+                out.push((tile, None, Some(vertex)));
+            } else {
+                out.push((tile, a.or(b), None));
+            }
+        }
+    }
+    Ok(out)
 }
 
 pub(super) fn finish(
@@ -49,6 +75,7 @@ pub(super) fn finish(
     let mut interfaces = vec![];
     let mut origins = vec![];
     let mut pending = Map::new();
+    let mut corners = Map::new();
     for (i, c) in s.view.cells.iter().enumerate() {
         for side in 0..6 {
             let q = patch(*c, side);
@@ -60,12 +87,18 @@ pub(super) fn finish(
                 domain: [[Ratio::zero(), Ratio::one()]; 2],
             };
             if let Some(&j) = s.view.regions.get(&f) {
-                for (region, rail) in regions(q, region, p)? {
+                for (region, rail, corner) in regions(q, region, p)? {
                     let rail = rail.map(|k| ancestry[&k]);
                     let mut tag = source.boundary_regions[j].clone();
-                    if let Some([a, b]) = rail {
+                    if let Some(v) = corner {
+                        corners.insert(origins.len(), v);
+                    }
+                    if let Some(feature) = rail
+                        .map(|[a, b]| format!("contact/{a}/{b}"))
+                        .or_else(|| corner.map(|v| format!("corner/{v}")))
+                    {
                         tag = DesignBoundaryRegion {
-                            feature: format!("contact/{a}/{b}"),
+                            feature,
                             region: region.clone(),
                             lineage: object([]),
                             metadata: object([]),
@@ -103,6 +136,7 @@ pub(super) fn finish(
     Ok(FittedView {
         body,
         origins,
+        corners,
         layers,
     })
 }

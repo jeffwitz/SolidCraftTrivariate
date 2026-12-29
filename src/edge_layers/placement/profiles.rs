@@ -58,6 +58,7 @@ pub(super) struct Profiles {
     pub vertices: Vec<Point3>,
     pub arcs: Map<(Edge, usize), Vec<H>>,
     pub angular: Map<Edge, support::Tube>,
+    pub charts: Map<Face, cap::Chart>,
     pub strips: Map<Face, Vec<Edge>>,
 }
 
@@ -72,13 +73,18 @@ impl Profiles {
             vertices: s.view.points.clone(),
             arcs: Map::new(),
             strips: Map::new(),
+            charts: Map::new(),
             angular: s.angular()?,
         };
         let labels = s.topology.supports(&s.view.turns)?;
         let mut frame = Map::new();
+        let active = cap::prepare(s, p, ancestry, specs, &mut result)?;
         for (&v, joint) in &p.joints {
-            if *joint == Joint::Corner {
-                return Err("three incident finishes need a corner surface");
+            if active.iter().any(|e| e.contains(&v)) {
+                if !matches!(joint, Joint::Corner | Joint::End { .. }) {
+                    return Err("incomplete spherical rail");
+                }
+                continue;
             }
             let incident: Vec<_> = p.sites.iter().filter(|(e, _)| e.contains(&v)).collect();
             let (&e, site) = incident[0];
@@ -137,6 +143,9 @@ impl Profiles {
             frame.insert(v, (first, sec));
         }
         for (&e, site) in &p.sites {
+            if active.contains(&e) {
+                continue;
+            }
             if frame[&e[0]].0 != frame[&e[1]].0 {
                 return Err("inconsistent chain orientation");
             }
@@ -192,6 +201,9 @@ impl Profiles {
 
     pub(super) fn check(&self, s: &Stock) -> Result<()> {
         for (&f, n) in &s.normals {
+            if self.charts.contains_key(&f) {
+                continue;
+            }
             let sides = rim(s.topology.cycle[&f]);
             let tube = s.tube(&f);
             let on_support = |x: &Point3| {

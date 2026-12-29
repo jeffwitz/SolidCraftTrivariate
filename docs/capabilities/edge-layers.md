@@ -96,6 +96,21 @@ boxes of orthogonal profile and mitre offsets. Project a complete circle
 conservatively unless the projection is axial. This API cannot infer
 history identity or authorise a reorder of touching operations.
 
+## Three incident rounds
+
+A corner with three equal orthogonal rounds of one turn uses the
+stereographic quarter disk of `floor_round::rolling`. For each aligned
+triad, use a square and two ruled returns. The homogeneous disk map has
+bidegree at most two. Inverse projection gives an exact sphere because
+the squared norm of (2uw,2vw,w²−u²−v²) equals (w²+u²+v²)².
+A positive bilinear gauge normalises all four end weights, giving
+bidegree at most five. Carry each meridian along the straight parts
+between contact knots. Reject unequal rim coefficients before lifting
+a face correction into the parent. Keep a distinct joint identity for
+the three sphere tiles. No singular pole or extra corner cell is needed.
+Require three support quads, complete incident rails and consistent
+frames. Reject triple bevels and unsupported continuations.
+
 ## Admission boundary
 
 The plan describes **connectivity**. It does not supply a radius,

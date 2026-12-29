@@ -6,7 +6,7 @@ use crate::{
 };
 
 pub(super) struct Axis {
-    degree: usize,
+    pub(super) degree: usize,
     pub(super) breaks: Vec<usize>,
     pub(super) sites: Vec<Q>,
     knots: Vec<Ratio>,
@@ -165,6 +165,7 @@ fn parent(id: usize, c: &Cell, p: &Profiles) -> Result<WideNurbsVolume> {
         }
         net.push(h);
     }
+    cap::extend(*c, &axes, p, shape, &mut net)?;
     let controls = encode_controls(&net, [0; 3]).map_err(|e| e.message())?;
     Ok(WideNurbsVolume {
         id: format!("layer_view_{id}"),

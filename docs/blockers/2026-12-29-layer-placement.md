@@ -52,5 +52,18 @@ free vertices. Both STEP comparisons gave a single valid solid and
 zero measured difference in each direction using OCCT. These are
 independent regression diagnostics, not a proof of global coverage.
 No median-sign orientation or unsigned Jacobian enters the Rust gate.
-The kernel still needs curved supports, corner surfaces and ordered
-edits before comparison with the complete prototype set.
+The next changes added translated circular supports, separate spherical
+tiles for trihedral joints, fresh selections on the changed body and
+a separation check for edits on the same sharp operand.
+
+## Replay of the supplied operations
+
+The Rust driver used supplied public selections resolved on the sharp
+view and a separate witness driver for later operations. Seven histories
+had two edits. Four required new selections, three had separated influence
+regions. On this engineering replay, the 32 previously constructed cases
+and the two formerly folded cases all produced one OCCT-valid STEP solid
+with both measured Boolean differences zero. The other three refusals
+were the two mixed-turn runouts and the triple bevel. No blind or
+mechanical result is implied. The witness driver cannot substitute for
+persistent name verification. End-to-end host replay is a separate gate.

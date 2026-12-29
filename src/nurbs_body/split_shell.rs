@@ -23,7 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 type Result<T> = std::result::Result<T, &'static str>;
 
-fn affine(h: &[i128; 4]) -> [Q; 3] {
+pub(super) fn affine(h: &[i128; 4]) -> [Q; 3] {
     std::array::from_fn(|k| Q::new(h[k].into(), h[3].into()))
 }
 

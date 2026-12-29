@@ -8,6 +8,7 @@ pub(crate) mod axial_columns;
 pub mod codec;
 pub(crate) mod geometry;
 mod lineage;
+mod planar_links;
 pub mod map_class;
 pub mod retile;
 mod ruled_skin;

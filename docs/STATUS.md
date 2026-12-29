@@ -1,6 +1,6 @@
 # Project status
 
-**29 December 2026 · Capability · Terminal edge selection across hosts.**
+**30 December 2026 · Capability · Terminal edge selection across hosts.**
 The owner requested an [audit of existing operators](capabilities/finish-routing.md),
 recovery of outstanding selections, default use in SolidCraft and FieldCraft,
 broader engineering regressions and a full T3 at integration. Keep the two
@@ -18,6 +18,7 @@ PRs in draft. No merge or deletion was requested. Extra cells in the
 | Resolve SolidCraft selections | `Construction::place` uses compact placement or checks the named layer chain. Both support owners, sign and witness are required. The Model ribbon exports a separate companion | No rewrite of the CAD operand. A refused history remains host-only. A successful export still awaits independent checks in FieldCraft |
 | [Paired study](capabilities/fieldcraft-handoff.md) | Model → FieldCraft reopens the edited design using keep. A separate choice opens a fresh study. Model → Volumes IGA stays local | Requires the paired launcher and fork. Replacing the document breaks the pairing. Recheck stale sets and run Solve again |
 | Apply IGA data | The paired build resolves terminal operations and mixed axes on native parents by default, including selected cone, torus and sphere faces. Pressure integrates on the trace. Supports act on its active controls | Constructive history and agreement with the live B-rep required. Surface exchange alone does not enable IGA |
+| [Merged planar selections](capabilities/fieldcraft-handoff.md#planar-faces-continued-across-tool-boundaries) | Exact adjacency across a common sewn edge with matching oriented carriers | The host still needs a named seed, the same role, trim and integral checks. No continuation by distance or point contact |
 | [Analysis order](capabilities/parent-spline-analysis.md) | Degree at least three, through eight only where required by the parent. Local Gauss orders include at least degree plus one, 12 at simple vertex zeros and 10 on direct neighbours | Elevated degree can increase cost. No global degree change or convergence claim |
 | [Prismatic edge selections](capabilities/finish-routing.md#intrinsic-section-of-prismatic-tools) | Try the exact profile once before local placement. Recover a signed section for tools incident in a single direction | Verify the original sharp body. Keep its original route for ambiguous or uncertified replays |
 | [Host proof arithmetic](capabilities/edge-layers.md#exact-evaluation-in-the-host) | Shared integer products for section derivatives and composed rational profiles | Unchanged proof degree, geometry budget and refusal on unresolved signs |

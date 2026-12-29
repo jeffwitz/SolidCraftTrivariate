@@ -112,3 +112,37 @@ Mesh → Trivariate Hex20 with both edge kinds, then Solve. The 4,812 elements
 include 20 below 0.2 scaled Jacobian. The model reopened with current
 results. This is a workflow check. It does not qualify corner stresses,
 arbitrary histories or silent reuse of loads across edits.
+
+## Planar faces continued across tool boundaries
+
+A planar B-rep face can cover pieces from successive operations even
+when it retains just one feature name. A direct operation match remains
+the first choice. On a partial match with missing area, use
+`TensorBody::planar_boundary_links` to obtain candidate continuations.
+This is an incidence query on the unchanged body, including exact
+T junctions. It does not merge volumes, host selections or design names.
+
+* Use the sewn boundary before presentation grouping. Two regions need a
+  common edge of positive length. Point contact and disconnected but
+  coplanar faces supply no link. All weights must be positive. Establish
+  the outward direction from a regular clamped corner and test every
+  control against its plane in rational arithmetic. A common edge and
+  parallel outward normals then give the same oriented carrier. A
+  singular corner may be skipped. No regular corner means no proposal.
+* Start with nonempty coverage of a named operation. Keep its explicit
+  design role at every step. A donor must have a declared operation
+  and its witnesses must lie inside the selected projected trim, with
+  the original normal and chord checks. Stop at an unverified donor.
+  Recheck the union against the selected face area, vector area and
+  first moment. A second tag cannot claim the same analysis region.
+* The ordinary solver tests and regularity restrictions are unchanged.
+  Failure to recover the entire selection is an error. No nearest-face
+  or whole-support substitution is allowed.
+
+The kernel generator splits random sides of a brick into four regions,
+then checks the four side contacts and both absent diagonals under 52
+rational rotations, axis permutations, translations and changes of scale.
+An omitted window and a twisted carrier are negative controls. The paired
+host regression selects a wall and floor shared by two cutters, applies
+distinct pressures on those faces and the opposing return, then moves
+the restraint onto the entire shared wall.

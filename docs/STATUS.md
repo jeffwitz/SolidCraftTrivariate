@@ -9,9 +9,22 @@ still applies when specifically requesting two separated sweeps.
 
 | Operation | Verified path | Boundary of the result |
 |---|---|---|
+| Two blind perpendicular drills | Synchronized projection with both floor events. Three quadrilateral charts at a simple tip, paired tetrahedral subdivisions at a simultaneous one. The two trimmed bottoms retain their own face identities | Cartesian entry planes. Require positive ordered lanes and a complete trace cover. A single blind drill meeting a through drill still needs far-wall clearance |
+| Tilted circular through cuts | One elliptic sweep or two synchronized strips on the common normal. Native supports on a tilted cylinder and pressure on the end face give 1200 N reaction on both examples | Opposite openings in box stock. A pair needs distinct entry plane families and a certified interior grid. Tilted blind ends, side breakouts and unresolved tangencies refuse |
 | Two crossing through bores | The exact equal-radius partition and the synchronized unequal-radius construction both reached FieldCraft `solve.run`. The two reactions were 1200 N. The cut bore surface was also selected and integrated separately | A box and an isolated Cartesian pair. Require a complete native trace cover. A profile enclosure does not bound the intersection location |
 | Two closed cubic contours | Rebuilt the [archived mixed job](results/mixed-separated-field.md#two-intersecting-cuts) without the saved body. Both field spaces at the original depth retain the frozen energies and dimensions on both grids, plain and rounded. The same operations at full depth also balance | The [signed C5 desktop job](capabilities/canonical-crossing.md#shared-desktop-reception-2026-12-21) remains a separate historical run. Arbitrary transverse spline sketches are not imported from the FieldCraft timeline |
 | Blind and through spline cuts under end pressure | The native parent solver balances 2400 N in both cases. The original blind CAD included two singular backing prisms. A disposable analysis copy reuses the section fan for those prisms. The saved CAD is unchanged | The initial blind parent solve refused before preparation. These are engineering checks on the plain piece under a different load from the archive. No local stress or convergence claim |
+
+The [operation contract](capabilities/operation-dispatch.md) now includes
+`tests/spatial_tools.rs`. Six new STEP files were each read as one valid
+solid by FreeCAD. Adaptive OCCT integration of the STEP surfaces agreed
+with independent cylinder section integrals within 0.00008 mm³ on those
+examples. These are geometry checks, not bounds on seam movement or stress.
+The native engine regression for intersecting bottoms selects the two
+trimmed faces independently and checks both areas, the pressure resultants
+and the trace controls. The original host chord gave 60.704 mm² instead of
+61.050 mm² on the larger floor. Limit the default verification chord by the
+cylinder radius without relaxing the area check or changing analysis knots.
 
 The original [transverse edit](capabilities/transverse-profile-cut.md),
 [mixed construction](capabilities/mixed-sweep.md) and
@@ -20,14 +33,14 @@ T4 or merge. No owner decision is needed for these checks.
 
 **29 December 2026 · Capability · Paired native history and analysis.**
 [FieldCraft review 6](https://github.com/jeffwitz/fieldcraft/pull/6)
-at 2ae628e9 pins kernel 14706c48f. T4 builds that fork against the actual
+at 98684aef pins kernel 9edad5f08. T4 builds that fork against the actual
 kernel candidate. [Kernel review 387](https://github.com/jeffwitz/SolidCraftTrivariate/pull/387)
 and the paired host review remain drafts. No release or merge.
 
 | Capability | Local verification | Limits |
 |---|---|---|
 | [Named edge edits](capabilities/rolling-edge-context.md) | Six exported histories solved by the engine, including a boss foot, a merged recess and vertical rounds before the floor | Exact admitted chains and signed faces only |
-| [Two tool directions](capabilities/solidcraft-column-timeline.md) | Loaded block and bracket, both with a support spanning the stock section. Two kernel tests include 50 poses | [Crossing bores](blockers/2026-12-29-crossing-bores.md) use the shared dispatcher. Oblique tools remain outside this route |
+| [Two tool directions](capabilities/solidcraft-column-timeline.md) | Loaded block and bracket, both with a support spanning the stock section. Two kernel tests include 50 poses | [Crossing bores](blockers/2026-12-29-crossing-bores.md) use the shared dispatcher. Tilted through cuts use the separate spatial construction above |
 | [Native supports and grading](capabilities/parent-spline-analysis.md) | Y bore with component supports and driven extension. At 8 mm the shoulder test gave 0.205840 N mm with 48,936 unknowns using E = 70,000 MPa and Poisson ratio 0.33 | Partial shoulders only. Keep the column mode for existing steps. No singular stress qualification |
 | [Module review](plans/2026-12-28-module-review.md) | 17 of 90 candidates retained by dependency checks. 73 could be disabled in limited build probes | No removal or archive tag. Approval required before retirement |
 
@@ -38,11 +51,11 @@ crossings. Sixteen engine checks passed with the crossing tests. The
 additional operation checks cover 50 cylinder pairs, 55 certified
 polynomial caps and nine analytically incompatible side clocks. T2 includes
 the named geometry checks, T3 retains the original sketch job and T4
-requires the native spline solve and the two named FieldCraft tests.
+requires the native spline solve and the five named crossing and tilt checks.
 The SolidCraft
 adapter type-checked on wasm32. The first T2 stopped at import ordering. The local Cargo formatting
 check passed after sorting the re-export. The graphical interface and the hosted
-T3 and T4 were not exercised. The updated Rust inventory has 244 test
+T3 and T4 were not exercised. The updated Rust inventory has 245 test
 targets and 74 examples across the four complete groups.
 
 **28 December 2026 · Capability · Native prescribed components.**

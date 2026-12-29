@@ -3,6 +3,7 @@
 use super::*;
 use crate::exact::planar::{cross2, dot, orient};
 
+#[derive(Clone)]
 pub(in super::super) struct Pick {
     pub native: Option<(String, usize)>,
     pub owners: BTreeSet<String>,

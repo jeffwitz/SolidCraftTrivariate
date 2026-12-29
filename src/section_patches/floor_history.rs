@@ -159,6 +159,28 @@ impl FloorRound {
         obj.insert("steps".into(), Json::Number(count.to_string()));
         Ok(Some((raw.clone(), Self { edits, prefix: raw })))
     }
+    /// Transform the already verified selections with the same right-handed
+    /// permutation as the source.  Box names carry world directions. Cylinder
+    /// ends and side roles, operation IDs and parametric references do not.
+    pub(crate) fn in_frame(&self, frame: super::solidcraft_columns::ColumnFrame) -> Result<Self> {
+        use super::solidcraft_columns::ColumnFrame;
+        let (actual, prefix) = ColumnFrame::align(&self.prefix)?;
+        if frame != actual {
+            return Err("finish and stock have different construction frames");
+        }
+        let order = frame.local([0, 1, 2]);
+        let mut edits = self.edits.clone();
+        for p in edits.iter_mut().flat_map(|(_, picks)| picks) {
+            p.at = p.at.take().map(|world| frame.local(world));
+            for (_, role) in &mut p.faces {
+                if let Some((axis, high)) = context::plane(role) {
+                    let i = order.iter().position(|a| *a == axis).unwrap();
+                    *role = format!("{}{}", if high { '+' } else { '-' }, ["x", "y", "z"][i]);
+                }
+            }
+        }
+        Ok(Self { prefix, edits })
+    }
     pub fn apply(&self, body: &WideNurbsBody) -> Result<WideNurbsBody> {
         use crate::edge_ops::rolling::{apply, Request};
         Ok(apply(body, Request::History(self))?.body)

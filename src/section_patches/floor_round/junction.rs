@@ -300,9 +300,7 @@ fn roll(
             let foot = moved(0, &e.floor);
             for &t in &knots[2][1..=p.shape[2]] {
                 let t = rational(t);
-                net.push(std::array::from_fn(|j| {
-                    &base[j] + &t * (&foot[j] - &base[j])
-                }));
+                net.push(lerp(&base, &foot, &t));
             }
         }
     }

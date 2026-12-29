@@ -7,7 +7,7 @@ use super::{
 };
 use crate::{
     constraint_system::Ratio,
-    exact::{bezier::Q, polynomial::rational_sqrt},
+    exact::{bezier::Q, polynomial::rational_sqrt, vector::lerp},
     json::{object, Json},
     nurbs_body::{DesignBoundaryRegion, WideNurbsBody},
     nurbs_volume::{rational, stored_ratio, WideNurbsVolume as Parent},
@@ -152,7 +152,7 @@ struct Edit {
     frames: frame::Rails,
 }
 fn blend(a: &Point, b: &Point) -> Point {
-    std::array::from_fn(|i| (&a[i] + &b[i]) / q(2))
+    lerp(a, b, &(q(1) / q(2)))
 }
 fn times(h: &Point, w: i128) -> Point {
     std::array::from_fn(|i| &h[i] * q(w))
@@ -270,7 +270,7 @@ impl Edit {
         } else {
             let face = side.ok_or("no strip")?;
             require(
-                !face.upper && p.shape[face.axis] == 2 && p.shape[2] == 2,
+                !face.upper && p.shape[face.axis] == 2,
                 "unsupported radial floor",
             )?;
             let dir = face.axis;
@@ -289,16 +289,20 @@ impl Edit {
                     boundary
                 };
                 row_edit.floor_rows(
-                    &self.frame.xy(p.controls[2 * i]),
+                    &self.frame.xy(p.controls[p.shape[2] * i]),
                     &n,
-                    &self.frame.xy(p.controls[2 * (i + stride)]),
+                    &self.frame.xy(p.controls[p.shape[2] * (i + stride)]),
                     &mut line,
                 );
                 lines.insert(i, line);
             }
             for [u, v, w] in crate::exact::spline_tensor::coordinates(shape) {
                 let (i, t) = if dir == 0 { (v, u) } else { (u * 2, v) };
-                net.push(lines[&i][t * 2 + w].clone());
+                // Frame::heights proves the original height is affine
+                // with constant weights. Reinsert every pre-existing
+                // height station into the new two-rail homogeneous map.
+                let ends = &lines[&i][2 * t..2 * t + 2];
+                net.push(lerp(&ends[0], &ends[1], &rational(p.knots[2][w + 1])));
             }
         }
         Ok(net)

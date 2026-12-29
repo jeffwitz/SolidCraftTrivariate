@@ -542,3 +542,23 @@ public histories, stale identities and 50 seeded translated, permuted
 and scaled multi-height cases. The paired engine checks the three
 volumes against integrated circular segments and the force balance
 under pressure. These checks do not qualify local stress.
+
+### Prior height stations and rotated cuts
+
+An affine height spline may contain interior knots both below the
+selected floor and in the surrounding wall. The column check proves
+degree one in height, equal homogeneous section controls on the entire
+ruling, and exact heights at its knots. Use the actual height extent
+when indexing one planar row. For each new radial control with
+homogeneous endpoints A and B, reinsert every original station t as
+(1−t)A + tB. Retain all original height knots. The other strips of the
+junction use the same exact interpolation. A nonprismatic ruling still
+refuses this compact construction.
+
+The regression `transforms_compact_faces_picks_and_geometry_in_the_same_frame`
+uses 17 seeded stocks with each of the three right-handed principal-axis
+permutations. It checks full body equality after undoing the permutation,
+including region maps, interfaces and weights, with both profiles and
+translated, rescaled stocks. The previous vertical-only selection lost
+compact placement after rotation. One interior knot was sufficient to expose
+the indexing defect. A reversed support name must refuse.

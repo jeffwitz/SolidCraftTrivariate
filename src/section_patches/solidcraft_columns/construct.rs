@@ -40,41 +40,61 @@ impl FinishRoute {
 const ANALYSIS_CELL_LIMIT: usize = 4096;
 
 impl Placement {
-    /// Resolve picks only after restoring the construction frame. Compact
-    /// operations keep their parent charts and can carry old wall seams.
-    /// Failing that, start over from the unchanged, verified sharp body.
+    /// Keep stock, support names and edge witnesses in one frame until
+    /// the operation is complete. A permutation of physical coordinates
+    /// changes neither parametric seams nor singular-vertex coordinates.
     pub fn columns(
         mut body: WideNurbsBody,
         frame: ColumnFrame,
         finish: Option<&FloorRound>,
     ) -> std::result::Result<Self, String> {
-        frame.restore(&mut body);
         let Some(edit) = finish else {
+            frame.restore(&mut body);
             return Ok(Self {
                 body,
                 route: FinishRoute::Sharp,
                 layer_contacts: None,
             });
         };
+        if frame == ColumnFrame::default() {
+            return Self::finish(&body, edit);
+        }
+        let local = edit.in_frame(frame)?;
+        match Self::finish(&body, &local) {
+            Ok(mut placed) => {
+                frame.restore(&mut placed.body);
+                Ok(placed)
+            }
+            Err(reason) => {
+                // Preserve audited world-frame layer placements when
+                // a different axis order cannot close the local cover.
+                frame.restore(&mut body);
+                Self::layers(&body, edit)
+                    .map_err(|other| format!("{reason} (world frame: {other})"))
+            }
+        }
+    }
+
+    fn layers(body: &WideNurbsBody, edit: &FloorRound) -> std::result::Result<Self, String> {
+        edit.analysis_layers(body, ANALYSIS_CELL_LIMIT)
+            .map(|view| Self {
+                body: view.body,
+                route: FinishRoute::Layers,
+                layer_contacts: Some(view.singular_vertices),
+            })
+            .map_err(String::from)
+    }
+
+    fn finish(body: &WideNurbsBody, edit: &FloorRound) -> std::result::Result<Self, String> {
         let completed = |body| Self {
             body,
             route: FinishRoute::Compact,
             layer_contacts: None,
         };
-        let compact = || edit.apply(&body).map(completed);
-        let layers = || {
-            edit.analysis_layers(&body, ANALYSIS_CELL_LIMIT)
-                .map(|view| Self {
-                    body: view.body,
-                    route: FinishRoute::Layers,
-                    layer_contacts: Some(view.singular_vertices),
-                })
-        };
+        let compact = || edit.apply(body).map(completed);
+        let layers = || Self::layers(body, edit);
         let refused = |a, b| format!("edge layers: {b} (compact: {a})");
-        if frame != ColumnFrame::default() {
-            return layers().map_err(|b| refused("named supports in world coordinates", b));
-        }
-        match edit.first_pass(&body) {
+        match edit.first_pass(body) {
             FirstPass::Placed(body) => Ok(completed(body)),
             FirstPass::Local => layers().or_else(|b| compact().map_err(|a| refused(a, b))),
             FirstPass::Compact => compact().or_else(|a| layers().map_err(|b| refused(a, b))),

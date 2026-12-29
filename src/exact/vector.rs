@@ -1,5 +1,12 @@
 //! Shared vector operations. Use integer or rational predicates for exact geometry.
 
+use super::bezier::Q;
+
+/// Affine interpolation in Euclidean or homogeneous coordinates.
+pub fn lerp<const N: usize>(a: &[Q; N], b: &[Q; N], t: &Q) -> [Q; N] {
+    std::array::from_fn(|i| &a[i] + t * (&b[i] - &a[i]))
+}
+
 /// Floating-point scalar product for analysis.
 pub fn dot3_f64(a: [f64; 3], b: [f64; 3]) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]

@@ -49,7 +49,11 @@ including transition rings, never become editable design features.
 
 1. Split a complete, contiguous, active suffix and rebuild the ordered
    sharp operand. Reject reused operation IDs and unresolved owners.
-   Restore the work frame before resolving world-space witnesses.
+   For one common principal tool direction, express the prefix, all
+   Cartesian box names and all resolved witnesses in the same cyclic
+   frame. Keep cylinder roles and operation IDs. Restore the complete
+   body in world space before physical evaluation. Parent parameters
+   and singularity certificates are independent of this permutation.
 2. Keep the compact upright, connected floor and whole-edge operators
    where available. For a single **open** selection around a profile,
    identified by odd incidence at a generating side, try local placement
@@ -60,13 +64,15 @@ including transition rings, never become editable design features.
    All requests validate both supports and every pick.
    Failure on one path may try the other on the unchanged sharp source.
    It can never return the sharp body as a successful finished result.
-3. For other frames or when the compact operator cannot prove the edit,
+3. For multiple directions or when the compact operator cannot prove the edit,
    use the [layer contract](edge-layers.md). Read the exact transformed
    planes, cylinders or sketch-entity traces of the sharp operand. Reuse
    one checked incidence view per operand for selection, fitting and any
    station closure. Repeating an edit on a changed operand creates a new
    view. A spatial constructor can supply a sharp operand under the same
-   support and direction predicates. This does not turn an arbitrary
+   support and direction predicates. If a single-frame proof fails,
+   preserve the previous world-space layer attempt on the untouched
+   sharp operand, with all checks active. This does not turn an arbitrary
    spatial intersection into an admitted rolling support.
 4. Keep separate the operator budget of 4096 transient cells and any
    host resource limit. Missing or repeated identity, inconsistent picks,

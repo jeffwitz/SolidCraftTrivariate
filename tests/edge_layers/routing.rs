@@ -312,3 +312,93 @@ fn transported_named_edges_match_direct_picks_in_fifty_moved_frames() {
         assert!(place(&export(old, [0; 3])).is_err());
     }
 }
+
+// The direction of a machining tool fixes the construction frame. These
+// pockets deliberately use both named box walls and round-ended cuts.
+fn slot_script(mut random: impl FnMut() -> i64, shift: usize, bevel: bool) -> String {
+    let perm = |mut p: [i64; 3]| {
+        p.rotate_left(shift);
+        p
+    };
+    let [x, y, z] = std::array::from_fn(|_| (random() % 81) - 40);
+    let s = 1 + random() % 7;
+    let r = 3 + random() % 8;
+    let a = 2 * (2 * r + random() % 13);
+    let b = r + 3 + random() % 17;
+    let d = 3 + random() % 8;
+    let pt = |p: [i64; 3]| perm(std::array::from_fn(|i| [x, y, z][i] + s * p[i]));
+    let block = |id, corner, lengths, op| {
+        let [l, w, h] = perm(lengths).map(|p| s * p);
+        let at = pt(corner);
+        format!(
+            r#"{{"type":"box","body_names":["Body1"],"operation":"{op}","id":{id},"name":"F{id}","suppressed":false,"corner":{at:?},"length":"{l}","width":"{w}","height":"{h}"}}"#
+        )
+    };
+    let end = |id, x| {
+        let base = pt([x, b, d]);
+        let axis = perm([0, 0, 1]);
+        format!(
+            r#"{{"type":"cylinder","body_names":["Body1"],"operation":"cut","id":{id},"name":"F{id}","suppressed":false,"base":{base:?},"axis":{axis:?},"radius":"{}","height":"{}"}}"#,
+            s * r,
+            s * d
+        )
+    };
+    let at = pt([a, b - r, d]);
+    let axes = perm([0, 1, 2]);
+    let dim = |i| ["x", "y", "z"][axes.iter().position(|&n| n == i).unwrap()];
+    let edge = format!("F2:-{}|F2:-{}", dim(1), dim(2));
+    let kind = if bevel {
+        r#""type":"chamfer","distance""#
+    } else {
+        r#""type":"fillet","turn":"auto","overflow":"keep_edges","radius""#
+    };
+    let feats = [
+        block(1, [0, 0, 0], [2 * a, 2 * b, 2 * d], "new_body"),
+        block(2, [a / 2, b - r, d], [a, 2 * r, d], "cut"),
+        end(3, a / 2),
+        end(4, 3 * a / 2),
+        format!(
+            r#"{{{kind}:"{s} mm","body":"Body1","id":5,"name":"F5","suppressed":false,"edges":[{at:?}],"edge_names":["{edge}"]}}"#
+        ),
+    ];
+    let commands = feats
+        .map(|f| format!(r#"{{"command":"timeline.add","params":{{"feature":{f}}}}}"#))
+        .join(",");
+    format!(r#"{{"omitted":[],"steps":5,"script":{{"commands":[{commands}]}}}}"#)
+}
+
+#[test]
+fn transforms_compact_faces_picks_and_geometry_in_the_same_frame() {
+    let mut seed = 0x9fe5a9_u64;
+    for n in 0..17 {
+        let start = seed;
+        let mut reference = None;
+        for shift in 0..3 {
+            seed = start;
+            let source = slot_script(
+                || {
+                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    (seed >> 32) as i64
+                },
+                shift,
+                n % 2 == 0,
+            );
+            let mut placed = place(&source).unwrap();
+            assert_eq!(placed.route, FinishRoute::Compact);
+            for parent in &mut placed.body.parents {
+                for h in &mut parent.controls {
+                    h[..3].rotate_right(shift);
+                }
+            }
+            if let Some(expected) = &reference {
+                assert_eq!(expected, &placed.body);
+            } else {
+                reference = Some(placed.body);
+            }
+            if n == 0 {
+                let stale = source.replace("|F2:-", "|F2:+");
+                assert!(place(&stale).is_err());
+            }
+        }
+    }
+}

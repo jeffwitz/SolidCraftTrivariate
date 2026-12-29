@@ -366,7 +366,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-trivariate-plugin"
-version = "0.6.28"
+version = "0.6.29"
 dependencies = [
  "ed25519-dalek",
  "serde_json",

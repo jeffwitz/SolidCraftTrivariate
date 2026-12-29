@@ -53,8 +53,9 @@ complete raw timeline and replay the ordered active suffix with
 [the shared finish selection](finish-routing.md). The sharp prefix alone
 must satisfy the undisplaced contact rule. A rejected finish never
 falls back to the sharp prefix. Only an accepted body reaches STEP
-and the file writes. The response flag floor_finishes identifies
-successful replay. The native operand, snapshot format, constant-radius
+and the three placed files. The compatibility flag `floor_finishes`
+identifies any successful edge finish. The `finish_route` distinguishes
+the unmodified sharp path, compact charts and an analysis layer copy. The native operand, snapshot format, constant-radius
 host controls and analysis status are unchanged. Geometric admissibility,
 tolerance and generated pose/refusal tests belong to the same kernel
 used offline. This adapter does not infer a radius law.
@@ -69,6 +70,12 @@ By default `snapshot-timeline` retains the ordinary snapshot and tries
 the full placed candidate. On a construction refusal it reports
 `body_status = host only` with its reason and does not publish new
 placed files. Do not read an earlier result as the current design.
+Read the full reason from the reply. The Model ribbon action **Volumes
+IGA** reports the number of parents, which regularity check was applied,
+and whether verification in FieldCraft is pending. A model change clears
+this preview together with any earlier mechanical result. The listener
+never rebuilds the model. The ribbon preview does not grant permission
+to solve on a B-rep alone.
 Pass `{"build_placed":true}` for a strict placed export or
 `{"build_placed":false}` for just the ordinary snapshot.
 Combining the two build options refuses. On the active timeline use

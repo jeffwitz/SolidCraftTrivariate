@@ -127,3 +127,71 @@ impl crate::exports::craft::plugin::ui_provider::Guest for Plugin {
         Ok(())
     }
 }
+
+fn row(key: &str, value: String) -> crate::craft::plugin::types::Datum {
+    use crate::craft::plugin::types::{Datum, Value};
+    Datum {
+        path: format!("/etude/{key}"),
+        value: Value::Text(value),
+    }
+}
+
+/// A host change invalidates both the volume preview and the older
+/// calculation. A listener may clear data but must never launch a build.
+pub(crate) fn clear_study() -> Result<(), PluginError> {
+    let empty: Vec<_> = FIELDS.iter().map(|(k, _)| row(k, String::new())).collect();
+    crate::craft::plugin::ui::set_data("etude", &empty)
+}
+
+pub(crate) fn update_study<const N: usize>(
+    entries: [(&str, String); N],
+) -> Result<(), PluginError> {
+    use crate::craft::plugin::ui;
+    let data = entries.map(|(key, value)| row(key, value));
+    ui::set_data("etude", &data)?;
+    ui::show_panel("etude", true)
+}
+
+/// The host's completion toast does not convey whether the candidate exists.
+/// Keep these three fields separate from the embedded solver's results.
+pub(crate) fn show_geometry(result: &serde_json::Value) -> Result<(), PluginError> {
+    let en = english();
+    let label = |fr: &'static str, english: &'static str| if en { english } else { fr };
+    let (source, map, check) = if let Some(count) = result["parents"].as_u64() {
+        let source = match result["finish_route"].as_str() {
+            Some("edge_layers") => label("copie de calcul", "analysis copy"),
+            Some("compact") => label("natifs compacts", "compact native"),
+            _ => label("natifs", "native"),
+        };
+        let map = match result["map_regularity"].as_str() {
+            Some("strict") => label("Régulier", "Regular"),
+            Some("isolated_simple_vertices") => label("Sommets singuliers", "Singular vertices"),
+            _ => label("Selon le constructeur", "Per constructor"),
+        };
+        (
+            format!("{count} · {source}"),
+            map,
+            label("À faire dans FieldCraft", "Check in FieldCraft"),
+        )
+    } else {
+        (
+            label("Hôte seul", "Host only").to_owned(),
+            label("Indisponible", "Unavailable"),
+            match result["reason"].as_str() {
+                Some(s) if s.starts_with("unsupported") => {
+                    label("Opération non gérée", "Unsupported operation")
+                }
+                Some(s) if s.starts_with("edge layers:") => {
+                    label("Raccord non validé", "Unverified finish")
+                }
+                Some(s) => s,
+                None => label("Pas de candidat", "No candidate"),
+            },
+        )
+    };
+    update_study([
+        ("volumes", source),
+        ("map", map.to_owned()),
+        ("check", check.to_owned()),
+    ])
+}

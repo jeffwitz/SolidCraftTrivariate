@@ -1,7 +1,7 @@
 {
   "id": "solidcraft-trivariate",
   "name": "SolidCraft Trivariate",
-  "version": "0.6.28",
+  "version": "0.6.29",
   "description": "Construction volumique native et simulation élastique des corps NURBS.",
   "capabilities": [
     "commands@0.2",
@@ -122,8 +122,18 @@
       {
         "name": "snapshot-timeline",
         "effect": "edit",
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Volumes IGA"
+          }
+        ],
         "input_schema": {
           "type": "object",
+          "title": "Volumes IGA",
+          "description": "Reconstruct the native companion from the active history without editing the design.",
+          "x-solidcraft-icon": "icons/simulation-solve.svg",
           "properties": {
             "build_placed": {
               "type": "boolean"
@@ -1161,6 +1171,27 @@
                   "form": {
                     "bind": "/etude",
                     "fields": [
+                      {
+                        "key": "volumes",
+                        "label": "Volumes IGA",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "map",
+                        "label": "Paramétrage",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
+                      {
+                        "key": "check",
+                        "label": "Vérification",
+                        "kind": "text",
+                        "choices": [],
+                        "on_change": null
+                      },
                       {
                         "key": "etat",
                         "label": "État",

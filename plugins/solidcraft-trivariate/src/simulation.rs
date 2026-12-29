@@ -336,10 +336,6 @@ fn result_not_ready_message(status: &Value, is_current_study: bool) -> String {
 }
 
 fn show_study(value: &Value) -> Result<(), PluginError> {
-    use crate::craft::plugin::{
-        types::{Datum, Value as DisplayValue},
-        ui,
-    };
     let status = value["message"]
         .as_str()
         .or(value["Message"].as_str())
@@ -363,15 +359,7 @@ fn show_study(value: &Value) -> Result<(), PluginError> {
         ("ry", number(&reaction[1])),
         ("rz", number(&reaction[2])),
     ];
-    let data: Vec<_> = entries
-        .into_iter()
-        .map(|(key, v)| Datum {
-            path: format!("/etude/{key}"),
-            value: DisplayValue::Text(v),
-        })
-        .collect();
-    ui::set_data("etude", &data)?;
-    ui::show_panel("etude", true)
+    crate::simulation_workspace::update_study(entries)
 }
 
 pub(crate) fn simulation_command(entry: &str, params: &Value) -> Result<String, PluginError> {

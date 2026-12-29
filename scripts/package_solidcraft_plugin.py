@@ -81,6 +81,10 @@ ENGLISH = {
     "Ouvrez les champs mécaniques du calcul courant.": "Open mechanical fields from the current solution.",
     "Post-traitement": "Post-processing",
     "Étude élastique": "Elastic study",
+    "Volumes IGA": "IGA volumes",
+    "Paramétrage": "Parameterization",
+    "Vérification": "Verification",
+    "Reconstruire les volumes depuis l’historique actif sans modifier la pièce.": "Build volumes from the active history without changing the design.",
     "Énergie (N·mm)": "Energy (N·mm)",
     "Propriétés": "Properties",
     "Conditions aux limites": "Boundary conditions"
@@ -126,6 +130,14 @@ def design_ribbon(manifest):
                 prop.pop("enum", None)
                 prop["oneOf"] = [{"const": v, "title": t} for v, t in choices.items()]
         entries.append(entry)
+    companion = by_name["snapshot-timeline"]
+    companion["slots"] = [{"kind": "ribbon", "name": "Model", "label": "Volumes IGA"}]
+    companion["input_schema"] = {
+        "type": "object", "title": "Volumes IGA", "properties": {},
+        "description": "Reconstruire les volumes depuis l’historique actif sans modifier la pièce.",
+        "x-solidcraft-icon": "icons/simulation-solve.svg",
+    }
+    entries.append(companion)
     entries.extend(entry for entry in by_name.values()
                    if entry["name"] == "design-tree" or entry["name"].startswith(("simulation-", "tree-")))
     manifest["runtime"]["entries"] = entries

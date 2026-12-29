@@ -82,7 +82,14 @@ Combining the two build options refuses. On the active timeline use
 the same checked wide constructor as wide_columns --placed. Require
 an empty displacement record, verified orientation and a successful
 split-edge STEP export before writing placed.body.json, placed.step
-and placed.timeline.json into the companion grant. Treat this as a
+and placed.timeline.json into the companion grant. If any candidate
+file exceeds the host limit of 1 MiB, prepare three gzip streams before
+writing anything from the bundle. All three names gain the .gz suffix
+and the result reports compression=gzip. Check each resulting length.
+An oversized bundle is refused. The automatic snapshot timeline.json
+still uses the original plain format and has the same host file limit.
+Write the complete source marker last. Never mix variants or trust a
+previous marker without matching the current history. Treat this as a
 candidate. The response explicitly withholds host verification and
 analysis admission. Never reuse any files on command failure. A write
 failure can leave partial files. No design edits, promotion, parameter

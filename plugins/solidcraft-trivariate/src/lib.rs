@@ -3,6 +3,7 @@ wit_bindgen::generate!({ path: "wit", world: "command-plugin" });
 use craft::plugin::files;
 use craft::plugin::types::{FieldFailure, PluginError};
 use solidcraft_trivariate::section_patches::REFERENCE_SCHEMA;
+mod bundle;
 mod commands;
 use exports::craft::plugin::entry::Guest;
 use serde_json::{Value, json};
@@ -122,7 +123,6 @@ fn placed_candidate(raw: &str) -> Result<(Value, String, String), String> {
         json!({"parent":v.parent, "point":v.point.map(ratio), "domain":v.domain.map(|r| r.map(ratio))})
     }).collect::<Vec<_>>());
     let result = json!({
-        "timeline": "placed.timeline.json", "body": "placed.body.json", "step": "placed.step",
         "parents": candidate.parents.len(), "floor_finishes":placed.route != FinishRoute::Sharp,
         "construction":route, "profile_bound_mm":bound,
         "finish_route":placed.route.label(),
@@ -152,11 +152,11 @@ fn snapshot_timeline(params: &Value) -> Result<String, PluginError> {
     if params["build_placed"] == false {
         return Ok(reply.to_string());
     }
-    match placed_candidate(&raw) {
-        Ok((data, body, step)) => {
-            files::write_file(GRANT, "placed.body.json", body.as_bytes())?;
-            files::write_file(GRANT, "placed.step", step.as_bytes())?;
-            files::write_file(GRANT, "placed.timeline.json", raw.as_bytes())?;
+    match placed_candidate(&raw)
+        .and_then(|(data, body, step)| bundle::Bundle::prepare(data, body, step, &raw))
+    {
+        Ok(bundle) => {
+            let data = bundle.publish()?;
             reply.as_object_mut().unwrap().extend(data.as_object().unwrap().clone());
         }
         Err(e) if strict => return Err(invalid("native construction", e)),

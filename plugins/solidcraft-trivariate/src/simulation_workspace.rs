@@ -168,8 +168,9 @@ pub(crate) fn show_geometry(result: &serde_json::Value) -> Result<(), PluginErro
             Some("isolated_simple_vertices") => label("Sommets singuliers", "Singular vertices"),
             _ => label("Selon le constructeur", "Per constructor"),
         };
+        let suffix = if result["compression"] == "gzip" { " · .gz" } else { "" };
         (
-            format!("{count} · {source}"),
+            format!("{count} · {source}{suffix}"),
             map,
             label("À faire dans FieldCraft", "Check in FieldCraft"),
         )

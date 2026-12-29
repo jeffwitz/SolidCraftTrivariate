@@ -226,9 +226,13 @@ plugin takes a snapshot, verifies the named edge witnesses, and builds
 the [same terminal operations](../../docs/capabilities/finish-routing.md)
 as the paired FieldCraft engine. On success it writes
 `placed.body.json`, `placed.step` and the complete `placed.timeline.json`.
+If one of these files would exceed SolidCraft's 1 MiB per-file limit,
+all three names end in `.gz` instead. The panel shows that suffix.
+Use the filenames returned by the command and a standard gzip reader.
+Compare the decoded history with the current source before reuse.
 An `edge_layers` view is for analysis only. The command leaves the active
 CAD operand unchanged. FieldCraft validates the original design again
-at solve time. Open the saved SolidCraft design there, not the STEP.
+at solve time. Open the saved SolidCraft design there. STEP alone has no native history.
 
 With an unsupported history the automatic command reports `host only`
 and a reason. Do not use any placed file from an earlier request.

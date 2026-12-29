@@ -15,6 +15,7 @@ mod chart;
 mod collar;
 mod registry;
 mod support_check;
+mod transport;
 pub(crate) use support_check::allowance;
 
 pub(crate) struct Cylinder {
@@ -33,12 +34,16 @@ enum Motion {
     Slide(bool),
     Radial { center: Point3, radius: Q },
 }
+// The side component distinguishes two parallel rails on one plane.
+// A closed circular entry reserves both sides.
+type Slot = (usize, bool, Option<bool>);
 struct Grid {
     frame: [Point3; 3],
     limits: [[Q; 2]; 3],
-    jobs: Map<usize, Job>,
-    guards: Map<usize, bool>,
+    jobs: Map<Slot, Job>,
+    guards: Map<(usize, bool), bool>,
     d: Q,
+    reach: Q,
 }
 struct Chart {
     // All columns in a row have the same longitudinal clock.
@@ -50,6 +55,7 @@ struct Strip {
     depth: usize,
     upper: bool,
     region: usize,
+    slot: Slot,
 }
 
 fn inward(upper: bool) -> Q {
@@ -65,9 +71,14 @@ fn unit() -> [Ratio; 2] {
 fn parameter(q: Q) -> Result<Ratio> {
     stored_ratio(q).map_err(|_| "margin parameter is too large")
 }
-/// Only polynomial sections in a common sweep frame need this option.
-/// An ordinary single-span box or circular-prism fit is kept unchanged.
+/// Preserve ordinary parallel prisms and their previous tiling. Use a
+/// free margin first when a tensor direction has parallel fibres of
+/// unequal depths, or for a shared piecewise-polynomial sweep clock.
 pub(crate) fn applicable(source: &WideNurbsBody) -> bool {
+    synchronized(source) || source.parents.iter().any(transport::varying_depth)
+}
+
+fn synchronized(source: &WideNurbsBody) -> bool {
     source.parents.iter().any(|p| p.shape[0] > p.degrees[0] + 1)
         && source.parents.iter().all(|p| {
             p.shape[1..] == [2, 2]
@@ -83,8 +94,7 @@ pub(crate) fn place(
     size: Ratio,
     budget: usize,
 ) -> std::result::Result<FittedView, String> {
-    if !applicable(source)
-        || source.parents.len() > budget
+    if source.parents.len() > budget
         || !source.embedded_edges.is_empty()
         || picks.is_empty()
         || size.numerator() <= 0
@@ -93,6 +103,27 @@ pub(crate) fn place(
     }
     source.validate_structure()?;
     source.validate_interface_orientation()?;
+    let mut fitted = if synchronized(source) {
+        swept(source, picks, kind, size, budget)?
+    } else {
+        transport::project(source, picks, kind, rational(size), budget)?
+    };
+    fitted.body.validate_interface_orientation()?;
+    fitted.body.validate_structure()?;
+    fitted.singular_vertices = crate::section_patches::certify_vertex_spans(&fitted.body)?;
+    if !fitted.singular_vertices.is_empty() {
+        return Err("singular margin".into());
+    }
+    Ok(fitted)
+}
+
+fn swept(
+    source: &WideNurbsBody,
+    picks: &[Seed],
+    kind: Finish,
+    size: Ratio,
+    budget: usize,
+) -> std::result::Result<FittedView, String> {
     let (mut grid, mut charts) = Grid::read(&source.parents, rational(size))?;
     for seed in picks {
         grid.resolve(seed)?;
@@ -101,15 +132,9 @@ pub(crate) fn place(
     if source.parents.len() + strips.len() > budget {
         return Err("margin cell budget".into());
     }
+    grid.limit_reach(&charts)?;
     for chart in &mut charts {
         grid.stations(chart)?;
     }
-    let mut fitted = registry::assemble(source, &grid, &charts, &strips, kind)?;
-    fitted.body.validate_interface_orientation()?;
-    fitted.body.validate_structure()?;
-    fitted.singular_vertices = crate::section_patches::certify_vertex_spans(&fitted.body)?;
-    if !fitted.singular_vertices.is_empty() {
-        return Err("singular margin".into());
-    }
-    Ok(fitted)
+    Ok(registry::assemble(source, &grid, &charts, &strips, kind)?)
 }

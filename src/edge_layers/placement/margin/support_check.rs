@@ -17,6 +17,29 @@ fn positive(p: &poly::Polynomial) -> Result<()> {
         .map_err(|_| "unproved radial margin")
 }
 
+pub(super) fn certify_arc(
+    a: &poly::Polynomial,
+    b: &poly::Polynomial,
+    w: &poly::Polynomial,
+    r: &Q,
+    d: &Q,
+) -> Result<bool> {
+    let bound = allowance(d) * r / (r + d);
+    let lo = r - &bound;
+    let hi = r + &bound;
+    let rho = poly::add(&poly::mul(a, a), &poly::mul(b, b));
+    let den = poly::mul(w, w);
+    positive(&poly::sub(&rho, &poly::scale(&den, &(&lo * &lo))))?;
+    positive(&poly::sub(&poly::scale(&den, &(&hi * &hi)), &rho))?;
+    let spin = poly::sub(
+        &poly::mul(a, &poly::derivative(b)),
+        &poly::mul(b, &poly::derivative(a)),
+    );
+    let forward = spin.first().is_some_and(|x| x.is_positive());
+    positive(&poly::scale(&spin, &inward(!forward)))?;
+    Ok(forward)
+}
+
 /// Dilation carries the profile defect with it. Bound the full norm
 /// polynomial before moving any point. The signed angular derivative
 /// and the cover of the two branches certify one trip around the axis.
@@ -30,20 +53,13 @@ fn radial(s: &Strip, chart: &Chart, c: &Point3, r: &Q, d: &Q, deg: usize) -> Res
         .iter()
         .map(|u| u - &c[l])
         .collect::<Vec<_>>();
-    let bound = allowance(d) * r / (r + d);
-    let lo = r - &bound;
-    let hi = r + &bound;
     for start in (0..x.len() - 1).step_by(deg) {
         let a = poly::bernstein_to_power(&x[start..=start + deg]);
         let b = poly::bernstein_to_power(&z[start..=start + deg]);
-        let dist = poly::add(&poly::mul(&a, &a), &poly::mul(&b, &b));
-        positive(&poly::sub(&dist, &vec![&lo * &lo]))?;
-        positive(&poly::sub(&vec![&hi * &hi], &dist))?;
-        let spin = poly::sub(
-            &poly::mul(&a, &poly::derivative(&b)),
-            &poly::mul(&b, &poly::derivative(&a)),
-        );
-        positive(&poly::scale(&spin, &inward(!s.upper)))?;
+        let forward = certify_arc(&a, &b, &vec![Q::one()], r, d)?;
+        if forward != s.upper {
+            return Err("reversed wall trace");
+        }
     }
     for (u, v) in x.iter().zip(z) {
         if u.abs() > *r
@@ -79,9 +95,23 @@ impl Grid {
         };
         let p = self.frame.each_ref().map(|e| dot(e, &seed.point));
         let (k, front) = self.plane(n, &p)?;
+        if let NamedSupport::Plane(next) = second {
+            let (j, _) = self.plane(next, &p)?;
+            if j < k {
+                // Both support orders must induce the same depth direction.
+                let rev = Seed {
+                    point: seed.point.clone(),
+                    faces: [
+                        (wall.clone(), NamedSupport::Plane(next.clone())),
+                        (entry.clone(), NamedSupport::Plane(n.clone())),
+                    ],
+                };
+                return self.resolve(&rev);
+            }
+        }
         let l = 3 - k;
-        if self.guards.insert(k, front).is_some() {
-            return Err("duplicate or intersecting guards");
+        if self.guards.insert((k, front), true) == Some(false) {
+            return Err("intersecting guard depths");
         }
         let motion = match second {
             NamedSupport::Plane(normal) => {
@@ -89,7 +119,7 @@ impl Grid {
                 if axis != l
                     || p[0] < self.limits[0][0]
                     || p[0] > self.limits[0][1]
-                    || self.guards.insert(l, t).is_some()
+                    || self.guards.insert((l, t), false) == Some(true)
                 {
                     return Err("incompatible side limits");
                 }
@@ -111,8 +141,21 @@ impl Grid {
             }
             _ => return Err("unavailable margin normal"),
         };
+        let side = match &motion {
+            Motion::Slide(u) => Some(*u),
+            Motion::Radial { .. } => None,
+        };
+        let slot = (k, front, side);
+        if self.jobs.contains_key(&slot)
+            || self
+                .jobs
+                .keys()
+                .any(|&(a, _, s)| a == k && s.is_some() != side.is_some())
+        {
+            return Err("repeated or intersecting guard walls");
+        }
         self.jobs.insert(
-            k,
+            slot,
             Job {
                 front,
                 entry: entry.clone(),
@@ -132,7 +175,8 @@ impl Grid {
             }
         }
         let mut out = vec![];
-        for (&k, job) in &self.jobs {
+        for (&slot, job) in &self.jobs {
+            let k = slot.0;
             let l = 3 - k;
             let mut cover: Map<bool, Vec<Range>> = Map::new();
             for (p, (parent, grid)) in source.parents.iter().zip(charts).enumerate() {
@@ -158,6 +202,7 @@ impl Grid {
                         continue;
                     };
                     let strip = Strip {
+                        slot,
                         parent: p,
                         depth: k,
                         upper,

@@ -33,7 +33,7 @@ impl Grid {
         }
         match chart.cut(k, front, index) {
             0 => self.d.clone(),
-            1 | 2 => fraction(3, 2) * &self.d,
+            1 | 2 => self.setback(),
             _ => Q::zero(),
         }
     }
@@ -44,7 +44,13 @@ impl Grid {
         for at in spline_tensor::coordinates(shape) {
             let pt = chart.xyz(at);
             let mut u = pt.clone();
-            for (&k, job) in &self.jobs {
+            for (&slot, job) in &self.jobs {
+                let k = slot.0;
+                if chart.rows[k][chart.rank(k, job.front)][at[0]]
+                    != self.limits[k][job.front as usize]
+                {
+                    continue;
+                }
                 let d = self.offset(chart, k, job.front, at[k]);
                 if d.is_zero() {
                     continue;
@@ -53,7 +59,7 @@ impl Grid {
                 let l = 3 - k;
                 if strips
                     .iter()
-                    .any(|s| s.depth == k && at[l] == chart.rank(l, s.upper))
+                    .any(|s| s.slot == slot && at[l] == chart.rank(l, s.upper))
                 {
                     u[l] += &d * job.motion.transverse(&pt[l], l);
                 }
@@ -69,6 +75,22 @@ impl Grid {
             .map_err(|_| "unrepresentable margin core")
     }
 
+    pub(super) fn rails(&self, kind: Finish) -> Result<[Vec<H>; 2]> {
+        let mut inner = profiles::contact(kind, &self.d)?;
+        let m = inner.len() - 1;
+        for i in 1..=m {
+            let v = &self.d + fraction(i as i64, m as i64) * (&self.reach - &self.d);
+            inner.push(lift(&[v, Q::zero(), Q::zero()]));
+        }
+        let outer = (0..=2 * m)
+            .map(|j| {
+                let v = fraction((2 * m + j) as i64, (6 * m) as i64) * &self.reach;
+                lift(&[v, self.setback(), Q::zero()])
+            })
+            .collect();
+        Ok([inner, outer])
+    }
+
     /// The one extra layer meets three consecutive rows of the core.
     /// Both end weights of the common profile are one. Keep the entire
     /// return line on the original wall and the opposite line in the core.
@@ -81,13 +103,9 @@ impl Grid {
     ) -> Result<Parent> {
         let k = s.depth;
         let l = 3 - k;
-        let job = &self.jobs[&k];
-        let mut inner = profiles::contact(kind, &self.d)?;
-        let m = inner.len() - 1;
-        for i in 1..=m {
-            let v = fraction((m + 2 * i) as i64, m as i64) * &self.d;
-            inner.push(lift(&[v, Q::zero(), Q::zero()]));
-        }
+        let job = &self.jobs[&s.slot];
+        let [inner, outer] = self.rails(kind)?;
+        let m = (inner.len() - 1) / 2;
         let mut shape = src.shape;
         let mut degrees = src.degrees;
         let mut knots = src.knots.clone();
@@ -98,10 +116,9 @@ impl Grid {
         for at in spline_tensor::coordinates(shape) {
             let j = if job.front { 2 * m - at[k] } else { at[k] };
             let profile = if at[l] == s.upper as usize {
-                inner[j].clone()
+                &inner[j]
             } else {
-                let v = fraction((2 * m + j) as i64, (2 * m) as i64) * &self.d;
-                lift(&[v, fraction(3, 2) * &self.d, Q::zero()])
+                &outer[j]
             };
             let mut base = at;
             base[k] = chart.rank(k, job.front);
@@ -118,7 +135,12 @@ impl Grid {
             net.push(h);
         }
         Parent::from_exact(
-            format!("margin/{k}/{}", src.id),
+            format!(
+                "margin/{k}/{}/{}/{}",
+                usize::from(job.front),
+                usize::from(s.upper),
+                src.id
+            ),
             degrees,
             knots,
             shape,

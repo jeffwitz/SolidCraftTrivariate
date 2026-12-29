@@ -495,3 +495,38 @@ The two histories exercise crossed sweeps, circular entries and an outer
 rail. The seeded generator also exercises 50 transformed exact sections
 with signed support permutations, rescaling, dimension and name edits.
 Negative cases include wrong owners, stale witnesses and an exhausted budget.
+
+### Partial windows and opposed entries
+
+Use the same profile when an entry has a constant projection but varying
+depth. Detect parallel fibres from the actual control net, allowing any
+permutation and orientation of the tensor axes. Require equal homogeneous
+weights at the two ends of each fibre. The entry and its wall must be
+whole design faces of their respective charts. The orthogonal walls need
+not be flat beyond the free margin. Keep the requested contact depth d.
+Move the common guide inward only as far as the nearest cleared support
+permits, leaving a strict gap between the guide and the contact.
+
+A translated band can share its guide with the opposite translated band
+on the same entry. A circular band must form a single directed cycle.
+The homogeneous angular derivative proves orientation on every open
+span. A strict separating half-plane bounds its angular change by pi.
+Require a unique successor for every end, a single closed traversal and
+one crossing of the positive ray with half-open endpoint ownership.
+This rejects gaps, duplicate coverage and disconnected chains.
+
+Keep the interior and its original adjacency. When a guide terminates at
+a partial interface, insert its station into the receiving side and use
+the same physical trace with the receiver's weights. Split the recorded
+interface domains accordingly. Reject ambiguous stations, partial entries,
+guards with insufficient space, unrelated walls inside a moving strip and
+any failed postcondition. Keep this operation on the disposable analysis
+copy. It does not turn a tessellated B-rep into an IGA operand.
+
+Run `cargo test --release --locked --test edge_layers transport::`.
+The seeded test varies 50 pairs of intersecting orthogonal bores with
+translated and rescaled stock, permuted axes, both types of finish and
+one to four selected rails. It compares independent integration of
+the resulting homogeneous nets with the analytic overlap integral and
+the volume of the removed profiles. Wrong owners, stale witnesses and
+excessive sizes must refuse without changing the source.

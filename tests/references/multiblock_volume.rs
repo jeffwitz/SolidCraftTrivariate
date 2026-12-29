@@ -128,7 +128,7 @@ pub fn integrate(model: &Json, rational_order: usize) -> (f64, f64) {
                 row.items()
                     .unwrap()
                     .iter()
-                    .map(|n| n.number::<i64>().unwrap() as f64)
+                    .map(|n| n.number::<i128>().unwrap() as f64)
                     .collect::<Vec<_>>()
                     .try_into()
                     .unwrap()

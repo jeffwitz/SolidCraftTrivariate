@@ -101,6 +101,7 @@ impl Grid {
                 limits,
                 jobs: Map::new(),
                 guards: Map::new(),
+                reach: fraction(3, 1) * &d,
                 d,
             },
             charts,
@@ -109,21 +110,71 @@ impl Grid {
     pub(super) fn world(&self, point: &Point3) -> Point3 {
         from_fn(|i| (0..3).map(|a| &self.frame[a][i] * &point[a]).sum())
     }
+    // A guide must miss *all* neighboring sections, including those
+    // ending at T junctions. Keep its three intervals, shortening the
+    // guide only when the closest interior control demands it.
+    pub(super) fn limit_reach(&mut self, charts: &[Chart]) -> Result<()> {
+        for &(k, top) in self.guards.keys() {
+            let end = &self.limits[k][top as usize];
+            let mut width = (&self.limits[k][1] - &self.limits[k][0])
+                / fraction(
+                    if self.guards.contains_key(&(k, !top)) {
+                        2
+                    } else {
+                        1
+                    },
+                    1,
+                );
+            for row in charts.iter().flat_map(|c| &c.rows[k]) {
+                if row.iter().all(|v| v == end) {
+                    continue;
+                }
+                let dist = row
+                    .iter()
+                    .map(|v| (v - end) * inward(top))
+                    .min()
+                    .ok_or("missing transverse guide")?;
+                width = width.min(dist);
+            }
+            if width <= self.d {
+                return Err("contact intersects another section");
+            }
+            if self.reach >= width {
+                self.reach = (&width + &self.d) / fraction(2, 1);
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn setback(&self) -> Q {
+        (fraction(3, 2) * &self.d).min((&self.d + &self.reach) / fraction(2, 1))
+    }
+
     pub(super) fn stations(&self, chart: &mut Chart) -> Result<()> {
-        for (&k, &top) in &self.guards {
+        for (&(k, top), &complete) in &self.guards {
             let outer = &self.limits[k][top as usize];
-            let legal = |x: &Q| (x - outer) * inward(top) > fraction(3, 1) * &self.d;
-            let at = &chart.rows[k][top as usize];
+            let legal = |x: &Q| (x - outer) * inward(top) > self.reach;
+            let at = &chart.rows[k][chart.rank(k, top)];
             if at.iter().all(legal) {
                 continue;
             }
-            if !at.iter().all(|v| v == outer) || !chart.rows[k][!top as usize].iter().all(legal) {
+            if !at.iter().all(|v| v == outer)
+                || !chart.rows[k][chart.rank(k, !top)].iter().all(legal)
+            {
                 return Err("insufficient free margin");
             }
+            let stop = if top { chart.rows[k].len() - 2 } else { 1 };
+            if chart.rows[k].len() > 2 && !chart.rows[k][stop].iter().all(legal) {
+                return Err("intersecting opposite margins");
+            }
+            let pos_high = chart.rows[k].len() - 1;
             for i in 1..=3 {
-                if i == 3 || self.jobs.contains_key(&k) {
-                    let cut = outer + inward(top) * &self.d * fraction(i, 1);
-                    let pos = if top { 1 } else { chart.rows[k].len() - 1 };
+                if i == 3 || complete {
+                    let cut = outer + inward(top) * &self.reach * fraction(i, 3);
+                    let pos = if top {
+                        pos_high
+                    } else {
+                        chart.rows[k].len() - 1
+                    };
                     chart.rows[k].insert(pos, vec![cut; chart.rows[0][0].len()]);
                 }
             }

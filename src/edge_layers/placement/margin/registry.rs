@@ -19,6 +19,13 @@ fn connect(first: BoundaryRegion, second: BoundaryRegion, flip: Option<usize>) -
         },
     }
 }
+fn side(p: &Parent, axis: usize, upper: bool, start: usize, end: usize) -> Result<BoundaryRegion> {
+    let n = (p.shape[3 - axis] - 1) as i128;
+    let mut r = region(p, axis, upper);
+    r.domain[1] = [Ratio::new(start as i128, n)?, Ratio::new(end as i128, n)?];
+    Ok(r)
+}
+
 struct End<'a> {
     face: &'a BoundaryRegion,
     chart: &'a Chart,
@@ -129,16 +136,16 @@ impl Registry {
         chart: &Chart,
         s: Strip,
         p: &Parent,
+        q: &Parent,
     ) -> Result<()> {
-        let q = &src.parents[s.parent];
         let k = s.depth;
         let l = 3 - k;
-        let job = &grid.jobs[&k];
+        let job = &grid.jobs[&s.slot];
         let seg = |i: usize| {
-            let mut r = region(q, l, s.upper);
-            let j = if job.front { 3 - i } else { i };
-            r.domain[1] = [Ratio::new(j as i128, 4)?, Ratio::new((j + 1) as i128, 4)?];
-            Ok(r)
+            let j = chart
+                .cut(k, job.front, i)
+                .min(chart.cut(k, job.front, i + 1));
+            side(q, l, s.upper, j, j + 1)
         };
         let flip = job.front != s.upper;
         self.links.extend([
@@ -146,7 +153,6 @@ impl Registry {
             connect(seg(1)?, region(p, l, !s.upper), None),
             connect(seg(2)?, region(p, k, !job.front), (!flip).then_some(1)),
         ]);
-        self.record(src, s.region, seg(3)?, None);
         let mut arc = region(p, l, s.upper);
         let mut wall = arc.clone();
         arc.domain[1][!job.front as usize] = Ratio::new(1, 2)?;
@@ -167,7 +173,7 @@ impl Registry {
         let q = &src.parents[s.parent];
         let k = s.depth;
         let l = 3 - k;
-        let job = &grid.jobs[&k];
+        let job = &grid.jobs[&s.slot];
         for upper in [false, true] {
             let mut at = [0; 3];
             at[0] = usize::from(upper) * (q.shape[0] - 1);
@@ -211,14 +217,35 @@ pub(super) fn assemble(
     for &s in strips {
         let chart = &charts[s.parent];
         let p = grid.collar(&src.parents[s.parent], chart, s, kind)?;
-        reg.add(src, grid, chart, s, &p)?;
+        reg.add(src, grid, chart, s, &p, &parents[s.parent])?;
         parents.push(p);
     }
     if !reg.pending.is_empty() {
         return Err("unmatched margin cap");
     }
     for (i, f) in src.boundary_regions.iter().enumerate() {
-        if !strips.iter().any(|s| s.region == i) {
+        let mut cuts = strips.iter().filter(|s| s.region == i);
+        if let Some(first) = cuts.next() {
+            let parent = &parents[first.parent];
+            let n = parent.shape[first.depth] - 1;
+            let mut range = [0, n];
+            for strip in std::iter::once(first).chain(cuts) {
+                if grid.jobs[&strip.slot].front {
+                    range[1] = n - 3;
+                } else {
+                    range[0] = 3;
+                }
+            }
+            if range[1] <= range[0] {
+                return Err("intersecting opposite contacts");
+            }
+            reg.record(
+                src,
+                i,
+                side(parent, f.region.axis, f.region.upper, range[0], range[1])?,
+                None,
+            );
+        } else {
             reg.record(src, i, f.region.clone(), None);
         }
     }

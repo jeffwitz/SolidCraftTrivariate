@@ -13,6 +13,30 @@ use num_integer::Integer;
 use num_rational::BigRational as Q;
 use num_traits::{One, Signed, ToPrimitive, Zero};
 
+/// Positive fractional-linear change of parameter for a rational angular
+/// quadratic with unit first and middle weights and last weight w. Multiplying
+/// control i by k^i composes the map with k*t/(1-t+k*t). Try to give the last
+/// control the relative primitive weight of the two unit radii. A reduced
+/// Pythagorean triple may have lost a factor two. Correct for a large scale
+/// difference by the nearest integer or reciprocal, keeping k near one.
+/// This changes parameterization, so callers must apply it consistently
+/// throughout a sweep and re-certify the surrounding maps.
+pub(crate) fn arc_clock(start: &[Q; 3], end: &[Q; 3], w: &Q) -> Q {
+    let denominator = |point: &[Q; 3]| point.iter().fold(BigInt::one(), |s, q| s.lcm(q.denom()));
+    let square = Q::new(denominator(end), denominator(start)) / w;
+    let two = Q::from_integer(2.into());
+    for candidate in [&square, &(&square * &two), &(&square / &two)] {
+        if let Some(k) = super::polynomial::rational_sqrt(candidate) {
+            return if k >= Q::one() {
+                &k / k.round()
+            } else {
+                &k * k.recip().round()
+            };
+        }
+    }
+    Q::one()
+}
+
 /// Prove equality of complete rational maps at the same parameters by exact
 /// Bernstein coefficient identities. Positive weight coefficients establish
 /// nonzero denominators on the closed tensor domain. Polynomial gauges may
@@ -201,6 +225,54 @@ fn flat([i, j, k]: [usize; 3], degrees: [usize; 3]) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rational_clock_keeps_the_entire_oriented_arc() {
+        use super::super::{bezier::evaluate, vector::dot3_q};
+        let mut seed = 0x4c0c_u64;
+        let mut sample = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let d = 201 + (seed >> 32) % 7919;
+            Q::new((seed % d).into(), d.into())
+        };
+        let mut changed = false;
+        for i in 0..50 {
+            let at = |t: &Q| {
+                let z = t * t;
+                let d = Q::one() + &z;
+                let mut v = [(Q::one() - z) / &d, (t + t) / d, Q::zero()];
+                v.rotate_right(i % 3);
+                v
+            };
+            let (x, y) = (sample(), sample());
+            let (a, b) = (at(&x), at(&y));
+            let w = (Q::one() + Q::one()) / (Q::one() + dot3_q(&a, &b));
+            let k = arc_clock(&a, &b, &w);
+            assert!(k.is_positive());
+            changed |= !k.is_one();
+            let lift = |p: &[Q; 3], s: &Q| [&p[0] * s, &p[1] * s, &p[2] * s, s.clone()];
+            let mid = std::array::from_fn(|j| (&a[j] + &b[j]) / (Q::one() + dot3_q(&a, &b)));
+            let net = [
+                lift(&a, &Q::one()),
+                lift(&mid, &k),
+                lift(&b, &(&w * &k * &k)),
+            ];
+            // Homogeneous implicit defect has degree four. Five distinct
+            // rational parameters determine it and the cross-products.
+            for j in 0..=4 {
+                let t = Q::new(j.into(), 4.into());
+                let h = evaluate(&net, &t);
+                assert!(h[3].is_positive());
+                let p = std::array::from_fn(|j| &h[j] / &h[3]);
+                assert_eq!(dot3_q(&p, &p), Q::one());
+                let s = &k * &t / (Q::one() - &t + &k * &t);
+                let old = [lift(&a, &Q::one()), lift(&mid, &Q::one()), lift(&b, &w)];
+                let q = evaluate(&old, &s);
+                assert_eq!(p, std::array::from_fn(|j| &q[j] / &q[3]));
+            }
+        }
+        assert!(changed);
+    }
 
     #[test]
     fn cancels_variable_curve_gauge_without_changing_parameterization() {

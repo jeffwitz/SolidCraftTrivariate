@@ -1,7 +1,7 @@
 //! Explicit, lossless intake for the optional layered-section operator.
 mod construct;
 mod frame;
-pub use construct::{Construction, Spatial};
+pub use construct::{Construction, FinishRoute, Placement, Spatial};
 mod separated;
 use super::transverse_profile::decimals;
 use crate::{
@@ -204,7 +204,7 @@ pub fn decimal_recipe(input: &Json) -> Result<Json> {
 }
 
 pub(crate) mod units;
-fn raw_literal(v: &Json) -> Result<Q> {
+pub(super) fn raw_literal(v: &Json) -> Result<Q> {
     let x = match v {
         Json::String(s) => decimal(&parse(s).map_err(|_| "expected literal millimetres")?)?,
         _ => decimal(v)?,

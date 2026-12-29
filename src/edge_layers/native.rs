@@ -11,6 +11,7 @@ type Spans = [BezierCellView<Q>];
 
 /// Vertex IDs are local to this view. Region indices refer to the unchanged
 /// body's boundary_regions, including disjoint pieces of the same host face.
+#[derive(Clone)]
 pub struct SharpView {
     pub cells: Vec<Cell>,
     pub points: Vec<Point3>,

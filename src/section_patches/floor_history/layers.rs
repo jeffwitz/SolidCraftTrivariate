@@ -2,16 +2,13 @@
 //! in world coordinates before resolving exact witnesses in the complex.
 use super::*;
 use crate::{
-    edge_layers::{
-        fit, fit_separated, resolve, Edge, Finish as Profile, FinishSet, FittedView, Seed,
-    },
-    exact::frame::Point3,
+    edge_layers::{Edge, Finish as Profile, FinishSet, FittedView, NamedSupport, Prepared, Seed},
     json::object,
 };
 use num_traits::{One, Signed, Zero};
 use std::collections::BTreeMap;
 
-fn face(prefix: &Json, (op, role): &(String, String)) -> Result<(String, Option<Point3>)> {
+fn feature<'a>(prefix: &'a Json, op: &str) -> Result<&'a Json> {
     let commands = prefix.field("script")?.field("commands")?.items()?;
     let mut features = commands
         .iter()
@@ -19,15 +16,64 @@ fn face(prefix: &Json, (op, role): &(String, String)) -> Result<(String, Option<
         .filter(|f| {
             f.field("id")
                 .and_then(|v| v.number::<u64>())
-                .is_ok_and(|id| format!("feature-{id}") == *op)
+                .is_ok_and(|id| format!("feature-{id}") == op)
         });
     let f = features.next().ok_or("missing source feature")?;
     if features.next().is_some() {
         return Err("ambiguous source identity");
     }
+    if f.field("suppressed").and_then(Json::bool) == Ok(true) {
+        return Err("suppressed source feature");
+    }
+    Ok(f)
+}
+
+fn extrusion(prefix: &Json, f: &Json, role: &str, cut: bool) -> Result<NamedSupport> {
+    use super::super::solidcraft_columns::raw_literal;
+    let id = f.field("sketch")?.number::<u64>()?;
+    let sketch = feature(prefix, &format!("feature-{id}"))?;
+    if sketch.field("type")?.text()? != "sketch" {
+        return Err("missing source sketch");
+    }
+    if let Some(curve) = role.strip_prefix("side:") {
+        if curve.is_empty() {
+            return Err("missing sketch curve");
+        }
+        return Ok(NamedSupport::Sketch {
+            id,
+            curve: curve.to_owned(),
+        });
+    }
+    let mut plane = sketch.field("plane")?;
+    if plane.field("type")?.text()? == "offset" {
+        plane = plane.field("base")?;
+    }
+    if plane.field("type")?.text()? != "origin" || plane.field("name")?.text()? != "XY" {
+        return Err("unsupported extrusion frame");
+    }
+    let extent = f.field("extent")?;
+    let depth = raw_literal(extent.field("distance")?)?;
+    let end = if depth.is_negative() { "bottom" } else { "top" };
+    if extent.field("direction")?.text()? != "positive"
+        || depth.is_zero()
+        || (role != end && role != "start")
+    {
+        return Err("unmatched extrusion cap");
+    }
+    let z = if cut == (role == end) {
+        -depth.signum()
+    } else {
+        depth.signum()
+    };
+    Ok(NamedSupport::Plane([Zero::zero(), Zero::zero(), z]))
+}
+
+fn face(prefix: &Json, (op, role): &(String, String)) -> Result<(String, NamedSupport)> {
+    let f = feature(prefix, op)?;
     let cut = f.field("operation")?.text()? == "cut";
     let n = match (f.field("type")?.text()?, role.as_str()) {
-        ("cylinder", "side") => None,
+        ("extrude", _) => extrusion(prefix, f, role, cut)?,
+        ("cylinder", "side") => NamedSupport::Cylinder,
         ("cylinder", "top" | "bottom") => {
             let [a, b, c] = f.field("axis")?.items()? else {
                 return Err("missing cylinder axis");
@@ -36,7 +82,7 @@ fn face(prefix: &Json, (op, role): &(String, String)) -> Result<(String, Option<
             if dir.iter().filter(|v| !v.is_zero()).count() != 1 {
                 return Err("non-Cartesian cylinder cap");
             }
-            Some(dir.map(|x| {
+            NamedSupport::Plane(dir.map(|x| {
                 if cut == (role == "top") {
                     -x.signum()
                 } else {
@@ -54,7 +100,7 @@ fn face(prefix: &Json, (op, role): &(String, String)) -> Result<(String, Option<
             } else {
                 -crate::exact::bezier::Q::one()
             };
-            Some(n)
+            NamedSupport::Plane(n)
         }
         _ => return Err("unsupported named layer support"),
     };
@@ -95,6 +141,7 @@ impl FloorRound {
         source: &WideNurbsBody,
         budget: usize,
     ) -> std::result::Result<FittedView, String> {
+        let sharp = Prepared::new(source, budget)?;
         let mut jobs = vec![];
         let mut result: Option<FittedView> = None;
         let mut common = true;
@@ -112,9 +159,9 @@ impl FloorRound {
                 })
                 .collect::<Result<Vec<_>>>()?;
             let original = if result.is_none() {
-                Some(resolve(source, &seeds, budget)?)
+                Some(sharp.resolve(&seeds)?)
             } else if common {
-                resolve(source, &seeds, budget).ok()
+                sharp.resolve(&seeds).ok()
             } else {
                 None
             };
@@ -133,7 +180,7 @@ impl FloorRound {
                         size: op.size,
                     })
                     .collect::<Vec<_>>();
-                match fit_separated(source, &sets, budget) {
+                match sharp.place(&sets) {
                     Ok(mut v) => {
                         tag(&mut v, &jobs)?;
                         result = Some(v);
@@ -145,18 +192,17 @@ impl FloorRound {
             }
             common = false;
             let b = result.as_ref().map_or(source, |v| &v.body);
-            let edges = resolve(b, &seeds, budget)?;
-            let mut v = fit(
-                b,
-                &edges,
-                if f.bevel {
+            let modified = Prepared::new(b, budget)?;
+            let edges = modified.resolve(&seeds)?;
+            let mut v = modified.place(&[FinishSet {
+                edges: &edges,
+                kind: if f.bevel {
                     Profile::Bevel
                 } else {
                     Profile::Round
                 },
-                f.size,
-                budget,
-            )?;
+                size: f.size,
+            }])?;
             tag(&mut v, &[(f.operation.clone(), edges)])?;
             result = Some(v);
         }

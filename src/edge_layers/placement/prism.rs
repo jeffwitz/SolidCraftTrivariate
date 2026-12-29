@@ -22,8 +22,7 @@ fn events<C: Coefficient>(source: &TensorBody<C>, budget: usize) -> Result<Vec<C
     let mut cuts: Vec<Cuts> = Vec::new();
     let mut names = Map::new();
     for (i, p) in source.parents.iter().enumerate() {
-        if p.shape[2] != 2
-            || p.degrees[2] != 1
+        if p.degrees[2] != 1
             || p.domain().map_err(|_| "invalid prism")? != [[Ratio::zero(), Ratio::one()]; 3]
         {
             return Err("unavailable prism direction");
@@ -87,9 +86,15 @@ struct Layer {
     /// Indices of both ends of a generator.
     ids: Vec<[usize; 2]>,
     walls: Vec<Wall>,
-    grid: Option<(usize, Vec<[usize; 2]>)>,
+    layout: Layout,
     caps: [Surface; 2],
     center: [Point3; 2],
+}
+
+enum Layout {
+    Grid(usize, Vec<[usize; 2]>),
+    Ring,
+    Fan,
 }
 
 #[derive(Default)]
@@ -179,14 +184,20 @@ fn check_prism<C: Coefficient>(p: &TensorParent<C>) -> Result<[Point3; 2]> {
     let axis = support::unit(h.clone())?;
     // A translated control net proves the same ruled prism on the
     // entire face. Checking just the generators' endpoints would not.
-    for pair in p.controls.chunks_exact(2) {
-        let [a, b] =
-            [0, 1].map(|k| support::xyz(&pair[k].clone().map(|x| Q::from_integer(x.into()))));
-        if pair[0][3] != pair[1][3]
-            || difference(&b, &a) != h
-            || !dot(&axis, &difference(&a, &center[0])).is_zero()
-        {
-            return Err("nonprismatic section");
+    for row in p.controls.chunks_exact(p.shape[2]) {
+        let xyz =
+            |control: &[C; 4]| support::xyz(&control.clone().map(|x| Q::from_integer(x.into())));
+        let start = xyz(&row[0]);
+        if !dot(&axis, &difference(&start, &center[0])).is_zero() {
+            return Err("nonplanar prism cap");
+        }
+        // An existing analysis partition can have several height spans.
+        // On a degree-one generator its control sites are the knots.
+        // Only absorb them when the whole map remains the same line.
+        for (c, &knot) in row.iter().zip(&p.knots[2][1..]) {
+            if c[3] != row[0][3] || difference(&xyz(c), &start) != mul(&h, &rational(knot)) {
+                return Err("nonprismatic section");
+            }
         }
     }
     Ok(center)
@@ -202,7 +213,12 @@ fn strip<'a, C: Coefficient>(
     let spans = p.extract_bezier().map_err(|_| "prism span range")?;
     let cap = |side| -> Result<Surface> {
         let id = section(source, p, side, [&Q::zero(), &Q::one()])?.ok_or("missing prism cap")?;
-        span_support(&spans[0], side, id)
+        let end = fraction((side % 2) as i64, 1);
+        let span = spans
+            .iter()
+            .find(|s| rational(s.domain[2][side % 2]) == end)
+            .ok_or("missing prism cap span")?;
+        span_support(span, side, id)
     };
     let caps = [cap(4)?, cap(5)?];
     let center = check_prism(p)?;
@@ -250,13 +266,15 @@ fn strip<'a, C: Coefficient>(
             }
         }
     }
-    let grid = if balanced {
-        Some((cuts[2].len(), counts::grid(p, &cuts, v)?))
+    let layout = if !balanced {
+        Layout::Fan
+    } else if counts::rectangular(&cuts) {
+        Layout::Grid(cuts[2].len(), counts::grid(p, &cuts, v)?)
     } else {
-        None
+        Layout::Ring
     };
     Ok(Layer {
-        grid,
+        layout,
         ids,
         walls,
         caps,
@@ -307,6 +325,50 @@ impl Net {
         Ok(())
     }
 
+    // A ring of even valence needs no cuts on adjacent faces. Place the
+    // inside vertices on nearly equal radii. Unlike a direct centre fan,
+    // a line with many collinear exterior stations then has no forced
+    // flat corners. Only the later exact sign check can certify this move.
+    fn ring(
+        &mut self,
+        outer: &[[usize; 2]],
+        center: [Point3; 2],
+        caps: &[Surface; 2],
+    ) -> Result<()> {
+        let n = outer.len();
+        if n < 6 || n % 2 != 0 {
+            return Err("invalid transition rim");
+        }
+        let radii = outer
+            .iter()
+            .map(|v| {
+                let x = difference(&self.points[v[0]], &center[0]);
+                dot(&x, &x)
+            })
+            .collect::<Vec<_>>();
+        let min = radii.iter().min().unwrap();
+        if min.is_zero() {
+            return Err("collapsed transition spoke");
+        }
+        let mut inner = Vec::new();
+        for (pair, r) in outer.iter().zip(&radii) {
+            let t = crate::exact::polynomial::sqrt_enclosure(&(min / r), 16)?.0 * fraction(1, 2);
+            inner.push(self.pair(from_fn(|k| {
+                let d = difference(&self.points[pair[k]], &center[k]);
+                add(&center[k], &mul(&d, &t))
+            })));
+        }
+        let hub = self.pair(center);
+        for i in 0..n {
+            let j = (i + 1) % n;
+            self.push([outer[i], outer[j], inner[i], inner[j]], caps)?;
+            if i % 2 == 0 {
+                self.push([inner[i], inner[j], inner[(i + n - 1) % n], hub], caps)?;
+            }
+        }
+        Ok(())
+    }
+
     fn fill(&mut self, layer: Layer, root: &[usize], budget: usize) -> Result<()> {
         let v = layer
             .ids
@@ -324,7 +386,21 @@ impl Net {
                 return Err("repeated prism vertex");
             }
         }
-        if let Some((stride, g)) = layer.grid {
+        if matches!(layer.layout, Layout::Ring) {
+            // The directed intervals on a descending side are stored in
+            // increasing knot order. Follow incidence, never list order.
+            let mut outer = Vec::new();
+            let mut x = v[0];
+            while let Some(next) = rim.remove(&x) {
+                outer.push(x);
+                x = next;
+            }
+            if x != v[0] || !rim.is_empty() {
+                return Err("disconnected transition rim");
+            }
+            return self.ring(&outer, layer.center, &layer.caps);
+        }
+        if let Layout::Grid(stride, g) = layer.layout {
             let at = |i: usize| g[i].map(|v| root[v]);
             for i in 0..g.len() - stride {
                 if i % stride == stride - 1 {

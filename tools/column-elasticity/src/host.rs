@@ -59,6 +59,60 @@ impl Volumes {
         self.body
     }
 
+    /// Use the same terminal construction as a SolidCraft companion.
+    /// Sharp seam indices can only survive a compact edit that kept
+    /// the named side and its original trace parameter.
+    pub fn place(
+        self,
+        frame: solidcraft_trivariate::section_patches::solidcraft_columns::ColumnFrame,
+        finish: Option<&solidcraft_trivariate::section_patches::floor_history::FloorRound>,
+        seams: impl FnOnce(
+            &Self,
+        ) -> Answer<
+            BTreeMap<usize, Vec<solidcraft_trivariate::constraint_system::Ratio>>,
+        >,
+    ) -> Answer<solidcraft_trivariate::section_patches::solidcraft_columns::Placement> {
+        use solidcraft_trivariate::section_patches::solidcraft_columns::{FinishRoute, Placement};
+        let Some(edit) = finish else {
+            let cuts = seams(&self)?;
+            return Placement::columns(self.with_wall_cuts(cuts)?.body, frame, None);
+        };
+        let mut placed = Placement::columns(self.body.clone(), frame, Some(edit))?;
+        if placed.route == FinishRoute::Layers {
+            // The new region cover must be bound on the finished body.
+            return Ok(placed);
+        }
+        let cuts = seams(&self)?;
+        for &i in cuts.keys() {
+            let old = self
+                .body
+                .boundary_regions
+                .get(i)
+                .ok_or("missing source seam")?;
+            let new = placed
+                .body
+                .boundary_regions
+                .get(i)
+                .ok_or("missing finished seam")?;
+            let (a, b) = (&old.region, &new.region);
+            if old.lineage != new.lineage
+                || a.parent_id != b.parent_id
+                || a.axis != b.axis
+                || a.upper != b.upper
+                || a.domain[0] != b.domain[0]
+            {
+                return Err("finish changed the identity or domain of a host seam".into());
+            }
+        }
+        placed.body = Self {
+            body: placed.body,
+            displaced: self.displaced,
+        }
+        .with_wall_cuts(cuts)?
+        .body;
+        Ok(placed)
+    }
+
     /// Native geometry for analysis adapters. Never serialize the analysis
     /// windows as a change to the design or its parent volumes.
     pub fn body(&self) -> &WideNurbsBody {

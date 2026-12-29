@@ -1,9 +1,14 @@
 use super::profiles::Profiles;
 use super::*;
 use crate::{
-    exact::{spline_tensor, vector::encode_controls},
+    exact::{
+        spline_tensor,
+        vector::{encode_controls, NetError},
+    },
     nurbs_volume::WideNurbsVolume,
 };
+
+pub(super) const OVERFLOW: &str = "layer net exceeds signed 128-bit storage";
 
 pub(super) struct Axis {
     pub(super) degree: usize,
@@ -161,7 +166,10 @@ fn parent(id: usize, c: &Cell, p: &Profiles) -> Result<WideNurbsVolume> {
         net.push(h);
     }
     cap::extend(*c, &axes, p, shape, &mut net)?;
-    let controls = encode_controls(&net, [0; 3]).map_err(|e| e.message())?;
+    let controls = encode_controls(&net, [0; 3]).map_err(|e| match e {
+        NetError::Overflow => OVERFLOW,
+        other => other.message(),
+    })?;
     Ok(WideNurbsVolume {
         id: format!("layer_view_{id}"),
         degrees,

@@ -2,9 +2,15 @@
 //! Only propagate over connected edges between the same smooth supports.
 use super::*;
 
+pub(crate) enum NamedSupport {
+    Plane(Point3),
+    Cylinder,
+    Sketch { id: u64, curve: String },
+}
+
 pub(crate) struct Seed {
     pub point: Point3,
-    pub faces: [(String, Option<Point3>); 2], // None denotes a cylindrical wall
+    pub faces: [(String, NamedSupport); 2],
 }
 
 fn contains(s: &Stock, arcs: &Map<Edge, support::Tube>, e: Edge, p: &Point3) -> bool {
@@ -24,12 +30,11 @@ fn contains(s: &Stock, arcs: &Map<Edge, support::Tube>, e: Edge, p: &Point3) -> 
     }
 }
 
-pub(crate) fn resolve(
+pub(super) fn resolve(
     body: &WideNurbsBody,
+    s: &Stock,
     seeds: &[Seed],
-    budget: usize,
 ) -> std::result::Result<Vec<Edge>, String> {
-    let s = Stock::new(body, budget)?;
     let arcs = s.angular()?;
     let labels = s.topology.supports(&s.view.turns)?;
     // A coplanar Boolean union may retain one name over fragments of
@@ -64,24 +69,30 @@ pub(crate) fn resolve(
         }
     }
     let mut selection = Set::new();
+    let mut witnesses = Set::new();
     for pick in seeds {
         let matches = |f: Face, i: usize| {
-            let (op, normal) = &pick.faces[i];
+            let (op, support) = &pick.faces[i];
             owners[&planes[&f]].contains(op.as_str())
-                && match normal {
-                    Some(n) => s.tube(&f).is_none() && s.normals[&f] == *n,
-                    None => s.tube(&f).is_some(),
+                && match support {
+                    NamedSupport::Plane(n) => s.tube(&f).is_none() && s.normals[&f] == *n,
+                    NamedSupport::Cylinder => s.tube(&f).is_some(),
+                    NamedSupport::Sketch { id, curve } => {
+                        body.boundary_regions[s.view.regions[&f]].sketch_side(op, Some(*id), curve)
+                    }
                 }
         };
         let mut found = None;
+        let mut hits = Set::new();
         for edges in groups.values() {
             for &e in edges {
                 let pair = &s.topology.boundary[&e];
                 if !(0..2).any(|i| matches(pair[0], i) && matches(pair[1], 1 - i))
-                    || !contains(&s, &arcs, e, &pick.point)
+                    || !contains(s, &arcs, e, &pick.point)
                 {
                     continue;
                 }
+                hits.insert(e);
                 let mut todo = vec![e];
                 let mut chain = Set::new();
                 while let Some(k) = todo.pop() {
@@ -100,9 +111,13 @@ pub(crate) fn resolve(
             }
         }
         let chain = found.ok_or("no sharp chain with both named faces and witness")?;
-        if !selection.is_disjoint(&chain) {
-            return Err("duplicate named chain".into());
+        // An earlier edit can join distinct named edges into one tangent
+        // chain. Check every witness before taking the union. A repeated
+        // pick on the same sharp segment still indicates a broken request.
+        if !witnesses.is_disjoint(&hits) {
+            return Err("duplicate named edge witness".into());
         }
+        witnesses.extend(hits);
         selection.extend(chain);
     }
     Ok(selection.into_iter().collect())

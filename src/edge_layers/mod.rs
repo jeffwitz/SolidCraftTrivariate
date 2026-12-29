@@ -6,7 +6,7 @@ use std::collections::{BTreeMap as Map, BTreeSet as Set, VecDeque};
 mod cut;
 mod placement;
 pub use placement::{fit, fit_separated, Finish, FinishSet, FittedView};
-pub(crate) use placement::{resolve, Seed};
+pub(crate) use placement::{NamedSupport, Prepared, Seed};
 mod insert;
 mod native;
 mod turn;
@@ -81,7 +81,7 @@ fn cycles(cell: &Cell) -> [Face; 6] {
     })
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Complex {
     owners: Map<Face, Vec<usize>>,
     cycle: Map<Face, Face>,

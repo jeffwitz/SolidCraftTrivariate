@@ -3,8 +3,81 @@
 use super::*;
 use crate::{
     nurbs_body::WideNurbsBody,
-    section_patches::{columns::placed_cells_wide, floor_history::FloorRound},
+    section_patches::{columns::placed_cells_wide, floor_history::FloorRound, SimpleVertex},
 };
+
+/// Companion geometry. A layer view never replaces a saved CAD operand.
+pub struct Placement {
+    pub body: WideNurbsBody,
+    pub route: FinishRoute,
+    /// Only a layer placement has been through the isolated-vertex
+    /// checker here. Other constructors keep their own regularity proof.
+    pub layer_contacts: Option<Vec<SimpleVertex>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FinishRoute {
+    Sharp,
+    Compact,
+    Layers,
+}
+
+impl FinishRoute {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Sharp => "none",
+            Self::Compact => "compact",
+            Self::Layers => "edge_layers",
+        }
+    }
+}
+
+/// One resource bound and one selection policy for all host adapters.
+const ANALYSIS_CELL_LIMIT: usize = 4096;
+
+impl Placement {
+    /// Resolve picks only after restoring the construction frame. Compact
+    /// operations keep their parent charts and can carry old wall seams.
+    /// Failing that, start over from the unchanged, verified sharp body.
+    pub fn columns(
+        mut body: WideNurbsBody,
+        frame: ColumnFrame,
+        finish: Option<&FloorRound>,
+    ) -> std::result::Result<Self, String> {
+        frame.restore(&mut body);
+        let Some(edit) = finish else {
+            return Ok(Self {
+                body,
+                route: FinishRoute::Sharp,
+                layer_contacts: None,
+            });
+        };
+        let compact = || {
+            if frame != ColumnFrame::default() {
+                return Err("named supports in world coordinates");
+            }
+            edit.apply(&body).map(|body| Self {
+                body,
+                route: FinishRoute::Compact,
+                layer_contacts: None,
+            })
+        };
+        let layers = || {
+            edit.analysis_layers(&body, ANALYSIS_CELL_LIMIT)
+                .map(|view| Self {
+                    body: view.body,
+                    route: FinishRoute::Layers,
+                    layer_contacts: Some(view.singular_vertices),
+                })
+        };
+        let refused = |a, b| format!("edge layers: {b} (compact: {a})");
+        if edit.local_first() {
+            layers().or_else(|b| compact().map_err(|a| refused(a, b)))
+        } else {
+            compact().or_else(|a| layers().map_err(|b| refused(a, b)))
+        }
+    }
+}
 
 pub struct Spatial {
     pub body: WideNurbsBody,
@@ -28,11 +101,21 @@ impl Spatial {
 }
 
 pub(super) enum SpatialMethod {
+    Finished {
+        bound: Option<String>,
+        vertices: Vec<SimpleVertex>,
+    },
     Separated,
     EqualBores,
-    Skew { bound: Q },
-    Oblique { bound: Q },
-    Synchronized { bound: Q },
+    Skew {
+        bound: Q,
+    },
+    Oblique {
+        bound: Q,
+    },
+    Synchronized {
+        bound: Q,
+    },
 }
 
 pub enum Construction {
@@ -55,25 +138,29 @@ impl Construction {
 
     pub fn from_operations(source: Json, finish: Option<FloorRound>) -> Result<Self> {
         match ColumnFrame::align(&source) {
-            Ok((frame, source)) => {
-                if finish.is_some() && frame != ColumnFrame::default() {
-                    return Err("a transverse finish requires world-space selection");
-                }
-                Ok(Self::Columns {
-                    frame,
-                    source,
-                    finish,
-                })
-            }
+            Ok((frame, source)) => Ok(Self::Columns {
+                frame,
+                source,
+                finish,
+            }),
             Err(frame::MIXED) => {
-                if finish.is_some() {
-                    return Err(
-                        "a finish spanning multiple tool frames requires world-space selection",
-                    );
+                let mut sharp =
+                    Self::Spatial(separated::mixed(&source, true)?.ok_or("missing tool axes")?);
+                if let Some(edit) = finish {
+                    let (_, bound) = sharp.description();
+                    let Self::Spatial(part) = &mut sharp else {
+                        unreachable!()
+                    };
+                    let placed = edit
+                        .analysis_layers(&part.body, ANALYSIS_CELL_LIMIT)
+                        .map_err(|_| "unresolved named finish on a multi-axis body")?;
+                    part.body = placed.body;
+                    part.method = SpatialMethod::Finished {
+                        bound,
+                        vertices: placed.singular_vertices,
+                    };
                 }
-                Ok(Self::Spatial(
-                    separated::mixed(&source, true)?.ok_or("missing tool axes")?,
-                ))
+                Ok(sharp)
             }
             Err(e) => Err(e),
         }
@@ -85,6 +172,7 @@ impl Construction {
         match self {
             Self::Columns { .. } => ("columns", None),
             Self::Spatial(p) => match &p.method {
+                SpatialMethod::Finished { bound, .. } => ("edge_layers", bound.clone()),
                 SpatialMethod::Synchronized { bound } => {
                     ("synchronized_sweeps", Some(bound.to_string()))
                 }
@@ -98,8 +186,22 @@ impl Construction {
 
     /// The same strict host contract as the placed timeline export.
     pub fn build(self) -> std::result::Result<WideNurbsBody, String> {
+        Ok(self.place()?.body)
+    }
+    pub fn place(self) -> std::result::Result<Placement, String> {
         match self {
-            Self::Spatial(part) => Ok(part.body),
+            Self::Spatial(part) => Ok(Placement {
+                body: part.body,
+                route: if matches!(part.method, SpatialMethod::Finished { .. }) {
+                    FinishRoute::Layers
+                } else {
+                    FinishRoute::Sharp
+                },
+                layer_contacts: match part.method {
+                    SpatialMethod::Finished { vertices, .. } => Some(vertices),
+                    _ => None,
+                },
+            }),
             Self::Columns {
                 frame,
                 source,
@@ -110,12 +212,7 @@ impl Construction {
                 if !contacts.is_empty() {
                     return Err("host review requires undisplaced contacts".into());
                 }
-                let mut body = cell.body;
-                if let Some(edit) = finish {
-                    body = edit.apply(&body)?;
-                }
-                frame.restore(&mut body);
-                Ok(body)
+                Placement::columns(cell.body, frame, finish.as_ref())
             }
         }
     }

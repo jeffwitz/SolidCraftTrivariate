@@ -9,7 +9,7 @@ use super::{
 };
 
 /// Return the cubic homogeneous correction to a straight chord.
-fn bow(t: &Tube, mut a: H, mut b: H, grid: &Axis) -> Result<Vec<H>> {
+fn bow(t: &Tube, mut a: H, mut b: H, grid: &Axis, balanced: bool) -> Result<Vec<H>> {
     let (x, y) = (xyz(&a), xyz(&b));
     let centre = t.projection(&x);
     let (u, v) = (t.radial(&x), t.radial(&y));
@@ -21,7 +21,20 @@ fn bow(t: &Tube, mut a: H, mut b: H, grid: &Axis) -> Result<Vec<H>> {
     let factor = &r2 / (&r2 + dot(&u, &v));
     let weight = fraction(2, 1) * &factor;
     let mid = add(&centre, &mul(&add(&u, &v), &factor));
-    let pole = lift(&mid).map(|k| k * &a[3]);
+    let k = if balanced {
+        let x = support::unit(u)?;
+        let y = support::unit(v)?;
+        let (start, end) = if turn.is_negative() {
+            (&y, &x)
+        } else {
+            (&x, &y)
+        };
+        crate::exact::projective::arc_clock(start, end, &weight)
+    } else {
+        Q::one()
+    };
+    let weight = weight * &k * &k;
+    let pole = lift(&mid).map(|x| x * &a[3] * &k);
     if turn.is_negative() {
         std::mem::swap(&mut a, &mut b);
     }
@@ -76,7 +89,7 @@ impl Bow {
         let Some(t) = p.angular.get(&key(e)) else {
             return Ok(None);
         };
-        let sweep = |[a, b]: [H; 2]| bow(t, a, b, &axes[axis]);
+        let sweep = |[a, b]: [H; 2]| bow(t, a, b, &axes[axis], p.rebalanced);
         let base = sweep(e.map(|v| lift(&p.vertices[v])))?;
         let mut sides = vec![];
         for j in 0..3 {

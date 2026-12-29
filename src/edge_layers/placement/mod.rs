@@ -22,7 +22,7 @@ mod relax;
 mod runout;
 mod select;
 mod support;
-pub(crate) use select::{resolve, Seed};
+pub(crate) use select::{NamedSupport, Seed};
 mod stations;
 mod sweep;
 mod tensor;
@@ -79,6 +79,7 @@ fn local_stock<C: crate::exact::vector::Coefficient>(
     prism::stock(source, budget).map_err(|why| format!("{original}, local closure: {why}"))
 }
 
+#[derive(Clone)]
 struct Stock {
     view: SharpView,
     normals: Map<Face, Point3>,
@@ -115,42 +116,68 @@ pub fn fit_separated(
     sets: &[FinishSet<'_>],
     budget: usize,
 ) -> std::result::Result<FittedView, String> {
-    let stock = Stock::new(source, budget)?;
-    let mut specs = Map::new();
-    for set in sets {
-        let r = rational(set.size);
-        if set.edges.is_empty() || !r.is_positive() {
-            return Err("empty or nonpositive edge finish".into());
-        }
-        for &e in set.edges {
-            if !stock.view.turns.contains_key(&key(e)) {
-                return Err("missing crease".into());
-            }
-            if specs.insert(key(e), (r.clone(), set.kind)).is_some() {
-                return Err("duplicate crease".into());
-            }
-        }
+    Prepared::new(source, budget)?.place(sets)
+}
+
+/// Keep resolution, fitting and any station fallback tied to the same
+/// checked source and identical vertex IDs. A later edit to an already
+/// fitted body gets a new preparation, never a cache keyed by a model ID.
+pub(crate) struct Prepared<'a> {
+    source: &'a WideNurbsBody,
+    stock: Stock,
+    budget: usize,
+}
+
+impl<'a> Prepared<'a> {
+    pub(crate) fn new(
+        source: &'a WideNurbsBody,
+        budget: usize,
+    ) -> std::result::Result<Self, String> {
+        Ok(Self {
+            source,
+            stock: Stock::new(source, budget)?,
+            budget,
+        })
     }
-    let r = specs
-        .values()
-        .map(|(r, _)| r)
-        .max()
-        .ok_or("empty selection")?
-        .clone();
-    if sets.len() > 1 {
-        stock.separate(sets)?;
+    pub(crate) fn resolve(&self, seeds: &[Seed]) -> std::result::Result<Vec<Edge>, String> {
+        select::resolve(self.source, &self.stock, seeds)
     }
-    match compact(source, stock, &specs, &r, budget) {
-        Ok(v) => Ok(v),
-        Err(first) if sets.len() == 1 => {
-            let sharp = Stock::new(source, budget)?;
-            if sharp.tubes.is_empty() {
-                return stations::place(&sharp, source, &specs, &r, budget)
-                    .map_err(|why| format!("{first}, station closure: {why}"));
+    pub(crate) fn place(&self, sets: &[FinishSet<'_>]) -> std::result::Result<FittedView, String> {
+        let stock = &self.stock;
+        let source = self.source;
+        let budget = self.budget;
+        let mut specs = Map::new();
+        for set in sets {
+            let r = rational(set.size);
+            if set.edges.is_empty() || !r.is_positive() {
+                return Err("empty or nonpositive edge finish".into());
             }
-            Err(first)
+            for &e in set.edges {
+                if !stock.view.turns.contains_key(&key(e)) {
+                    return Err("missing crease".into());
+                }
+                if specs.insert(key(e), (r.clone(), set.kind)).is_some() {
+                    return Err("duplicate crease".into());
+                }
+            }
         }
-        Err(first) => Err(first),
+        let r = specs
+            .values()
+            .map(|(r, _)| r)
+            .max()
+            .ok_or("empty selection")?
+            .clone();
+        if sets.len() > 1 {
+            stock.separate(sets)?;
+        }
+        match compact(source, stock.clone(), &specs, &r, budget) {
+            Ok(v) => Ok(v),
+            Err(first) if sets.len() == 1 && stock.tubes.is_empty() => {
+                stations::place(stock, source, &specs, &r, budget)
+                    .map_err(|why| format!("{first}, station closure: {why}"))
+            }
+            Err(first) => Err(first),
+        }
     }
 }
 
@@ -173,7 +200,14 @@ fn compact(
         if plan.sheet.is_empty() {
             let mut profiles = profiles::Profiles::new(&stock, &plan, &ancestry, specs)?;
             runout::align(&stock, &plan, &mut profiles, r)?;
-            let mut parents = tensor::parents(&stock, &profiles)?;
+            let mut parents = match tensor::parents(&stock, &profiles) {
+                Err(tensor::OVERFLOW) if profiles.charts.is_empty() => {
+                    relax::regrid(&stock, &plan, &mut profiles, r)?;
+                    profiles.rebalanced = true;
+                    tensor::parents(&stock, &profiles)?
+                }
+                result => result?,
+            };
             if profiles.charts.is_empty()
                 && relax::improve(&stock, &plan, &mut profiles, &parents, r)?
             {

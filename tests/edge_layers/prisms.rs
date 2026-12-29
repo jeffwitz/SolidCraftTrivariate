@@ -60,3 +60,61 @@ fn prism_strip_closure_is_local_and_preserves_every_source_region() {
     assert!(SharpView::from_body(&broken, budget).is_err());
     assert_eq!(b, before);
 }
+
+#[test]
+fn transition_rings_keep_both_minor_radii_on_a_multispan_prism() {
+    use num_rational::BigRational as Q;
+    let input = include_str!("../regressions/edge_layers/multispan_ring.export.json");
+    let (prefix, edit) = FloorRound::split(&parse(input).unwrap()).unwrap().unwrap();
+    let b = Construction::plan(&prefix).unwrap().build().unwrap();
+    assert!(b.parents.iter().any(|p| p.shape[2] > 2));
+    let before = b.clone();
+    let v = edit.analysis_layers(&b, 256).unwrap();
+    assert!(v.singular_vertices.is_empty());
+    let mut walls = std::collections::BTreeSet::new();
+    let mut edges = std::collections::BTreeSet::new();
+    let q = |a: i64| Q::from_integer(a.into());
+    for (f, (_, edge)) in v.body.boundary_regions.iter().zip(&v.origins) {
+        let Some(e) = *edge else {
+            continue;
+        };
+        edges.insert(e);
+        let r = &f.region;
+        let p = v.body.parents.iter().find(|p| p.id == r.parent_id).unwrap();
+        let mut uvw = [Ratio::zero(); 3];
+        uvw[r.axis] = if r.upper { Ratio::one() } else { Ratio::zero() };
+        for (i, [a, b]) in [[1, 2], [0, 2], [0, 1]][r.axis].into_iter().zip(r.domain) {
+            uvw[i] = Ratio::new(
+                a.numerator() * b.denominator() + b.numerator() * a.denominator(),
+                2 * a.denominator() * b.denominator(),
+            )
+            .unwrap();
+        }
+        let [x, y, z] = p.evaluate(uvw).unwrap().point;
+        let axis = if x < q(0) { -11 } else { 8 };
+        walls.insert(axis);
+        let radial = (x - q(axis)).pow(2) + (y - q(11)).pow(2);
+        // Tool radius 2, opening at z=27, round 5/4. The meridian
+        // is the inner quadrant of the circle centred at (13/4,103/4).
+        assert!(radial > q(4) && radial < q(169) / q(16));
+        assert!(z > q(103) / q(4) && z < q(27));
+        assert_eq!(
+            (&radial + q(9) + (z - q(103) / q(4)).pow(2)).pow(2),
+            q(169) * radial / q(4)
+        );
+    }
+    assert_eq!(walls, [-11, 8].into_iter().collect());
+    let ids = edges.into_iter().collect::<Vec<_>>();
+    let rotated = moved(b.clone(), 2, 17, 1);
+    let next = fit(
+        &rotated,
+        &ids,
+        Finish::Round,
+        Ratio::new(5, 2).unwrap(),
+        256,
+    )
+    .unwrap();
+    assert_eq!(v.origins, next.origins);
+    assert!(edit.analysis_layers(&b, 1).is_err());
+    assert_eq!(before, b);
+}

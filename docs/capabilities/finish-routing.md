@@ -39,3 +39,65 @@ vertical corners followed by a floor round produced 28 compact parents
 and 45 layer parents. For a cylindrical boss the counts were 24 and 140.
 Do not infer the best calculation from parent count alone. Preserve the
 established low-cost representation where its selection and shape agree.
+
+## Default policy
+
+`Construction::place` returns the checked wide body, the finish route,
+and, for a layer view, its isolated simple span vertices. Treat the
+result as a companion. The native design is an input. Additional cells,
+including transition rings, never become editable design features.
+
+1. Split a complete, contiguous, active suffix and rebuild the ordered
+   sharp operand. Reject reused operation IDs and unresolved owners.
+   Restore the work frame before resolving world-space witnesses.
+2. Keep the compact upright, connected floor and whole-edge operators
+   where available. For a single **open** selection around a profile,
+   identified by odd incidence at a generating side, try local placement
+   before reconstructing the whole section. Closed selections keep their
+   compact preference. Both requests validate both supports and every pick.
+   Failure on one path may try the other on the unchanged sharp source.
+   It can never return the sharp body as a successful finished result.
+3. For other frames or when the compact operator cannot prove the edit,
+   use the [layer contract](edge-layers.md). Read the exact transformed
+   planes, cylinders or sketch-entity traces of the sharp operand. Reuse
+   one checked incidence view per operand for selection, fitting and any
+   station closure. Repeating an edit on a changed operand creates a new
+   view. A spatial constructor can supply a sharp operand under the same
+   support and direction predicates. This does not turn an arbitrary
+   spatial intersection into an admitted rolling support.
+4. Keep separate the operator budget of 4096 transient cells and any
+   host resource limit. Missing or repeated identity, inconsistent picks,
+   unsupported supports, incompatible joints, inconclusive trace or
+   orientation checks, and exhausted budgets refuse. No new spatial
+   tolerance is used to match two entities. Numbers are exact on the
+   accepted inputs except for a declared profile bound from the sharp
+   construction. An analysis partition does not relax that bound.
+
+## Adapters and checks
+
+* **SolidCraft.** The Model ribbon command **Volumes IGA** attempts
+  placement from the active history. The reply distinguishes the
+  construction, finish route and the scope of the candidate. A failed
+  automatic attempt retains the snapshot and reports the reason. Use
+  the [timeline options](solidcraft-column-timeline.md) for strict
+  export or snapshot-only calls. A candidate is neither a verified
+  replacement operand nor permission to solve a possibly different model.
+* **FieldCraft.** The paired engine builds the same terminal operations
+  from its own open design. Preserve wall cuts only on unchanged named
+  regions for compact edits. Rebind the complete final cover for layers.
+  Check the live solid and the selected oriented faces before solving.
+  The original and the temporary parents have separate identities.
+  Imported B-rep data alone remains insufficient for IGA.
+* **Verification.** Run `cargo test --locked --offline --test edge_layers`
+  and the SolidCraft component suite, including
+  `snapshot-automatic-finish`. The open-chain regression exercises a
+  case where reconstructing every orientation of the source section
+  exceeded the WebAssembly budget. The seeded sketch test checks 50
+  choices of dimensions, radius, identity, pose and scale. Corrupt
+  owners, roles, subarcs and stale witnesses refuse. Check compact
+  equality on previously supported histories and test both material
+  directions against independent host geometry for new drawings.
+
+A proof of global injectivity for every possible arrangement, qualification
+of arbitrary curved supports and convergence of local stresses are outside
+these engineering checks. Do not remove the earlier APIs on this evidence.

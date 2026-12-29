@@ -132,17 +132,27 @@ fn corners(
     Ok(())
 }
 
-pub(super) fn improve(
-    s: &Stock,
-    plan: &Plan,
-    p: &mut Profiles,
-    nets: &[WideNurbsVolume],
-    r: &Q,
-) -> Result<bool> {
-    let e = plan.sites.keys().next().unwrap();
-    let faces = &s.topology.boundary[e];
-    let (a, b) = (s.outward(&faces[0], e[0]), s.outward(&faces[1], e[0]));
-    let frame = [a.clone(), b.clone(), cross(&a, &b)];
+// Work in the narrowest orthonormal frame provided by a selected edge.
+// This also avoids introducing long products of denominators when one of
+// the two supports is a translated rational arc.
+fn motion(s: &Stock, plan: &Plan, p: &Profiles) -> ([Point3; 3], Vec<[bool; 3]>) {
+    let frame = plan
+        .sites
+        .keys()
+        .map(|e| {
+            let faces = &s.topology.boundary[e];
+            let (a, b) = (s.outward(&faces[0], e[0]), s.outward(&faces[1], e[0]));
+            let c = cross(&a, &b);
+            [a, b, c]
+        })
+        .min_by_key(|frame| {
+            frame
+                .iter()
+                .flatten()
+                .map(|x| x.denom().bits())
+                .sum::<u64>()
+        })
+        .unwrap();
     let mut free = vec![[true; 3]; p.vertices.len()];
     for (&f, n) in &s.normals {
         for v in f {
@@ -161,6 +171,44 @@ pub(super) fn improve(
             free[v] = [false; 3];
         }
     }
+    (frame, free)
+}
+
+// Opposite partial-face stations may introduce mutually prime denominators
+// into the *interior* of a prism. Propose a common dyadic lattice only if
+// storage overflows. Nothing on an angular edge or a joint moves. Elsewhere
+// each step is tangent to every incident plane, and every neighbouring cell
+// reads the same vertex. The original trace and orientation checks still run.
+pub(super) fn regrid(s: &Stock, plan: &Plan, p: &mut Profiles, r: &Q) -> Result<()> {
+    let (frame, free) = motion(s, plan, p);
+    let anchor = p
+        .angular
+        .values()
+        .next()
+        .map(|t| t.centre.clone())
+        .unwrap_or_else(|| s.view.points[plan.sites.keys().next().unwrap()[0]].clone());
+    let quantum = r * fraction(1, 1 << 20);
+    for (pt, axes) in p.vertices.iter_mut().zip(free) {
+        let d = difference(pt, &anchor);
+        for (u, movable) in frame.iter().zip(axes) {
+            if movable {
+                let t = dot(u, &d);
+                let shift = (&t / &quantum).round() * &quantum - t;
+                *pt = add(pt, &mul(u, &shift));
+            }
+        }
+    }
+    p.check(s)
+}
+
+pub(super) fn improve(
+    s: &Stock,
+    plan: &Plan,
+    p: &mut Profiles,
+    nets: &[WideNurbsVolume],
+    r: &Q,
+) -> Result<bool> {
+    let (frame, free) = motion(s, plan, p);
     let mut corners_all = vec![];
     for (&c, net) in s.view.cells.iter().zip(nets) {
         corners(c, p, net, &frame, &mut corners_all)?;

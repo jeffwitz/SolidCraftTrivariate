@@ -103,8 +103,9 @@ generating profiles only.
 
 Refuse missing history, unknown operations, unproved enclosures, order
 or traces, unresolved tangencies, arithmetic overflow, side breakouts,
-tilted blind tools, a tilted pair entering the same plane family, and
-mixed-frame terminal finishes. FieldCraft refuses unresolved fragments.
+tilted blind tools and a tilted pair entering the same plane family.
+Verify any [terminal treatment](finish-routing.md) on the restored
+complex. FieldCraft refuses unresolved fragments.
 The separated-only entry point still requires a separator.
 
 ## Regression gates

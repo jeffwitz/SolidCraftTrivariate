@@ -104,6 +104,33 @@ fn exterior(body: &WideNurbsBody, pick: &Pick) -> Result<Option<(usize, usize, [
     Ok(found)
 }
 
+impl FloorRound {
+    /// An open component in the graph of upright picks only changes part
+    /// of an extrusion perimeter. Prefer a local edit to rebuilding every
+    /// column with all alternative loop parameterizations. This is only
+    /// an ordering hint. Both paths still check each identity and witness.
+    pub(crate) fn local_first(&self) -> bool {
+        let [(_, picks)] = self.edits.as_slice() else {
+            return false;
+        };
+        let mut odd = BTreeSet::new();
+        for p in picks {
+            if p.owners.len() != 1 {
+                return false;
+            }
+            for f in &p.faces {
+                if !plane(&f.1).is_some_and(|(a, _)| a < 2) {
+                    return false;
+                }
+                if !odd.insert(f) {
+                    odd.remove(f);
+                }
+            }
+        }
+        !odd.is_empty()
+    }
+}
+
 pub(super) fn evaluate(edit: &FloorRound, body: &WideNurbsBody) -> Result<WideNurbsBody> {
     let Some((first, picks)) = edit.edits.first() else {
         return Err("empty finish sequence");
@@ -129,40 +156,6 @@ pub(super) fn evaluate(edit: &FloorRound, body: &WideNurbsBody) -> Result<WideNu
                     return Ok(result.body);
                 }
             }
-        }
-        if first.bevel
-            && picks.len() == 3
-            && picks
-                .iter()
-                .all(|p| matches!(exterior(body, p), Ok(Some(_))))
-        {
-            let mut vertex = [None; 3];
-            let mut owner = None;
-            let mut axes = BTreeSet::new();
-            for p in picks {
-                let (id, k, sides) = exterior(body, p)?.ok_or("missing exterior bevel edge")?;
-                if !axes.insert(k) || owner.replace(id).is_some_and(|old| old != id) {
-                    return Err("different bevel vertices");
-                }
-                for j in 0..2 {
-                    if vertex[(k + j + 1) % 3]
-                        .replace(sides[j])
-                        .is_some_and(|old| old != sides[j])
-                    {
-                        return Err("inconsistent bevel ends");
-                    }
-                }
-            }
-            return Ok(apply(
-                body,
-                Request::BevelVertex {
-                    parent: &body.parents[owner.ok_or("empty bevel")?].id,
-                    upper: vertex.map(|s| s.unwrap_or_default()),
-                    setbacks: [first.size; 3],
-                    operation: &first.operation,
-                },
-            )?
-            .body);
         }
     }
     if picks.iter().all(|p| {

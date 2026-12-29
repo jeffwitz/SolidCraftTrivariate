@@ -1,7 +1,7 @@
 # Capability · SolidCraft history to material columns
 
 Use `snapshot-timeline` with `{"build_columns":true}` and a dedicated
-companion folder. The default snapshot is unchanged. It reads the live
+companion folder to run only the original column export. It reads the live
 `timeline.export_script` response, runs the exact column builder and
 writes `columns.recipe.json`, `columns.body.json` and `columns.step`.
 A successful rerun replaces these exports. Only use the files from a
@@ -44,13 +44,13 @@ All prior offline modes remain explicit. Use a fresh stem per run.
 
 ## Terminal floor history in the placed export
 
-For the optional placed command check design omissions, preserve the
+For a placed candidate check design omissions, preserve the
 complete raw timeline and replay the ordered active suffix with
-[the floor operator](compact-floor-round.md). The sharp prefix alone
+[the shared finish selection](finish-routing.md). The sharp prefix alone
 must satisfy the undisplaced contact rule. A rejected finish never
 falls back to the sharp prefix. Only an accepted body reaches STEP
 and the file writes. The response flag floor_finishes identifies
-successful replay. The native operand, default snapshot, constant-radius
+successful replay. The native operand, snapshot format, constant-radius
 host controls and analysis status are unchanged. Geometric admissibility,
 tolerance and generated pose/refusal tests belong to the same kernel
 used offline. This adapter does not infer a radius law.
@@ -59,10 +59,14 @@ Run `python3 tests/regressions/closed_arc_columns/rolling_plugin.py COMPONENT FR
 for ordered host histories alongside the standard installed cases.
 Use the same installed command for a design without a terminal edit.
 
-## Explicit active placed export
+## Active placed export
 
-Pass {"build_placed":true} to snapshot-timeline.
-The existing command still exports the original snapshot by default.
+By default `snapshot-timeline` retains the ordinary snapshot and tries
+the full placed candidate. On a construction refusal it reports
+`body_status = host only` with its reason and does not publish new
+placed files. Do not read an earlier result as the current design.
+Pass `{"build_placed":true}` for a strict placed export or
+`{"build_placed":false}` for just the ordinary snapshot.
 Combining the two build options refuses. On the active timeline use
 the same checked wide constructor as wide_columns --placed. Require
 an empty displacement record, verified orientation and a successful

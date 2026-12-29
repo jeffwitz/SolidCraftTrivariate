@@ -137,6 +137,18 @@ impl FloorRound {
         if edits.is_empty() {
             return Ok(None);
         }
+        for c in &cmds[..count] {
+            if let Ok(id) = c
+                .field("params")
+                .and_then(|v| v.field("feature"))
+                .and_then(|v| v.field("id"))
+                .and_then(|v| v.number::<u64>())
+            {
+                if seen.contains(&format!("feature-{id}")) {
+                    return Err("reused finish identity");
+                }
+            }
+        }
         edits.reverse();
         let mut raw = history.clone();
         let Json::Object(ref mut obj) = raw else {

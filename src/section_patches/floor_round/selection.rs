@@ -86,6 +86,9 @@ impl Span {
             match role.as_str() {
                 "bottom" | "top" => false,
                 "side" => self.circle.is_some(),
+                name if name.starts_with("side:") => {
+                    w.sketch_side(op, None, &name["side:".len()..])
+                }
                 s if matches!(s, "+x" | "-x" | "+y" | "-y" | "+z" | "-z") => {
                     let axis = usize::from(s.as_bytes()[1] - b'x');
                     let sign = if s.starts_with('-') { q(1) } else { q(-1) };

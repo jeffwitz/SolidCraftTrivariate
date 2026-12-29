@@ -56,6 +56,7 @@ impl Section {
 
 pub(super) struct Profiles {
     pub denominator: i64,
+    pub rebalanced: bool,
     pub vertices: Vec<Point3>,
     pub arcs: Map<(Edge, usize), Vec<H>>,
     pub angular: Map<Edge, support::Tube>,
@@ -72,6 +73,7 @@ impl Profiles {
     ) -> Result<Self> {
         let mut result = Self {
             denominator: 3,
+            rebalanced: false,
             vertices: s.view.points.clone(),
             arcs: Map::new(),
             strips: Map::new(),

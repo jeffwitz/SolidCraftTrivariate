@@ -754,5 +754,8 @@ fn mitres_join_a_three_way_round_with_a_common_oriented_arc() {
 #[path = "edge_layers/chambers.rs"]
 mod chambers;
 
+#[path = "edge_layers/routing.rs"]
+mod routing;
+
 #[path = "edge_layers/prisms.rs"]
 mod prisms;

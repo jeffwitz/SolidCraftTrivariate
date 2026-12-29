@@ -1,7 +1,8 @@
 # Shared edge layer planning
 
-Capability under development. The interface is `edge_layers::SharpView`.
-No change to an existing constructor, file format or default host route.
+Capability. The interface is `edge_layers::SharpView`. The two host
+adapters share the [terminal operation policy](finish-routing.md).
+The native operand and storage format remain unchanged.
 
 ## Contract
 
@@ -111,20 +112,26 @@ between contact knots. Reject unequal rim coefficients before lifting
 a face correction into the parent. Keep a distinct joint identity for
 the three sphere tiles. No singular pole or extra corner cell is needed.
 Require three support quads, complete incident rails and consistent
-frames. Reject triple bevels and unsupported continuations.
+frames. If landings conflict or three bevels meet, check the intersecting
+contact stations below. Unresolved continuations refuse.
 
 ## Named history adapter
 
 `FloorRound::analysis_layers` takes the restored sharp body in world
 coordinates, the ordered terminal finishes and the transient cell budget.
-The prefix must identify each selected box or cylinder by operation.
-Check the signed outward normal on planes (including cuts), or require
-a cylindrical side. A retained planar identity may span coplanar pieces
+The prefix must identify each source operation. Check the signed outward
+normal on planes (including cuts) or require a cylindrical side.
+An extrusion side requires the operation, source sketch and exact curve
+identifier. Numeric subarc indices belong to the same sketch entity.
+For sketch caps check the end name against the signed extrusion and
+invert the material normal on a cut. A retained planar identity may span coplanar pieces
 of several tools connected by actual smooth seams. A cylinder never
 extends that planar identity. Require the exact witness on a finite
 segment or oriented circular subarc. Grow a chain only along connected
 creases between the same two smooth supports. Missing, ambiguous,
-inconsistent or repeated selections refuse without changing the operand.
+inconsistent or repeated selections of the same segment refuse without
+changing the operand. If distinct verified picks reach the same tangent
+chain after a previous edit, keep the union once.
 A newly exposed band and its corner tiles inherit the finish operation.
 For a further selection either prove independent influence on the sharp
 source or resolve again on the changed complex. The history is never
@@ -139,8 +146,8 @@ knots, without cutting the design parents. Additional analysis cells
 belong to a transient view. Require equality of oriented traces, local
 geometry error at most 10⁻⁶ of the local size, orientation and global
 coverage before publishing a body. The candidate checks oriented
-trace identity and strict Jacobian positivity by rational Bernstein
-bounds on every closed span. Neither global coverage nor analysis
+trace identity and Jacobian sign on every closed span. Permit only the
+specified isolated simple zeros at runouts below. Neither global coverage nor analysis
 admissibility follows from those checks. A host trial must independently verify the live design and
 selected boundary regions before solving. See the [placement blocker](../blockers/2026-12-29-layer-placement.md).
 
@@ -164,8 +171,8 @@ The previous finishing operators remain available throughout this work.
 The named-history test uses actual timeline exports for a transverse
 opening, successive vertical and floor finishes, and a union of coplanar
 pocket floors. Wrong feature, wrong sign and unknown roles all refuse.
-The optional FieldCraft integration retains the ordinary live host,
-reaction, load and transfer checks. It is not a switch of the default.
+The normal FieldCraft build retains the live body, reaction, load and
+transfer checks. Its IGA source must include the construction history.
 
 ## Isolated tangent terminations
 
@@ -300,3 +307,29 @@ and finish resolver use the same vertex numbering and budget.
 The generator checks the incidence of every region over 50 rigid
 motions with uniform scale changes. An incomplete interface and a
 budget smaller than the required view are near misses.
+
+When opposite counts cannot balance, match odd perimeters through
+the dual graph of actual contacts. Each crossing inserts one station
+on both sides of that contact. Only the ends of the path change parity.
+A remaining even, unbalanced perimeter gets an inner ring and a centre
+fan. Follow directed incidence around the entire rim, including sides
+listed in decreasing parameter order. A common radial scale derived
+from an enclosure is a placement proposal. It never certifies a cell.
+A uniform subdivision with a fan remains available when the count
+layout is unavailable. Degree-one generators with multiple height
+intervals qualify only if every homogeneous control lies at the
+corresponding translated knot with constant weight.
+
+For an overflowing angular tensor net, propose a common local lattice
+for interior and strictly tangential free coordinates. Joints and
+angular endpoints are fixed. Recheck all plane, circle and profile
+constraints. The optional rational clock scales quadratic control i
+by k^i, with k positive. This composes the curve with the increasing
+map kt/(1−t+kt). Unit radii determine k independent of the meridian
+row, radius and translation. A positive linear gauge then restores
+the original endpoint weights. Nothing is rounded on a conic.
+The implicit circle test is exact at five distinct rational sites,
+sufficient for its quartic defect. This parameterization may change
+calculation coordinates. Every emitted net must still fit signed
+128-bit storage, agree across complete interfaces and pass the
+original closed-span checks.

@@ -163,6 +163,8 @@ impl Complex {
     }
 }
 
+const LANDING_CONFLICT: &str = "conflicting landing lines on a tangent chain";
+
 #[derive(Default)]
 struct Selection {
     sites: Map<Edge, Site>,
@@ -181,7 +183,7 @@ impl Selection {
             .replace(f)
             .is_some_and(|x| x != f)
         {
-            return Err("conflicting landing lines on a tangent chain");
+            return Err(LANDING_CONFLICT);
         }
         Ok(())
     }

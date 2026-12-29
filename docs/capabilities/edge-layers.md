@@ -424,3 +424,30 @@ to the interior must invalidate recognition even with both rims intact.
 For comparisons of coincident shells run each Boolean with pristine
 operands or enable OCCT non-destructive mode. The first subtraction
 can otherwise alter the tolerances of the inputs to the second.
+
+## Curved planar cells and competing landing lines
+
+A planar support may have a curved parameter boundary. The corner
+triangle formed by joining its endpoints can reverse orientation even
+when the surface is regular. Use the two one-sided rational derivatives
+at one corner, taking advantage of the verified positive weights, and
+test the resulting plane against every homogeneous control. If a
+nonzero rational normal is unavailable, this path is inconclusive.
+
+A convex chain between two smooth supports can be pinned to opposite
+landing lines by adjacent quad fans. After the ordinary closure fails,
+try one extra exterior sheet on either support. Take its closure across
+inward creases first and discard covers that already contain both
+supports. Try the smaller remaining cover first. The preliminary
+displacement requests twice the usual landing width, so that even a
+subsequent two-fifths clip by this new station can leave space for the
+contact. Recompute the actual dihedrals and the crease identities
+after insertion. No displacement heuristic authorizes an inverted span.
+The original cell budget, trace checks, regularity certificates and
+support checks still apply. An unsuccessful edit leaves the input intact.
+
+The two exported regression histories exercise opposite landing
+constraints and mutually perpendicular circular supports. The seeded
+test changes the measure, placement and orientation, including rational
+rotations, and checks all 50 fits, both profile kinds, wrong owners,
+an incorrect side and a budget below the proposed construction.

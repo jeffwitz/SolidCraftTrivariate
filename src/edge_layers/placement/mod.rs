@@ -170,15 +170,61 @@ impl<'a> Prepared<'a> {
         if sets.len() > 1 {
             stock.separate(sets)?;
         }
-        match compact(source, stock.clone(), &specs, &r, budget) {
-            Ok(v) => Ok(v),
-            Err(first) if sets.len() == 1 && stock.tubes.is_empty() => {
-                stations::place(stock, source, &specs, &r, budget)
-                    .map_err(|why| format!("{first}, station closure: {why}"))
+        let first = match compact(source, stock.clone(), &specs, &r, budget, None) {
+            Ok(v) => return Ok(v),
+            Err(e) => e,
+        };
+        let mut reason = first.clone();
+        if sets.len() == 1 && stock.tubes.is_empty() {
+            match stations::place(stock, source, &specs, &r, budget) {
+                Ok(v) => return Ok(v),
+                Err(why) => reason = format!("{first}, station closure: {why}"),
             }
-            Err(first) => Err(first),
+        }
+        if first == LANDING_CONFLICT {
+            for sheet in landings(stock, specs.keys().copied(), budget)? {
+                match compact(source, stock.clone(), &specs, &r, budget, Some(sheet)) {
+                    Ok(v) => return Ok(v),
+                    Err(why) => reason.push_str(&format!(", support inset: {why}")),
+                }
+            }
+        }
+        Err(reason)
+    }
+}
+
+/// A fan on each side of a crease can pin its old vertex to both
+/// supports. Insert a single sheet first. Its side wall then carries
+/// the entire opposite contact and detaches the old fan. Try the
+/// smaller closed cover first, without changing an existing fit.
+fn landings(
+    stock: &Stock,
+    edges: impl Iterator<Item = Edge>,
+    budget: usize,
+) -> Result<Vec<Map<Face, usize>>> {
+    let m = &stock.topology;
+    let turns = &stock.view.turns;
+    let labels = m.supports(turns)?;
+    let mut sides = None;
+    for e in edges {
+        let pair = key([0, 1].map(|i| labels[&m.boundary[&e][i]]));
+        if turns[&e] != Turn::Convex || sides.replace(pair).is_some_and(|p| p != pair) {
+            return Ok(vec![]);
         }
     }
+    let mut choices = Vec::new();
+    if let Some(pair) = sides {
+        for f in pair {
+            let sheet = cut::cover(m, turns, &labels, vec![f]);
+            // Reentrant links can force both supports to move together.
+            let both = pair.iter().all(|l| sheet.keys().any(|q| labels[q] == *l));
+            if !both && stock.view.cells.len() + sheet.len() <= budget {
+                choices.push(sheet);
+            }
+        }
+    }
+    choices.sort_by_key(Map::len);
+    Ok(choices)
 }
 
 fn compact(
@@ -187,9 +233,25 @@ fn compact(
     specs: &Map<Edge, (Q, Finish)>,
     r: &Q,
     budget: usize,
+    pad: Option<Map<Face, usize>>,
 ) -> std::result::Result<FittedView, String> {
     let mut ancestry: Map<_, _> = specs.keys().map(|&e| (e, e)).collect();
     let mut layers = 0;
+    if let Some(sheet) = pad {
+        let (cells, copies) = stock.topology.insert(&stock.view.cells, &sheet)?;
+        let plan = Plan {
+            cells,
+            copies,
+            sheet,
+            sites: Map::new(),
+            joints: Map::new(),
+        };
+        // Reserve twice the ordinary landing depth. A subsequent inset
+        // clipped to 2/5 of this step still clears the contact measure.
+        stock = inset::insert(stock, plan, &(r * fraction(3, 1)), &mut ancestry)?;
+        layers += 1;
+    }
+    let limit = layers + specs.len() + 1;
     loop {
         let plan = stock
             .view
@@ -219,7 +281,7 @@ fn compact(
             runout::check(allowed, &view)?;
             return Ok(view);
         }
-        if layers >= specs.len() + 1 {
+        if layers >= limit {
             return Err("unsettled sharp layer plan".into());
         }
         stock = inset::insert(stock, plan, r, &mut ancestry)?;

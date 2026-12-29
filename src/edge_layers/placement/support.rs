@@ -110,9 +110,13 @@ pub(super) fn classify(block: &BezierBlock<Q>, mut q: Face) -> Result<(Point3, O
         return Err("invalid support weight");
     }
     let start = xyz(&a[0]);
+    // Opposite corners are secants, not the oriented coordinate frame.
+    // Even on a plane a curved edge can reverse the triangle they form.
+    // Positive weights make both first differences positive multiples of
+    // the surface tangents. Prove planarity on the entire net below.
     let n = cross(
-        &difference(&xyz(a.last().unwrap()), &start),
-        &difference(&xyz(&b[0]), &start),
+        &difference(&xyz(&a[1]), &start),
+        &difference(&xyz(&row(1)[0]), &start),
     );
     let level = dot(&n, &start);
     if (0..=d[v])

@@ -88,3 +88,24 @@ for arbitrary inputs. In particular this is a public engineering replay,
 not a new coverage claim. The optional paired engine trial must still
 verify the live host and selected faces independently. Retain all earlier
 operators pending equivalent support for their full domains.
+
+## Follow-up on the same histories
+
+The original incidence-only warning and the 34 successful exports
+above refer to the earlier implementation. The layer and station
+work described in [the active contract](../capabilities/edge-layers.md)
+now handles both mixed-turn terminations and the triple bevel.
+The named placement and the default timeline each admit all 37
+supplied histories. OCCT 7.6 found a single valid solid and zero
+material difference in both directions for each default output.
+The legacy three-chamfer interpretation with a separate end plane did
+remove additional material. Retain the explicit cap operation for
+callers requesting it, never infer it from three incident bevels.
+The previous compact and general rolling capabilities remain available.
+
+The default companion contains the transient cells and reports its
+map regularity. Only the paired analysis engine can qualify the actual
+study after comparing the shape and the loaded and constrained regions.
+A singular vertex that is not one of the checked runout contacts still
+fails. These engineering checks do not certify a general global inverse
+or a stress maximum at a singularity.

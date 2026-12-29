@@ -8,20 +8,29 @@ pub(super) fn outer(
     label: &Map<Face, Face>,
     sites: &Map<Edge, Site>,
 ) -> Map<Face, usize> {
-    let mut next = Map::<Face, Set<Face>>::new();
-    for (e, pair) in &m.boundary {
-        if turns[e] == Turn::Reentrant {
-            let [a, b] = [0, 1].map(|i| label[&pair[i]]);
-            next.entry(a).or_default().insert(b);
-            next.entry(b).or_default().insert(a);
-        }
-    }
     let mut todo = vec![];
     for (e, site) in sites {
         if site.cells == 1
             || (turns[e] == Turn::Reentrant && site.land.is_some() && site.cells != 2)
         {
             todo.extend(m.boundary[e].iter().map(|q| label[q]));
+        }
+    }
+    cover(m, turns, label, todo)
+}
+
+pub(super) fn cover(
+    m: &Complex,
+    turns: &Map<Edge, Turn>,
+    label: &Map<Face, Face>,
+    mut todo: Vec<Face>,
+) -> Map<Face, usize> {
+    let mut next = Map::<Face, Set<Face>>::new();
+    for (e, pair) in &m.boundary {
+        if turns[e] == Turn::Reentrant {
+            let [a, b] = [0, 1].map(|i| label[&pair[i]]);
+            next.entry(a).or_default().insert(b);
+            next.entry(b).or_default().insert(a);
         }
     }
     let mut cover = Set::new();

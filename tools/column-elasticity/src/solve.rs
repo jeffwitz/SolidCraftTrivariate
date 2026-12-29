@@ -1,5 +1,7 @@
 use super::*;
 mod boundary;
+mod equilibrium;
+use equilibrium::{accumulate, Balance};
 pub mod parents;
 use faer::{
     prelude::*,
@@ -86,12 +88,16 @@ impl System {
     // Bound temporary memory even when inter-element continuity is high.
     fn compact(&mut self) -> Result<()> {
         self.entries.sort_unstable_by_key(|t| (t.col, t.row));
+        let mut lost = [[0.; 3]; 3];
         self.entries.dedup_by(|rhs, lhs| {
             if (rhs.row, rhs.col) != (lhs.row, lhs.col) {
+                lost = [[0.; 3]; 3];
                 return false;
             }
-            for (a, b) in lhs.val.iter_mut().flatten().zip(rhs.val.iter().flatten()) {
-                *a += *b;
+            for i in 0..3 {
+                for j in 0..3 {
+                    accumulate(&mut lhs.val[i][j], &mut lost[i][j], rhs.val[i][j]);
+                }
             }
             true
         });
@@ -158,22 +164,12 @@ impl System {
     }
 
     // Eliminate individual prescribed components, retaining K for reactions.
-    fn displacements(&mut self) -> Result<Vec<f64>> {
-        self.compact()?;
-        let mut rhs = Vec::new();
-        let mut ids = Vec::new();
-        for (j, &f) in self.rhs.iter().enumerate() {
-            if self.fixed.contains_key(&j) {
-                ids.push(None);
-            } else {
-                ids.push(Some(rhs.len()));
-                rhs.push(f);
-            }
-        }
+    fn free_matrix(
+        &self,
+        ids: &[Option<usize>],
+        rhs: &mut [f64],
+    ) -> Result<SparseColMat<u32, f64>> {
         let n = rhs.len();
-        if n == 0 {
-            return Err("no free controls".into());
-        }
         let mut ptr = vec![0u32];
         let mut rows = Vec::<u32>::new();
         let mut values = Vec::new();
@@ -210,15 +206,66 @@ impl System {
         if ptr.len() != n + 1 {
             return Err("incomplete stiffness matrix".into());
         }
+        rows.shrink_to_fit();
+        values.shrink_to_fit();
         let symbolic = SymbolicSparseColMat::new_checked(n, n, ptr, None, rows);
-        let a = SparseColMat::new(symbolic, values);
-        let y = a
-            .sp_cholesky(Side::Lower)
-            .map_err(|e| format!("{e:?}"))?
-            .solve(Col::from_fn(n, |i| rhs[i]));
-        Ok((0..self.rhs.len())
-            .map(|i| ids[i].map_or_else(|| self.fixed[&i], |j| y[j]))
-            .collect())
+        Ok(SparseColMat::new(symbolic, values))
+    }
+
+    fn displacements(&mut self, translations: bool) -> Result<(Vec<f64>, Vec<f64>, Balance)> {
+        self.compact()?;
+        // Release duplicate span contributions before the Cholesky peak.
+        self.entries.shrink_to_fit();
+        if translations {
+            self.check_translations()?;
+        }
+        let mut rhs = Vec::new();
+        let mut ids = Vec::new();
+        for (j, &f) in self.rhs.iter().enumerate() {
+            if self.fixed.contains_key(&j) {
+                ids.push(None);
+            } else {
+                ids.push(Some(rhs.len()));
+                rhs.push(f);
+            }
+        }
+        let n = rhs.len();
+        if n == 0 {
+            return Err("no free controls".into());
+        }
+        let a = self.free_matrix(&ids, &mut rhs)?;
+        let factor = a.sp_cholesky(Side::Lower).map_err(|e| format!("{e:?}"))?;
+        drop(a);
+        let y = factor.solve(Col::from_fn(n, |i| rhs[i]));
+        let mut x = ids
+            .iter()
+            .enumerate()
+            .map(|(i, id)| id.map_or_else(|| self.fixed[&i], |j| y[j]))
+            .collect::<Vec<_>>();
+        // Refine only a failed native equilibrium. Reuse the same factor
+        // and original loads. Prescribed values remain fixed throughout.
+        let mut remaining = if translations { 3 } else { 0 };
+        loop {
+            let r = self.imbalance(&x, translations);
+            let balance = self.balance(&x, &r);
+            match balance.check() {
+                Ok(()) => return Ok((x, r, balance)),
+                Err(error) if remaining == 0 => return Err(error),
+                Err(_) => {}
+            }
+            for (&id, &v) in ids.iter().zip(&r) {
+                if let Some(j) = id {
+                    rhs[j] = v;
+                }
+            }
+            let delta = factor.solve(Col::from_fn(n, |i| rhs[i]));
+            for (v, &id) in x.iter_mut().zip(&ids) {
+                if let Some(j) = id {
+                    *v += delta[j];
+                }
+            }
+            remaining -= 1;
+        }
     }
 
     fn solve(self, audit: Audit, tr: traces::Traces) -> Result<Solution> {
@@ -232,28 +279,18 @@ impl System {
         tr: traces::Traces,
         forces: &mut [[f64; 3]],
     ) -> Result<Solution> {
-        let x = self.displacements()?;
-        let f = self.rhs;
-        let mut r = f.clone();
-        for block in self.entries {
-            for a in 0..3 {
-                for b in 0..3 {
-                    let (i, j) = (block.row as usize + a, block.col as usize + b);
-                    if i < j {
-                        continue;
-                    }
-                    r[i] -= block.val[a][b] * x[j];
-                    if i != j {
-                        r[j] -= block.val[a][b] * x[i];
-                    }
-                }
-            }
-        }
+        let (
+            x,
+            r,
+            Balance {
+                reaction,
+                work,
+                residual,
+                imbalance,
+            },
+        ) = self.displacements(!forces.is_empty())?;
         let mut reactions = Vec::new();
-        let mut work = f.iter().enumerate().map(|(i, w)| x[i] * w).sum::<f64>();
-        let mut scale = 0.;
-        let mut reaction = [0.; 3];
-        if !self.fixed.is_empty() {
+        if let Some(balance) = imbalance {
             for (cap, controls) in &self.held {
                 let mut sum = [0.; 3];
                 for &i in controls {
@@ -261,36 +298,17 @@ impl System {
                 }
                 reactions.push((*cap, sum));
             }
-            for (i, value) in self.fixed {
-                work -= r[i] * value;
-                scale += r[i] * r[i];
-                reaction[i % 3] -= r[i];
+            for &i in self.fixed.keys() {
                 if let Some(force) = forces.get_mut(i / 3) {
                     force[i % 3] -= r[i];
                 }
-                r[i] = 0.;
             }
-            let gap = (0..3)
-                .map(|d| (reaction[d] + self.applied[d]).powi(2))
-                .sum::<f64>()
-                .sqrt();
-            let balance = gap / self.load.max(scale.sqrt());
-            if !balance.is_finite() || balance > 1e-8 {
-                return Err("unbalanced support reactions".into());
-            }
-            // The column CLI reports the vertical resultant here. A full
-            // parent solve returns the three components to its caller.
             if !self.held.is_empty() {
                 eprintln!(
                     "force_N {} reaction_N {:?} imbalance {}",
                     self.applied[2], reaction, balance
                 );
             }
-        }
-        let norm2 = |v: &[f64]| v.iter().map(|x| x * x).sum::<f64>();
-        let residual = (norm2(&r) / norm2(&f).max(scale)).sqrt();
-        if !(work.is_finite() && work > 0. && residual <= 1e-8) {
-            return Err(format!("invalid work or residual {residual}").into());
         }
         Ok(Solution {
             total_reaction: reaction,

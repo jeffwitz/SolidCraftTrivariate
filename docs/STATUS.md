@@ -19,6 +19,7 @@ PRs in draft. No merge or deletion was requested. Extra cells in the
 | [Paired study](capabilities/fieldcraft-handoff.md) | Model → FieldCraft reopens the edited design using keep. A separate choice opens a fresh study. Model → Volumes IGA stays local | Requires the paired launcher and fork. Replacing the document breaks the pairing. Recheck stale sets and run Solve again |
 | Apply IGA data | The paired build resolves terminal operations and mixed axes on native parents by default, including selected cone, torus and sphere faces. Pressure integrates on the trace. Supports act on its active controls | Constructive history and agreement with the live B-rep required. Surface exchange alone does not enable IGA |
 | [Analysis order](capabilities/parent-spline-analysis.md) | Degree at least three, through eight only where required by the parent. Per-direction Gauss orders include at least degree plus one | Elevated degree can increase cost. No global degree change or convergence claim |
+| Numerical equilibrium | Blocked gradient products and compensated assembly. Verify rigid modes before taking differences. Correct a failed parent equilibrium only on free components | The force and free-residual limits remain `1e-8`. Equilibrium alone does not qualify local stress |
 
 
 **29 December 2026 · Capability · Shared operation constructors.**

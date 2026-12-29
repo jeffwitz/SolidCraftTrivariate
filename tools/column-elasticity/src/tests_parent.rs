@@ -428,3 +428,48 @@ fn parent_seams_in_both_tangents_are_local_and_verified() -> Result<()> {
     }
     Ok(())
 }
+
+fn thin_neighbor(length: i128, width: i128, turn: bool, offset: i128) -> Result<()> {
+    // The thin parent meets only the lower half of its neighbor.
+    let mut b = stepped([length, length, length / 2], turn, offset);
+    let axis = usize::from(turn);
+    let origin = if turn { -offset } else { offset };
+    for h in &mut b.parents[1].controls {
+        if h[axis] == (origin + 2 * length) * h[3] {
+            h[axis] = (origin + length + width) * h[3];
+        }
+    }
+    let before = b.to_json();
+    let p = pressure(&b, false, 3. * length as f64);
+    let f = solve(&b, &p)?;
+    // With nu=0, uniform uniaxial compression is exact for every width.
+    let area = ((2 * length + width) * (length / 2)) as f64;
+    let force = area * p.pressure;
+    let energy = force * p.pressure * length as f64 / (2. * p.young);
+    assert!((f.energy / energy - 1.).abs() < 1e-8);
+    assert!(f.residual <= 1e-8);
+    let direction = if turn { [-1., 0., 0.] } else { [0., 1., 0.] };
+    for (d, expected) in direction.into_iter().enumerate() {
+        assert!((f.reaction[d] / force - expected).abs() < 1e-8);
+        assert!((f.applied[d] / force + expected).abs() < 1e-10);
+    }
+    assert_eq!(b.to_json(), before);
+    Ok(())
+}
+
+#[test]
+fn parent_thin_neighbor_keeps_rigid_modes() -> Result<()> {
+    let mut seed = 0x5774_bef0_u32;
+    for _ in 0..50 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let width = i128::from(seed % 19 + 1);
+        let length = width << (10 + (seed >> 8) % 11);
+        thin_neighbor(length, width, false, 0)?;
+        thin_neighbor(3 * length, 3 * width, true, 31 * width)?;
+    }
+    // Previously failed the reaction gate after direct accumulation.
+    for (scale, turn) in [(1, false), (3, true)] {
+        thin_neighbor(scale << 26, scale, turn, 0)?;
+    }
+    Ok(())
+}

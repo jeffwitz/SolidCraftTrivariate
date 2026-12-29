@@ -1,4 +1,6 @@
+mod gram;
 use super::*;
+use gram::Gram;
 type Matrix = [Vector; 3];
 type Basis = [[f64; 2]; MAX_DEGREE + 1];
 type Point = [f64; 4];
@@ -244,33 +246,29 @@ fn stiffness(
 ) -> Result<()> {
     let [mu, lambda] = sys.lame;
     let count = span.ids.len();
-    let mut m = vec![[[0.; 3]; 3]; count * count];
+    let mut m = Gram::new(count);
     let mut volume = vec![0.; count];
     bulk(span, grid, quad, corner, |s, w| {
         let dv = w * s.det;
         sys.volume += dv;
-        for (i, row) in m.chunks_mut(count).enumerate() {
-            if body_force != [0.; 3] {
-                volume[i] += s.values[i] * dv;
-            }
-            let g = s.grad[i].map(|d| d * dv);
-            for (mat, h) in row[..=i].iter_mut().zip(&s.grad) {
-                for k in 0..3 {
-                    for l in 0..3 {
-                        mat[k][l] += g[k] * h[l]
-                    }
-                }
+        if body_force != [0.; 3] {
+            for (v, b) in volume.iter_mut().zip(s.values) {
+                *v += dv * b;
             }
         }
+        m.extend(&s.grad, dv);
     })?;
+    let m = m.finish();
     for (i, &u) in span.ids.iter().enumerate() {
         if body_force != [0.; 3] {
             loads::scatter(sys, &rows[u], body_force.map(|b| b * volume[i]));
         }
         for (j, &v) in span.ids.iter().enumerate() {
-            let t = m[i.max(j) * count + i.min(j)];
-            let lap = mu * (t[0][0] + t[1][1] + t[2][2]);
-            let tensor = |a: usize, b: usize| if i >= j { t[a][b] } else { t[b][a] };
+            let tensor = |a: usize, b: usize| {
+                let (r, c) = (3 * i + a, 3 * j + b);
+                m[(r.max(c), r.min(c))]
+            };
+            let lap = mu * (tensor(0, 0) + tensor(1, 1) + tensor(2, 2));
             for &(a, x) in &rows[u] {
                 for &(b, y) in &rows[v] {
                     if a < b {

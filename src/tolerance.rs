@@ -115,6 +115,9 @@ mod tests {
     }
 }
 
+/// Dimensionless equilibrium and free residual limit for elastic solves.
+pub const EQUILIBRIUM_RELATIVE: f64 = 1e-8;
+
 /// Reduced relative equilibrium residual for polynomial reference solves.
 pub const POLYNOMIAL_RESIDUAL: f64 = 1e-12;
 /// Reduced relative equilibrium residual for interactive certified C0 jobs.

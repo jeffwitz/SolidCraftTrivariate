@@ -429,3 +429,44 @@ base, a single isolated support and the two transverse directions at
 the shoulder. The paired engine checks the two distinct cylindrical
 pressures on an 8 mm study. This is an energy regression. Local stress
 at an unrounded re-entrant edge is not qualified.
+
+## Equilibrium on highly unequal spans
+
+Parent joins eliminate dependencies exactly. Before imposing the
+prescribed values the reduced basis, including the virtual translations
+on the supports, reproduces each component of a constant displacement.
+Thus for the stiffness block row i and a common vector c,
+
+    sum_j K_ij u_j = sum_j K_ij (u_j - c).
+
+Set c to the vector of the current row slot. This removes rigid offsets
+from the residual and reaction calculation. Compute reactions on the
+original support variables. Do not distribute any part of a global
+imbalance back to the supports. Check the original assembled matrix
+against all three translations, separately per scalar row and relative
+to its absolute row sum, before taking differences. A missing coupling
+must be rejected. This identity is inapplicable to an elastic foundation.
+The column formulation keeps the unshifted calculation.
+
+At each physical quadrature point form the column of all gradients
+multiplied by the square root of the positive integration weight. Add
+the lower triangle of its Gram matrix in bounded tiles. Compensate
+the additions between tiles and between repeated stiffness blocks.
+Tile boundaries have no geometric meaning. The degree, quadrature,
+exact interface transform, material and loads remain unchanged.
+
+Solve once by sparse Cholesky. A failed native equilibrium can trigger
+up to three corrections with the same factor on the free residual.
+Prescribed values remain fixed. Check the original force vector and
+original prescriptions after every correction. The relative reaction
+gap and free residual must both satisfy the existing `1e-8` gate
+(`EQUILIBRIUM_RELATIVE`). Nonpositive work, nonfinite results, an
+indeterminate solve or exhausted corrections still refuse.
+
+In `tools/column-elasticity` run `cargo test --locked --lib`. The
+regressions cover full and incomplete products with integer oracles,
+a deliberately broken component coupling, and 50 seeded partial joins
+with a thin neighbor under exact uniaxial compression. Rotate, translate
+and rescale each instance. An additional regression uses a width ratio
+of 2²⁶. These tests exercise numerical equilibrium. They do not establish
+a minimum physical wall thickness or local stress convergence.

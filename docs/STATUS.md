@@ -20,7 +20,7 @@ T4 or merge. No owner decision is needed for these checks.
 
 **29 December 2026 · Capability · Paired native history and analysis.**
 [FieldCraft review 6](https://github.com/jeffwitz/fieldcraft/pull/6)
-at 56180759 pins kernel ad398cafa. T4 builds that fork against the actual
+at 2ae628e9 pins kernel 14706c48f. T4 builds that fork against the actual
 kernel candidate. [Kernel review 387](https://github.com/jeffwitz/SolidCraftTrivariate/pull/387)
 and the paired host review remain drafts. No release or merge.
 
@@ -33,7 +33,13 @@ and the paired host review remain drafts. No release or merge.
 
 Targeted checks during this series passed. The solver ran 38 library
 and seven public tests. Eighteen compact construction tests and 14
-engine checks including the heavy native steps passed. The SolidCraft
+engine checks including the heavy native steps passed before adding
+crossings. Sixteen engine checks passed with the crossing tests. The
+additional operation checks cover 50 cylinder pairs, 55 certified
+polynomial caps and nine analytically incompatible side clocks. T2 includes
+the named geometry checks, T3 retains the original sketch job and T4
+requires the native spline solve and the two named FieldCraft tests.
+The SolidCraft
 adapter type-checked on wasm32. The first T2 stopped at import ordering. The local Cargo formatting
 check passed after sorting the re-export. The graphical interface and the hosted
 T3 and T4 were not exercised. The updated Rust inventory has 244 test

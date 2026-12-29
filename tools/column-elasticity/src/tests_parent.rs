@@ -273,6 +273,7 @@ fn parent_refuses_unrestrained_component() -> Result<()> {
 }
 
 fn check_mixed_degree(
+    degree: usize,
     d: [i128; 3],
     turn: bool,
     offset: i128,
@@ -280,13 +281,14 @@ fn check_mixed_degree(
     axis: usize,
 ) -> Result<()> {
     let mut b = pair(d, turn, offset, swap, true);
-    b.parents[0] = b.parents[0].elevate_degree(axis, 4).unwrap();
+    b.parents[0] = b.parents[0].elevate_degree(axis, degree).unwrap();
     b.parents[1] = b.parents[1].elevate_degree((axis + 1) % 3, 5).unwrap();
     let before = b.to_json();
     let mut p = pressure(&b, swap, 30.);
     p.order = 8;
     let f = solve(&b, &p)?;
-    assert_eq!(f.degrees()[0][axis], 4);
+    assert_eq!(f.quadrature_orders(), &[8.max(degree + 1), 8]);
+    assert_eq!(f.degrees()[0][axis], degree);
     assert_eq!(f.degrees()[1][(axis + 1) % 3], 5);
     let [a, width, c] = d.map(|x| x as f64);
     let vol = 3. * a * c * width;
@@ -307,12 +309,13 @@ fn check_mixed_degree(
 
 #[test]
 fn parent_mixed_degree() -> Result<()> {
-    check_mixed_degree([2, 4, 3], false, 0, false, 2)?;
-    check_mixed_degree([6, 12, 9], true, -17, true, 1)?;
+    check_mixed_degree(4, [2, 4, 3], false, 0, false, 2)?;
+    check_mixed_degree(4, [6, 12, 9], true, -17, true, 1)?;
     let mut b = pair([2, 4, 3], false, 0, false, false);
-    b.parents[0] = b.parents[0].elevate_degree(0, 8).unwrap();
+    b.parents[0] = b.parents[0].elevate_degree(0, 9).unwrap();
     let before = b.to_json();
     assert!(solve(&b, &pressure(&b, false, 8.)).is_err());
+    assert!(parents::Geometry::new(&b, 8).is_err());
     assert_eq!(b.to_json(), before);
     Ok(())
 }
@@ -324,7 +327,20 @@ fn parent_generated_mixed_degree() -> Result<()> {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
             i128::from(seed % 9 + 2)
         });
-        check_mixed_degree(d, i % 2 == 0, i as i128 - 23, i % 3 != 0, i % 3)?;
+        check_mixed_degree(4, d, i % 2 == 0, i as i128 - 23, i % 3 != 0, i % 3)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn parent_degree_eight_with_mixed_traces() -> Result<()> {
+    let mut seed = 0x65fe21_u32;
+    for i in 0..50 {
+        let d = std::array::from_fn(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            i128::from(seed % 9 + 2)
+        });
+        check_mixed_degree(8, d, i % 2 == 0, i as i128 - 23, i % 3 != 0, i % 3)?;
     }
     Ok(())
 }

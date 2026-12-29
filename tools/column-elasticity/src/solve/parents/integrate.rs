@@ -320,6 +320,7 @@ pub(super) fn run(
     transform: &Transform,
     corners: &[SimpleVertex],
     boundary: BoundaryMap,
+    orders: Vec<usize>,
 ) -> Result<(Field, BTreeMap<usize, loads::Surface>)> {
     let mu = p.young / (2. * (1. + p.poisson));
     let lame = [mu, 2. * mu * p.poisson / (1. - 2. * p.poisson)];
@@ -339,18 +340,11 @@ pub(super) fn run(
             pending.entry((t.parent, start)).or_default().push(region);
         }
     }
-    let order = s
-        .patches
-        .iter()
-        .flat_map(|a| a.degrees)
-        .max()
-        .unwrap_or(MIN_DEGREE)
-        + 1;
-    let quad = gauss(p.order.max(order))?;
     let mut spans = 0;
     let mut knots = vec![];
     let mut geometry = vec![];
     for (parent, (v, a)) in body.parents.iter().zip(&s.patches).enumerate() {
+        let quad = gauss(orders[parent])?;
         let (net, k) = a.numeric();
         for i in 0..3 {
             if a.knots[i]
@@ -396,6 +390,7 @@ pub(super) fn run(
     Ok((
         Field {
             boundary,
+            quadrature_orders: orders,
             degrees: s.patches.iter().map(|a| a.degrees).collect(),
             parents: s.patches.len(),
             singular_vertices: corners

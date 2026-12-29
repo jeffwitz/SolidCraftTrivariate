@@ -49,7 +49,29 @@ pub struct Problem {
 }
 
 const MIN_DEGREE: usize = 3;
-const MAX_DEGREE: usize = 7;
+const MAX_DEGREE: usize = 8;
+
+/// Keep the face audit and the solve on the same minimum rule. Analysis
+/// elevates only directions below the cubic floor. This is a lower bound
+/// on quadrature order, not an exactness claim for rational integrals.
+fn integration_orders(body: &WideNurbsBody, requested: usize) -> Result<Vec<usize>> {
+    if requested == 0 {
+        return Err("positive quadrature order required".into());
+    }
+    body.parents
+        .iter()
+        .map(|p| {
+            let degree = p.degrees.into_iter().max().unwrap().max(MIN_DEGREE);
+            if degree > MAX_DEGREE {
+                return Err(format!(
+                    "native degree {degree} exceeds the analysis limit {MAX_DEGREE}"
+                )
+                .into());
+            }
+            Ok(requested.max(degree + 1))
+        })
+        .collect()
+}
 
 struct Patch {
     degrees: [usize; 3],
@@ -76,6 +98,7 @@ pub struct Field {
     pub resultants: Vec<Resultant>,
     pub residual: f64,
     degrees: Vec<[usize; 3]>,
+    quadrature_orders: Vec<usize>,
     /// Spline displacement control vectors in parent and tensor order.
     coefficients: Vec<Vec<Vector>>,
     knots: Vec<[Vec<f64>; 3]>,
@@ -144,20 +167,17 @@ pub fn solve_graded(
     p.check(body.boundary_regions.len(), values)?;
     body.validate_structure()?;
     body.validate_interface_orientation()?;
-    if !body.embedded_edges.is_empty()
-        || body
-            .parents
-            .iter()
-            .any(|a| a.degrees.iter().any(|&d| d > MAX_DEGREE))
-    {
-        return Err("expected regular untrimmed parents of degree at most seven".into());
+    if !body.embedded_edges.is_empty() {
+        return Err("expected untrimmed parents without embedded edges".into());
     }
+    let orders = integration_orders(body, p.order)?;
     let corners = certify_vertex_spans(body)?;
     let space = grid::build(body, p, values, shoulders)?;
     let boundary = BoundaryMap::build(body, &space, p)?;
     components::check_rigid(body, &space, &boundary, p, values)?;
     let mut system = join::connect(body, &space, p, &boundary, values)?;
-    let (mut field, surfaces) = integrate::run(body, p, &space, &system, &corners, boundary)?;
+    let (mut field, surfaces) =
+        integrate::run(body, p, &space, &system, &corners, boundary, orders)?;
     field.boundary.finish(&space, &mut system.rows, surfaces)?;
     Ok(field)
 }
@@ -172,6 +192,10 @@ impl Field {
     /// Degree used along each parent axis after exact elevation.
     pub fn degrees(&self) -> &[[usize; 3]] {
         &self.degrees
+    }
+    /// Gauss order on each parent, for bulk and face integration.
+    pub fn quadrature_orders(&self) -> &[usize] {
+        &self.quadrature_orders
     }
     /// Cartesian control coordinates in mm and their weight, last axis fastest.
     pub fn geometry(&self) -> &[Vec<[f64; 4]>] {

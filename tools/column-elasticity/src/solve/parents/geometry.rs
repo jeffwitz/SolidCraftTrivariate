@@ -33,8 +33,8 @@ impl Geometry {
     pub fn new(body: &WideNurbsBody, order: usize) -> Result<Self> {
         body.validate_structure()?;
         body.validate_interface_orientation()?;
+        let orders = integration_orders(body, order)?;
         certify_vertex_spans(body)?;
-        let quad = gauss(order)?;
         let mut g = Self {
             volume: 0.,
             faces: body
@@ -47,6 +47,7 @@ impl Geometry {
             knots: vec![],
         };
         for (parent, p) in body.parents.iter().enumerate() {
+            let quad = gauss(orders[parent])?;
             let a = grid::patch(p, &Default::default(), 0)?;
             let (net, k) = a.numeric();
             for ijk in coordinates(std::array::from_fn(|i| a.shape[i] - a.degrees[i])) {

@@ -271,11 +271,25 @@ python3 scripts/check-rounded-iga.py target/debug/fieldcraft-cli demo-junctions 
 
 ## Mixed-degree regression
 
-Retain native degrees four through seven in the field, CAD probes, contact
+Retain native degrees four through eight in the field, CAD probes, contact
 multiplicities, oriented trace reduction, pressure and bulk integration.
 Never project a high-degree parent into a purely cubic geometry. Query
 `Field::degrees()` in the same order as the coefficient and knot arrays.
-Degree above seven refuses before assembly. The older cubic route is unchanged.
+Only directions below three are elevated to cubic. The native face audit
+and bulk solve use at least one more Gauss point per axis than the highest
+field degree on that parent. `Field::quadrature_orders()` reports these
+orders in parent order. Degree eight therefore uses at least nine without
+raising the rule on any neighbour. This lower bound
+does not establish integration accuracy for rational maps. Degree above
+eight refuses before assembly. The older cubic route is unchanged.
+
+The degree-eight regression uses 50 seeded pairs with different dimensions,
+orientations, interface maps and degree on opposite sides. It checks the
+analytical compression, work and stress, the retained degree and the
+unchanged body. A ninth-degree parent must fail the audit and solve. A
+rational contact surface can have a lower-degree representation than a
+volume extension, so availability of a higher degree is never a request
+to elevate an entire design.
 
 Run the named tests from tools/column-elasticity.
 

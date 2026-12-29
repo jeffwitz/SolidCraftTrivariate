@@ -37,6 +37,50 @@ pub(crate) fn arc_clock(start: &[Q; 3], end: &[Q; 3], w: &Q) -> Q {
     Q::one()
 }
 
+/// Does a tensor face equal its bilinear corner interpolant, including
+/// the parameter correspondence? For a constant denominator, vanishing
+/// second differences of the homogeneous coefficients in each direction
+/// are necessary and sufficient. A varying gauge needs the complete
+/// rational identity. Callers must never dehomogenize the net pointwise.
+pub(crate) fn bilinear_trace(
+    degrees: [usize; 2],
+    net: &[[Q; 4]],
+    corners: &[[Q; 4]; 4],
+) -> Result<bool, &'static str> {
+    let [p, r] = degrees;
+    let size = p
+        .checked_add(1)
+        .and_then(|n| n.checked_mul(r.checked_add(1)?));
+    if p == 0 || r == 0 || size != Some(net.len()) {
+        return Err("invalid bilinear face net");
+    }
+    let w = &net[0][3];
+    if !w.is_positive() || net.iter().any(|pt| &pt[3] != w) {
+        return rational_tensor_equal([p, r, 0], net, [1, 1, 0], corners);
+    }
+    for (index, corner) in [0, r, p * (r + 1), net.len() - 1].into_iter().zip(corners) {
+        if corner[3] != Q::one() {
+            return rational_tensor_equal([p, r, 0], net, [1, 1, 0], corners);
+        }
+        if (0..3).any(|axis| corner[axis].clone() * w != net[index][axis]) {
+            return Ok(false);
+        }
+    }
+    let linear = |i: usize, k: usize| {
+        (0..3).all(|axis| {
+            let (a, b, c) = (&net[i][axis], &net[i + k][axis], &net[i + 2 * k][axis]);
+            if a == b {
+                c == b
+            } else {
+                a + c == b + b
+            }
+        })
+    };
+    Ok((0..net.len()).all(|i| {
+        (i / (r + 1) + 2 > p || linear(i, r + 1)) && (i % (r + 1) + 2 > r || linear(i, 1))
+    }))
+}
+
 /// Prove equality of complete rational maps at the same parameters by exact
 /// Bernstein coefficient identities. Positive weight coefficients establish
 /// nonzero denominators on the closed tensor domain. Polynomial gauges may
@@ -241,6 +285,61 @@ fn flat([i, j, k]: [usize; 3], degrees: [usize; 3]) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn seeded_bilinear_traces_are_polynomial_identities_not_corner_tests() {
+        let q = |v: i64| Q::from_integer(v.into());
+        let mut seed = 0x106c_e37a_53d5_u64;
+        for i in 0..50 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let d = [2 + i % 5, 2 + i / 5 % 5];
+            let t = q((seed as i32) as i64);
+            let s = Q::new((1 + (seed >> 16) % 101).into(), (1 + seed % 613).into());
+            let w = Q::new((1 + seed % 100).into(), (1 + (seed >> 40) % 61).into());
+            let chart = |u: &Q, v: &Q| {
+                let mut h = [&t + &s * u, -&t + &s * v, &t + &s * u * v, Q::one()];
+                h[..3].rotate_left(i % 3);
+                h
+            };
+            let corners = [[0, 0], [0, 1], [1, 0], [1, 1]].map(|[a, b]| chart(&q(a), &q(b)));
+            let mut net = Vec::new();
+            for a in 0..=d[0] {
+                for b in 0..=d[1] {
+                    let u = Q::new(a.into(), d[0].into());
+                    let v = Q::new(b.into(), d[1].into());
+                    net.push(chart(&u, &v).map(|x| x * &w));
+                }
+            }
+            assert_eq!(bilinear_trace(d, &net, &corners), Ok(true));
+            // The chosen interior basis function is positive at the centre.
+            // No perturbation, however small, can preserve the same chart.
+            let k = d[1] + 2;
+            net[k][i % 3] += &s / q(1 << 32);
+            assert_eq!(bilinear_trace(d, &net, &corners), Ok(false));
+            net[k][i % 3] -= &s / q(1 << 32);
+            net[k][3] = Q::zero();
+            assert!(bilinear_trace(d, &net, &corners).is_err());
+        }
+    }
+
+    #[test]
+    fn bilinear_trace_keeps_a_genuine_nonconstant_gauge() {
+        // (1+u)(u,v,u*v,1) of degree (2,1) after multiplication by 2.
+        let q = |v: i32| Q::from_integer(v.into());
+        let mut net = [
+            [0, 0, 0, 2],
+            [0, 2, 0, 2],
+            [1, 0, 0, 3],
+            [1, 3, 1, 3],
+            [4, 0, 0, 4],
+            [4, 4, 4, 4],
+        ]
+        .map(|h| h.map(q));
+        let corners = [[0, 0, 0, 1], [0, 1, 0, 1], [1, 0, 0, 1], [1, 1, 1, 1]].map(|h| h.map(q));
+        assert_eq!(bilinear_trace([2, 1], &net, &corners), Ok(true));
+        net[3][3] = q(4);
+        assert_eq!(bilinear_trace([2, 1], &net, &corners), Ok(false));
+    }
 
     #[test]
     fn rational_clock_keeps_the_entire_oriented_arc() {

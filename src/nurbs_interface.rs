@@ -7,8 +7,9 @@
 
 use std::{cell::OnceCell, collections::BTreeMap};
 
+use crate::exact::{expand_ratio as q, store_ratio};
 use num_rational::BigRational as Q;
-use num_traits::{One, ToPrimitive, Zero};
+use num_traits::{One, Zero};
 
 use crate::{
     constraint_system::Ratio,
@@ -85,22 +86,8 @@ pub enum InterfaceError {
 
 type Result<T> = std::result::Result<T, InterfaceError>;
 
-fn q(value: Ratio) -> Q {
-    Q::new(value.numerator().into(), value.denominator().into())
-}
-
 fn ratio(value: &Q) -> Result<Ratio> {
-    Ratio::new(
-        value
-            .numer()
-            .to_i128()
-            .ok_or(InterfaceError::ArithmeticOverflow)?,
-        value
-            .denom()
-            .to_i128()
-            .ok_or(InterfaceError::ArithmeticOverflow)?,
-    )
-    .map_err(|_| InterfaceError::ArithmeticOverflow)
+    store_ratio(value).map_err(|_| InterfaceError::ArithmeticOverflow)
 }
 
 pub fn tangent_axes(normal: usize) -> [usize; 2] {
@@ -234,18 +221,17 @@ fn common_knots<C: Coefficient>(
         for output in 0..2 {
             let source = source_tangent(orientation, output);
             let axis = tangents[source];
-            let mut multiplicities = BTreeMap::new();
-            for value in &parent.knots[axis] {
-                let local = normalized(
-                    &q(*value),
-                    &region.domain[source],
-                    reversed(orientation, output),
-                );
-                if local > Q::zero() && local < Q::one() {
-                    *multiplicities.entry(local).or_insert(0) += 1;
-                }
-            }
-            for (value, multiplicity) in multiplicities {
+            // The affine map (possibly reversed) bijects the open
+            // interval to (0, 1). Do not compute a big rational for
+            // every exterior knot on a short contact. Validated knots
+            // are ordered, with all copies of a value contiguous.
+            let interval = &region.domain[source];
+            let knots = &parent.knots[axis];
+            let start = knots.partition_point(|v| v.cmp_value(&interval[0]).is_le());
+            let stop = knots.partition_point(|v| v.cmp_value(&interval[1]).is_lt());
+            for group in knots[start..stop].chunk_by(|a, b| a == b) {
+                let value = normalized(&q(group[0]), interval, reversed(orientation, output));
+                let multiplicity = group.len();
                 let required = multiplicity + degree[output] - parent.degrees[axis];
                 common[output]
                     .entry(value)

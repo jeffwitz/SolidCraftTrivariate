@@ -3,6 +3,7 @@
 
 use super::{geometry::*, *};
 use crate::exact::{bezier::Q, vector::dot3_q};
+use crate::nurbs_interface::{Traces, DEFAULT_INTERFACE_CELL_BUDGET};
 use num_traits::Zero;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -23,29 +24,49 @@ fn plane_key(face: &FacePiece) -> Option<[Q; 4]> {
     ])
 }
 
-fn accept_link(
-    parents: &BTreeMap<&str, &NurbsVolume>,
-    link: VolumeInterface,
-) -> Result<VolumeInterface, &'static str> {
+fn opposed_link(link: VolumeInterface) -> Result<VolumeInterface, &'static str> {
     if !opposed(&link.first, &link.second, link.orientation) {
         return Err("coincident faces have equal outward orientation");
     }
-    link.compare(
-        parents[link.first.parent_id.as_str()],
-        parents[link.second.parent_id.as_str()],
-    )
-    .map_err(|_| "prepared parent interface trace mismatch")?;
     Ok(link)
+}
+
+/// Affine faces in a common plane have to overlap in every nonconstant
+/// coordinate to share a patch. Extremes occur at corners. Equality on
+/// a nonconstant projection is contact along at most a line.
+fn separated(a: &FacePiece, b: &FacePiece) -> bool {
+    fn range(face: &FacePiece, axis: usize) -> (&Q, &Q) {
+        let start = &face.corners[0][axis];
+        face.corners[1..]
+            .iter()
+            .fold((start, start), |(lo, hi), p| {
+                (lo.min(&p[axis]), hi.max(&p[axis]))
+            })
+    }
+    (0..3).any(|axis| {
+        let (u, v) = range(a, axis);
+        let (x, y) = range(b, axis);
+        v < x || y < u || ((v == x || y == u) && (u != v || x != y))
+    })
 }
 
 pub(crate) fn incidence(
     parents: &[NurbsVolume],
     faces: &[FacePiece],
 ) -> Result<Vec<VolumeInterface>, &'static str> {
-    let by_id = parents
+    // One extraction per immutable parent, shared by every candidate.
+    let traces = parents
         .iter()
-        .map(|p| (p.id.as_str(), p))
-        .collect::<BTreeMap<_, _>>();
+        .map(|p| Traces::new(p).map(|view| (p.id.as_str(), view)))
+        .collect::<Result<BTreeMap<_, _>, _>>()
+        .map_err(|_| "invalid NURBS parent")?;
+    let compare = |link: &VolumeInterface| {
+        link.compare_traces(
+            &traces[link.first.parent_id.as_str()],
+            &traces[link.second.parent_id.as_str()],
+            DEFAULT_INTERFACE_CELL_BUDGET,
+        )
+    };
     let mut keys = BTreeMap::<_, Vec<usize>>::new();
     for (i, face) in faces.iter().enumerate() {
         keys.entry(corner_key(face)).or_default().push(i);
@@ -67,16 +88,10 @@ pub(crate) fn incidence(
                     second: b.region.clone(),
                     orientation,
                 };
-                if candidate
-                    .compare(
-                        by_id[a.region.parent_id.as_str()],
-                        by_id[b.region.parent_id.as_str()],
-                    )
-                    .is_err()
-                {
+                if compare(&candidate).is_err() {
                     continue;
                 }
-                links.push(accept_link(&by_id, candidate)?);
+                links.push(opposed_link(candidate)?);
                 full.extend([first, second]);
             }
         }
@@ -91,11 +106,13 @@ pub(crate) fn incidence(
         for (i, &first) in group.iter().enumerate() {
             for &second in &group[i + 1..] {
                 let (a, b) = (&faces[first], &faces[second]);
-                if a.region.parent_id == b.region.parent_id {
+                if a.region.parent_id == b.region.parent_id || separated(a, b) {
                     continue;
                 }
                 if let Some(candidate) = affine_overlap(a, b)? {
-                    links.push(accept_link(&by_id, candidate)?);
+                    let candidate = opposed_link(candidate)?;
+                    compare(&candidate).map_err(|_| "prepared parent interface trace mismatch")?;
+                    links.push(candidate);
                 }
             }
         }

@@ -9,7 +9,7 @@ use crate::exact::{
     vector::{encode_controls, Coefficient},
 };
 use crate::{bracket::BezierBlock, constraint_system::Ratio};
-use num_traits::{One, ToPrimitive, Zero};
+use num_traits::{One, Zero};
 
 pub use crate::exact::spline::SplineError as NurbsVolumeError;
 type Result<T> = std::result::Result<T, NurbsVolumeError>;
@@ -60,22 +60,10 @@ pub(crate) fn uniform_bezier_knots(
     Ok(knots)
 }
 
-pub(crate) fn rational(value: Ratio) -> Q {
-    Q::new(value.numerator().into(), value.denominator().into())
-}
+pub(crate) use crate::exact::expand_ratio as rational;
 
 pub(crate) fn stored_ratio(value: Q) -> Result<Ratio> {
-    Ratio::new(
-        value
-            .numer()
-            .to_i128()
-            .ok_or(NurbsVolumeError::CoefficientOverflow)?,
-        value
-            .denom()
-            .to_i128()
-            .ok_or(NurbsVolumeError::CoefficientOverflow)?,
-    )
-    .map_err(|_| NurbsVolumeError::CoefficientOverflow)
+    crate::exact::store_ratio(&value).map_err(|_| NurbsVolumeError::CoefficientOverflow)
 }
 
 struct ExactNet {

@@ -399,6 +399,32 @@ Use the transformed incidence and contact tests in `edge_layers` plus
 the exact extraction tests in the library. Do not extend host resource
 limits on account of polynomial degree.
 
+### Incidence within the host execution budget
+
+Share the extracted cells of each immutable parent for the duration of
+incidence assembly. A candidate with the same four corners still needs
+the complete trace proof and opposed orientation. Keep that proof for
+the accepted pair. Co-planar affine partial faces can only meet on a
+patch if their open projections intersect on every nonconstant axis.
+Their extrema are corners. This rejection filter never establishes an
+interface. Remaining candidates still need the exact domain map and
+rational coefficient check.
+
+A constant positive denominator permits a bilinear identity by corner
+values and zero second differences along both tensor directions.
+Nonconstant weights retain the general polynomial identity, including
+nonconstant homogeneous gauges. For a validated nonempty interval, count
+multiplicities of the contiguous interior knots before normalising them.
+Both orientations map that open interval bijectively to (0,1).
+A span touching only the endpoint cannot contribute an interior knot.
+No tolerance, certificate, knot, domain, grade or host limit changes.
+
+Exercise the two identities with the seeded projective tests (including
+an interior-only perturbation, a varying gauge and an invalid weight),
+then run the parent-interface, partial-side and layer regressions. Use
+the SolidCraft guest on long projected walls with several partial
+interfaces as the execution check.
+
 ### Analytic STEP support for tapered walls
 
 On a single positive-weight span of the wide STEP view, two proposed

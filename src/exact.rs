@@ -28,6 +28,28 @@ pub mod vector;
 
 use std::cmp::Ordering;
 
+/// Widen a canonical knot or subdomain endpoint. Ratio already guarantees a
+/// reduced representation with strictly positive denominator.
+pub(crate) fn expand_ratio(value: crate::constraint_system::Ratio) -> bezier::Q {
+    bezier::Q::new_raw(value.numerator().into(), value.denominator().into())
+}
+
+pub(crate) fn store_ratio(
+    value: &bezier::Q,
+) -> Result<crate::constraint_system::Ratio, &'static str> {
+    use num_traits::ToPrimitive;
+    crate::constraint_system::Ratio::new(
+        value
+            .numer()
+            .to_i128()
+            .ok_or("parameter numerator exceeds i128")?,
+        value
+            .denom()
+            .to_i128()
+            .ok_or("parameter denominator exceeds i128")?,
+    )
+}
+
 /// Incremental rank of exact rows with a fixed number of columns.
 #[derive(Default)]
 pub struct RowBasis<const N: usize>(affine_constraints::System<0>);

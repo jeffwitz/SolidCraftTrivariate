@@ -505,3 +505,129 @@ fn retained_rational_knot_storage_counterexample_is_an_atomic_refusal() {
     assert_eq!(elevated, unchanged_elevated);
     assert_eq!(original, unchanged);
 }
+
+#[test]
+fn fully_partitioned_lattices_keep_primitive_cell_gauges_and_knots() {
+    use num_integer::Integer;
+    use solidcraft_trivariate::nurbs_volume::WideNurbsVolume;
+    let mut random = 0xbd62a7e5_u64;
+    let mut next = || {
+        random = random.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (random >> 32) as usize
+    };
+    for trial in 0..50usize {
+        let mut degree = [1 + next() % 8, 1 + next() % 3, 1 + next() % 3];
+        degree.rotate_left(trial % 3);
+        let counts = [2 + next() % 4, 1 + next() % 2, 1 + next() % 2];
+        let shape = std::array::from_fn(|k| counts[k] * degree[k] + 1);
+        let parameter =
+            |a: usize, i: usize| r((i * i) as i128 - (trial + 1) as i128, counts[a] as i128);
+        let knots = std::array::from_fn(|k| {
+            (0..=counts[k])
+                .flat_map(|i| {
+                    std::iter::repeat_n(
+                        parameter(k, i),
+                        degree[k] + usize::from(i == 0 || i == counts[k]),
+                    )
+                })
+                .collect()
+        });
+        let unit = 1i128 << (trial + 18);
+        let at = |[i, j, k]: [usize; 3]| {
+            let w = unit * (1 + (i > degree[0]) as i128);
+            [
+                (i as i128 - trial as i128) * w,
+                (j as i128 + 3) * w,
+                -(k as i128) * w,
+                w,
+            ]
+        };
+        let row = |[a, b, c]: [usize; 3]| {
+            (0..a).flat_map(move |i| (0..b).flat_map(move |j| (0..c).map(move |k| [i, j, k])))
+        };
+        let parent = WideNurbsVolume {
+            id: format!("net-{trial}"),
+            degrees: degree,
+            knots,
+            shape,
+            controls: row(shape).map(at).collect(),
+        };
+        let cells = parent.extract_bezier().unwrap();
+        assert_eq!(cells.len(), counts.iter().product::<usize>());
+        for (index, cell) in row(counts).zip(cells) {
+            assert_eq!(cell.parent_id, parent.id);
+            assert_eq!(
+                cell.domain,
+                std::array::from_fn(|k| [parameter(k, index[k]), parameter(k, index[k] + 1)])
+            );
+            let original: Vec<_> = row(degree.map(|p| p + 1))
+                .map(|start| at(std::array::from_fn(|k| index[k] * degree[k] + start[k])))
+                .collect();
+            let factor = original.iter().flatten().fold(0_i128, |a, b| a.gcd(b));
+            let expected: Vec<_> = original
+                .into_iter()
+                .map(|p| p.map(|q| q / factor))
+                .collect();
+            assert_eq!(cell.block.controls, expected);
+        }
+        let mut bad = parent;
+        bad.controls[0][3] = 0;
+        assert_eq!(bad.extract_bezier(), Err(E::NonPositiveWeight));
+    }
+}
+
+#[test]
+fn seeded_exact_elevation_matches_bernstein_binomial_identity() {
+    use num_bigint::BigInt;
+    use num_integer::Integer;
+    fn choose(n: usize, k: usize) -> i64 {
+        if k > n {
+            return 0;
+        }
+        (0..k).fold(1, |a, j| a * (n - j) as i64 / (j + 1) as i64)
+    }
+    let mut seed = 0x1437_0005u64;
+    let mut next = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 31) as i64
+    };
+    for trial in 0..50usize {
+        let p = trial % 5;
+        let n = p + 1 + (next() as usize % 11);
+        let ctrl: Vec<[Q; 2]> = (0..=p)
+            .map(|_| {
+                std::array::from_fn(|j| {
+                    let x = (BigInt::from(next() - i64::from(i32::MAX)) << (6 * trial)) + next();
+                    Q::new(
+                        x,
+                        if j == 0 {
+                            1.into()
+                        } else {
+                            (1 + next() % 911).into()
+                        },
+                    )
+                })
+            })
+            .collect();
+        let elevated = bezier::elevate(&ctrl, n).unwrap();
+        for (i, row) in elevated.iter().enumerate() {
+            for j in 0..2 {
+                let expected: Q = (0..=p.min(i))
+                    .map(|k| {
+                        &ctrl[k][j]
+                            * Q::new(
+                                (choose(p, k) * choose(n - p, i - k)).into(),
+                                choose(n, i).into(),
+                            )
+                    })
+                    .sum();
+                assert_eq!(row[j], expected);
+                assert!(row[j].denom() > &BigInt::zero());
+                assert!(row[j].numer().gcd(row[j].denom()).is_one());
+            }
+        }
+        if p > 0 {
+            assert!(bezier::elevate(&ctrl, p - 1).is_err());
+        }
+    }
+}

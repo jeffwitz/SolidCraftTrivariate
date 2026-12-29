@@ -282,3 +282,28 @@ traces, missing side regions and extraction overflow. Run the existing
 `cargo test --locked --test nurbs_parent_interfaces`. The [checked column constructor](material-cells.md#checked-wide-construction)
 uses these records through the split-edge STEP export. Host paths still
 use the narrower alias.
+
+### Reuse of bounded exact geometry work
+
+A validator can retain a validated parent and its extracted spans for
+one immutable borrow. The public region and interface checks still
+validate their input parents independently. Numeric comparison of stored
+rational knots uses their values, including negative values and ranges
+where cross-multiplication would overflow. An oriented rectangle can
+skip a span only if their open parameter intervals are disjoint.
+
+For C0 tensor nets with full interior multiplicities, each Bezier span
+is the corresponding rectangular sub-net in one primitive integer gauge.
+Other multiplicities require exact insertion. The shared elevation rule
+reduces each coefficient once, keeping the complete homogeneous map.
+A single positive constant factor on an entire oriented face net proves
+trace equality. Otherwise the existing polynomial comparison applies.
+The Jacobian audit can try the outward interval test on smaller spans.
+If that test is inconclusive, apply the exact determinant checks.
+
+Use `cargo test --locked --test nurbs_volume --test nurbs_parent_interfaces
+--test native_nurbs_body_views`. The two new seeded checks cover 50
+partitioned nets with axis permutations, translated parameter intervals,
+varying weights and scales, and 50 exact elevation identities checked
+against the direct binomial formula, including large signed numerators.
+Invalid weights, incomplete side coverage and reduced degrees refuse.

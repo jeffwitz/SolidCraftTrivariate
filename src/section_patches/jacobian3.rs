@@ -415,7 +415,7 @@ pub(crate) fn verdict<C: Copy + Into<i128>>(
         return Verdict::Inconclusive;
     }
     if rails.is_empty()
-        && controls.len() >= 64
+        && controls.len() >= 16
         && crate::exact::regular::hull::strict(degrees, controls)
     {
         return Verdict::Certified;

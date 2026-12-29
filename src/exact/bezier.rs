@@ -139,6 +139,39 @@ pub fn restrict<const N: usize>(
     Ok(split(&upper, &local).1)
 }
 
+/// (i a + (n-i) b) / n. In particular, homogeneous lattice
+/// coefficients have unit denominator. Reduce only once for each
+/// resulting coefficient, with Euclidean reduction before a long gcd.
+fn weighted(a: &Q, b: &Q, i: usize, n: usize) -> Q {
+    use num_integer::Integer;
+    if a == b || i == n {
+        return a.clone();
+    }
+    if i == 0 {
+        return b.clone();
+    }
+    let (p, q) = if a.denom() == b.denom() {
+        (a.numer() * i + b.numer() * (n - i), a.denom() * n)
+    } else {
+        (
+            a.numer() * b.denom() * i + b.numer() * a.denom() * (n - i),
+            a.denom() * b.denom() * n,
+        )
+    };
+    if p.is_zero() {
+        return Q::zero();
+    }
+    if q.is_one() {
+        return Q::from_integer(p);
+    }
+    let g = (&p % &q).gcd(&q);
+    if g.is_one() {
+        Q::new_raw(p, q)
+    } else {
+        Q::new_raw(p / &g, q / g)
+    }
+}
+
 /// Exact degree elevation to `target >= degree`.
 pub fn elevate<const N: usize>(
     controls: &[[Q; N]],
@@ -147,25 +180,22 @@ pub fn elevate<const N: usize>(
     if controls.is_empty() || target + 1 < controls.len() {
         return Err("invalid Bezier degree elevation");
     }
+    if let [a, b] = controls {
+        return Ok((0..=target)
+            .map(|i| std::array::from_fn(|k| weighted(&b[k], &a[k], i, target)))
+            .collect());
+    }
     let mut current = controls.to_vec();
     while current.len() < target + 1 {
-        let n = current.len(); // new degree is n
-        let degree = Q::from_integer(n.into());
+        let n = current.len();
         let mut next = Vec::with_capacity(n + 1);
-        for i in 0..=n {
-            let alpha = Q::from_integer(i.into()) / &degree;
-            let beta = Q::one() - &alpha;
+        next.push(current[0].clone());
+        for i in 1..n {
             next.push(std::array::from_fn(|k| {
-                let mut value = Q::zero();
-                if i > 0 {
-                    value += &current[i - 1][k] * &alpha;
-                }
-                if i < n {
-                    value += &current[i][k] * &beta;
-                }
-                value
+                weighted(&current[i - 1][k], &current[i][k], i, n)
             }));
         }
+        next.push(current[n - 1].clone());
         current = next;
     }
     Ok(current)

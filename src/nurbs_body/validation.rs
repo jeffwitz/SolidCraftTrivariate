@@ -18,16 +18,17 @@ fn contains(outer: [Ratio; 2], inner: [Ratio; 2]) -> bool {
 }
 
 fn cover_side<C: Coefficient>(
-    parent: &TensorParent<C>,
+    traces: &Traces<'_, C>,
     axis: usize,
     upper: bool,
     regions: &[&BoundaryRegion],
 ) -> Result<(), &'static str> {
-    let whole = BoundaryRegion::whole(parent, axis, upper).map_err(|_| "invalid parent side")?;
+    let whole =
+        BoundaryRegion::on_parent(traces, axis, upper).map_err(|_| "invalid parent side")?;
     let mut cuts: [Vec<Ratio>; 2] = whole.domain.map(Vec::from);
     for region in regions {
         region
-            .validate(parent)
+            .validate_on(traces)
             .map_err(|_| "invalid boundary/interface region")?;
         for (axis, values) in cuts.iter_mut().enumerate() {
             values.extend(region.domain[axis]);
@@ -86,11 +87,8 @@ impl<C: Coefficient> TensorBody<C> {
             compared_interface_cells: 0,
         };
         for parent in &self.parents {
-            parent.validate().map_err(|_| "invalid NURBS parent")?;
-            if traces
-                .insert(parent.id.as_str(), Traces::new(parent))
-                .is_some()
-            {
+            let trace = Traces::new(parent).map_err(|_| "invalid NURBS parent")?;
+            if traces.insert(parent.id.as_str(), trace).is_some() {
                 return Err("duplicate NURBS parent identity");
             }
             report.controls += parent.controls.len();
@@ -145,7 +143,7 @@ impl<C: Coefficient> TensorBody<C> {
                     let regions = sides
                         .remove(&(parent.id.as_str(), axis, upper))
                         .unwrap_or_default();
-                    cover_side(parent, axis, upper, &regions)?;
+                    cover_side(lookup(&parent.id)?, axis, upper, &regions)?;
                 }
             }
         }

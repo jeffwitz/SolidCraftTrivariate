@@ -56,6 +56,22 @@ pub(crate) fn rational_tensor_equal(
     };
     let first_weight = polynomial(first_degrees, first, 3)?;
     let second_weight = polynomial(second_degrees, second, 3)?;
+    // Neighboring cells frequently use different primitive integer
+    // gauges. A single positive constant factor on the *whole net* is
+    // already a coefficient identity. Never normalize point by point.
+    if first_degrees == second_degrees && !first.is_empty() && first.len() == second.len() {
+        let (u, v) = (&first[0][3], &second[0][3]);
+        let left = u.denom() * v.numer();
+        let right = v.denom() * u.numer();
+        if first
+            .iter()
+            .flatten()
+            .zip(second.iter().flatten())
+            .all(|(a, b)| a.numer() * b.denom() * &left == b.numer() * a.denom() * &right)
+        {
+            return Ok(true);
+        }
+    }
     for component in 0..3 {
         let left = polynomial(first_degrees, first, component)?.product(&second_weight)?;
         let right = polynomial(second_degrees, second, component)?.product(&first_weight)?;

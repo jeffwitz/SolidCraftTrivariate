@@ -32,6 +32,18 @@ pub(crate) fn validate_knots(p: usize, knots: &[Q], count: usize) -> Result<()> 
 }
 
 fn validate_with_breaks(p: usize, knots: &[Q], count: usize, allow_breaks: bool) -> Result<()> {
+    validate_sequence(p, knots, count, allow_breaks, Ord::cmp)
+}
+
+/// Use numeric order for both storage and temporary exact knots. The derived
+/// ordering on a stored Ratio is lexicographic and only suitable for map keys.
+pub(crate) fn validate_sequence<T: Eq>(
+    p: usize,
+    knots: &[T],
+    count: usize,
+    allow_breaks: bool,
+    compare: impl Fn(&T, &T) -> std::cmp::Ordering,
+) -> Result<()> {
     if !(1..=MAX_DEGREE).contains(&p) {
         return Err(SplineError::InvalidDegree);
     }
@@ -41,7 +53,9 @@ fn validate_with_breaks(p: usize, knots: &[Q], count: usize, allow_breaks: bool)
     if count > MAX_CONTROLS {
         return Err(SplineError::BudgetExceeded);
     }
-    if knots.windows(2).any(|w| w[0] > w[1]) || knots[p] >= knots[count] {
+    if knots.windows(2).any(|w| compare(&w[0], &w[1]).is_gt())
+        || !compare(&knots[p], &knots[count]).is_lt()
+    {
         return Err(SplineError::InvalidKnots);
     }
     if knots[..=p].iter().any(|u| u != &knots[p])
@@ -49,12 +63,13 @@ fn validate_with_breaks(p: usize, knots: &[Q], count: usize, allow_breaks: bool)
     {
         return Err(SplineError::NotClamped);
     }
-    if knots[p + 1..count]
-        .iter()
-        .any(|u| u <= &knots[p] || u >= &knots[count])
-        || interior_knots(p, knots)
-            .iter()
-            .any(|(_, m)| *m > p + usize::from(allow_breaks))
+    // Sorted, so runs longer than the limit can be found with a
+    // fixed look-ahead. Endpoint repetitions cannot be interior knots.
+    let inside = &knots[p + 1..count];
+    let limit = p + usize::from(allow_breaks);
+    if inside.first() == Some(&knots[p])
+        || inside.last() == Some(&knots[count])
+        || inside.windows(limit + 1).any(|w| w[0] == w[limit])
     {
         return Err(SplineError::ExcessiveMultiplicity);
     }

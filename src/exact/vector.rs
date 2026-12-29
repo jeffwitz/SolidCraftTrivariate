@@ -98,12 +98,30 @@ fn primitive_net(
 }
 
 fn normalize(integers: Vec<[BigInt; 4]>) -> Vec<[BigInt; 4]> {
-    // Homogeneous scale carries no geometry. An arbitrarily large common
-    // gauge must be removed before applying the unchanged i64 storage limit.
-    let divisor = integers
-        .iter()
-        .flatten()
-        .fold(BigInt::zero(), |g, n| g.gcd(n));
+    // All weights are positive. As soon as one gcd is one, no later
+    // coefficient can have any effect on the primitive gauge.
+    let mut word = 0u128;
+    let mut entries = integers.iter().flatten();
+    let divisor = loop {
+        let Some(v) = entries.next() else {
+            break BigInt::from(word);
+        };
+        let Some(n) = v.magnitude().to_u128() else {
+            // Widen once, only for a coefficient outside the storage range.
+            let mut large = v.gcd(&BigInt::from(word));
+            for x in entries {
+                if large.is_one() {
+                    return integers;
+                }
+                large = large.gcd(x);
+            }
+            break large;
+        };
+        word = word.gcd(&n);
+        if word == 1 {
+            return integers;
+        }
+    };
     integers
         .into_iter()
         .map(|p| p.map(|x| x / &divisor))
@@ -137,6 +155,18 @@ impl<
         T: Clone + Ord + Zero + Into<BigInt> + TryFrom<BigInt> + std::str::FromStr + std::fmt::Display,
     > Coefficient for T
 {
+}
+
+/// The same canonical homogeneous gauge as encode_controls for an
+/// already integral sub-net. Avoid the intermediate rational expansion.
+pub(crate) fn primitive_lattice<C: Coefficient>(
+    controls: impl Iterator<Item = [C; 4]>,
+) -> Result<Vec<[C; 4]>, NetError> {
+    let v: Vec<_> = controls.map(|h| h.map(Into::<BigInt>::into)).collect();
+    if v.is_empty() || v.iter().any(|h| h[3] <= BigInt::zero()) {
+        return Err(NetError::InvalidWeights);
+    }
+    narrow(normalize(v), [0; 3])
 }
 
 pub(crate) fn encode_controls<C: Coefficient>(

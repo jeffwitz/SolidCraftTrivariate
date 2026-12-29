@@ -1,0 +1,44 @@
+# Layer placement after a topological cut
+
+The owner wants one hexahedral mechanism for bevels and rounds, with
+no per-part fallback. The new Rust planner stops at incidence. This
+note records why connecting it directly to the host would be premature.
+
+The review input was Constructeur_unique_pour_Astra.zip, SHA-256
+`0e8f286c82ac37be18570d86f1462922c8eafba3145d521e1eaa0abfe8c6e3f0`.
+The supplied Python program uses finite differences, chooses an
+orientation from the median sign and integrates unsigned volumes.
+These diagnostics can detect a fold but cannot prove that none exists.
+
+| Check | Observation | Consequence |
+|---|---|---|
+| Two pockets of unequal depth | A global cut replaces 17 inner faces with 9. The sampled scaled minimum falls from 0.224 to 0.148 | Count and quality are different objectives |
+| L-shaped pocket | The inserted sharp layer already folds before surface placement. A trial constrained move of shared vertices in the tangent spaces of their incident planes removes the sampled inversions | Keep this as a placement experiment. The previous working path stays available |
+| Complete rib foot | Local extension can intersect itself. The global cut gives a separating sheet but the inner layer folds. Constrained movement repairs the sharp corner samples, then two sampled cells still invert on the finished solid | The final surface must enter the placement constraints |
+| Terminations on a continuing support | Opposite turns at the end in both reviewed examples | Refuse pending a runout proof |
+| Three bevels at a corner | Three landing creases require a compatible vertex arrangement | The topology for a centred spherical cap cannot authorise this bevel |
+
+For the experimental repair, minimise squared movement in units of the
+shortest incident edge, restricting each surface vertex to its incident
+planes. Require corner determinants divided by the original products of
+edge lengths to exceed a common fraction of their median. This is a
+candidate generator only. It has no production tolerance.
+
+In the external replay, replacing the sheet decision with Rust and
+checking the inserted cell vertex sets retained the prototype's 32
+sampled successes. The rest of the deformation was still Python. The
+first plain Python replay timed out on a sequential job. Memoising
+identical parameter evaluations allowed the hybrid replay to finish.
+Four cases only completed after grouping operations in that replay.
+The command history must not be silently reordered. For a test with
+one pocket and one outer round the supplied quadrature gave
+35208.167549 mm³. Changing from six to twelve points per direction gave
+35208.200591 mm³ against 35208.200593 mm³ from adaptive OCCT integration
+of the SolidCraft STEP. Volume agreement does not certify local shape.
+
+The next general step is to fit the shared boundary and establish
+feasibility on the **finished** spans. Reject a candidate with a failed
+trace, deviation, orientation or coverage check. Retain the five
+negative examples and the order of the CAD operations. There is no
+request for a tolerance change, a new schema or an owner exception.
+FieldCraft integration and removal of prior constructors are deferred.

@@ -1,0 +1,75 @@
+# Shared edge layer planning
+
+Capability under development. The interface is `edge_layers::SharpView`.
+No change to an existing constructor, file format or host route.
+
+## Contract
+
+Start with an audited, positively oriented, material-valid sharp
+`TensorBody` and a temporary cell budget. A resolved selection consists
+of full chains of sharp edges in that view. Vertex IDs belong only to
+this call. The adapter must supply verified design identity before a
+host operation. It may consult `regions` for the index of the design
+boundary region of each exterior quad.
+
+1. Close the parent knot grids under exact partial-interface transport.
+   Identify vertices by parent parameters and declared interfaces.
+   Compare positions exactly. Unrelated points are never welded by
+   distance. This uses the same transient view machinery for 64-bit
+   and 128-bit coefficients.
+2. On each boundary span let t run along the outward face cycle and
+   u and v point into the first and second face. Strip the positive
+   denominators and degree factors from the rational derivatives. A
+   negative Bernstein hull of (t × u) · v proves convexity. A positive
+   one proves reentrance. For an identically zero polynomial require
+   (t × u) · (t × v) strictly negative throughout for a smooth seam.
+   Unresolved signs refuse. All predicates are exact on the stored data.
+3. Count incident hexes, join smooth supports across seams and classify
+   each joint. A common support fixes a mitre landing. Propagate that
+   constraint along a chain and reject conflicts with centred corners.
+   An end with one quad on the third support needs a transverse layer.
+   Mixed turns on the other two creases require a separate runout proof.
+4. Insert one topological layer per call. First take the least closed
+   cover of the supports adjacent to single-cell creases and reentrant
+   off-centre landings with valence other than two. Closure includes
+   inward folds. If no such cover is needed, solve one minimum cut for
+   all outstanding single-quad caps. In the cell dual, internal faces
+   cost one. Force each cap owner to the source side and the rest of
+   its endpoint star to the sink side. A fixed constraint costs more
+   than the sum of all internal faces. Each cut face adds one hex.
+   This minimises the count for those constraints in that pass only.
+   It does not optimise quality or the sequence of later passes.
+5. Reject a crossing, a pinched vertex link, a nonseparating sheet or
+   an unexplained change in exterior face count. Flood the inset side
+   of each star and clone its vertex once. Keep the original cells
+   first, then oriented layer cells in sorted face order. The caller
+   must place the new vertices and reclassify before another pass.
+
+Empty, smooth, duplicate, ambiguous and incompatible selections refuse.
+A failed minimum cut is not retried as an unrelated fitting recipe.
+No tolerance or special model name enters the planner.
+
+## Admission boundary
+
+The plan describes **connectivity**. It does not supply a radius,
+a surface, or a displaced body. A corner count alone cannot decide
+whether three bevels meet. True contact lines must become internal
+knots, without cutting the design parents. Additional analysis cells
+belong to a transient view. Require equality of oriented traces, local
+geometry error at most 10⁻⁶ of the local size, orientation and global
+coverage before publishing a body. Map regularity and analysis
+admissibility remain unassessed. No result from this module authorises
+a solve. See the [placement blocker](../blockers/2026-12-29-layer-placement.md).
+
+## Engineering checks
+
+`cargo test --locked --offline --test edge_layers --test native_nurbs_body_views --test tool_intake`.
+The seeded generator covers 64 boxes with independent dimensions, proper
+rotations, translations, rescaling and parallel edge subsets. The expected
+outer sheet count comes from the union of incident planes. Five sharp
+inputs from the supplied public review exercise all edges, a cylindrical
+seam, partial caps, unequal depths and a refused termination, including
+transformed copies. Nine face-disjoint paths independently bound the
+minimum on the unequal-depth input. Refusals include a short budget,
+a non-manifold input, an incomplete turn map and conflicting selections.
+The previous finishing operators remain available throughout this work.

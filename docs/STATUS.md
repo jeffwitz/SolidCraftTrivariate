@@ -1,5 +1,18 @@
 # Project status
 
+**29 December 2026 · Capability · Shared edge layers, topology only.**
+The [edge planner](capabilities/edge-layers.md) works on temporary
+conforming views of the original sharp parents. Keep PR 387 in draft.
+No additional shape-specific bevel or fillet builder, change of route,
+deletion, T3 or merge. No owner decision is needed for this stage.
+
+| Operation | Verified path | Boundary of the result |
+|---|---|---|
+| Classify edges and joints | Rational transport, exact dihedral signs, region ownership, landing constraints | Requires verified selected chains. A mixed-turn termination refuses |
+| Insert a layer | Least outer support closure or a joint minimum cut for outstanding caps, with vertex-link and separation checks | Connectivity only. No new persistent CAD volumes |
+| Place and certify | [Placement investigation](blockers/2026-12-29-layer-placement.md) retained the 32 sampled cases with Python surfaces and Rust planning | No native finish or new FieldCraft route. Solve for shared placement on the finished spans before certifying traces, orientation, coverage and local deviation |
+
+
 **29 December 2026 · Capability · Shared operation constructors.**
 See the [dispatch matrix](capabilities/operation-dispatch.md) before
 adding a constructor. Placed SolidCraft histories and native FieldCraft

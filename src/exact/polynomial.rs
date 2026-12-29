@@ -61,6 +61,19 @@ pub(crate) fn mul(a: &Polynomial, b: &Polynomial) -> Polynomial {
     trim(out)
 }
 
+pub(crate) fn cross3(a: &[Polynomial; 3], b: &[Polynomial; 3]) -> [Polynomial; 3] {
+    std::array::from_fn(|i| {
+        let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+        sub(&mul(&a[j], &b[k]), &mul(&a[k], &b[j]))
+    })
+}
+
+pub(crate) fn dot3(a: &[Polynomial; 3], b: &[Polynomial; 3]) -> Polynomial {
+    (0..3).fold(vec![BigRational::zero()], |x, i| {
+        add(&x, &mul(&a[i], &b[i]))
+    })
+}
+
 pub(crate) fn derivative(a: &Polynomial) -> Polynomial {
     if a.len() < 2 {
         return vec![BigRational::zero()];

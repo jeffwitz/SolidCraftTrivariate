@@ -1,7 +1,7 @@
 # Shared edge layer planning
 
 Capability under development. The interface is `edge_layers::SharpView`.
-No change to an existing constructor, file format or host route.
+No change to an existing constructor, file format or default host route.
 
 ## Contract
 
@@ -111,6 +111,23 @@ the three sphere tiles. No singular pole or extra corner cell is needed.
 Require three support quads, complete incident rails and consistent
 frames. Reject triple bevels and unsupported continuations.
 
+## Named history adapter
+
+`FloorRound::analysis_layers` takes the restored sharp body in world
+coordinates, the ordered terminal finishes and the transient cell budget.
+The prefix must identify each selected box or cylinder by operation.
+Check the signed outward normal on planes (including cuts), or require
+a cylindrical side. A retained planar identity may span coplanar pieces
+of several tools connected by actual smooth seams. A cylinder never
+extends that planar identity. Require the exact witness on a finite
+segment or oriented circular subarc. Grow a chain only along connected
+creases between the same two smooth supports. Missing, ambiguous,
+inconsistent or repeated selections refuse without changing the operand.
+A newly exposed band and its corner tiles inherit the finish operation.
+For a further selection either prove independent influence on the sharp
+source or resolve again on the changed complex. The history is never
+sorted by feature type.
+
 ## Admission boundary
 
 The plan describes **connectivity**. It does not supply a radius,
@@ -122,8 +139,8 @@ geometry error at most 10⁻⁶ of the local size, orientation and global
 coverage before publishing a body. The candidate checks oriented
 trace identity and strict Jacobian positivity by rational Bernstein
 bounds on every closed span. Neither global coverage nor analysis
-admissibility follows from those checks. No result from this module authorises
-a solve. See the [placement blocker](../blockers/2026-12-29-layer-placement.md).
+admissibility follows from those checks. A host trial must independently verify the live design and
+selected boundary regions before solving. See the [placement blocker](../blockers/2026-12-29-layer-placement.md).
 
 ## Engineering checks
 
@@ -141,3 +158,9 @@ on a box have an independent analytic circle or line oracle. The L
 pocket, rib foot and split selection on an angle bracket exercise
 shared positioning and provenance, also after rotation and rescaling.
 The previous finishing operators remain available throughout this work.
+
+The named-history test uses actual timeline exports for a transverse
+opening, successive vertical and floor finishes, and a union of coplanar
+pocket floors. Wrong feature, wrong sign and unknown roles all refuse.
+The optional FieldCraft integration retains the ordinary live host,
+reaction, load and transfer checks. It is not a switch of the default.

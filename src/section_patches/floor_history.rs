@@ -7,6 +7,7 @@ use crate::{
 use std::collections::BTreeSet;
 
 mod context;
+mod layers;
 mod upright;
 type Result<T> = std::result::Result<T, &'static str>;
 

@@ -1,0 +1,109 @@
+//! Exact witness verification after matching both declared design owners.
+//! Only propagate over connected edges between the same smooth supports.
+use super::*;
+
+pub(crate) struct Seed {
+    pub point: Point3,
+    pub faces: [(String, Option<Point3>); 2], // None denotes a cylindrical wall
+}
+
+fn contains(s: &Stock, arcs: &Map<Edge, support::Tube>, e: Edge, p: &Point3) -> bool {
+    let [a, b] = e.map(|v| &s.view.points[v]);
+    if let Some(t) = arcs.get(&e) {
+        if !t.contains(p) || t.projection(a) != t.projection(p) {
+            return false;
+        }
+        let (u, v, z) = (t.radial(a), t.radial(b), t.radial(p));
+        let n = cross(&u, &v);
+        dot(&n, &n).is_positive()
+            && !dot(&cross(&u, &z), &n).is_negative()
+            && !dot(&cross(&z, &v), &n).is_negative()
+    } else {
+        let (u, v) = (difference(p, a), difference(b, p));
+        cross(&u, &v).iter().all(Zero::is_zero) && !dot(&u, &v).is_negative()
+    }
+}
+
+pub(crate) fn resolve(
+    body: &WideNurbsBody,
+    seeds: &[Seed],
+    budget: usize,
+) -> std::result::Result<Vec<Edge>, String> {
+    let s = Stock::new(body, budget)?;
+    let arcs = s.angular()?;
+    let labels = s.topology.supports(&s.view.turns)?;
+    // A coplanar Boolean union may retain one name over fragments of
+    // several tools. Follow only real seams between like planes. Never
+    // infer an owner across a gap, a fillet or a tangent cylinder.
+    let mut seams = s.view.turns.clone();
+    for (&e, t) in &mut seams {
+        let pair = &s.topology.boundary[&e];
+        if *t == Turn::Smooth && pair.iter().any(|f| s.tube(f).is_some()) {
+            *t = Turn::Convex;
+        }
+    }
+    let planes = s.topology.supports(&seams)?;
+    let mut owners = Map::<Face, Set<&str>>::new();
+    for (&f, &j) in &s.view.regions {
+        let line = &body.boundary_regions[j].lineage;
+        let set = owners.entry(planes[&f]).or_default();
+        if let Ok(id) = line.field("operation_id").and_then(|k| k.text()) {
+            set.insert(id);
+        }
+        if let Ok(ids) = line.field("operation_ids").and_then(|k| k.items()) {
+            set.extend(ids.iter().filter_map(|k| k.text().ok()));
+        }
+    }
+    let mut groups = Map::<_, Vec<_>>::new();
+    for (&e, pair) in &s.topology.boundary {
+        if s.view.turns[&e] != Turn::Smooth {
+            groups
+                .entry(key([labels[&pair[0]], labels[&pair[1]]]))
+                .or_default()
+                .push(e);
+        }
+    }
+    let mut selection = Set::new();
+    for pick in seeds {
+        let matches = |f: Face, i: usize| {
+            let (op, normal) = &pick.faces[i];
+            owners[&planes[&f]].contains(op.as_str())
+                && match normal {
+                    Some(n) => s.tube(&f).is_none() && s.normals[&f] == *n,
+                    None => s.tube(&f).is_some(),
+                }
+        };
+        let mut found = None;
+        for edges in groups.values() {
+            for &e in edges {
+                let pair = &s.topology.boundary[&e];
+                if !(0..2).any(|i| matches(pair[0], i) && matches(pair[1], 1 - i))
+                    || !contains(&s, &arcs, e, &pick.point)
+                {
+                    continue;
+                }
+                let mut todo = vec![e];
+                let mut chain = Set::new();
+                while let Some(k) = todo.pop() {
+                    if chain.insert(k) {
+                        todo.extend(
+                            edges
+                                .iter()
+                                .filter(|l| k.iter().any(|v| l.contains(v)))
+                                .copied(),
+                        );
+                    }
+                }
+                if found.replace(chain.clone()).is_some_and(|x| x != chain) {
+                    return Err("ambiguous named edge witness".into());
+                }
+            }
+        }
+        let chain = found.ok_or("no sharp chain with both named faces and witness")?;
+        if !selection.is_disjoint(&chain) {
+            return Err("duplicate named chain".into());
+        }
+        selection.extend(chain);
+    }
+    Ok(selection.into_iter().collect())
+}

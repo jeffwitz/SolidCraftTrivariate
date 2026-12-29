@@ -10,9 +10,10 @@ deletion, T3 or merge. No owner decision is needed for this stage.
 |---|---|---|
 | Classify edges and joints | Rational transport, exact dihedral signs, region ownership, landing constraints | Requires verified selected chains. A mixed-turn termination refuses |
 | Insert a layer | Least outer support closure or a joint minimum cut for outstanding caps, with vertex-link and separation checks | Creases follow both region IDs and the copy map. No new persistent CAD volumes |
-| Cylinders and multiple edits | Exact translated arc and angular sweep. Re-extract the changed boundary or prove independent edits on the source | No automatic host selection or reordering. Non-ruled supports refuse |
+| Cylinders and multiple edits | Exact translated arc and angular sweep. Re-extract the changed boundary or prove independent edits on the source | No operation reordering. Non-ruled supports refuse |
 | Triple corners | Exact stereographic sphere tiles on aligned triads with equal radii. Closed-span checks on both convex and reentrant joints | Triple bevels and mixed runouts refuse |
-| Place and certify | [Placement investigation](blockers/2026-12-29-layer-placement.md) now includes rational rounds and bevels, contact knots, oriented trace and strict closed-span Jacobian checks, with tangential repair on finished cells | Temporary view only. Global coverage and general history resolution remain open. No new FieldCraft route |
+| Place and certify | [Placement investigation](blockers/2026-12-29-layer-placement.md) now includes rational rounds and bevels, contact knots, oriented trace and strict closed-span Jacobian checks, with tangential repair on finished cells | Temporary view only. A universal proof of global coverage remains open |
+| Resolve SolidCraft selections | `FloorRound::analysis_layers` requires both owner names, support type, signed normal for planes and exact witness. In the 37 supplied exports, 34 STEP pairs passed the [independent shape checks](blockers/2026-12-29-layer-placement.md) | Box and cylinder features. Three explicit refusals. Only the optional FieldCraft review build may try these candidates. Default unchanged |
 
 
 **29 December 2026 · Capability · Shared operation constructors.**

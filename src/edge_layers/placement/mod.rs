@@ -18,7 +18,9 @@ mod cap;
 mod inset;
 mod profiles;
 mod relax;
+mod select;
 mod support;
+pub(crate) use select::{resolve, Seed};
 mod sweep;
 mod tensor;
 

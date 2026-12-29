@@ -67,3 +67,24 @@ with both measured Boolean differences zero. The other three refusals
 were the two mixed-turn runouts and the triple bevel. No blind or
 mechanical result is implied. The witness driver cannot substitute for
 persistent name verification. End-to-end host replay is a separate gate.
+
+## Named history replay
+
+Replaced the witness driver with SolidCraft 0.63 timeline exports from
+all 37 supplied scripts. For each, split the terminal finishes, build
+the sharp prefix with `Construction::plan`, then call
+`FloorRound::analysis_layers` in the same frame with a 4096-cell budget.
+The driver contains no edge indices and does not retry edited histories.
+For comparison use the STEP from the original full script, without the
+spline candidate. Check both shapes with OCCT, count the solids, then
+run and validate both Boolean cuts and integrate their volumes.
+
+All 32 examples constructed by the supplied prototype, plus the L pocket
+and complete rib foot, again yielded one valid solid and zero measured
+difference both ways. The two mixed-turn terminations and the triple
+bevel still refuse. The exact trace and Jacobian certificates are local.
+A successful STEP comparison does not imply a bound on local deviation
+for arbitrary inputs. In particular this is a public engineering replay,
+not a new coverage claim. The optional paired engine trial must still
+verify the live host and selected faces independently. Retain all earlier
+operators pending equivalent support for their full domains.

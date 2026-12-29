@@ -525,3 +525,42 @@ fn the_same_chart_closes_the_reentrant_octants() {
         assert_eq!(v.corners.len(), 12);
     }
 }
+
+#[test]
+fn resolve_real_timeline_owners_before_using_a_witness() {
+    use solidcraft_trivariate::section_patches::{
+        floor_history::FloorRound, solidcraft_columns::Construction,
+    };
+    let slot = include_str!("regressions/edge_layers/usinage_coins_R4_fond_R1.export.json");
+    let transverse =
+        include_str!("regressions/edge_layers/x_percage_horizontal_bord_R1.export.json");
+    let pocket = include_str!("regressions/poche_L_R1.export.json");
+    for (input, expected, feature) in [
+        (slot, 45, "feature-4"),
+        (transverse, 32, "feature-3"),
+        (pocket, 36, "feature-4"),
+    ] {
+        let (prefix, edit) = FloorRound::split(&parse(input).unwrap()).unwrap().unwrap();
+        let sharp = Construction::plan(&prefix).unwrap().build().unwrap();
+        let before = sharp.clone();
+        let candidate = edit.analysis_layers(&sharp, 128).unwrap();
+        assert_eq!(candidate.body.parents.len(), expected);
+        assert!(candidate.body.boundary_regions.iter().any(|r| r
+            .lineage
+            .field("operation_id")
+            .and_then(|k| k.text())
+            == Ok(feature)));
+        assert_eq!(sharp, before);
+    }
+    for broken in [
+        slot.replacen("F2:-x", "F1:-x", 1),
+        slot.replacen("F2:-x", "F2:+x", 1),
+        slot.replacen("F2:-x", "F2:unknown", 1),
+    ] {
+        let (prefix, edit) = FloorRound::split(&parse(&broken).unwrap())
+            .unwrap()
+            .unwrap();
+        let sharp = Construction::plan(&prefix).unwrap().build().unwrap();
+        assert!(edit.analysis_layers(&sharp, 128).is_err());
+    }
+}

@@ -57,6 +57,13 @@ impl Placement {
             });
         };
         if frame == ColumnFrame::default() {
+            if let Some((basis, section, local)) = edit.box_section(&body) {
+                if let Ok(mut placed) = Self::finish(&section, &local) {
+                    if basis.restore(&mut placed.body).is_some() {
+                        return Ok(placed);
+                    }
+                }
+            }
             return Self::finish(&body, edit);
         }
         let local = edit.in_frame(frame)?;

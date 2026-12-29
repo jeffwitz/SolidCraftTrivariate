@@ -9,6 +9,7 @@ use crate::{
     exact::{bezier::Q, vector::encode_homogeneous_q},
     json::{object, parse, Json},
 };
+pub(crate) use frame::BoxSection;
 pub use frame::ColumnFrame;
 use num_traits::{One, Signed, Zero};
 pub use separated::separated;

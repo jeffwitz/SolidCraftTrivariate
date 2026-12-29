@@ -55,12 +55,11 @@ including transition rings, never become editable design features.
    body in world space before physical evaluation. Parent parameters
    and singularity certificates are independent of this permutation.
 2. Keep the compact upright, connected floor and whole-edge operators
-   where available. For a single **open** selection around a profile,
-   identified by odd incidence at a generating side, try local placement
-   before reconstructing the whole section. On a closed selection try
-   the primary exact chart, then the local placement, before spending
-   the host budget on symmetry, clock and coalescing alternatives. The
-   original exhaustive constructor remains accessible if both fail.
+   where available. For a single selection of Cartesian uprights try
+   the primary exact chart, even on an open chain. If it cannot certify
+   the result, try local placement before spending the host budget on
+   symmetry, clock and coalescing alternatives. The original exhaustive
+   constructor remains accessible if both fail.
    All requests validate both supports and every pick.
    Failure on one path may try the other on the unchanged sharp source.
    It can never return the sharp body as a successful finished result.
@@ -110,6 +109,34 @@ including transition rings, never become editable design features.
 A proof of global injectivity for every possible arrangement, qualification
 of arbitrary curved supports and convergence of local stresses are outside
 these engineering checks. Do not remove the earlier APIs on this evidence.
+
+## Intrinsic section of prismatic tools
+
+The box command itself does not declare a sweep axis. Consider a separate
+section only when every active tool meets the original stock boundary in
+one common coordinate, is strictly inside in the other two, and the first
+operation selects uprights parallel to that coordinate. Keep a supplied
+cylinder direction. A second direction, a stock corner or an unsupported
+feature gives no preference. The normal comes from stock incidence. Use
+the longer in-plane dimension and distances to the walls for orientation,
+preserving handedness and allowing a negative entry direction.
+
+Check identity with an undisplaced sharp replay before trying another
+section. Permute names and witnesses with the dimensions and origins.
+Reflection uses the far support of each interval with exact terminating
+decimals. Restore control positions and preserve weights and parametric
+directions. If the alternate section, placement or restoration cannot be
+certified, try the original construction on the untouched sharp body.
+This trial neither replaces saved CAD features nor changes the default
+frame for a sharp solid.
+
+The generator compares signed prism volumes to the rectangular operation
+minus the triangular setbacks in 51 translated, rescaled and permuted
+histories. It covers both material senses, both entries, dimensions below
+a nanometre and stale owners. A single open round also checks the rational
+control nets under all 24 proper signed permutations. The compact
+constructor remains subject to its own coverage conditions. Open chains
+which cannot be rebuilt in the primary section still exercise local layers.
 
 ## Length edits and captured witnesses
 

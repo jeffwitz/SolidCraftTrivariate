@@ -4,6 +4,7 @@ pub(crate) mod affine_constraints;
 pub mod bezier;
 pub(crate) mod convex;
 pub(crate) mod enclosure;
+pub(crate) mod finite_decimal;
 pub mod frame;
 pub(crate) mod graph;
 pub(crate) mod integration;

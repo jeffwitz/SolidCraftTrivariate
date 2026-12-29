@@ -19,6 +19,85 @@ struct Extent {
     bounds: Bounds,
     direction: Option<usize>,
 }
+/// The incident stock faces define a sweep axis only when every active
+/// tool reaches that boundary along one common coordinate. Resolve a
+/// proper frame using the stock and tool extents, independent of picks.
+/// The preferred X direction follows the longer section side and starts
+/// from the nearer wall. Opposing entry faces have no preferred sign.
+pub(super) fn box_basis(input: &Json) -> Option<([usize; 3], [bool; 3])> {
+    // Determine incidence in the same integer unit as layout. A raw
+    // translation alone must never reintroduce a physical coordinate grid.
+    let (normalized, _) = units::normalize(input).ok()?;
+    let commands = normalized
+        .field("script")
+        .unwrap_or(&normalized)
+        .field("commands")
+        .ok()?
+        .items()
+        .ok()?;
+    let mut operands = Vec::new();
+    for command in commands {
+        let f = command.field("params").ok()?.field("feature").ok()?;
+        if f.field("suppressed").and_then(Json::bool) == Ok(true) {
+            continue;
+        }
+        let Extent {
+            bounds,
+            direction: None,
+        } = extent(command).ok()?
+        else {
+            return None;
+        };
+        operands.push(bounds);
+    }
+    let (stock, tools) = operands.split_first()?;
+    let mut normal = None;
+    let (mut lower, mut upper) = (false, false);
+    for bounds in tools {
+        let mut incident = None;
+        for (i, ([a, b], [lo, hi])) in bounds.iter().zip(stock).enumerate() {
+            if b < lo || a > hi {
+                return None;
+            }
+            if a <= lo || b >= hi {
+                if incident.replace(i).is_some() {
+                    return None;
+                }
+                lower |= a <= lo;
+                upper |= b >= hi;
+            }
+        }
+        let axis = incident?;
+        if normal
+            .replace(axis)
+            .is_some_and(|previous| previous != axis)
+        {
+            return None;
+        }
+    }
+    let z = normal?;
+    let (u, v) = ((z + 1) % 3, (z + 2) % 3);
+    let swap = operands
+        .iter()
+        .find_map(|p| {
+            let a = &p[u][1] - &p[u][0];
+            let b = &p[v][1] - &p[v][0];
+            (a != b).then_some(a < b)
+        })
+        .unwrap_or(false);
+    let (x, y) = if swap { (v, u) } else { (u, v) };
+    let flip_z = lower && !upper;
+    let flip_x = tools
+        .iter()
+        .find_map(|p| {
+            let a = &p[x][0] - &stock[x][0];
+            let b = &stock[x][1] - &p[x][1];
+            (a != b).then_some(a > b)
+        })
+        .unwrap_or(false);
+    Some(([x, y, z], [flip_x, swap ^ flip_x ^ flip_z, flip_z]))
+}
+
 fn extent(cmd: &Json) -> Result<Extent> {
     if cmd.field("command")?.text()? != "timeline.add" {
         return Err("expected timeline command");

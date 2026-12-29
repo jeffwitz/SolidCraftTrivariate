@@ -402,3 +402,6 @@ fn transforms_compact_faces_picks_and_geometry_in_the_same_frame() {
         }
     }
 }
+
+#[path = "uprights.rs"]
+mod uprights;

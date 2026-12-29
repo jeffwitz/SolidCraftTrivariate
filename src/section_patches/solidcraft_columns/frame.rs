@@ -137,3 +137,70 @@ pub(super) fn child<'a>(v: &'a mut Json, k: &str) -> Result<&'a mut Json> {
         .get_mut(k)
         .ok_or("incomplete command in transverse frame")
 }
+
+/// A tool entering a named stock face also has a sign. Reflections
+/// always come in a combination with determinant one. Use the original
+/// profile reader on an ephemeral script, never on a modified source.
+pub(crate) struct BoxSection {
+    pub(crate) order: [usize; 3],
+    pub(crate) flip: [bool; 3],
+}
+impl BoxSection {
+    pub(crate) fn read(input: &Json) -> Option<Self> {
+        let (order, flip) = separated::box_basis(input)?;
+        (order != [0, 1, 2] || flip != [false; 3]).then_some(Self { order, flip })
+    }
+
+    pub(crate) fn replay(&self, input: &Json) -> Result<Json> {
+        let mut local = input.clone();
+        let script = if input.field("script").is_ok() {
+            child(&mut local, "script")?
+        } else {
+            &mut local
+        };
+        let keys = ["length", "width", "height"];
+        for command in array(child(script, "commands")?)? {
+            let f = child(child(command, "params")?, "feature")?;
+            if f.field("suppressed").and_then(Json::bool) == Ok(true) {
+                continue;
+            }
+            let [a, b, c] = f.field("corner")?.items()? else {
+                return Err("expected box corner");
+            };
+            let mut corners = [a.clone(), b.clone(), c.clone()];
+            let sizes = [
+                f.field(keys[0])?.clone(),
+                f.field(keys[1])?.clone(),
+                f.field(keys[2])?.clone(),
+            ];
+            for (i, &world) in self.order.iter().enumerate() {
+                *child(f, keys[i])? = sizes[world].clone();
+                if self.flip[i] {
+                    let lo = raw_literal(&corners[world])?;
+                    let width = raw_literal(&sizes[world])?;
+                    let exact = crate::exact::finite_decimal::render(&(-lo - width))
+                        .ok_or("nondecimal signed extent")?;
+                    corners[world] = Json::Number(exact);
+                }
+            }
+            *child(f, "corner")? = Json::Array(self.order.map(|j| corners[j].clone()).to_vec());
+        }
+        Ok(local)
+    }
+
+    pub(crate) fn restore(&self, body: &mut WideNurbsBody) -> Option<()> {
+        for parent in &mut body.parents {
+            for h in &mut parent.controls {
+                let local = *h;
+                for (i, &world) in self.order.iter().enumerate() {
+                    h[world] = if self.flip[i] {
+                        local[i].checked_neg()?
+                    } else {
+                        local[i]
+                    };
+                }
+            }
+        }
+        Some(())
+    }
+}

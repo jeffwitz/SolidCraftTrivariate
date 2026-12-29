@@ -111,31 +111,29 @@ pub(crate) enum FirstPass {
 }
 
 impl FloorRound {
-    /// An open perimeter changes only part of an extrusion. On a closed
-    /// selection try the original section once. Defer alternative clocks
-    /// and frame symmetries until local placement also failed.
+    pub(super) fn profile_edges(&self, axis: usize) -> bool {
+        self.edits.first().is_some_and(|(_, picks)| {
+            picks.iter().all(|p| {
+                p.owners.len() == 1
+                    && p.faces
+                        .iter()
+                        .all(|f| plane(&f.1).is_some_and(|(a, _)| a != axis))
+            })
+        })
+    }
+
+    /// Try the primary compact section for any upright selection on one
+    /// generating side set. Alternative clocks and frame symmetries remain
+    /// behind local placement, regardless of perimeter closure.
     pub(crate) fn first_pass(&self, body: &WideNurbsBody) -> FirstPass {
         let [(finish, picks)] = self.edits.as_slice() else {
             return FirstPass::Compact;
         };
-        let mut odd = BTreeSet::new();
-        for p in picks {
-            if p.owners.len() != 1 {
-                return FirstPass::Compact;
-            }
-            for f in &p.faces {
-                if !plane(&f.1).is_some_and(|(a, _)| a < 2) {
-                    return FirstPass::Compact;
-                }
-                if !odd.insert(f) {
-                    odd.remove(f);
-                }
-            }
+        if !self.profile_edges(2) {
+            return FirstPass::Compact;
         }
-        if odd.is_empty() {
-            if let Ok(placed) = super::upright::build(body, &self.prefix, finish, picks, false) {
-                return FirstPass::Placed(placed);
-            }
+        if let Ok(placed) = super::upright::build(body, &self.prefix, finish, picks, false) {
+            return FirstPass::Placed(placed);
         }
         FirstPass::Local
     }

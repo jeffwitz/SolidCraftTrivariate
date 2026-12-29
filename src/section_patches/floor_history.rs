@@ -168,18 +168,59 @@ impl FloorRound {
         if frame != actual {
             return Err("finish and stock have different construction frames");
         }
-        let order = frame.local([0, 1, 2]);
+        Ok(self.rotate(frame.local([0, 1, 2]), [false; 3], prefix))
+    }
+
+    /// The original sharp body must match before trying an equivalent
+    /// profile in another frame. Failure leaves the ordinary route intact.
+    pub(crate) fn box_section(
+        &self,
+        body: &WideNurbsBody,
+    ) -> Option<(super::solidcraft_columns::BoxSection, WideNurbsBody, Self)> {
+        use super::{columns::placed_cells_wide, solidcraft_columns::BoxSection};
+        let axis = (0..3).find(|&axis| self.profile_edges(axis))?;
+        let basis = BoxSection::read(&self.prefix)?;
+        if basis.order[2] != axis {
+            return None;
+        }
+        let (original, contacts) = placed_cells_wide(&self.prefix, None).ok()?;
+        if &original.body != body || !contacts.is_empty() {
+            return None;
+        }
+        let prefix = basis.replay(&self.prefix).ok()?;
+        let (local, contacts) = placed_cells_wide(&prefix, None).ok()?;
+        if !contacts.is_empty() {
+            return None;
+        }
+        let edit = self.rotate(basis.order, basis.flip, prefix);
+        Some((basis, local.body, edit))
+    }
+
+    fn rotate(&self, order: [usize; 3], flip: [bool; 3], prefix: Json) -> Self {
         let mut edits = self.edits.clone();
         for p in edits.iter_mut().flat_map(|(_, picks)| picks) {
-            p.at = p.at.take().map(|world| frame.local(world));
+            p.at = p.at.take().map(|p| {
+                std::array::from_fn(|i| {
+                    let q = &p[order[i]];
+                    if flip[i] {
+                        -q
+                    } else {
+                        q.clone()
+                    }
+                })
+            });
             for (_, role) in &mut p.faces {
                 if let Some((axis, high)) = context::plane(role) {
                     let i = order.iter().position(|a| *a == axis).unwrap();
-                    *role = format!("{}{}", if high { '+' } else { '-' }, ["x", "y", "z"][i]);
+                    *role = format!(
+                        "{}{}",
+                        if high ^ flip[i] { '+' } else { '-' },
+                        ["x", "y", "z"][i]
+                    );
                 }
             }
         }
-        Ok(Self { prefix, edits })
+        Self { prefix, edits }
     }
     pub fn apply(&self, body: &WideNurbsBody) -> Result<WideNurbsBody> {
         use crate::edge_ops::rolling::{apply, Request};

@@ -1,6 +1,7 @@
 //! Host checks and inverse probes on the original parametric spans.
 //! Display triangles never contribute to a support or to quadrature.
 use super::*;
+mod seams;
 use integrate::{basis, Span};
 
 #[derive(Default)]

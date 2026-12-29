@@ -54,7 +54,7 @@ impl Span {
         Ok(s)
     }
     // Position and oriented area witnesses do not need an inverse Jacobian.
-    fn map(&self, uv: [Basis; 3]) -> Result<Sample> {
+    pub(super) fn map(&self, uv: [Basis; 3]) -> Result<Sample> {
         let mut values = vec![0.; self.ids.len()];
         let mut grad = vec![[0.; 3]; self.ids.len()];
         let mut total = 0.;
@@ -93,6 +93,7 @@ impl Span {
         Ok(Sample {
             values,
             grad,
+            jac,
             cof,
             det,
             x: std::array::from_fn(|i| self.origin[i] + x[i] / total),
@@ -102,6 +103,7 @@ impl Span {
 pub(super) struct Sample {
     pub values: Vec<f64>,
     pub grad: Vec<Vector>,
+    pub jac: Matrix,
     pub cof: Matrix,
     pub det: f64,
     pub x: Vector,

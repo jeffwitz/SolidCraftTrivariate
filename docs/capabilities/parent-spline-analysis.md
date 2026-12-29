@@ -256,9 +256,28 @@ algorithm inserts full-multiplicity knots at the ends of the prescription,
 then extra tangential and normal knots when grading is requested. CAD
 parents, face IDs and knot vectors are never overwritten.
 
-Select a Native volumes preset in
-the fork to opt a sharp part into this solver. Other sharp settings
-keep the column discretization. The adapter replays active terminal
+For other curved seams the paired adapter first attempts to resolve
+whole windows. On a failed face check, use only connected common edges
+of different host tags with the same operation owner. Pull boundary
+witnesses back to each candidate exposed span in the original parent.
+The two-dimensional Gauss–Newton projection is bounded by the local
+parameter box. It proposes a split only for distinct points with one
+constant tangent coordinate, strictly inside the window. Keep the
+station on a 48-bit dyadic grid. This resolution serves analysis
+indexing, never model quantisation. Diagonal, ambiguous or isolated
+point witnesses cannot establish a cut. Form the tensor product of the
+two ordered station lists, refusing more than 2^18 additional windows
+before committing a replacement. Preserve all parents and interfaces.
+Recheck orientation, area, vector area and first moment for every
+selected named face. A failed check after this attempt refuses the solve.
+The support solver inserts the required knots, while pressures integrate
+over the selected patches. There is no kinematic or pressure load on
+the unselected remainder. Exercise `parent_seams_in_both_tangents_are_local_and_verified`
+and the paired engine's curved-face seam test.
+
+In the paired fork, a transverse or spatial construction, a terminal
+edge edit or an explicit native grading preset selects this solver.
+Sharp vertical column settings keep their existing discretization. The adapter replays active terminal
 [fillets and chamfers](compact-floor-round.md) before applying support
 marks. The result gives the volume solver and one-sided singular
 vertices. Rebuild and replay the stored-step regressions in the fork

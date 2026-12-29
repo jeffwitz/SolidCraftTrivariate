@@ -17,8 +17,8 @@ const NON_DESIGN_TIMELINE_OMISSIONS: &[&str] = &["the Home view"];
 mod face_extrude;
 mod face_spline;
 mod fieldcraft_bridge;
-mod ribbon;
 mod preview;
+mod ribbon;
 mod simulation_workspace;
 
 struct Plugin;
@@ -50,7 +50,9 @@ impl Guest for Plugin {
             "extrude-active-sketch" => extrude_active_sketch(&params),
             "extrude-active-timeline" => extrude_active_timeline(),
             "build-recipe" => build_recipe(&params),
-            "publish-dimensions" | "refresh-dimensions" | "design-tree" => ribbon::simulation_command(&entry, &params),
+            "publish-dimensions" | "refresh-dimensions" | "design-tree" => {
+                ribbon::simulation_command(&entry, &params)
+            }
             entry if entry.starts_with("tree-") => ribbon::simulation_command(entry, &params),
             entry if entry.starts_with("simulation-") => ribbon::simulation_command(entry, &params),
             "fieldcraft-iga-solve-display" => fieldcraft_bridge::queue(&params),
@@ -148,7 +150,11 @@ fn snapshot_timeline(params: &Value) -> Result<String, PluginError> {
     let raw = commands::run("timeline.export_script", "{}")?;
     let export: Value = serde_json::from_str(&raw).map_err(|e| invalid("timeline", e))?;
     validate_timeline_export(&export)?;
-    let mut reply = if strict { json!({}) } else { save_snapshot(&export)? };
+    let mut reply = if strict {
+        json!({})
+    } else {
+        save_snapshot(&export)?
+    };
     if params["build_placed"] == false {
         return Ok(reply.to_string());
     }
@@ -157,7 +163,10 @@ fn snapshot_timeline(params: &Value) -> Result<String, PluginError> {
     {
         Ok(bundle) => {
             let data = bundle.publish()?;
-            reply.as_object_mut().unwrap().extend(data.as_object().unwrap().clone());
+            reply
+                .as_object_mut()
+                .unwrap()
+                .extend(data.as_object().unwrap().clone());
         }
         Err(e) if strict => return Err(invalid("native construction", e)),
         Err(reason) => {
@@ -195,7 +204,8 @@ fn build_column_timeline() -> Result<String, PluginError> {
     Ok(json!({
         "recipe": "columns.recipe.json", "body": "columns.body.json", "step": "columns.step",
         "parents": answer.body.parents.len(), "host_verified": false, "analysis_admitted": false
-    }).to_string())
+    })
+    .to_string())
 }
 
 fn save_snapshot(export: &Value) -> Result<Value, PluginError> {
@@ -211,7 +221,9 @@ fn save_snapshot(export: &Value) -> Result<Value, PluginError> {
     });
     let bytes = serde_json::to_vec_pretty(&output).map_err(|e| invalid("timeline", e))?;
     files::write_file(GRANT, SNAPSHOT_NAME, &bytes)?;
-    Ok(json!({"path": SNAPSHOT_NAME, "bytes": bytes.len(), "steps": output["steps"], "omitted": output["omitted"]}))
+    Ok(
+        json!({"path": SNAPSHOT_NAME, "bytes": bytes.len(), "steps": output["steps"], "omitted": output["omitted"]}),
+    )
 }
 
 fn set_sketch_stage(params: &Value, visible: bool) -> Result<String, PluginError> {
@@ -405,11 +417,16 @@ fn insert_result() -> Result<String, PluginError> {
 }
 
 fn next_feature_id(export: &Value) -> Result<u64, PluginError> {
-    export.pointer("/script/commands")
+    export
+        .pointer("/script/commands")
         .and_then(Value::as_array)
         .ok_or_else(|| invalid("timeline", "host export did not return script commands"))?
         .iter()
-        .filter_map(|command| command.pointer("/params/feature/id").and_then(Value::as_u64))
+        .filter_map(|command| {
+            command
+                .pointer("/params/feature/id")
+                .and_then(Value::as_u64)
+        })
         .max()
         .unwrap_or(0)
         .checked_add(1)

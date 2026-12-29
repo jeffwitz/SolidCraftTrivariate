@@ -12,19 +12,19 @@
 use super::*;
 #[path = "crossing.rs"]
 mod crossing;
-#[path = "simulation.rs"]
-mod simulation;
-#[path = "parameters.rs"]
-mod parameters;
 #[path = "design_tree.rs"]
 mod design_tree;
+#[path = "parameters.rs"]
+mod parameters;
+#[path = "simulation.rs"]
+mod simulation;
 pub(crate) use simulation::simulation_command;
 use solidcraft_trivariate::edge_ops::{EdgeOperation, RationalMeasure};
 use solidcraft_trivariate::section_patches::{
-    allocate_uuid, identity_json, identity_path, is_history, is_reference, reference_from_json,
-    reference_json, revision_path, verified_revision, BlindPocketRequest, CircularBlindPocket,
-    CornerTarget, EditEngine, FeatureReference, NativeFeature, PickResolver, PocketEntry, PocketFrame,
-    ThroughCut, ThroughCutRequest, TreatmentStep, REFERENCE_SCHEMA,
+    BlindPocketRequest, CircularBlindPocket, CornerTarget, EditEngine, FeatureReference,
+    NativeFeature, PickResolver, PocketEntry, PocketFrame, REFERENCE_SCHEMA, ThroughCut,
+    ThroughCutRequest, TreatmentStep, allocate_uuid, identity_json, identity_path, is_history,
+    is_reference, reference_from_json, reference_json, revision_path, verified_revision,
 };
 
 pub(super) struct SectionImport {
@@ -135,11 +135,15 @@ pub(crate) fn referenced_step(
 /// stored state reproduces the import's STEP data (operand check before
 /// any edit).
 pub(super) fn section_import(body: &str) -> Result<Option<SectionImport>, PluginError> {
-    Ok(checked_import(body, |f| f.body().export_step_split_edges().map(|s| (s, ())))?
-        .map(|(import, ())| import))
+    Ok(checked_import(body, |f| {
+        f.body().export_step_split_edges().map(|s| (s, ()))
+    })?
+    .map(|(import, ())| import))
 }
 
-pub(super) fn edge_import(body: &str) -> Result<Option<(SectionImport, PickResolver)>, PluginError> {
+pub(super) fn edge_import(
+    body: &str,
+) -> Result<Option<(SectionImport, PickResolver)>, PluginError> {
     checked_import(body, NativeFeature::step_and_pick_resolver)
 }
 
@@ -191,11 +195,14 @@ fn verified_import<T>(
             "the native sidecar revision does not reproduce the selected feature",
         ));
     }
-    Ok(Some((SectionImport {
-        feature_id: id,
-        feature: native,
-        reference,
-    }, context)))
+    Ok(Some((
+        SectionImport {
+            feature_id: id,
+            feature: native,
+            reference,
+        },
+        context,
+    )))
 }
 
 /// Authenticate that an explicitly selected current body is the native
@@ -429,7 +436,13 @@ pub(super) fn apply(
         })
         .collect::<Result<Vec<_>, PluginError>>()?;
     let mut operation = operation(entry, amount)?;
-    if let (EdgeOperation::Chamfer {setback_second_mm, .. }, Some(other)) = (&mut operation, second) {
+    if let (
+        EdgeOperation::Chamfer {
+            setback_second_mm, ..
+        },
+        Some(other),
+    ) = (&mut operation, second)
+    {
         *setback_second_mm = quantized(other)
             .ok_or_else(|| bad("distance2_mm", "Seconde distance hors précision."))?;
     }
@@ -470,7 +483,9 @@ pub(super) fn apply(
         json!({"treatment":r.treatment,"edit_engine":"native_topology_edit","partition_change":r.edit.partition_change.name(),"fallback_reason":null})
     } else if let Some(CornerAction::Section { step, upper, rails }) = local {
         let contour = step.contour.clone();
-        let r = feature.incident_edges(step, upper, rails).map_err(|e| refused(e))?;
+        let r = feature
+            .incident_edges(step, upper, rails)
+            .map_err(|e| refused(e))?;
         json!({"treatment":r.treatment,"edit_engine":"section_rebuild",
                "partition_change":"section_changed","fallback_reason":null,
                "contour":contour,"corner":true})
@@ -735,7 +750,10 @@ pub(crate) fn native_through_cut(
     };
     let depth = if through_all {
         if lateral_sketch(&frame) {
-            return Err(bad("through_all", "Pour une coupe latérale, indiquez une profondeur."));
+            return Err(bad(
+                "through_all",
+                "Pour une coupe latérale, indiquez une profondeur.",
+            ));
         }
         feature.section().height_mm().map_err(|e| bad("model", e))?
     } else {
@@ -1094,7 +1112,11 @@ fn engine_report(engine: &EditEngine) -> (&'static str, Option<String>) {
 
 enum CornerAction {
     Stock(String, Vec<String>, Option<bool>),
-    Section { step: TreatmentStep, upper: bool, rails: Vec<String> },
+    Section {
+        step: TreatmentStep,
+        upper: bool,
+        rails: Vec<String>,
+    },
 }
 
 /// A vertical rail and cap rails must resolve to the *same* sketch
@@ -1144,14 +1166,24 @@ fn stock_corner_pick(
     };
     if !crossed {
         let cap = cap_target(feature, resolver, &rails, false, false)?;
-        if cap.floor || cap.contour != contour || cap.entities.is_empty()
-            || cap.entities.iter().any(|e| !ids.contains(e)) {
-            return Err(bad("selection","Choisissez les arêtes d’un même sommet."));
+        if cap.floor
+            || cap.contour != contour
+            || cap.entities.is_empty()
+            || cap.entities.iter().any(|e| !ids.contains(e))
+        {
+            return Err(bad("selection", "Choisissez les arêtes d’un même sommet."));
         }
         let step = TreatmentStep {
-            contour, first: ids[0].clone(), second: ids[1].clone(), operation,
+            contour,
+            first: ids[0].clone(),
+            second: ids[1].clone(),
+            operation,
         };
-        return Ok(Some(CornerAction::Section { step, upper: cap.upper, rails: cap.entities }));
+        return Ok(Some(CornerAction::Section {
+            step,
+            upper: cap.upper,
+            rails: cap.entities,
+        }));
     }
     ids.sort();
     let cap = if rails.is_empty() {
@@ -1159,7 +1191,10 @@ fn stock_corner_pick(
     } else {
         let cap = cap_target(feature, resolver, &rails, false, false)?;
         if cap.floor || cap.contour != contour || cap.entities != ids {
-            return Err(bad("selection","Choisissez la verticale seule ou avec les deux arêtes du dessus ou du dessous qui rejoignent cet angle."));
+            return Err(bad(
+                "selection",
+                "Choisissez la verticale seule ou avec les deux arêtes du dessus ou du dessous qui rejoignent cet angle.",
+            ));
         }
         Some(cap.upper)
     };
@@ -1198,15 +1233,32 @@ fn cap_target(
                 upper: pick.upper,
                 floor: true,
             }
-        } else if let Some(contour)=resolver.transverse_opening(feature,*faces) {
+        } else if let Some(contour) = resolver.transverse_opening(feature, *faces) {
             if !whole_cap_contour {
-                return Err(bad("selection","Pour cette ouverture latérale, cochez « Traiter le contour entier ». Le traitement d’un tronçon isolé reste indisponible."));
+                return Err(bad(
+                    "selection",
+                    "Pour cette ouverture latérale, cochez « Traiter le contour entier ». Le traitement d’un tronçon isolé reste indisponible.",
+                ));
             }
-            let (_,cut)=feature.transverse_profile(contour).ok_or_else(||bad("selection","Profil latéral introuvable."))?;
-            if ![edge.start,edge.end].iter().all(|p|p.is_some_and(|v|cut.on_entry_plane(v))) || witness.is_some_and(|v|!cut.on_entry_plane(v)) {
-                return Err(bad("selection","Cette arête n’est plus dans le plan de l’ouverture sélectionnée."));
+            let (_, cut) = feature
+                .transverse_profile(contour)
+                .ok_or_else(|| bad("selection", "Profil latéral introuvable."))?;
+            if ![edge.start, edge.end]
+                .iter()
+                .all(|p| p.is_some_and(|v| cut.on_entry_plane(v)))
+                || witness.is_some_and(|v| !cut.on_entry_plane(v))
+            {
+                return Err(bad(
+                    "selection",
+                    "Cette arête n’est plus dans le plan de l’ouverture sélectionnée.",
+                ));
             }
-            CapTarget{entities:vec![],contour:contour.into(),upper:true,floor:false}
+            CapTarget {
+                entities: vec![],
+                contour: contour.into(),
+                upper: true,
+                floor: false,
+            }
         } else {
             let pick = resolver.resolve_cap(*faces).map_err(|e| {
                 bad("selection", format!("Sélectionnez une arête verticale, le contour d’une face d’extrémité ou le cercle du fond d’une poche native ({e})."))
@@ -1246,10 +1298,19 @@ fn cap_target(
     let missing = required.iter().filter(|e| !covered.contains(*e)).count();
     if missing > 0 && !whole_cap_contour {
         let picks: Vec<_> = covered.into_iter().collect();
-        let chain = feature.cap_chain(&target.contour, target.upper, &picks, tangent)
-            .map_err(|e| bad("selection", format!("Impossible de vérifier les raccords du contour ({e}).")))?;
+        let chain = feature
+            .cap_chain(&target.contour, target.upper, &picks, tangent)
+            .map_err(|e| {
+                bad(
+                    "selection",
+                    format!("Impossible de vérifier les raccords du contour ({e})."),
+                )
+            })?;
         if !chain.iter().all(|id| required.contains(id)) {
-            return Err(bad("selection", "Les identités des arêtes du contour sont ambiguës."));
+            return Err(bad(
+                "selection",
+                "Les identités des arêtes du contour sont ambiguës.",
+            ));
         }
         if chain.len() < required.len() {
             target.entities = chain;
@@ -1427,11 +1488,13 @@ mod tests {
             ensure_host_cut_fallback_allowed_from_inventory(&json!({"bodies":[]}), "target")
                 .is_err()
         );
-        assert!(ensure_host_cut_fallback_allowed_from_inventory(
-            &json!({"bodies":[{"body":"target"}]}),
-            "target"
-        )
-        .is_err());
+        assert!(
+            ensure_host_cut_fallback_allowed_from_inventory(
+                &json!({"bodies":[{"body":"target"}]}),
+                "target"
+            )
+            .is_err()
+        );
     }
 
     #[test]

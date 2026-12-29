@@ -16,7 +16,10 @@ class Pair(unittest.TestCase):
         temp = self.enterContext(tempfile.TemporaryDirectory())
         self.log = Path(temp) / 'fieldcraft.log'
         self.identity = dict(kernel='candidate', fieldcraft='fork', attempt='42-1')
-        self.lines = ['test suite::iga_native_1 ... ok', 'test suite::native_hex_2 ... ok',
+        self.lines = ['test paired_spline_parent_load ... ok',
+                      'test suite::iga_native_crossing_through_walls ... ok',
+                      'test suite::iga_native_crossing_wall_support ... ok',
+                      'test suite::native_hex_2 ... ok',
                       json.dumps(self.identity, sort_keys=True)]
         self.log.write_text('\n'.join(self.lines))
         self.result = dict(source=dict(dirty=False, head_commit='candidate'),
@@ -59,7 +62,9 @@ class Pair(unittest.TestCase):
                 patch.object(pair.subprocess, 'run') as command, patch('builtins.print'):
             pair.run()
             self.assertEqual(checked.call_count, 4)
-            build, tests, ignored = command.call_args_list
+            native, build, tests, ignored = command.call_args_list
+            self.assertIn('paired_splines', native.args[0])
+            self.assertEqual(native.kwargs['cwd'], Path('SolidCraftTrivariate/tools/column-elasticity'))
             self.assertIn('fieldcraft', build.args[0])
             self.assertIn('fieldcraft-cli', build.args[0])
             self.assertIn('--workspace', tests.args[0])

@@ -1,5 +1,7 @@
 //! Explicit, lossless intake for the optional layered-section operator.
+mod construct;
 mod frame;
+pub use construct::{Construction, Spatial};
 mod separated;
 use super::transverse_profile::decimals;
 use crate::{

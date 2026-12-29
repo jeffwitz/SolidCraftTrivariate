@@ -133,7 +133,10 @@ structural. The regularity of each half is unchanged by the direct
 coordinate permutation. FieldCraft separately checks the host volume,
 boundary, selected areas and analysis admissibility. A trimmed face
 that has no complete native cover refuses. Terminal finishes in this
-route and intersecting cylinders are outside the contract.
+separated route are outside the contract. An explicit call to
+`separated` continues to refuse a crossing. Placed host commands use the
+[operation dispatcher](operation-dispatch.md) so an absent separating
+plane can lead to the exact bore or synchronized profile constructor.
 
 Run `cargo test --test separated_sweeps` for two public histories,
 a crossing refusal, STEP serialization and 50 seeded cyclic rotations,

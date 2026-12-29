@@ -1,5 +1,6 @@
-//! Two independent sweeps with a certified common stock section.
-use super::{frame::child, *};
+//! Prefer a separating stock section. If explicitly enabled, try a
+//! spatial pair when the independent sweeps cannot be separated.
+use super::{construct::SpatialMethod, frame::child, *};
 use crate::{
     constraint_system::Ratio,
     incidence::Orientation,
@@ -9,6 +10,7 @@ use crate::{
     section_patches::columns::placed_cells_wide,
 };
 use num_traits::Zero;
+mod crossing;
 const DIMS: [&str; 3] = ["length", "width", "height"];
 type Bounds = [[Q; 2]; 3];
 
@@ -152,6 +154,10 @@ fn half(
 
 /// None delegates a conventional history to the single-frame builder.
 pub fn separated(input: &Json) -> Result<Option<WideNurbsBody>> {
+    Ok(mixed(input, false)?.map(|c| c.body))
+}
+
+pub(super) fn mixed(input: &Json, allow_cross: bool) -> Result<Option<Spatial>> {
     if !matches!(ColumnFrame::align(input), Err(frame::MIXED)) {
         return Ok(None);
     }
@@ -171,13 +177,23 @@ pub fn separated(input: &Json) -> Result<Option<WideNurbsBody>> {
     }
     let mut commands = vec![];
     let mut ids = BTreeSet::new();
+    let mut output = None;
     for cmd in all {
         let f = cmd.field("params")?.field("feature")?;
-        if f.field("suppressed").and_then(Json::bool) == Ok(true) {
-            continue;
-        }
         if !ids.insert(f.field("id")?.number::<u64>()?) {
             return Err("repeated feature identity");
+        }
+        if f.field("suppressed")?.bool()? {
+            continue;
+        }
+        if let Ok(names) = f.field("body_names") {
+            let [name] = names.items()? else {
+                return Err("ambiguous multi-frame output");
+            };
+            let name = name.text()?;
+            if name.trim().is_empty() || output.replace(name).is_some_and(|prior| prior != name) {
+                return Err("multi-frame operands must share a single body");
+            }
         }
         if !commands.is_empty() && !matches!(f.field("operation")?.text()?, "join" | "cut") {
             return Err("expected one stock and local edits");
@@ -192,7 +208,13 @@ pub fn separated(input: &Json) -> Result<Option<WideNurbsBody>> {
         .iter()
         .map(|cmd| extent(cmd))
         .collect::<Result<Vec<_>>>()?;
-    let (axis, at) = separator(&stock.bounds, &tools)?;
+    let (axis, at) = match separator(&stock.bounds, &tools) {
+        Ok(pair) => pair,
+        Err(_) if allow_cross => {
+            return crossing::build(&stock.bounds, &commands, &tools).map(Some)
+        }
+        Err(e) => return Err(e),
+    };
     let build = |side| half(input, &commands, &tools, &stock.bounds, axis, &at, side);
     let mut a = build(false)?;
     let mut b = build(true)?;
@@ -211,7 +233,10 @@ pub fn separated(input: &Json) -> Result<Option<WideNurbsBody>> {
     }
     a.validate_structure()?;
     a.validate_interface_orientation()?;
-    Ok(Some(a))
+    Ok(Some(Spatial {
+        body: a,
+        method: SpatialMethod::Separated,
+    }))
 }
 
 fn rename(b: &mut WideNurbsBody) {

@@ -27,7 +27,8 @@ similarity copies exercise predicates, they do not measure coverage.
 | Named upper stock edge, four pocket uprights, then a bottom round | Accepted | Paired replay checks the world-frame support, pressure and reaction |
 | Connected recess across two cap owners, separate recess depths and a cylindrical boss foot | Accepted | Exact support continuation, signed radial offset and common physical band heights |
 | Two separated Cartesian bore directions on a block or bracket | Accepted | A clear planar stock section and exact rational trace coverage join the two complexes |
-| Intersecting cylinders or an oblique drill | Refused | A separating stock plane cannot represent a curved spatial intersection |
+| Two perpendicular intersecting through cylinders inside a box | Accepted by [operation dispatch](operation-dispatch.md) | Exact equal-radius partition or synchronized profile graphs with distinct extrema |
+| Oblique drill or terminal edge edit across frames | Refused | No qualified spatial construction for this combination |
 | STEP alone as IGA input | Refused | Missing constructive history and trivariate maps |
 
 The earlier rolling, loading and frame branches were integrated in

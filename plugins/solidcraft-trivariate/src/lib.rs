@@ -113,48 +113,15 @@ fn validate_timeline_export(export: &Value) -> Result<(), PluginError> {
 fn build_placed_timeline() -> Result<String, PluginError> {
     use solidcraft_trivariate::{
         json::parse,
-        section_patches::{columns::placed_cells_wide, floor_history::FloorRound},
+        section_patches::solidcraft_columns::Construction,
     };
     let raw = commands::run("timeline.export_script", "{}")?;
     validate_timeline_export(&serde_json::from_str(&raw).map_err(|e| invalid("timeline", e))?)?;
     let export = parse(&raw).map_err(|e| invalid("timeline", e))?;
-    let split = FloorRound::split(&export).map_err(|e| invalid("finish history", e))?;
-    let source = split.as_ref().map_or(&export, |(prefix, _)| prefix);
-    use solidcraft_trivariate::section_patches::solidcraft_columns::{ColumnFrame, separated};
-    let finished = split.is_some();
-    let candidate = if let Some(body) =
-        separated(source).map_err(|e| invalid("separated columns", e))?
-    {
-        if finished {
-            return Err(invalid(
-                "finish history",
-                "expected one frame for named edges",
-            ));
-        }
-        body
-    } else {
-        let (frame, local) = ColumnFrame::align(source).map_err(|e| invalid("tool frame", e))?;
-        let (answer, contacts) =
-            placed_cells_wide(&local, None).map_err(|e| invalid("placed columns", e))?;
-        if !contacts.is_empty() {
-            return Err(invalid(
-                "placed columns",
-                "host review requires undisplaced contacts",
-            ));
-        }
-        let mut body = answer.body;
-        if let Some((_, edit)) = split {
-            if frame != ColumnFrame::default() {
-                return Err(invalid(
-                    "finish history",
-                    "expected world frame for named edges",
-                ));
-            }
-            body = edit.apply(&body).map_err(|e| invalid("edge finish", e))?;
-        }
-        frame.restore(&mut body);
-        body
-    };
+    let plan = Construction::plan(&export).map_err(|e| invalid("tool history", e))?;
+    let finished = matches!(&plan, Construction::Columns { finish: Some(_), .. });
+    let (route, bound) = plan.description();
+    let candidate = plan.build().map_err(|e| invalid("native construction", e))?;
     candidate
         .validate_interface_orientation()
         .map_err(|e| invalid("orientation", e))?;
@@ -168,6 +135,7 @@ fn build_placed_timeline() -> Result<String, PluginError> {
     Ok(json!({
         "timeline": "placed.timeline.json", "body": "placed.body.json", "step": "placed.step",
         "parents": candidate.parents.len(), "floor_finishes":finished,
+        "construction":route, "profile_bound_mm":bound,
         "host_verified": false, "analysis_admitted": false
     })
     .to_string())

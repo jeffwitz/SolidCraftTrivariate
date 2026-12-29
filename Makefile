@@ -67,6 +67,7 @@ check-fast: check-dev
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-fast-rust-subset -- python3 scripts/run_test_subset.py --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest tests/validation/fast-rust.json
 
 check-integration: check-fast
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-tool-intake -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test tool_intake public_
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-vertical-edge-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations vertical_edge_operation_sweep_t2 -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-edge-generality-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test edge_generality_sweep edge_generality_sweep_t2 -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-cap-plan -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test cap_plan_t2 cap_plan_t2 -- --exact
@@ -110,7 +111,7 @@ t3-rust:
 # on the presence of these executables in the worktree's release directory.
 .PHONY: t3-python-tools
 t3-python-tools:
-	cargo build --locked --offline --release --target-dir target --bins --example compiled_sweep --example physical-grid-cells --example solve_polynomial_native --example native_mechanics_witness --example fieldcraft_variant
+	cargo build --locked --offline --release --target-dir target --bins --example compiled_sweep --example physical-grid-cells --example solve_polynomial_native --example native_mechanics_witness --example fieldcraft_variant --example mixed_moments
 
 # The protected crossing imports the linked assembly only after building
 # both revisions. Check it before that work, not after a full replay.
@@ -123,6 +124,7 @@ t3-python-imports:
 	python3 -c 'from assembly_store import store; from elastic import assemble; from maps import affine_control, transforms; from space import Mesh, Space; from cross_connectivity import compare'
 
 t3-python: t3-python-tools
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 tests/references/verify_crossing_replay.py target/release/examples/mixed_moments
 	python3 -m unittest discover -s tests -v
 
 check-integration-plugin: check-native-plugin-policy

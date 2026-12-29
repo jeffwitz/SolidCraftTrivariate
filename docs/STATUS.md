@@ -1,18 +1,22 @@
 # Project status
 
-**29 December 2026 · Capability · Crossing routes retained.**
-[PR 387 integration](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52405763864)
-passed on c88ae8aa2. The signed, dedicated [C5 desktop study](capabilities/canonical-crossing.md#shared-desktop-reception-2026-12-21)
-and the [Rust transverse profile cut](capabilities/transverse-profile-cut.md#crossing-mixed-nurbs-sweeps)
-already cover intersecting closed contours with a through removal and a
-blind lateral removal. The four [mixed field regressions](results/mixed-separated-field.md#two-intersecting-cuts)
-reproduced from the archived sketches and job, with the saved body removed.
-This was a separate replay from the archived C5 desktop solve. The same
-lateral cut at full stock depth refused in both mixed variants. The
-[equal-radius through-bore construction](steinmetz.md) has its own
-contract. Neither route is called by the new FieldCraft separated-frame
-adapter. Its [crossing refusal](blockers/2026-12-29-crossing-bores.md) is
-specific to that path. No removal or change of solver.
+**29 December 2026 · Capability · Shared operation constructors.**
+See the [dispatch matrix](capabilities/operation-dispatch.md) before
+adding a constructor. Placed SolidCraft histories and native FieldCraft
+steps now share selection by operation, stock, profile and tool frame.
+The [original obstruction](blockers/2026-12-29-crossing-bores.md)
+still applies when specifically requesting two separated sweeps.
+
+| Operation | Verified path | Boundary of the result |
+|---|---|---|
+| Two crossing through bores | The exact equal-radius partition and the synchronized unequal-radius construction both reached FieldCraft `solve.run`. The two reactions were 1200 N. The cut bore surface was also selected and integrated separately | A box and an isolated Cartesian pair. Require a complete native trace cover. A profile enclosure does not bound the intersection location |
+| Two closed cubic contours | Rebuilt the [archived mixed job](results/mixed-separated-field.md#two-intersecting-cuts) without the saved body. Both field spaces at the original depth retain the frozen energies and dimensions on both grids, plain and rounded. The same operations at full depth also balance | The [signed C5 desktop job](capabilities/canonical-crossing.md#shared-desktop-reception-2026-12-21) remains a separate historical run. Arbitrary transverse spline sketches are not imported from the FieldCraft timeline |
+| Blind and through spline cuts under end pressure | The native parent solver balances 2400 N in both cases. The original blind CAD included two singular backing prisms. A disposable analysis copy reuses the section fan for those prisms. The saved CAD is unchanged | The initial blind parent solve refused before preparation. These are engineering checks on the plain piece under a different load from the archive. No local stress or convergence claim |
+
+The original [transverse edit](capabilities/transverse-profile-cut.md),
+[mixed construction](capabilities/mixed-sweep.md) and
+[orthogonal partition](steinmetz.md) remain available. No deletion, T3,
+T4 or merge. No owner decision is needed for these checks.
 
 **29 December 2026 · Capability · Paired native history and analysis.**
 [FieldCraft review 6](https://github.com/jeffwitz/fieldcraft/pull/6)
@@ -23,7 +27,7 @@ and the paired host review remain drafts. No release or merge.
 | Capability | Local verification | Limits |
 |---|---|---|
 | [Named edge edits](capabilities/rolling-edge-context.md) | Six exported histories solved by the engine, including a boss foot, a merged recess and vertical rounds before the floor | Exact admitted chains and signed faces only |
-| [Two tool directions](capabilities/solidcraft-column-timeline.md) | Loaded block and bracket, both with a support spanning the stock section. Two kernel tests include 50 poses | [Crossing bores](blockers/2026-12-29-crossing-bores.md) and oblique tools remain outside this route |
+| [Two tool directions](capabilities/solidcraft-column-timeline.md) | Loaded block and bracket, both with a support spanning the stock section. Two kernel tests include 50 poses | [Crossing bores](blockers/2026-12-29-crossing-bores.md) use the shared dispatcher. Oblique tools remain outside this route |
 | [Native supports and grading](capabilities/parent-spline-analysis.md) | Y bore with component supports and driven extension. At 8 mm the shoulder test gave 0.205840 N mm with 48,936 unknowns using E = 70,000 MPa and Poisson ratio 0.33 | Partial shoulders only. Keep the column mode for existing steps. No singular stress qualification |
 | [Module review](plans/2026-12-28-module-review.md) | 17 of 90 candidates retained by dependency checks. 73 could be disabled in limited build probes | No removal or archive tag. Approval required before retirement |
 
@@ -32,7 +36,7 @@ and seven public tests. Eighteen compact construction tests and 14
 engine checks including the heavy native steps passed. The SolidCraft
 adapter type-checked on wasm32. The first T2 stopped at import ordering. The local Cargo formatting
 check passed after sorting the re-export. The graphical interface and the hosted
-T3 and T4 were not exercised. The final Rust inventory has 243 test
+T3 and T4 were not exercised. The updated Rust inventory has 244 test
 targets and 74 examples across the four complete groups.
 
 **28 December 2026 · Capability · Native prescribed components.**

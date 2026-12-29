@@ -1,5 +1,14 @@
 # Crossing bores and solver migration
 
+**Partially resolved on 29 December.** The [shared dispatcher](../capabilities/operation-dispatch.md)
+now handles an isolated pair in box stock, including the public crossing.
+The original separated-only constructor retains its refusal. Two blind
+crossing floors, unproved tangencies and oblique tools remain outside this
+contract. The historical sketch and field replays are preserved. Keep
+the previous column solver until the separate migration checks below pass.
+
+## Original obstruction
+
 Capability. The signed single-frame route needs parallel cutters. The
 two-frame route needs an interior stock plane separating the cutter
 extents. Both checks reject the public crossing. The second rejection

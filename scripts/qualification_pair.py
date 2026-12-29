@@ -43,6 +43,11 @@ def run():
     meta = subprocess.check_output(['cargo', 'metadata', '--format-version', '1',
                                     '--no-deps', '--locked'], cwd=host)
     check_dependencies(json.loads(meta)['packages'], kernel)
+    # Exercise the original sketch pair directly in the same solver.
+    # A test attached only to the dependency is skipped by cargo --workspace.
+    subprocess.run(['cargo', 'test', '--locked', '--release', '--target-dir', '../../target',
+                    '--test', 'paired_splines'],
+                   cwd=kernel / 'tools/column-elasticity', check=True)
     common = ('--locked', '--profile', 'ci')
     # The fork's standalone build helper fetches a previously released kernel.
     # Here Cargo must link its sibling checkout from this very run.
@@ -70,7 +75,9 @@ def collect(verdict, log, identity, base):
     lines = log.read_text(errors='replace').splitlines()
     if not lines or lines[-1] != json.dumps(identity, sort_keys=True):
         raise ValueError('missing or mismatched FieldCraft completion')
-    for family in ('iga_native_', 'native_hex_'):
+    for family in ('paired_spline_parent_load', 'iga_native_crossing_through_walls',
+                   'iga_native_crossing_wall_support',
+                   'native_hex_'):
         if not any(line.startswith('test ') and family in line and line.endswith(' ... ok')
                    for line in lines):
             raise ValueError(f'no successful {family} test')

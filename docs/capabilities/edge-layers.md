@@ -382,3 +382,29 @@ trace, support and regularity checks on each placed instance.
 Use the transformed incidence and contact tests in `edge_layers` plus
 the exact extraction tests in the library. Do not extend host resource
 limits on account of polynomial degree.
+
+### Analytic STEP support for tapered walls
+
+On a single positive-weight span of the wide STEP view, two proposed
+circular sections can also define a right cone. Each endpoint tangent
+and chord specifies a section plane and a possible centre by the
+perpendicular bisector construction. Require coincident axis lines,
+nonzero section radii, a nonzero taper and a rational unit axis. Direct
+the axis towards increasing radius. No face label enters the test.
+
+For centre C, unit axis a and positive slope m, transform each
+homogeneous pole (P,W) to the radial vector P−CW−ha and the local
+homogeneous radius RW+mh, with h=a·(P−CW). A **single** common scale
+clears all denominators. Require strictly positive radius and the same
+angular hull margin as for a sphere. Check the full identity between
+the squared radial norm and squared radius by exact power products.
+The sign of the surface normal against the radial vector sets the STEP
+sense. Emit a CONICAL_SURFACE with the original rational trims only
+after these checks. All other cases keep the original spline.
+
+The regression covers 50 generated similarities and transpositions,
+including oblique axes and both taper signs. A perturbation confined
+to the interior must invalidate recognition even with both rims intact.
+For comparisons of coincident shells run each Boolean with pristine
+operands or enable OCCT non-destructive mode. The first subtraction
+can otherwise alter the tolerances of the inputs to the second.

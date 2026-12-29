@@ -1,11 +1,11 @@
-//! Exact spherical support of a regular single-span face. The rational
+//! Exact round support of a regular single-span face. The rational
 //! trim curves and oriented loops stay in the shared edge table.
 use super::{cartesian, coord, number, Writer};
 use crate::{
     boundary_shell::ShellFace,
     exact::{
         bezier::Q,
-        frame::{difference, Point3},
+        frame::{difference, normal_center, Point3},
         polynomial::rational_sqrt,
         tensor_jacobian::unit_sphere_identity,
         vector::{cross3_q, dot3_q},
@@ -15,47 +15,50 @@ use num_bigint::BigInt;
 use num_integer::Integer;
 use num_traits::{One, Signed, ToPrimitive, Zero};
 
-struct Sphere {
+mod cone;
+
+struct Round {
+    taper: Option<(Point3, Q)>,
     center: Point3,
     radius: Q,
     reference: Point3,
     agrees: bool,
 }
 
-fn support(face: &ShellFace<i128>) -> Option<Sphere> {
+fn point(h: [i128; 4]) -> Point3 {
+    std::array::from_fn(|a| Q::new(h[a].into(), h[3].into()))
+}
+
+fn supported_net(face: &ShellFace<i128>) -> bool {
     let [u, v] = face.degrees;
-    if u < 2
-        || v < 2
-        || face.knots.is_some()
-        || [u, v].iter().any(|&p| p > crate::exact::spline::MAX_DEGREE)
-        || face.controls.len() != (u + 1) * (v + 1)
-        || face.controls.iter().any(|h| h[3] <= 0)
-    {
+    u.min(v) > 0
+        && u.max(v) >= 2
+        && face.knots.is_none()
+        && u.max(v) <= crate::exact::spline::MAX_DEGREE
+        && face.controls.len() == (u + 1) * (v + 1)
+        && face.controls.iter().all(|h| h[3] > 0)
+}
+
+fn support(face: &ShellFace<i128>) -> Option<Round> {
+    let [u, v] = face.degrees;
+    if u.min(v) < 2 || !supported_net(face) {
         return None;
     }
-    let point = |i: usize| -> Point3 {
-        let p = face.controls[i];
-        std::array::from_fn(|a| Q::new(p[a].into(), p[3].into()))
-    };
+    let point = |i: usize| point(face.controls[i]);
     let p = point(0);
     let far = point(face.controls.len() - 1);
     let n = cross3_q(&difference(&point(v + 1), &p), &difference(&point(1), &p));
     // The centre must lie both on the normal line through p and on
     // the perpendicular bisector of the chord joining opposite corners.
     let chord = difference(&far, &p);
-    let d = dot3_q(&n, &chord);
-    if d.is_zero() {
-        return None;
-    }
-    let agrees = d.is_negative();
-    let t = dot3_q(&chord, &chord) / (&d + &d);
-    let center = std::array::from_fn(|i| &p[i] + &t * &n[i]);
+    let (center, agrees) = normal_center(&p, &n, &chord)?;
     let radial = difference(&p, &center);
     let r2 = dot3_q(&radial, &radial);
     let extent = difference(&far, &center);
     let reference = std::array::from_fn(|i| &radial[i] + &extent[i]);
     let radius = rational_sqrt(&r2)?;
-    let sphere = Sphere {
+    let sphere = Round {
+        taper: None,
         center,
         radius,
         reference,
@@ -64,7 +67,7 @@ fn support(face: &ShellFace<i128>) -> Option<Sphere> {
     sphere.proves(face).then_some(sphere)
 }
 
-impl Sphere {
+impl Round {
     fn proves(&self, face: &ShellFace<i128>) -> bool {
         // Scale all four components once. Individually normalising poles
         // changes the surface. The projected control hull must lie ahead
@@ -75,21 +78,43 @@ impl Sphere {
             .iter()
             .chain([&self.radius])
             .chain(&self.reference)
+            .chain(
+                self.taper
+                    .iter()
+                    .flat_map(|(axis, slope)| axis.iter().chain([slope])),
+            )
             .fold(BigInt::one(), |s, q| s.lcm(q.denom()));
         let z = |v: &Q| v.numer() * (&scale / v.denom());
         let c = self.center.each_ref().map(z);
         let r = z(&self.radius);
         let direction = self.reference.each_ref().map(z);
         let len2: BigInt = direction.iter().map(|t| t * t).sum();
+        let taper = self
+            .taper
+            .as_ref()
+            .map(|(a, s)| (a.each_ref().map(z), z(s), &scale * &scale));
         let mut net = Vec::with_capacity(face.controls.len());
         for h in &face.controls {
-            let q: [BigInt; 4] = std::array::from_fn(|i| {
+            let mut q: [BigInt; 4] = std::array::from_fn(|i| {
                 if i == 3 {
                     &r * h[3]
                 } else {
                     &scale * h[i] - &c[i] * h[3]
                 }
             });
+            if let Some((axis, slope, s2)) = &taper {
+                // In the cone frame replace the point by its orthogonal
+                // projection and R by R + height * tan(alpha). One scale
+                // cubed applies to the whole homogeneous net.
+                let height: BigInt = (0..3).map(|i| &q[i] * &axis[i]).sum();
+                for i in 0..3 {
+                    q[i] = &q[i] * s2 - &height * &axis[i];
+                }
+                q[3] = &q[3] * s2 + height * slope;
+                if !q[3].is_positive() {
+                    return false;
+                }
+            }
             let projection: BigInt = (0..3).map(|i| &direction[i] * &q[i]).sum();
             if !projection.is_positive() || (&projection * &projection) << 2 < &len2 * &q[3] * &q[3]
             {
@@ -107,7 +132,15 @@ impl Sphere {
         let k = (0..3).min_by_key(|&i| dir[i].abs())?;
         let mut base = std::array::from_fn(|_| Q::zero());
         base[k] = Q::one();
-        let normal = cross3_q(&base, dir);
+        let (normal, angle) = if let Some((axis, slope)) = &self.taper {
+            let angle = slope.to_f64()?.atan();
+            if !(angle > 0. && angle < std::f64::consts::FRAC_PI_2) {
+                return None;
+            }
+            (axis.clone(), Some(angle))
+        } else {
+            (cross3_q(&base, dir), None)
+        };
         let xyz = |v: &Point3| -> Option<[f64; 3]> {
             let p = [v[0].to_f64()?, v[1].to_f64()?, v[2].to_f64()?];
             p.iter().all(|x| x.is_finite()).then_some(p)
@@ -127,12 +160,19 @@ impl Sphere {
         let z = w.entity(format!("DIRECTION('',{axis})"));
         let x = w.entity(format!("DIRECTION('',{radial})"));
         let frame = w.entity(format!("AXIS2_PLACEMENT_3D('',#{origin},#{z},#{x})"));
+        if let Some(a) = angle {
+            return Some(w.entity(format!(
+                "CONICAL_SURFACE('',#{frame},{},{})",
+                number(r),
+                number(a)
+            )));
+        }
         Some(w.entity(format!("SPHERICAL_SURFACE('',#{frame},{})", number(r))))
     }
 }
 
 pub(super) fn write(w: &mut Writer, face: &ShellFace<i128>) -> Result<(usize, bool), &'static str> {
-    if let Some(s) = support(face) {
+    if let Some(s) = support(face).or_else(|| cone::support(face)) {
         if let Some(id) = s.emit(w) {
             return Ok((id, s.agrees));
         }

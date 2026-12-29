@@ -8,7 +8,7 @@ use crate::{
 use std::fmt::Write as _;
 mod rims;
 mod ruled;
-mod sphere;
+mod revolved;
 pub(crate) use rims::write as write_native_rims;
 
 /// Proleptic Gregorian UTC timestamp for the Part 21 exchange header.
@@ -320,7 +320,7 @@ pub(crate) fn write_wide(
     shell: &BoundaryShell<i128>,
     planes: &std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
 ) -> Result<String, &'static str> {
-    write_tensor_edges(shell, 0, planes, &[], false, [0; 3], sphere::write)
+    write_tensor_edges(shell, 0, planes, &[], false, [0; 3], revolved::write)
 }
 
 fn write_tensor_edges<C: ShellControl>(

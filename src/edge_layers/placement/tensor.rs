@@ -145,13 +145,7 @@ fn parent(id: usize, c: &Cell, p: &Profiles) -> Result<WideNurbsVolume> {
                 t[a].clone()
             }
         };
-        let mut h: H = from_fn(|_| Q::zero());
-        for (i, corner) in corners.iter().enumerate() {
-            let coeff = w(i, 0) * w(i, 1) * w(i, 2);
-            for k in 0..4 {
-                h[k] += &coeff * &corner[k];
-            }
-        }
+        let mut h = spline_tensor::trilinear(&corners, t);
         // Tensor Boolean sum of the shared edge corrections. Each
         // correction vanishes at both ends, so traces commute with
         // restriction and no neighbouring volume is repartitioned.

@@ -211,3 +211,36 @@ surface and analysis checks remain separate.
 
 Exercise the fast predicate with `cargo test --lib exact::regular::hull`.
 The same shared tensor restriction is used for bicubic surface bounds.
+
+### Intersecting contact bands
+
+Where a compact landing cannot accommodate all incidences of a convex
+star, continue directed contact stations across opposite edges of the
+sharp complex. This completion requires one setback, one profile,
+orthogonal cells with planar boundary nets and full selected creases.
+The remaining core width must be positive in every direction. Refuse an
+unresolved star, incompatible profile orientations, a nonpositive span,
+a missing owner, an unmatched face or an exhausted cell budget. A station
+exists only in the analysis copy. The original boundary owners persist.
+
+Write q = 0 on an inset station and q = 1 on its support. Each selected
+bevel retains q_i + q_j ≤ 1. Two such cuts share a mitre. Three retain the
+intersection tip (½, ½, ½) as well as the simplex at the origin. Cutting
+off the tip would be a different operation. Conforming quadrilaterals
+come from products and barycentric subdivisions on the active strata.
+
+For a round, lift the transverse triangle to a disk by the homogeneous
+map (x(1+y(1−y)/2), y(1+x), 1−x²y/2). On x+y=1 this has the circular
+trace (1−y², 2y, 1+y²) times the positive factor 1−y/2. Keep the two
+radial sides linear and transport the shared angular parameter through
+mitres. A three-way vertex needs a consistent order of the three support
+directions. Invert stereographic projection on its cap and extend the
+homogenized residual to degree seven, leaving the coordinate faces
+unchanged. All these restrictions are rational on the input support
+frame. The ordinary trace, sign and exterior accounting checks still
+apply. No fitted host facets enter the construction.
+
+The regression for meeting bevels checks the analytical intersection
+volume on 50 seeded transformed operands. The round test checks exact
+radii across a mitre and spherical cap under a rational rotation,
+translation and scaling. These are engineering checks.

@@ -16,7 +16,7 @@ pub(super) struct Tube {
 pub(super) fn xyz(h: &H) -> Point3 {
     from_fn(|i| &h[i] / &h[3])
 }
-fn unit(v: Point3) -> Result<Point3> {
+pub(super) fn unit(v: Point3) -> Result<Point3> {
     poly::rational_sqrt(&dot(&v, &v))
         .filter(|x| !x.is_zero())
         .map(|w| mul(&v, &w.recip()))

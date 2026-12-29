@@ -22,6 +22,7 @@ mod runout;
 mod select;
 mod support;
 pub(crate) use select::{resolve, Seed};
+mod stations;
 mod sweep;
 mod tensor;
 
@@ -95,7 +96,7 @@ pub fn fit_separated(
     sets: &[FinishSet<'_>],
     budget: usize,
 ) -> std::result::Result<FittedView, String> {
-    let mut stock = Stock::new(source, budget)?;
+    let stock = Stock::new(source, budget)?;
     let mut specs = Map::new();
     for set in sets {
         let r = rational(set.size);
@@ -120,6 +121,27 @@ pub fn fit_separated(
     if sets.len() > 1 {
         stock.separate(sets)?;
     }
+    match compact(source, stock, &specs, &r, budget) {
+        Ok(v) => Ok(v),
+        Err(first) if sets.len() == 1 => {
+            let sharp = Stock::new(source, budget)?;
+            if specs.keys().all(|e| sharp.view.turns[e] == Turn::Convex) && sharp.tubes.is_empty() {
+                return stations::place(&sharp, source, &specs, &r, budget)
+                    .map_err(|why| format!("{first}, station closure: {why}"));
+            }
+            Err(first)
+        }
+        Err(first) => Err(first),
+    }
+}
+
+fn compact(
+    source: &WideNurbsBody,
+    mut stock: Stock,
+    specs: &Map<Edge, (Q, Finish)>,
+    r: &Q,
+    budget: usize,
+) -> std::result::Result<FittedView, String> {
     let mut ancestry: Map<_, _> = specs.keys().map(|&e| (e, e)).collect();
     let mut layers = 0;
     loop {
@@ -130,12 +152,12 @@ pub fn fit_separated(
             return Err("inset cell budget exceeded".into());
         }
         if plan.sheet.is_empty() {
-            let mut profiles = profiles::Profiles::new(&stock, &plan, &ancestry, &specs)?;
-            runout::align(&stock, &plan, &mut profiles, &r)?;
+            let mut profiles = profiles::Profiles::new(&stock, &plan, &ancestry, specs)?;
+            runout::align(&stock, &plan, &mut profiles, r)?;
             let mut parents = tensor::parents(&stock, &profiles)?;
             if profiles.charts.is_empty()
                 && stock.tubes.is_empty()
-                && relax::improve(&stock, &plan, &mut profiles, &parents, &r)?
+                && relax::improve(&stock, &plan, &mut profiles, &parents, r)?
             {
                 profiles.check(&stock)?;
                 parents = tensor::parents(&stock, &profiles)?;
@@ -148,7 +170,7 @@ pub fn fit_separated(
         if layers >= specs.len() + 1 {
             return Err("unsettled sharp layer plan".into());
         }
-        stock = inset::insert(stock, plan, &r, &mut ancestry)?;
+        stock = inset::insert(stock, plan, r, &mut ancestry)?;
         layers += 1;
     }
 }

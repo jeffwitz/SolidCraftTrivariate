@@ -65,3 +65,25 @@ impl PlanarFrame {
         cross3_q(&self.first, &self.second)
     }
 }
+
+/// Barycentre of the face of a simplex containing the root and a subset
+/// of its other vertices, numbered by skipping the root.
+pub(crate) fn simplex(vertices: &[Point3], root: usize, bits: usize) -> Point3 {
+    let mut sum = vertices[root].clone();
+    let mut n = 1;
+    for (i, p) in vertices
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| *i != root)
+        .map(|(_, p)| p)
+        .enumerate()
+    {
+        if bits & (1 << i) != 0 {
+            for k in 0..3 {
+                sum[k] += &p[k];
+            }
+            n += 1;
+        }
+    }
+    sum.map(|x| x / Q::from_integer(n.into()))
+}

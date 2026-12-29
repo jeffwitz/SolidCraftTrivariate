@@ -71,12 +71,33 @@ pub(super) fn finish(
     layers: usize,
     ancestry: &Map<Edge, Edge>,
 ) -> std::result::Result<FittedView, String> {
+    collect(&s.view.cells, source, parents, layers, |q, region| {
+        let Some(&j) = s.view.regions.get(&key(q)) else {
+            return Ok(None);
+        };
+        let patches = regions(q, region, p)?
+            .into_iter()
+            .map(|(r, e, c)| (r, e.map(|k| ancestry[&k]), c))
+            .collect();
+        Ok(Some((j, patches)))
+    })
+}
+
+pub(super) type Patch = (BoundaryRegion, Option<Edge>, Option<usize>);
+
+pub(super) fn collect(
+    cells: &[Cell],
+    source: &WideNurbsBody,
+    parents: Vec<WideNurbsVolume>,
+    layers: usize,
+    exterior: impl Fn(Face, BoundaryRegion) -> Result<Option<(usize, Vec<Patch>)>>,
+) -> std::result::Result<FittedView, String> {
     let mut boundary_regions = vec![];
     let mut interfaces = vec![];
     let mut origins = vec![];
     let mut pending = Map::new();
     let mut corners = Map::new();
-    for (i, c) in s.view.cells.iter().enumerate() {
+    for (i, c) in cells.iter().enumerate() {
         for side in 0..6 {
             let q = patch(*c, side);
             let f = key(q);
@@ -86,9 +107,8 @@ pub(super) fn finish(
                 upper: side % 2 == 1,
                 domain: [[Ratio::zero(), Ratio::one()]; 2],
             };
-            if let Some(&j) = s.view.regions.get(&f) {
-                for (region, rail, corner) in regions(q, region, p)? {
-                    let rail = rail.map(|k| ancestry[&k]);
+            if let Some((j, patches)) = exterior(q, region.clone())? {
+                for (region, rail, corner) in patches {
                     let mut tag = source.boundary_regions[j].clone();
                     if let Some(v) = corner {
                         corners.insert(origins.len(), v);

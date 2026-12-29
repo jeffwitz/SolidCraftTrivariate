@@ -345,7 +345,7 @@ fn a_failed_placement_never_returns_a_partial_body() {
             12
         )
         .unwrap_err()
-        .contains("corner"));
+        .contains("budget"));
         assert_eq!(b, before);
     }
 }
@@ -626,5 +626,127 @@ fn tangent_endings_only_allow_the_named_simple_vertices() {
                     .all(|t| *t == Ratio::zero() || *t == Ratio::one()));
             }
         }
+    }
+}
+
+#[path = "references/planar_volume.rs"]
+mod planar_volume;
+
+#[test]
+fn three_bevels_preserve_the_intersection_of_the_three_half_spaces() {
+    use solidcraft_trivariate::{
+        exact::bezier::Q,
+        section_patches::{floor_history::FloorRound, solidcraft_columns::Construction},
+    };
+    let input = include_str!("regressions/edge_layers/y_trois_chanfreins_un_coin.export.json");
+    let (prefix, edit) = FloorRound::split(&parse(input).unwrap()).unwrap().unwrap();
+    let sharp = Construction::plan(&prefix).unwrap().build().unwrap();
+    let v = edit.analysis_layers(&sharp, 64).unwrap();
+    assert_eq!(
+        planar_volume::volume(&v.body),
+        Q::from_integer(39726.into())
+    );
+    let mut seed = 0xa39cae50_u64;
+    let mut next = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        i128::from(seed >> 32)
+    };
+    for n in 0..50 {
+        let scale = 1 + next() % 5;
+        let lengths = [1 + next() % 8, 1 + next() % 8, 1 + next() % 8];
+        let mut b = body(BOX);
+        for p in &mut b.parents[0].controls {
+            for j in 0..3 {
+                p[j] *= lengths[j];
+            }
+        }
+        let b = moved(b, scale, next() % 50 - 25, n);
+        let before = b.clone();
+        let k = (next() % 8) as usize;
+        let edges = [1, 2, 4].map(|d| [k, k ^ d]);
+        let r = 1 + next() % 7;
+        let v = fit(
+            &b,
+            &edges,
+            Finish::Bevel,
+            Ratio::new(r * scale, 1).unwrap(),
+            64,
+        )
+        .unwrap();
+        let [x, y, z] = [60 * lengths[0], 40 * lengths[1], 30 * lengths[2]];
+        // Pair overlaps have volume r^3/3 each. Triple overlap is r^3/4.
+        let four = 4 * x * y * z - 2 * r * r * (x + y + z) + 3 * r.pow(3);
+        assert_eq!(
+            planar_volume::volume(&v.body),
+            Q::new((four * scale.pow(3)).into(), 4.into())
+        );
+        assert!(v.corners.is_empty() && v.singular_vertices.is_empty());
+        assert_eq!(b, before);
+    }
+}
+
+#[test]
+fn mitres_join_a_three_way_round_with_a_common_oriented_arc() {
+    use solidcraft_trivariate::exact::bezier::Q;
+    let q = |i: i128| Q::from_integer(i.into());
+    let edges = [[0, 1], [0, 2], [1, 3], [1, 5], [2, 6]];
+    for (rotation, scale, d) in [(0, 1, 0), (2, 3, -49)] {
+        let b = moved(body(BOX), scale, d, rotation);
+        let vm = fit(
+            &b,
+            &edges,
+            Finish::Round,
+            Ratio::new(3 * scale, 1).unwrap(),
+            256,
+        )
+        .unwrap();
+        assert_eq!(vm.corners.len(), 3);
+        assert!(vm.singular_vertices.is_empty());
+        let mut count = 0;
+        for (i, (_, edge)) in vm.origins.iter().enumerate() {
+            let spherical = vm.corners.contains_key(&i);
+            if edge.is_none() && !spherical {
+                continue;
+            }
+            let g = &vm.body.boundary_regions[i].region;
+            let p = vm
+                .body
+                .parents
+                .iter()
+                .find(|p| p.id == g.parent_id)
+                .unwrap();
+            let mut t = [Ratio::new(3, 7).unwrap(); 3];
+            t[g.axis] = if g.upper { Ratio::one() } else { Ratio::zero() };
+            let [u, v, w] = p.evaluate(t).unwrap().point;
+            let a = (u - q(d)) / q(scale);
+            let b = (v + q(d)) / q(scale);
+            let mut x = [
+                (&a * q(3) + &b * q(4)) / q(5),
+                (b * q(3) - a * q(4)) / q(5),
+                (w - q(2 * d)) / q(scale),
+            ];
+            x.rotate_right(rotation);
+            let mut dd = Vec::new();
+            for (p, length) in x.into_iter().zip([60, 40, 30]) {
+                let t = p.clone().min(q(length) - p);
+                assert!(t >= q(0));
+                if t < q(3) {
+                    dd.push((q(3) - t).pow(2));
+                }
+            }
+            if spherical {
+                assert_eq!(dd.len(), 3);
+                assert_eq!(dd.iter().sum::<Q>(), q(9));
+            } else {
+                // In the mitre overlap the other cylinder can also be close.
+                // At least one exact support pair must give the nominal radius.
+                assert!(dd
+                    .iter()
+                    .enumerate()
+                    .any(|(i, a)| dd[i + 1..].iter().any(|b| a + b == q(9))));
+            }
+            count += 1;
+        }
+        assert!(count > vm.corners.len());
     }
 }

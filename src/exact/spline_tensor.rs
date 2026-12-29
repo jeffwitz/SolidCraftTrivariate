@@ -226,3 +226,23 @@ pub(crate) fn join_uniform_c1<const N: usize>(
         Ok(out)
     })
 }
+
+/// Evaluate a multilinear control net with corner bits in xyz order.
+pub(crate) fn trilinear<const N: usize>(corners: &[[Q; N]; 8], t: [&Q; 3]) -> [Q; N] {
+    use num_traits::{One, Zero};
+    let mut point = std::array::from_fn(|_| Q::zero());
+    for (i, p) in corners.iter().enumerate() {
+        let w = |a: usize| {
+            if i & (1 << a) == 0 {
+                Q::one() - t[a]
+            } else {
+                t[a].clone()
+            }
+        };
+        let c = w(0) * w(1) * w(2);
+        for j in 0..N {
+            point[j] += &c * &p[j];
+        }
+    }
+    point
+}

@@ -333,3 +333,29 @@ sufficient for its quartic defect. This parameterization may change
 calculation coordinates. Every emitted net must still fit signed
 128-bit storage, agree across complete interfaces and pass the
 original closed-span checks.
+
+### STEP surface identity
+
+The wide exchange writer can expose a spherical face to other kernels
+without changing any trivariate, trim curve or edge use. This applies to
+positive-weight, single-span faces with rational centre and radius whose
+control hull fits one regular spherical chart. Intersect the endpoint
+normal with the opposite-corner bisector to get a candidate. Clear one
+common denominator including both chord endpoints' radial sum. Require
+the exact polynomial identity
+`sum((X_i - C_i W)^2) = R^2 W^2` on the **whole** homogeneous net by
+the shared integer product evaluator. The radial sum defines the chart
+reference. A half-radius separating plane perpendicular to it excludes
+both poles and the rear seam. Orient the surface by the endpoint normal
+relative to the radial direction, reversing the STEP sense for an inward
+patch. Keep the original rational B-spline on any unresolved predicate.
+The usual STEP decimal conversion still applies. No fit or new tolerance
+is involved.
+
+The orientation test uses 50 translated, rescaled and axis-permuted
+positive cases with both parameter orders. An interior pole perturbation,
+a degenerate endpoint tangent, nonpositive weights and a patch outside
+the safe chart retain the spline. The two mixed-chamber regressions
+exercise the real writer after placement and a similarity. Compare the
+resulting trimmed shell with independently generated CAD, including
+both directed cuts.

@@ -274,6 +274,37 @@ fn binomial_rows(d: [usize; 3]) -> [Vec<BigInt>; 3] {
     d.map(|n| (0..=n).map(|k| binomial(n, k)).collect())
 }
 
+/// Check X² + Y² + Z² = W² identically on a homogeneous tensor net.
+/// Apply the same binomial scaling and exact power products as for
+/// the determinant. All components must use a common homogeneous scale.
+pub(crate) fn unit_sphere_identity(
+    degrees: [usize; 3],
+    net: &[[BigInt; 4]],
+) -> Result<bool, &'static str> {
+    if coefficient_count(degrees)? != net.len() {
+        return Err("invalid unit-sphere net");
+    }
+    let out = degrees.map(|n| n.saturating_mul(2));
+    let mut defect = vec![BigInt::zero(); coefficient_count(out)?];
+    let weights = binomial_rows(degrees);
+    for a in 0..4 {
+        let mut values = Vec::with_capacity(net.len());
+        for_each_index(degrees, |[i, j, k]| {
+            values.push(&weights[0][i] * &weights[1][j] * &weights[2][k] * &net[values.len()][a]);
+        });
+        change_basis(&mut values, degrees, false);
+        let mut terms = IntegerTerms::new();
+        for_each_index(degrees, |index| {
+            let v = std::mem::take(&mut values[flat(index, degrees)]);
+            if !v.is_zero() {
+                terms.push((index, v));
+            }
+        });
+        accumulate_product(&mut defect, out, &terms, &terms, a < 3);
+    }
+    Ok(defect.iter().all(Zero::is_zero))
+}
+
 /// Axis by axis, expand t^i (1-t)^(n-i) in powers. The triangular
 /// transform has entries (-1)^(j-i) C(n-i,j-i) for j >= i. Its inverse
 /// uses the same Pascal additions with all signs positive. Keep the full

@@ -1064,7 +1064,8 @@ fn plane_presentation<C: crate::boundary_shell::ShellControl>(
 
 impl super::WideNurbsBody {
     /// Export the unmodified native split shell with cap grouping. Retain
-    /// individual ruled surfaces, without rim fitting or analytic compaction.
+    /// individual trim loops and replace single-span spherical supports only
+    /// after a whole-net identity and an interior chart check.
     pub fn export_step_wide(&self) -> Result<String> {
         self.validate_structure().map_err(str::to_owned)?;
         self.validate_interface_orientation()

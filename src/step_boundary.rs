@@ -8,6 +8,7 @@ use crate::{
 use std::fmt::Write as _;
 mod rims;
 mod ruled;
+mod sphere;
 pub(crate) use rims::write as write_native_rims;
 
 /// Proleptic Gregorian UTC timestamp for the Part 21 exchange header.
@@ -311,7 +312,7 @@ fn write_edges(
         degrees,
         share_points,
         local_origin,
-        |w, f| surface_entity(w, f, compact),
+        |w, f| surface_entity(w, f, compact).map(|id| (id, true)),
     )
 }
 
@@ -319,7 +320,7 @@ pub(crate) fn write_wide(
     shell: &BoundaryShell<i128>,
     planes: &std::collections::BTreeMap<usize, crate::host_planar_faces::PlanePresentation>,
 ) -> Result<String, &'static str> {
-    write_tensor_edges(shell, 0, planes, &[], false, [0; 3], spline_surface)
+    write_tensor_edges(shell, 0, planes, &[], false, [0; 3], sphere::write)
 }
 
 fn write_tensor_edges<C: ShellControl>(
@@ -329,7 +330,10 @@ fn write_tensor_edges<C: ShellControl>(
     degrees: &[Option<usize>],
     share_points: bool,
     local_origin: [i64; 3],
-    surface: impl Fn(&mut Writer, &crate::boundary_shell::ShellFace<C>) -> Result<usize, &'static str>,
+    surface: impl Fn(
+        &mut Writer,
+        &crate::boundary_shell::ShellFace<C>,
+    ) -> Result<(usize, bool), &'static str>,
 ) -> Result<String, &'static str> {
     let mut w = Writer {
         shared: share_points.then(std::collections::BTreeMap::new),
@@ -367,7 +371,7 @@ fn write_tensor_edges<C: ShellControl>(
         // The oriented void wrapper reverses an independently outward-facing
         // closed shell. Source loops are already outward from the material.
         let reverse = is_void[face_index];
-        let same_sense = face.same_sense ^ reverse;
+        let mut same_sense = face.same_sense ^ reverse;
         if face.loop_edges.len() < 3 {
             return Err("invalid_boundary_loop");
         }
@@ -434,7 +438,9 @@ fn write_tensor_edges<C: ShellControl>(
             ));
             w.entity(format!("PLANE('',#{placement})"))
         } else {
-            surface(&mut w, face)?
+            let (support, agrees) = surface(&mut w, face)?;
+            same_sense ^= !agrees;
+            support
         };
         let label = step_text(&format!("{}:{}:{}", face.feature, face.block, face.side));
         face_refs.push(w.entity(format!(

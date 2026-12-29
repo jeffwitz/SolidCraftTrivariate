@@ -110,6 +110,11 @@ fn mixed_round_joints_cover_every_original_rail_on_both_sides() {
         assert_eq!(edges.len(), 4);
         assert!(view.singular_vertices.is_empty());
         assert!(!view.corners.is_empty());
+        // The chord endpoints have denominators independent of the centre
+        // and radius. A truncated chart axis silently loses spherical faces.
+        let step = view.body.export_step_wide().unwrap();
+        let patches = step.matches("SPHERICAL_SURFACE").count();
+        assert!(patches > 0);
         // The spherical shell must not require the homogeneous
         // extension used inside a solid octant.
         assert_eq!(
@@ -125,6 +130,14 @@ fn mixed_round_joints_cover_every_original_rail_on_both_sides() {
         )
         .unwrap();
         assert_eq!(next.corners.len(), view.corners.len());
+        assert_eq!(
+            next.body
+                .export_step_wide()
+                .unwrap()
+                .matches("SPHERICAL_SURFACE")
+                .count(),
+            patches
+        );
         assert_eq!(next.body.interfaces.len(), view.body.interfaces.len());
     }
 }

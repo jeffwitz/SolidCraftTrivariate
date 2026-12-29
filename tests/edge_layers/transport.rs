@@ -203,3 +203,66 @@ fn rejected_transport_does_not_change_the_source() {
         assert_eq!(v.to_string(), before);
     }
 }
+
+#[test]
+fn crossed_blind_floors_and_passage_into_a_through_void() {
+    for (raw, volume) in [
+        (
+            include_str!("../regressions/edge_layers/crossing_blind_finished.export.json"),
+            62416.306848628,
+        ),
+        (
+            include_str!("../regressions/edge_layers/crossing_hidden_finished.export.json"),
+            59537.20363998,
+        ),
+        (
+            include_str!("../regressions/edge_layers/crossing_coincident_pole.export.json"),
+            60011.532970636,
+        ),
+    ] {
+        let input = parse(raw).unwrap();
+        let p = Construction::plan(&input).unwrap();
+        let (_, bound) = p.description();
+        assert!(bound.is_some());
+        let placed = p.place().unwrap();
+        assert_eq!(placed.route, FinishRoute::Layers);
+        placed.body.validate_interface_orientation().unwrap();
+        placed.body.validate_structure().unwrap();
+        let v = measured(&placed.body);
+        assert!((v - volume).abs() < volume * 2e-8, "{v} vs {volume}");
+    }
+}
+
+#[test]
+fn shared_pole_is_distinct_from_external_tangency() {
+    let src = include_str!("../regressions/h_croises.export.json");
+    // Previously grouped with exterior tangencies in tool_intake. The two
+    // walls open to the same side of this pole. Integrate their overlap in
+    // transverse slices, with x=10t²-4 to remove the square root at -4.
+    let f = |i: usize| {
+        let t = i as f64 / 4096.;
+        let x = 10. * t * t - 4.;
+        80. * t * (6. - x) * ((6. + x) * (4. + x)).sqrt()
+    };
+    let overlap = (0..=4096)
+        .map(|i| {
+            f(i) * if i == 0 || i == 4096 {
+                1.
+            } else if i % 2 == 0 {
+                2.
+            } else {
+                4.
+            }
+        })
+        .sum::<f64>()
+        / (3. * 4096.);
+    let volume = 60. * 40. * 30. - PI * (6. * 6. * 40. + 5. * 5. * 30.) + overlap;
+    for x in ["31.0", "29.0"] {
+        let text = src.replace("[30.0,20.0,0.0]", &format!("[{x},20.0,0.0]"));
+        let p = Construction::plan(&parse(&text).unwrap()).unwrap();
+        let body = p.build().unwrap();
+        body.validate_interface_orientation().unwrap();
+        let v = measured(&body);
+        assert!((v - volume).abs() < 2e-7 * volume, "{x} {v} vs {volume}");
+    }
+}

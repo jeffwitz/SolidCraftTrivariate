@@ -16,6 +16,7 @@ mod wedge;
 use graph::Branch;
 const NO: &str = "lateral_section_no_certified_separator";
 struct Sweep {
+    compact: bool,
     contour: String,
     arcs: Vec<Branch>,
     op: String,
@@ -64,6 +65,7 @@ fn sweep(
         }
     }
     Ok(Sweep {
+        compact: false,
         contour: name,
         arcs,
         op,
@@ -106,7 +108,13 @@ fn strips<'a, const TANGENT: bool, const BALANCED: bool, const SMOOTH: bool>(
         let pole = [0, 1].map(|i| s.iter().any(|a| a.ends[i] == w[i] && a.walls[i].is_none()));
         let d = (&w[1] - &w[0]) / Q::from_integer(3.into());
         let joints = [0, 1].map(|i| TANGENT && s.iter().any(|a| a.ends.contains(&w[i])));
-        let mut r = fit_strip::<BALANCED>(&arcs, w, pole, joints, d)?;
+        let mut r = if s[0].compact {
+            graph::circular::fit(&arcs, w)
+                .map(Ok)
+                .unwrap_or_else(|| fit_strip::<BALANCED>(&arcs, w, pole, joints, d))?
+        } else {
+            fit_strip::<BALANCED>(&arcs, w, pole, joints, d)?
+        };
         if SMOOTH {
             mixed::direct::interpolate(&arcs, &mut r)?;
         }
@@ -319,6 +327,7 @@ fn fill(
     f: &Q,
     band: Option<&Q>,
     wedges: &mut wedge::Tips,
+    hidden_floor: Option<&Q>,
 ) -> Result<()> {
     let last = s.x.len() - 1;
     let [depth, height] = &s.walls;
@@ -340,6 +349,26 @@ fn fill(
         } else {
             vec![(l, &p[0].1), (&p[1].1, h)]
         }
+    }
+    if let Some(z) = hidden_floor {
+        // The entire floor is hidden in the other void. No artificial
+        // internal cut belongs on the far side of the through opening.
+        if depth.is_empty() {
+            if !height.is_empty() {
+                return Err("uncovered blind floor");
+            }
+            return slab(out, s, 0, last, [&low, &high], [&back, &near]);
+        }
+        if !height.is_empty()
+            && (depth[0].1.iter().any(|d| d >= z) || depth[1].1.iter().any(|d| d <= z))
+        {
+            return Err("unproved immersion of the blind end");
+        }
+        slab(out, s, 0, last, [&low, &high], [&back, &depth[0].1])?;
+        for (lo, hi) in intervals(&low, &high, height) {
+            slab(out, s, 0, last, [lo, hi], [&depth[1].1, &near])?;
+        }
+        return Ok(());
     }
     // With no backing the remaining material is the Cartesian product
     // of BOTH interval complements. Nothing tapers into an artificial
@@ -423,7 +452,7 @@ fn assemble<const TANGENT: bool, const BALANCED: bool>(
     floor: &Q,
     band: Option<&Q>,
 ) -> Result<NurbsBody> {
-    assemble_with::<TANGENT, BALANCED>(b, s, floor, band, |r, k, h| {
+    assemble_with::<TANGENT, BALANCED>(b, s, floor, band, None, |r, k, h| {
         let old = stock
             .boundary_regions
             .iter()
@@ -445,6 +474,7 @@ fn assemble_with<const TANGENT: bool, const BALANCED: bool>(
     s: &[Sweep; 2],
     floor: &Q,
     band: Option<&Q>,
+    hidden_floor: Option<&Q>,
     stock_face: impl Fn(&mut DesignBoundaryRegion, usize, &Q) -> Result<()>,
 ) -> Result<NurbsBody> {
     let mut parents = vec![];
@@ -453,7 +483,7 @@ fn assemble_with<const TANGENT: bool, const BALANCED: bool>(
     let mut wedges = std::collections::BTreeMap::new();
     for r in &rows {
         let n = parents.len();
-        fill(&mut parents, r, b, floor, band, &mut wedges)?;
+        fill(&mut parents, r, b, floor, band, &mut wedges, hidden_floor)?;
         for p in &parents[n..] {
             owners.insert(p.id.clone(), r);
         }
@@ -634,7 +664,9 @@ fn ordered_pair(
     if s[0].ends[1] <= s[1].ends[0] || s[1].ends[1] <= s[0].ends[0] {
         return Err(NO);
     }
-    if floor.is_none() && s[0].ends.iter().any(|x| s[1].ends.contains(x)) {
+    // Only the circular tool adapter has established the incidence
+    // of two same-side turns. Keep the free profile contract unchanged.
+    if frame.is_some() && floor.is_none() && s[0].ends.iter().any(|x| s[1].ends.contains(x)) {
         return Err("through profiles share a projection extremum");
     }
     Ok(s)
@@ -646,13 +678,22 @@ fn ordered_pair(
 pub(in crate::section_patches) fn sweep_pair(
     b: &Bounds,
     floor: Option<&Q>,
+    hidden: bool,
+    compact: bool,
     profiles: [(Loop, String); 2],
     stock_face: impl Fn(&mut DesignBoundaryRegion, usize, bool) -> Result<()>,
 ) -> Result<NurbsBody> {
-    let s = ordered_pair(profiles, None, floor)?;
-    assemble_with::<false, true>(b, &s, floor.unwrap_or(&b[2][0]), None, |r, k, h| {
-        stock_face(r, k, h == &b[k][1])
-    })
+    let (active, inside) = if hidden { (None, floor) } else { (floor, None) };
+    let mut s = ordered_pair(profiles, None, active)?;
+    s[0].compact = compact;
+    assemble_with::<false, true>(
+        b,
+        &s,
+        active.unwrap_or(&b[2][0]),
+        None,
+        inside,
+        |r, k, h| stock_face(r, k, h == &b[k][1]),
+    )
 }
 
 pub(in crate::section_patches) struct Station {

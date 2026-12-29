@@ -180,6 +180,7 @@ pub(super) fn build(
         let body = blind_pair(
             &local,
             &floor,
+            finish_limit.is_some(),
             [frame.profile(c, d)?, frame.profile(e, f)?],
             &stock_id,
         )?;
@@ -211,10 +212,7 @@ pub(super) fn build(
         }
         return equal::exact(stock, xyz, radius(d), &stock_id, ids, [axes[1], axes[2]]);
     }
-    if d.bounds[normal]
-        .iter()
-        .any(|x| f.bounds[normal].contains(x))
-    {
+    if d.bounds[normal][0] == f.bounds[normal][1] || d.bounds[normal][1] == f.bounds[normal][0] {
         return Err("unresolved tangency of two projected extrema");
     }
     synchronized(
@@ -260,12 +258,29 @@ fn synchronized(
     let local = frame.bounds(stock);
     let floor = entry.map(|e| frame.local(2, &e.floor));
     let rear = frame.local(2, &t.bounds[axes[2]][usize::from(sign < 0)]);
-    if floor.as_ref().is_some_and(|x| x >= &rear) {
-        return Err("crossing floor must clear the far wall of the through tool");
+    // A blind tool can stop wholly within a previous opening. Certify
+    // containment of its entire end disk even with both profile errors.
+    // Once hidden there is no end face to map or to load.
+    let mut hidden = false;
+    if let Some(h) = floor.as_ref().filter(|x| *x >= &rear) {
+        let uncertainty = Q::new(APPROX.numerator.into(), APPROX.denominator.into());
+        let safe = rear.abs() - &uncertainty;
+        let far = u.bounds[axes[0]]
+            .iter()
+            .map(|x| frame.local(0, x).abs())
+            .max()
+            .unwrap()
+            + uncertainty;
+        if !safe.is_positive() || &far * &far + h * h >= &safe * &safe {
+            return Err("unresolved partial crossing between a blind floor and a through wall");
+        }
+        hidden = true;
     }
     let body = sweep_pair(
         &local,
         floor.as_ref(),
+        hidden,
+        finish_limit.is_some(),
         [frame.profile(through, t)?, frame.profile(crossing, u)?],
         |r, k, upper| {
             let side = if upper == (signs[k] > 0) { "+" } else { "-" };

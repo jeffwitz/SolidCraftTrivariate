@@ -168,7 +168,7 @@ fn public_ambiguous_mixed_operations_refuse_atomically() {
             .replace(r#""height":"30.0","id":3"#, r#""height":"25.0","id":3"#),
         src.replacen("Body1", "Other", 1),
         src.replace("[30.0,20.0,0.0]", "[41.0,20.0,0.0]"),
-        src.replace("[30.0,20.0,0.0]", "[31.0,20.0,0.0]"),
+        src.replace("[30.0,20.0,0.0]", "[19.0,20.0,0.0]"),
         src.replace(r#""operation":"cut""#, r#""operation":"join""#),
     ] {
         assert_ne!(case, src);

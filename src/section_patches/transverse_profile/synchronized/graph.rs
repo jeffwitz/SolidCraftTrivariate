@@ -2,6 +2,7 @@
 //! Floating point proposes controls only. A surjective cubic reparameterization
 //! and a homogeneous Bernstein enclosure certify each original arc in full.
 use super::*;
+pub(super) mod circular;
 use crate::exact::{
     bezier::{elevate, evaluate},
     tensor_jacobian::TensorBernstein as B,

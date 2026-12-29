@@ -381,17 +381,19 @@ impl<'a> Chart<'a> {
 pub(in crate::section_patches) fn blind_pair(
     b: &Bounds,
     floors: &[Q; 2],
+    compact: bool,
     profiles: [(Loop, String); 2],
     stock: &str,
 ) -> Result<NurbsBody> {
     let [a, c] = profiles;
-    let s = [
+    let mut s = [
         sweep(a.0, a.1, None, Some(&floors[1]))?,
         sweep(c.0, c.1, None, Some(&floors[0]))?,
     ];
     if s[0].ends[1] == s[1].ends[0] || s[1].ends[1] == s[0].ends[0] {
         return Err("unresolved tangency of blind drill projections");
     }
+    s[0].compact = compact;
     let strips = strips::<false, true, false>(&s, b, &b[2][0])?;
     let mut chart = Chart {
         volumes: vec![],

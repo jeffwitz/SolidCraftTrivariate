@@ -13,7 +13,7 @@ construction never edits the input, inserts a STEP or substitutes a B-rep.
 | Common signed Cartesian axis | [Placed columns](solidcraft-column-timeline.md) | Preserve local tool order. Apply admitted terminal edge edits before returning to the world frame. |
 | Two directions with a clear interior stock section | [Separated sweeps](solidcraft-column-timeline.md#two-separated-sweep-directions) | Build each half and remove the artificial caps by exact trace restrictions. |
 | Isolated through cylinders on perpendicular intersecting axes, identical radii | [Exact orthogonal bore partition](../steinmetz.md) | Restore world coordinates from the common primitive rational grid. Carry the original certified incidences and wall ownership. |
-| Two perpendicular cylindrical cuts with overlapping, distinct projection ends | [Synchronized sweep difference](transverse-profile-cut.md#crossing-mixed-nurbs-sweeps) | Convert both circles to rational loops. Use the same ordered graph constructor as for the closed spline pair. |
+| Two perpendicular cylindrical cuts with overlapping projection interiors | [Synchronized sweep difference](transverse-profile-cut.md#crossing-mixed-nurbs-sweeps) | Convert both circles to rational loops. Use the same ordered graph constructor as for the closed spline pair. |
 | Two blind perpendicular drills, including intersecting floors | Synchronized intervals on both profiles | Keep both floor planes and both feature identities. Emit regular charts at simple or simultaneous tips. |
 | One tilted through drill | Elliptic sleeve | Translate an affine circle between opposite stock faces and join it to the outer rectangle. |
 | Two nonparallel through drills with different entrance plane families, at least one tilted | Sections perpendicular to the common normal | Intersect strips in each section. The axes can be skew. Require a certified interior partition. |
@@ -36,13 +36,24 @@ the error of other operations.
 For crossing drills require rectangular stock and distinct subtractive
 operations on one body. In the perpendicular Cartesian case each opening
 must be strictly inside its stock end plane. When exactly one drill is
-blind its floor must be beyond the through drill's far wall. Axis order and entry side determine a
+blind, either its floor must clear the through drill's far wall or its
+whole end disk must lie inside the through hole. In the second case,
+inflate the most distant projected point by the error allowance and
+shrink the through radius by the same amount. Compare the sum of squared
+offset and squared floor height to the squared remaining radius. Require
+strict enclosure in every active Bernstein strip too. No fragment of the
+hidden floor belongs to the design boundary. A partial incursion refuses.
+
+Opposite projection extrema in point contact still refuse. Two circular
+tools with coincident extrema on the same side open into the same
+half-space and use a single projection event. The equal-extent case
+continues to use the exact common circle. Axis order and entry side determine a
 right-handed frame. Reversing two through commands must not change the
 choice of frame. In the through case complement the two removed intervals
 and take their product at every station. There is no residual floor.
 
 The exact partition retains its original arithmetic and guard limits.
-For distinct projected ends use the smaller of APPROX and COLUMN_RELATIVE
+For the bounded construction use the smaller of APPROX and COLUMN_RELATIVE
 times the smaller tool radius. Normalize before graph fitting and invert the
 similarity in homogeneous coordinates. Each fitted source coordinate has a
 whole-span Bernstein enclosure within half the reported profile bound on
@@ -52,6 +63,37 @@ oriented trace agreement on the resulting body. Keep geometric construction,
 map regularity and analysis admission separate. FieldCraft must additionally
 check host agreement, face coverage, Jacobian admissibility and the load
 integrals on the actual solve.
+
+### Common coordinates for finished circular sweeps
+
+Start from an exact homogeneous circle identity on each source span.
+A positive weight hull and ordered affine abscissae prove monotonicity on
+one closed semicircle. At each event verify the endpoints on the actual
+source interval, including pinned floor ordinates. Each fitted interval
+shares a cubic abscissa across all active boundaries. A least squares
+step proposes its two internal controls and the ordinate handles. The
+samples do not participate in acceptance.
+
+Let e be APPROX in the normalized frame. The candidate must stay in the
+same semicircle, run in the same angular direction and enclose its
+squared radius between (R − 2e/5)² and (R + 2e/5)² over every cubic.
+Check the radial polynomial and the oriented cross product with its
+derivative in Bernstein form over the complete domain. Require increasing
+abscissa controls, strictly ordered source parameters, common internal
+endpoints, and endpoint distance at most e/20 to the original branch.
+Radial projection changes the point by at most 2e/5. Its two endpoint
+chords to the target arc are at most e/10 by the triangle inequality.
+Align their angles affinely. The correction stays between the endpoint
+angles, so on this semicircle its chord is at most e/10. The resulting
+surjective correspondence therefore stays within e/2. If the proposal
+fails, subdivide or use the existing certified graph construction.
+
+The optional finished profile reserves the allowance for subsequent
+dilation as specified in [edge layers](edge-layers.md). Neither the
+relative rule nor the free spline admission rules change. The tests use
+50 seeded paired-circle fits, reversed control order, a perturbation
+that preserves the endpoints, exact slice integrals at shared extrema
+and CAD volume checks for two exposed floors and a hidden floor.
 
 ### Blind intersections
 

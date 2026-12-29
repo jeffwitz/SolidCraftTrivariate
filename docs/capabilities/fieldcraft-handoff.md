@@ -12,7 +12,12 @@ launcher starts a fresh pairing. Geometry, IGA controls, face sets,
 materials, steps and results live in FieldCraft. Selecting an edge in
 SolidCraft does not select a mechanical boundary condition.
 
-The guest needs only preview and timeline export commands and a write-only
+The separate **Volumes IGA** panel describes the reconstructed companion.
+It does not control transfer or supply loads. A geometry edit clears its
+summary. Use the paired **FieldCraft** action after the edit so the engine
+can rebuild and verify the new solid before solving.
+
+The handoff guest needs only preview and timeline export commands and a write-only
 companion folder. Preview writes nothing. The companion ignores stale
 requests on startup, admits one launcher per profile, rejects incomplete
 histories and reconstructs a command list containing only timeline.add

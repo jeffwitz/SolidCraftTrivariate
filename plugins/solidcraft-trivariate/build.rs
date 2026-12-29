@@ -15,18 +15,22 @@ fn names(v: &Value) -> Vec<&str> {
     array(v).iter().map(text).collect()
 }
 
+fn fields(panel: &Value) -> Vec<(&str, &str)> {
+    array(&panel["layout"]["nodes"][0]["widget"]["form"]["fields"])
+        .iter()
+        .map(|field| (text(&field["key"]), text(&field["label"])))
+        .collect::<Vec<_>>()
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=plugin.json");
     let manifest: Value = serde_json::from_str(include_str!("plugin.json")).unwrap();
     let ui = &manifest["runtime"]["ui"];
     let panel = &ui["panels"][0];
     let history = &ui["panels"][1];
+    let volumes = &ui["panels"][2];
     let nodes = &history["layout"]["nodes"];
     let ws = &ui["workspaces"][0];
-    let fields = array(&panel["layout"]["nodes"][0]["widget"]["form"]["fields"])
-        .iter()
-        .map(|field| (text(&field["key"]), text(&field["label"])))
-        .collect::<Vec<_>>();
     let mut ribbon = String::new();
     for tab in array(&ws["ribbon"]) {
         ribbon.push_str(&format!("({:?}, &[", text(&tab["name"])));
@@ -42,13 +46,16 @@ fn main() {
     let source = format!(
         "const PANEL:&str={:?}; const ID:&str={:?}; const NAME:&str={:?}; const ICON:&str={:?};
          const FIELDS:&[(&str,&str)]=&{:?}; const BUILTINS:&[&str]=&{:?};
+         const VOLUME_PANEL:&str={:?}; const VOLUME_FIELDS:&[(&str,&str)]=&{:?};
          const TABS:&[(&str,&[(&str,&[&str])])]=&[{ribbon}];",
         text(&panel["title"]),
         text(&ws["id"]),
         text(&ws["name"]),
         text(&ws["icon"]),
-        fields,
-        names(&ws["builtin_panels"])
+        fields(panel),
+        names(&ws["builtin_panels"]),
+        text(&volumes["title"]),
+        fields(volumes)
     );
     let source = format!(
         "{source}

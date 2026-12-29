@@ -72,15 +72,21 @@ the full placed candidate. On a construction refusal it reports
 placed files. Do not read an earlier result as the current design.
 Read the full reason from the reply. The Model ribbon action **Volumes
 IGA** reports the number of parents, which regularity check was applied,
-and whether verification in FieldCraft is pending. A model change clears
-this preview together with any earlier mechanical result. The listener
+and whether verification in FieldCraft is pending. Its geometry panel
+reports the construction role, files and any declared profile bound in mm.
+This last number concerns the generating curves. It is not a displacement
+bound at a grazing intersection. The absence of a bound is reported as
+such. Do not infer analysis admissibility from the regularity field.
+A mechanical summary and this panel hide each other on activation.
+A model change clears both sets of data. The listener
 never rebuilds the model. The ribbon preview does not grant permission
 to solve on a B-rep alone.
 Pass `{"build_placed":true}` for a strict placed export or
 `{"build_placed":false}` for just the ordinary snapshot.
 Combining the two build options refuses. On the active timeline use
 the same checked wide constructor as wide_columns --placed. Require
-an empty displacement record, verified orientation and a successful
+an empty contact-displacement record for planar columns, a declared
+profile bound for bounded spatial sweeps, verified orientation and a successful
 split-edge STEP export before writing placed.body.json, placed.step
 and placed.timeline.json into the companion grant. If any candidate
 file exceeds the host limit of 1 MiB, prepare three gzip streams before

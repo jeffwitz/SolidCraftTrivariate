@@ -62,35 +62,40 @@ pub(crate) fn english() -> bool {
     HISTORY == "History"
 }
 
+fn text_panel(id: &str, title: &str, fields: &[(&str, &str)]) -> PanelSpec {
+    PanelSpec {
+        id: id.into(),
+        title: title.into(),
+        zones: vec![DockZone::Right],
+        layout: Layout {
+            root: 0,
+            nodes: vec![Node {
+                widget: Widget::Form(FormSpec {
+                    bind: format!("/{id}"),
+                    fields: fields
+                        .iter()
+                        .map(|&(key, label)| Field {
+                            key: key.into(),
+                            label: label.into(),
+                            kind: FieldKind::Text,
+                            choices: vec![],
+                            on_change: None,
+                        })
+                        .collect(),
+                }),
+            }],
+        },
+    }
+}
+
 impl crate::exports::craft::plugin::ui_provider::Guest for Plugin {
     fn describe() -> Declarations {
         Declarations {
             ui_version: 1,
             panels: vec![
-                PanelSpec {
-                    id: "etude".into(),
-                    title: PANEL.into(),
-                    zones: vec![DockZone::Right],
-                    layout: Layout {
-                        root: 0,
-                        nodes: vec![Node {
-                            widget: Widget::Form(FormSpec {
-                                bind: "/etude".into(),
-                                fields: FIELDS
-                                    .iter()
-                                    .map(|&(key, label)| Field {
-                                        key: key.into(),
-                                        label: label.into(),
-                                        kind: FieldKind::Text,
-                                        choices: vec![],
-                                        on_change: None,
-                                    })
-                                    .collect(),
-                            }),
-                        }],
-                    },
-                },
+                text_panel("etude", PANEL, FIELDS),
                 history(),
+                text_panel("volumes", VOLUME_PANEL, VOLUME_FIELDS),
             ],
             workspaces: vec![WorkspaceSpec {
                 id: ID.into(),
@@ -128,10 +133,10 @@ impl crate::exports::craft::plugin::ui_provider::Guest for Plugin {
     }
 }
 
-fn row(key: &str, value: String) -> crate::craft::plugin::types::Datum {
+fn row(panel: &str, key: &str, value: String) -> crate::craft::plugin::types::Datum {
     use crate::craft::plugin::types::{Datum, Value};
     Datum {
-        path: format!("/etude/{key}"),
+        path: format!("/{panel}/{key}"),
         value: Value::Text(value),
     }
 }
@@ -139,45 +144,71 @@ fn row(key: &str, value: String) -> crate::craft::plugin::types::Datum {
 /// A host change invalidates both the volume preview and the older
 /// calculation. A listener may clear data but must never launch a build.
 pub(crate) fn clear_study() -> Result<(), PluginError> {
-    let empty: Vec<_> = FIELDS.iter().map(|(k, _)| row(k, String::new())).collect();
-    crate::craft::plugin::ui::set_data("etude", &empty)
+    for (panel, fields) in [("volumes", VOLUME_FIELDS), ("etude", FIELDS)] {
+        let empty: Vec<_> = fields
+            .iter()
+            .map(|(k, _)| row(panel, k, String::new()))
+            .collect();
+        crate::craft::plugin::ui::set_data(panel, &empty)?;
+    }
+    Ok(())
 }
 
 pub(crate) fn update_study<const N: usize>(
     entries: [(&str, String); N],
 ) -> Result<(), PluginError> {
+    show("etude", "volumes", entries)
+}
+
+fn show<const N: usize>(
+    id: &str,
+    inactive: &str,
+    entries: [(&str, String); N],
+) -> Result<(), PluginError> {
     use crate::craft::plugin::ui;
-    let data = entries.map(|(key, value)| row(key, value));
-    ui::set_data("etude", &data)?;
-    ui::show_panel("etude", true)
+    let data = entries.map(|(key, value)| row(id, key, value));
+    ui::set_data(id, &data)?;
+    ui::show_panel(inactive, false)?;
+    ui::show_panel(id, true)
 }
 
 /// The host's completion toast does not convey whether the candidate exists.
-/// Keep these three fields separate from the embedded solver's results.
+/// Keep the companion summary separate from any elastic study.
 pub(crate) fn show_geometry(result: &serde_json::Value) -> Result<(), PluginError> {
+    show("volumes", "etude", geometry_summary(result))
+}
+
+fn geometry_summary(result: &serde_json::Value) -> [(&'static str, String); 6] {
     let en = english();
     let label = |fr: &'static str, english: &'static str| if en { english } else { fr };
-    let (source, map, check) = if let Some(count) = result["parents"].as_u64() {
+    let (volumes, source, map, files, check) = if let Some(count) = result["parents"].as_u64() {
         let source = match result["finish_route"].as_str() {
-            Some("edge_layers") => label("copie de calcul", "analysis copy"),
-            Some("compact") => label("natifs compacts", "compact native"),
-            _ => label("natifs", "native"),
+            Some("edge_layers") => label("Copie de calcul", "Analysis copy"),
+            Some("compact") => label("Natif compact", "Compact native"),
+            _ => label("Natif", "Native"),
         };
         let map = match result["map_regularity"].as_str() {
             Some("strict") => label("Régulier", "Regular"),
             Some("isolated_simple_vertices") => label("Sommets singuliers", "Singular vertices"),
             _ => label("Selon le constructeur", "Per constructor"),
         };
-        let suffix = if result["compression"] == "gzip" { " · .gz" } else { "" };
         (
-            format!("{count} · {source}{suffix}"),
+            count.to_string(),
+            source,
             map,
+            if result["compression"] == "gzip" {
+                "STEP + JSON (.gz)"
+            } else {
+                "STEP + JSON"
+            },
             label("À faire dans FieldCraft", "Check in FieldCraft"),
         )
     } else {
         (
-            label("Hôte seul", "Host only").to_owned(),
+            label("Aucun", "None").to_owned(),
+            label("Hôte seul", "Host only"),
             label("Indisponible", "Unavailable"),
+            label("Historique seul", "History only"),
             match result["reason"].as_str() {
                 Some(s) if s.starts_with("unsupported") => {
                     label("Opération non gérée", "Unsupported operation")
@@ -190,9 +221,76 @@ pub(crate) fn show_geometry(result: &serde_json::Value) -> Result<(), PluginErro
             },
         )
     };
-    update_study([
-        ("volumes", source),
+    // This concerns the source profile alone. Never present it as a
+    // tolerance on the displacement of two almost tangent profiles.
+    let bound = match (
+        result["parents"].as_u64(),
+        result["profile_bound_mm"].as_str(),
+    ) {
+        (None, _) => "—".to_owned(),
+        (Some(_), Some(b)) => format!("≤ {b} mm"),
+        (Some(_), None) => label("Non déclarée", "None declared").to_owned(),
+    };
+    [
+        ("volumes", volumes),
+        ("source", source.to_owned()),
         ("map", map.to_owned()),
+        ("bound", bound),
+        ("files", files.to_owned()),
         ("check", check.to_owned()),
-    ])
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn companion_summary_cannot_imply_a_solve() {
+        let volume_keys = VOLUME_FIELDS
+            .iter()
+            .map(|(key, _)| *key)
+            .collect::<Vec<_>>();
+        let study_keys = FIELDS.iter().map(|(key, _)| *key).collect::<Vec<_>>();
+        assert_eq!(study_keys, ["etat", "moteur", "energie", "rx", "ry", "rz"]);
+        assert!(volume_keys.iter().all(|key| !study_keys.contains(key)));
+        let mut state = 0xa215_f130_u32;
+        for i in 0..50 {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            let n = 1 + state % 5000;
+            let zipped = i % 2 == 0;
+            let singular = i % 3 == 0;
+            let rows = geometry_summary(&json!({
+                "parents": n,
+                "finish_route": "edge_layers",
+                "map_regularity": if singular {"isolated_simple_vertices"} else {"strict"},
+                "compression": if zipped {"gzip"} else {"none"},
+                "profile_bound_mm": if zipped {Some("1/20000")}else{None},
+                "analysis_admitted":false, "host_verified":false,
+            }));
+            assert_eq!(rows.each_ref().map(|r| r.0).as_slice(), volume_keys);
+            assert_eq!(rows[0].1, n.to_string());
+            assert_eq!(
+                rows[1].1,
+                if english() {
+                    "Analysis copy"
+                } else {
+                    "Copie de calcul"
+                }
+            );
+            assert_eq!(rows[2].1.to_lowercase().contains("singul"), singular);
+            assert_eq!(rows[3].1.contains("1/20000 mm"), zipped);
+            assert_eq!(rows[4].1.contains(".gz"), zipped);
+            assert!(rows[5].1.contains("FieldCraft"));
+        }
+        let missing = geometry_summary(&json!({"reason":"unsupported design geometry"}));
+        assert_eq!(missing[0].1, if english() { "None" } else { "Aucun" });
+        assert_eq!(
+            missing[1].1,
+            if english() { "Host only" } else { "Hôte seul" }
+        );
+        assert!(!missing[4].1.contains("STEP"));
+        assert!(!missing[5].1.is_empty());
+    }
 }

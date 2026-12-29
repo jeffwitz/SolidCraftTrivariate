@@ -21,6 +21,11 @@ PRs in draft. No merge or deletion was requested. Extra cells in the
 | [Analysis order](capabilities/parent-spline-analysis.md) | Degree at least three, through eight only where required by the parent. Per-direction Gauss orders include at least degree plus one | Elevated degree can increase cost. No global degree change or convergence claim |
 | Numerical equilibrium | Blocked gradient products and compensated assembly. Verify rigid modes before taking differences. Correct a failed parent equilibrium only on free components | The force and free-residual limits remain `1e-8`. Equilibrium alone does not qualify local stress |
 
+SolidCraft now displays construction, regularity, the profile bound if
+present, file format and verification status separately from mechanical
+results. A change listener clears both summaries. The compression crates
+are included in the reproducible Rust notice inventory.
+
 
 **29 December 2026 · Capability · Shared operation constructors.**
 See the [dispatch matrix](capabilities/operation-dispatch.md) before

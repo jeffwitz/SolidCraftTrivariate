@@ -230,6 +230,13 @@ If one of these files would exceed SolidCraft's 1 MiB per-file limit,
 all three names end in `.gz` instead. The panel shows that suffix.
 Use the filenames returned by the command and a standard gzip reader.
 Compare the decoded history with the current source before reuse.
+
+The geometry panel reports parent count, construction role, map regularity,
+any profile bound in mm, file format and the pending FieldCraft check.
+A profile bound applies only to the fitted curves. The result panel
+shows mechanical fields once a study is displayed. An edit clears both.
+If the host interrupts an export, rerun the command before using any files.
+
 An `edge_layers` view is for analysis only. The command leaves the active
 CAD operand unchanged. FieldCraft validates the original design again
 at solve time. Open the saved SolidCraft design there. STEP alone has no native history.

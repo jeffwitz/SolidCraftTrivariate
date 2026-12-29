@@ -148,7 +148,15 @@ only proposes controls. The bound concerns each quantized source profile,
 including the old hole. It does not bound motion of a near-tangent
 intersection point. Interfaces of the reconstructed material are exact.
 
-The lateral opening is blind. Its floor F can pass completely behind the
+For a full-depth lateral opening with distinct projection ends, the
+two interval complements give the complete remaining cross-section.
+Take their Cartesian product without constructing a zero-thickness backing.
+Refuse a depth outside the stock in the native attachment contract. The
+[placed timeline](operation-dispatch.md) first clips the axial extent of
+a through cylinder to the stock. Blind treatment bands have their own
+narrower domain. Use the exact orthogonal partition for identical projected extents of through bores with intersecting perpendicular axes.
+
+For a blind opening the floor F can pass completely behind the
 first hole, or cross the far wall A(X) while remaining behind the near wall.
 The latter case adds roots of Q − FW to the common projected events and
 pins each corresponding fitted endpoint to F within the same certificate.

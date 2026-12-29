@@ -1,5 +1,5 @@
-//! Native difference of a through sweep and a transverse blind sweep.
-//! The back wall is continuous. Only the front has two depth bands.
+//! Native difference of a through sweep and a transverse blind or through sweep.
+//! A blind tool keeps a backing. A through tool removes the entire depth.
 //! T junctions terminate both splits at the projection extrema.
 use super::*;
 use crate::{
@@ -343,6 +343,20 @@ fn fill(
             vec![(l, &p[0].1), (&p[1].1, h)]
         }
     }
+    // With no backing the remaining material is the Cartesian product
+    // of BOTH interval complements. Nothing tapers into an artificial
+    // zero-thickness floor. Adjacent strips share their exact subfaces.
+    if f == &b[2][0] {
+        if band.is_some() {
+            return Err("a through opening cannot use a blind treatment band");
+        }
+        for (lo, hi) in intervals(&low, &high, height) {
+            for (a, c) in intervals(&back, &near, depth) {
+                slab(out, s, 0, last, [lo, hi], [a, c])?;
+            }
+        }
+        return Ok(());
+    }
     let inside = !depth.is_empty() && depth[0].1.iter().all(|v| v <= f);
     if inside {
         // Transport both varying side traces through the backing as knots
@@ -411,6 +425,30 @@ fn assemble<const TANGENT: bool, const BALANCED: bool>(
     floor: &Q,
     band: Option<&Q>,
 ) -> Result<NurbsBody> {
+    assemble_with::<TANGENT, BALANCED>(b, s, floor, band, |r, k, h| {
+        let old = stock
+            .boundary_regions
+            .iter()
+            .find(|v| on_plane(&stock.parents[0], v, k, h))
+            .ok_or(NO)?;
+        r.feature = old.feature.clone();
+        r.lineage = old.lineage.clone();
+        r.metadata = old.metadata.clone();
+        if let Json::Object(fields) = &mut r.metadata {
+            fields.remove("source_domain");
+            fields.remove("source_parameter_axis");
+        }
+        Ok(())
+    })
+}
+
+fn assemble_with<const TANGENT: bool, const BALANCED: bool>(
+    b: &Bounds,
+    s: &[Sweep; 2],
+    floor: &Q,
+    band: Option<&Q>,
+    stock_face: impl Fn(&mut DesignBoundaryRegion, usize, &Q) -> Result<()>,
+) -> Result<NurbsBody> {
     let mut parents = vec![];
     let mut owners = std::collections::BTreeMap::new();
     let rows = strips::<TANGENT, BALANCED, false>(s, b, floor)?;
@@ -454,18 +492,7 @@ fn assemble<const TANGENT: bool, const BALANCED: bool>(
             .enumerate()
             .find_map(|(k, ends)| ends.iter().find(|h| plane(k, h)).map(|h| (k, h)))
         {
-            let old = stock
-                .boundary_regions
-                .iter()
-                .find(|v| on_plane(&stock.parents[0], v, k, h))
-                .ok_or(NO)?;
-            r.feature = old.feature.clone();
-            r.lineage = old.lineage.clone();
-            r.metadata = old.metadata.clone();
-            if let Json::Object(fields) = &mut r.metadata {
-                fields.remove("source_domain");
-                fields.remove("source_parameter_axis");
-            }
+            stock_face(&mut r, k, h)?;
         } else {
             let (owner, role, edge) = if plane(2, floor) {
                 (&s[1], "pocket_floor", None)
@@ -540,7 +567,14 @@ pub(super) fn cut<const TANGENT: bool, const BALANCED: bool>(
     profile: &Json,
     band: Option<&Q>,
 ) -> Result<NurbsBody> {
-    let (stock, bounds, s, floor) = prepare(section.recipe()?, entry, frame, depth, profile)?;
+    let (stock, bounds, s, floor) = prepare_cut(
+        section.recipe()?,
+        entry,
+        frame,
+        depth,
+        profile,
+        band.is_none(),
+    )?;
     let mut body = assemble::<TANGENT, BALANCED>(&stock, &bounds, &s, &floor, band)?;
     world(&mut body, frame)?;
     Ok(body)
@@ -548,12 +582,13 @@ pub(super) fn cut<const TANGENT: bool, const BALANCED: bool>(
 
 // Share only the uncut stock audit and projected sketch events. Neither
 // constructor consumes the other's partition or material volumes.
-fn prepare(
+fn prepare_cut(
     mut recipe: Json,
     entry: &str,
     frame: &PocketFrame,
     depth: &Q,
     profile: &Json,
+    allow_through: bool,
 ) -> Result<(NurbsBody, Bounds, [Sweep; 2], Q)> {
     let mut design = parse_section(&recipe)?;
     if design.operations.len() != 1 || frame.y_axis[2].abs() != Q::one() {
@@ -569,7 +604,7 @@ fn prepare(
     let stock = local(&SectionHistory::new(recipe)?.body()?, frame)?;
     let bounds = box_bounds(&stock, entry)?;
     let floor = -depth;
-    if floor <= bounds[2][0] || floor >= bounds[2][1] {
+    if floor < bounds[2][0] || (!allow_through && floor == bounds[2][0]) || floor >= bounds[2][1] {
         return Err(NO);
     }
     let side = parse_section(&checked_recipe(
@@ -580,12 +615,44 @@ fn prepare(
     )?)?
     .operations
     .remove(0);
-    let s = [
-        sweep(a.contour, a.operation_id, Some(frame), Some(&floor))?,
-        sweep(side.contour, side.operation_id, None, None)?,
-    ];
+    let s = ordered_pair(
+        [
+            (a.contour, a.operation_id),
+            (side.contour, side.operation_id),
+        ],
+        Some(frame),
+        (floor > bounds[2][0]).then_some(&floor),
+    )?;
+    Ok((stock, bounds, s, floor))
+}
+
+fn ordered_pair(
+    profiles: [(Loop, String); 2],
+    frame: Option<&PocketFrame>,
+    floor: Option<&Q>,
+) -> Result<[Sweep; 2]> {
+    let [a, b] = profiles;
+    let s = [sweep(a.0, a.1, frame, floor)?, sweep(b.0, b.1, None, None)?];
     if s[0].ends[1] <= s[1].ends[0] || s[1].ends[1] <= s[0].ends[0] {
         return Err(NO);
     }
-    Ok((stock, bounds, s, floor))
+    if floor.is_none() && s[0].ends.iter().any(|x| s[1].ends.contains(x)) {
+        return Err("through profiles share a projection extremum");
+    }
+    Ok(s)
+}
+
+/// Each input contour is expressed in the shared projection frame:
+/// x/depth for the through tool and x/height for the transverse tool.
+/// Leave the original stock identifiers to the history adapter.
+pub(in crate::section_patches) fn sweep_pair(
+    b: &Bounds,
+    floor: Option<&Q>,
+    profiles: [(Loop, String); 2],
+    stock_face: impl Fn(&mut DesignBoundaryRegion, usize, bool) -> Result<()>,
+) -> Result<NurbsBody> {
+    let s = ordered_pair(profiles, None, floor)?;
+    assemble_with::<false, true>(b, &s, floor.unwrap_or(&b[2][0]), None, |r, k, h| {
+        stock_face(r, k, h == &b[k][1])
+    })
 }

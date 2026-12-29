@@ -180,7 +180,11 @@ fn partition(
     let [bottom, end] = b[1].each_ref().map(constant);
     let top = round.map_or_else(|| end.clone(), |cap| constant(&(&b[1][1] - &cap.r)));
     let last = round.map_or_else(|| near.clone(), |cap| constant(&cap.inner));
-    let f = constant(floor);
+    let through = floor == &b[2][0];
+    let f = constant(round.map_or(floor, |round| &round.rear));
+    // A through sweep has no backing. A perimeter round still needs
+    // a separate rear skirt, only on the surviving material bands.
+    let rear_band = !through || round.is_some();
     let [a, h] = row
         .walls
         .each_ref()
@@ -226,7 +230,9 @@ fn partition(
             } else {
                 Kind::Hex
             };
-            push([lo, hi], [&back, &f], kind);
+            if !through {
+                push([lo, hi], [&back, &f], kind);
+            }
             vec![[&bottom, lo], [hi, &top]]
         }
         _ => return Err("mixed_height_topology"),
@@ -235,7 +241,9 @@ fn partition(
         heights.push([&top, &end]);
     }
     for band in heights {
-        push(band, [&back, &f], Kind::Hex);
+        if rear_band {
+            push(band, [&back, &f], Kind::Hex);
+        }
         for &pair in &front {
             push(band, pair, Kind::Hex);
         }
@@ -282,12 +290,13 @@ fn build(
 ) -> Result<direct::Plan> {
     request.validate()?;
     let frame = &request.frame;
-    let (_, b, s, floor) = prepare(
+    let (_, b, s, floor) = prepare_cut(
         base.clone(),
         &request.entry_face_identity,
         frame,
         &request.depth,
         &request.profile,
+        true,
     )?;
     if s.iter().any(|a| a.walls.iter().any(Option::is_some)) {
         return Err("mixed_flat_end_wall");

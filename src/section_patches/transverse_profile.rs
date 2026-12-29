@@ -22,6 +22,7 @@ use crate::{
 };
 use num_traits::{One, Signed, Zero};
 pub use synchronized::mixed;
+pub(super) use synchronized::sweep_pair;
 type Result<T> = std::result::Result<T, &'static str>;
 type Bounds = [[Q; 2]; 3];
 

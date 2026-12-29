@@ -425,3 +425,17 @@ mod affine_rails;
 
 #[path = "references/mixed_local_strips.rs"]
 mod local_strips;
+
+#[test]
+fn through_rounded_profile_has_two_openings_and_no_backing_strip() {
+    let doc = parse(include_str!("regressions/perforated_clearance.json")).unwrap();
+    let base = doc.field("base").unwrap();
+    let mut req = request(doc.field("side").unwrap().clone(), -25, 48);
+    let a = round(base, &req, 2).unwrap();
+    let volume = a.volume.to_f64().unwrap() + a.volume_pi.to_f64().unwrap() * std::f64::consts::PI;
+    assert!((volume - (166928.94103987925 - 8. * 343.6892570018766)).abs() < 1.);
+    assert!(a.cells.iter().all(|c| c.kind == Kind::Hex));
+    req.depth = q(49);
+    assert!(construct(base, &req).is_err());
+    assert!(round(base, &req, 2).is_err());
+}

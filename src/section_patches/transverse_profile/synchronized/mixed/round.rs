@@ -6,6 +6,7 @@ use crate::{edge_ops::EdgeOperation, section_patches::NativeOperation};
 pub(super) struct Round {
     pub r: Q,
     pub inner: Q,
+    pub rear: Q,
     pub bounds: Bounds,
 }
 
@@ -43,9 +44,20 @@ impl Round {
             .flat_map(|(_, g)| g)
             .max()
             .ok_or(NO)?;
+        let rear = if floor == &b[2][0] {
+            let wall = rows
+                .iter()
+                .filter_map(|s| s.walls[0].first())
+                .flat_map(|(_, g)| g)
+                .min()
+                .ok_or(NO)?;
+            (wall + &b[2][0] + &width) / Q::from_integer(2.into())
+        } else {
+            floor.clone()
+        };
         if r <= Q::zero()
             || &b[1][1] - highest <= r
-            || floor - &b[2][0] <= width
+            || &rear - &b[2][0] <= width
             || &b[2][1] - front <= width
         {
             return Err("mixed_round_clearance");
@@ -54,6 +66,7 @@ impl Round {
         Ok(Self {
             r,
             inner,
+            rear,
             bounds: b.clone(),
         })
     }

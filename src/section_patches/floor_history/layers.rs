@@ -138,33 +138,102 @@ fn tag(view: &mut FittedView, jobs: &[(String, Vec<Edge>)]) -> std::result::Resu
             continue;
         };
         let name = id.ok_or("missing finish identity")?;
-        let region = &mut view.body.boundary_regions[i];
-        region.feature = format!("{name}/{}", region.feature);
-        region.lineage = object([
-            ("operation_id", Json::String(name.clone())),
-            ("role", Json::String("edge_finish".into())),
-        ]);
+        mark(&mut view.body.boundary_regions[i], name);
     }
     Ok(())
+}
+
+fn mark(region: &mut crate::nurbs_body::DesignBoundaryRegion, name: &str) {
+    region.feature = format!("{name}/{}", region.feature);
+    region.lineage = object([
+        ("operation_id", Json::String(name.into())),
+        ("role", Json::String("edge_finish".into())),
+    ]);
+}
+
+fn profile(f: &Finish) -> Profile {
+    if f.bevel {
+        Profile::Bevel
+    } else {
+        Profile::Round
+    }
 }
 
 impl FloorRound {
     /// Reserve room for outward radial displacement. For r >= d,
     /// homothety amplifies a radial defect by at most two.
     pub(crate) fn profile_limit(&self) -> Option<crate::exact::bezier::Q> {
-        let [(op, picks)] = self.edits.as_slice() else {
-            return None;
-        };
+        self.edits
+            .iter()
+            .filter_map(|(op, picks)| {
+                picks
+                    .iter()
+                    .flat_map(|p| &p.faces)
+                    .any(|p| {
+                        matches!(
+                            face(&self.prefix, p),
+                            Ok((_, NamedSupport::Cylinder(Some(_))))
+                        )
+                    })
+                    .then(|| margin::allowance(&crate::nurbs_volume::rational(op.size)))
+            })
+            .min()
+    }
+
+    fn seeds(&self, picks: &[Pick]) -> Result<Vec<Seed>> {
         picks
             .iter()
-            .flat_map(|p| &p.faces)
-            .any(|p| {
-                matches!(
-                    face(&self.prefix, p),
-                    Ok((_, NamedSupport::Cylinder(Some(_))))
-                )
+            .map(|p| {
+                let [a, b] = p.faces.as_slice() else {
+                    return Err("two incident faces required");
+                };
+                Ok(Seed {
+                    point: p.at.clone().ok_or("missing edge witness")?,
+                    faces: [face(&self.prefix, a)?, face(&self.prefix, b)?],
+                })
             })
-            .then(|| margin::allowance(&crate::nurbs_volume::rational(op.size)))
+            .collect()
+    }
+
+    /// Disjoint collars keep both their physical size and the operation
+    /// that selected them. An unresolved or repeated support must go
+    /// through the ordinary ordered edit path on the untouched source.
+    fn on_margin(
+        &self,
+        source: &WideNurbsBody,
+        picks: &[Vec<Seed>],
+        budget: usize,
+    ) -> std::result::Result<FittedView, String> {
+        let selections = picks
+            .iter()
+            .enumerate()
+            .flat_map(|(owner, seeds)| {
+                let f = &self.edits[owner].0;
+                seeds.iter().map(move |seed| margin::Selection {
+                    seed,
+                    treatment: margin::Treatment {
+                        owner,
+                        d: crate::nurbs_volume::rational(f.size),
+                        kind: profile(f),
+                    },
+                })
+            })
+            .collect::<Vec<_>>();
+        let margin::Placement { mut view, owners } = margin::place(source, &selections, budget)?;
+        let mut seen = BTreeSet::new();
+        for ((_, rail), region) in view.origins.iter().zip(&mut view.body.boundary_regions) {
+            if rail.is_some() {
+                let owner = *owners
+                    .get(&region.region.parent_id)
+                    .ok_or("missing contact operation")?;
+                mark(region, &self.edits[owner].0.operation);
+                seen.insert(owner);
+            }
+        }
+        if seen.len() != self.edits.len() {
+            return Err("incomplete margin edit sequence".into());
+        }
+        Ok(view)
     }
 
     /// Temporary trivariates, never an update to a stored CAD operand.
@@ -178,47 +247,31 @@ impl FloorRound {
         let mut jobs = vec![];
         let mut result: Option<FittedView> = None;
         let mut common = true;
-        for (f, picks) in &self.edits {
-            let seeds = picks
-                .iter()
-                .map(|p| {
-                    let [a, b] = p.faces.as_slice() else {
-                        return Err("two incident faces required");
-                    };
-                    Ok(Seed {
-                        point: p.at.clone().ok_or("missing edge witness")?,
-                        faces: [face(&self.prefix, a)?, face(&self.prefix, b)?],
-                    })
-                })
-                .collect::<Result<Vec<_>>>()?;
-            if self.edits.len() == 1 && margin::applicable(source) {
-                let profile = if f.bevel {
-                    Profile::Bevel
-                } else {
-                    Profile::Round
-                };
-                match margin::place(source, &seeds, profile, f.size, budget) {
-                    Ok(mut placed) => {
-                        let edges = placed.origins.iter().filter_map(|row| row.1).collect();
-                        tag(&mut placed, &[(f.operation.clone(), edges)])?;
-                        return Ok(placed);
-                    }
-                    Err(reason) => {
-                        prepared = Some(
-                            Prepared::new(source, budget)
-                                .map_err(|other| format!("{reason}, global closure: {other}"))?,
-                        );
-                    }
+        let selections = self
+            .edits
+            .iter()
+            .map(|(_, picks)| self.seeds(picks))
+            .collect::<Result<Vec<_>>>()?;
+        if margin::applicable(source) {
+            match self.on_margin(source, &selections, budget) {
+                Ok(placed) => return Ok(placed),
+                Err(reason) => {
+                    prepared = Some(
+                        Prepared::new(source, budget)
+                            .map_err(|other| format!("{reason}, global closure: {other}"))?,
+                    );
                 }
             }
+        }
+        for ((f, _), seeds) in self.edits.iter().zip(&selections) {
             if prepared.is_none() {
                 prepared = Some(Prepared::new(source, budget)?);
             }
             let sharp = prepared.as_ref().unwrap();
             let original = if result.is_none() {
-                Some(sharp.resolve(&seeds)?)
+                Some(sharp.resolve(seeds)?)
             } else if common {
-                sharp.resolve(&seeds).ok()
+                sharp.resolve(seeds).ok()
             } else {
                 None
             };
@@ -229,11 +282,7 @@ impl FloorRound {
                     .zip(&self.edits)
                     .map(|((_, e), (op, _))| FinishSet {
                         edges: e,
-                        kind: if op.bevel {
-                            Profile::Bevel
-                        } else {
-                            Profile::Round
-                        },
+                        kind: profile(op),
                         size: op.size,
                     })
                     .collect::<Vec<_>>();
@@ -250,14 +299,10 @@ impl FloorRound {
             common = false;
             let b = result.as_ref().map_or(source, |v| &v.body);
             let modified = Prepared::new(b, budget)?;
-            let edges = modified.resolve(&seeds)?;
+            let edges = modified.resolve(seeds)?;
             let mut v = modified.place(&[FinishSet {
                 edges: &edges,
-                kind: if f.bevel {
-                    Profile::Bevel
-                } else {
-                    Profile::Round
-                },
+                kind: profile(f),
                 size: f.size,
             }])?;
             tag(&mut v, &[(f.operation.clone(), edges)])?;

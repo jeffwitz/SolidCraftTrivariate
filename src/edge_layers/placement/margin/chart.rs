@@ -102,7 +102,7 @@ impl Grid {
                 jobs: Map::new(),
                 guards: Map::new(),
                 reach: fraction(3, 1) * &d,
-                d,
+                widest: d,
             },
             charts,
         ))
@@ -136,17 +136,17 @@ impl Grid {
                     .ok_or("missing transverse guide")?;
                 width = width.min(dist);
             }
-            if width <= self.d {
+            if width <= self.widest {
                 return Err("contact intersects another section");
             }
             if self.reach >= width {
-                self.reach = (&width + &self.d) / fraction(2, 1);
+                self.reach = (&width + &self.widest) / fraction(2, 1);
             }
         }
         Ok(())
     }
-    pub(super) fn setback(&self) -> Q {
-        (fraction(3, 2) * &self.d).min((&self.d + &self.reach) / fraction(2, 1))
+    pub(super) fn setback(&self, d: &Q) -> Q {
+        (fraction(3, 2) * d).min((d + &self.reach) / fraction(2, 1))
     }
 
     pub(super) fn stations(&self, chart: &mut Chart) -> Result<()> {

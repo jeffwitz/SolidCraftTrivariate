@@ -27,13 +27,13 @@ impl Motion {
 }
 
 impl Grid {
-    fn offset(&self, chart: &Chart, k: usize, front: bool, index: usize) -> Q {
+    fn offset(&self, chart: &Chart, k: usize, job: &Job, index: usize) -> Q {
         if chart.rows[k].len() == 2 {
             return Q::zero();
         }
-        match chart.cut(k, front, index) {
-            0 => self.d.clone(),
-            1 | 2 => self.setback(),
+        match chart.cut(k, job.front, index) {
+            0 => job.treatment.d.clone(),
+            1 | 2 => self.setback(&job.treatment.d),
             _ => Q::zero(),
         }
     }
@@ -51,7 +51,7 @@ impl Grid {
                 {
                     continue;
                 }
-                let d = self.offset(chart, k, job.front, at[k]);
+                let d = self.offset(chart, k, job, at[k]);
                 if d.is_zero() {
                     continue;
                 }
@@ -75,17 +75,18 @@ impl Grid {
             .map_err(|_| "unrepresentable margin core")
     }
 
-    pub(super) fn rails(&self, kind: Finish) -> Result<[Vec<H>; 2]> {
-        let mut inner = profiles::contact(kind, &self.d)?;
+    pub(super) fn rails(&self, treatment: &Treatment) -> Result<[Vec<H>; 2]> {
+        let d = &treatment.d;
+        let mut inner = profiles::contact(treatment.kind, d)?;
         let m = inner.len() - 1;
         for i in 1..=m {
-            let v = &self.d + fraction(i as i64, m as i64) * (&self.reach - &self.d);
+            let v = d + fraction(i as i64, m as i64) * (&self.reach - d);
             inner.push(lift(&[v, Q::zero(), Q::zero()]));
         }
         let outer = (0..=2 * m)
             .map(|j| {
                 let v = fraction((2 * m + j) as i64, (6 * m) as i64) * &self.reach;
-                lift(&[v, self.setback(), Q::zero()])
+                lift(&[v, self.setback(d), Q::zero()])
             })
             .collect();
         Ok([inner, outer])
@@ -94,17 +95,11 @@ impl Grid {
     /// The one extra layer meets three consecutive rows of the core.
     /// Both end weights of the common profile are one. Keep the entire
     /// return line on the original wall and the opposite line in the core.
-    pub(super) fn collar(
-        &self,
-        src: &Parent,
-        chart: &Chart,
-        s: Strip,
-        kind: Finish,
-    ) -> Result<Parent> {
+    pub(super) fn collar(&self, src: &Parent, chart: &Chart, s: Strip) -> Result<Parent> {
         let k = s.depth;
         let l = 3 - k;
         let job = &self.jobs[&s.slot];
-        let [inner, outer] = self.rails(kind)?;
+        let [inner, outer] = self.rails(&job.treatment)?;
         let m = (inner.len() - 1) / 2;
         let mut shape = src.shape;
         let mut degrees = src.degrees;

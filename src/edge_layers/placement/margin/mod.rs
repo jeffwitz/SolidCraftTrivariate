@@ -24,7 +24,24 @@ pub(crate) struct Cylinder {
     pub radius: Q,
 }
 
+/// Treatment and provenance stay with the selected margin. Only the
+/// depth of the auxiliary guides is shared among disjoint contacts.
+#[derive(Clone)]
+pub(crate) struct Treatment {
+    pub owner: usize,
+    pub d: Q,
+    pub kind: Finish,
+}
+pub(crate) struct Selection<'a> {
+    pub seed: &'a Seed,
+    pub treatment: Treatment,
+}
+pub(crate) struct Placement {
+    pub view: FittedView,
+    pub owners: Map<String, usize>,
+}
 struct Job {
+    treatment: Treatment,
     front: bool,
     entry: String,
     wall: String,
@@ -42,7 +59,7 @@ struct Grid {
     limits: [[Q; 2]; 3],
     jobs: Map<Slot, Job>,
     guards: Map<(usize, bool), bool>,
-    d: Q,
+    widest: Q,
     reach: Q,
 }
 struct Chart {
@@ -89,44 +106,43 @@ fn synchronized(source: &WideNurbsBody) -> bool {
 
 pub(crate) fn place(
     source: &WideNurbsBody,
-    picks: &[Seed],
-    kind: Finish,
-    size: Ratio,
+    picks: &[Selection<'_>],
     budget: usize,
-) -> std::result::Result<FittedView, String> {
+) -> std::result::Result<Placement, String> {
     if source.parents.len() > budget
         || !source.embedded_edges.is_empty()
         || picks.is_empty()
-        || size.numerator() <= 0
+        || picks.iter().any(|pick| !pick.treatment.d.is_positive())
     {
         return Err("unsupported margin operand".into());
     }
     source.validate_structure()?;
     source.validate_interface_orientation()?;
-    let mut fitted = if synchronized(source) {
-        swept(source, picks, kind, size, budget)?
+    let widest = picks.iter().map(|p| &p.treatment.d).max().unwrap().clone();
+    let mut placed = if synchronized(source) {
+        swept(source, picks, widest, budget)?
     } else {
-        transport::project(source, picks, kind, rational(size), budget)?
+        transport::project(source, picks, widest, budget)?
     };
+    let fitted = &mut placed.view;
     fitted.body.validate_interface_orientation()?;
     fitted.body.validate_structure()?;
     fitted.singular_vertices = crate::section_patches::certify_vertex_spans(&fitted.body)?;
     if !fitted.singular_vertices.is_empty() {
         return Err("singular margin".into());
     }
-    Ok(fitted)
+    Ok(placed)
 }
 
 fn swept(
     source: &WideNurbsBody,
-    picks: &[Seed],
-    kind: Finish,
-    size: Ratio,
+    picks: &[Selection<'_>],
+    widest: Q,
     budget: usize,
-) -> std::result::Result<FittedView, String> {
-    let (mut grid, mut charts) = Grid::read(&source.parents, rational(size))?;
-    for seed in picks {
-        grid.resolve(seed)?;
+) -> std::result::Result<Placement, String> {
+    let (mut grid, mut charts) = Grid::read(&source.parents, widest)?;
+    for pick in picks {
+        grid.resolve(pick.seed, &pick.treatment)?;
     }
     let strips = grid.supports(source, &charts)?;
     if source.parents.len() + strips.len() > budget {
@@ -136,5 +152,5 @@ fn swept(
     for chart in &mut charts {
         grid.stations(chart)?;
     }
-    Ok(registry::assemble(source, &grid, &charts, &strips, kind)?)
+    Ok(registry::assemble(source, &grid, &charts, &strips)?)
 }

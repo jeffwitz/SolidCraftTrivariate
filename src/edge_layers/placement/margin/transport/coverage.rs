@@ -123,7 +123,7 @@ pub(super) fn find(src: &WideNurbsBody, grid: &Grid, charts: &mut [Patch]) -> Re
                         let j = 3 - slot.0;
                         if surface(c.parent.shape, wall, upper).any(|pos| {
                             (&c.get(pos)[j] - &grid.limits[j][u as usize]) * inward(u)
-                                <= grid.setback()
+                                <= grid.setback(&job.treatment.d)
                         }) {
                             return Err("unrelated wall intersects translated guide");
                         }
@@ -191,7 +191,7 @@ fn certify(grid: &Grid, charts: &[Patch], list: &[Landing], slot: Slot) -> Resul
                     segments.push(pair)
                 }
                 Motion::Radial { center, radius } => {
-                    let [a, b] = arc(c, &h, slot.0, center, radius, &grid.d)?;
+                    let [a, b] = arc(c, &h, slot.0, center, radius, &grid.jobs[&slot].treatment.d)?;
                     turns += usize::from(
                         a[1].is_negative() && !b[1].is_negative() && &a[0] * &b[1] > &a[1] * &b[0],
                     );

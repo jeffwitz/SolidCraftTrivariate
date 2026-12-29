@@ -85,7 +85,7 @@ impl Grid {
         }
         Err("witness outside the named transverse stock support")
     }
-    pub(super) fn resolve(&mut self, seed: &Seed) -> Result<()> {
+    pub(super) fn resolve(&mut self, seed: &Seed, treatment: &Treatment) -> Result<()> {
         let mut faces = seed.faces.each_ref();
         if !matches!(faces[0].1, NamedSupport::Plane(_)) {
             faces.swap(0, 1)
@@ -106,7 +106,7 @@ impl Grid {
                         (entry.clone(), NamedSupport::Plane(n.clone())),
                     ],
                 };
-                return self.resolve(&rev);
+                return self.resolve(&rev, treatment);
             }
         }
         let l = 3 - k;
@@ -129,7 +129,7 @@ impl Grid {
                 let center = self.frame.each_ref().map(|e| dot(e, &tool.center));
                 let radius = tool.radius.clone();
                 let delta = |i: usize| &p[i] - &center[i];
-                if radius <= self.d
+                if radius <= treatment.d
                     || dot(&support::unit(tool.axis.clone())?, &self.frame[k]).abs() != Q::one()
                     || delta(0) * delta(0) + delta(l) * delta(l) != &radius * &radius
                     || &center[0] - &radius <= self.limits[0][0]
@@ -157,6 +157,7 @@ impl Grid {
         self.jobs.insert(
             slot,
             Job {
+                treatment: treatment.clone(),
                 front,
                 entry: entry.clone(),
                 wall: wall.clone(),
@@ -218,9 +219,14 @@ impl Grid {
                                 continue;
                             }
                         }
-                        Motion::Radial { center, radius } => {
-                            radial(&strip, grid, center, radius, &self.d, parent.degrees[0])?
-                        }
+                        Motion::Radial { center, radius } => radial(
+                            &strip,
+                            grid,
+                            center,
+                            radius,
+                            &job.treatment.d,
+                            parent.degrees[0],
+                        )?,
                     }
                     cover
                         .entry(upper)

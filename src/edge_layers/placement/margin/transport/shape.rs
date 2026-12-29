@@ -3,7 +3,15 @@
 //! the source topology is a fit parameter.
 use super::*;
 
-fn target(grid: &Grid, slot: Slot, pt: &Point3) -> Point3 {
+/// A shared entry can have a different size at each rim. Use the
+/// actual wall at each end before interpolating the displacement. The
+/// sheet supplies its own profile coordinate (no guide index).
+fn target(grid: &Grid, slot: Slot, pt: &Point3, guide: Option<usize>) -> Point3 {
+    let factor = |job: &Job| match guide {
+        None => Q::one(),
+        Some(0) => job.treatment.d.clone(),
+        Some(_) => grid.setback(&job.treatment.d),
+    };
     match &grid.jobs[&slot].motion {
         Motion::Slide(_) => {
             // Opposite rails can use one guide. Only controls on the chosen
@@ -14,7 +22,7 @@ fn target(grid: &Grid, slot: Slot, pt: &Point3) -> Point3 {
                 if pt[axis] == grid.limits[axis][top as usize]
                     && grid.jobs.contains_key(&(slot.0, slot.1, Some(top)))
                 {
-                    out[axis] = inward(top);
+                    out[axis] = inward(top) * factor(&grid.jobs[&(slot.0, slot.1, Some(top))]);
                 }
             }
             out
@@ -23,7 +31,7 @@ fn target(grid: &Grid, slot: Slot, pt: &Point3) -> Point3 {
             if j == slot.0 || grid.limits[j].contains(&pt[j]) {
                 Q::zero()
             } else {
-                (&pt[j] - &center[j]) / radius
+                (&pt[j] - &center[j]) / radius * factor(&grid.jobs[&slot])
             }
         }),
     }
@@ -36,12 +44,13 @@ fn displacement(
     c: &Patch,
     grid: &Grid,
     k: usize,
+    cut: usize,
     base: Index,
     active: &[bool; 3],
     slot: Slot,
     p: &Point3,
 ) -> Point3 {
-    let mut v = target(grid, slot, p);
+    let mut v = target(grid, slot, p, Some(cut));
     for a in tangents(k) {
         let degree = c.parent.degrees[a];
         if degree == 1 {
@@ -55,7 +64,7 @@ fn displacement(
             }
             let t = (&p[j] - &a[j]) / (&b[j] - &a[j]);
             if (Q::zero()..=Q::one()).contains(&t) {
-                let [left, right] = [a, b].map(|q| target(grid, slot, q)[j].clone());
+                let [left, right] = [a, b].map(|q| target(grid, slot, q, Some(cut))[j].clone());
                 v[j] = &left + (&right - &left) * t;
             }
         }
@@ -89,14 +98,9 @@ fn control(c: &Patch, grid: &Grid, shape: Index, i: Index) -> H {
         if cut == 3 {
             continue;
         }
-        let dist = if cut == 0 {
-            grid.d.clone()
-        } else {
-            grid.setback()
-        };
-        let v = displacement(c, grid, k, base, &fixed, slot, &p);
+        let v = displacement(c, grid, k, cut, base, &fixed, slot, &p);
         for j in 0..3 {
-            u[j] += &v[j] * &dist;
+            u[j] += &v[j];
         }
     }
     lift(&grid.world(&u)).map(|a| a * c.weight(base))
@@ -141,7 +145,7 @@ pub(super) fn sheet(c: &Patch, grid: &Grid, s: Landing, rails: &[Vec<H>; 2]) -> 
         let trace = usize::from(i[b] != s.upper as usize);
         let h = &rails[trace][i[a].abs_diff(end(shape, a, s.front))];
         let mut pt = c.get(base).clone();
-        let delta = target(grid, s.slot, &pt);
+        let delta = target(grid, s.slot, &pt, None);
         for j in 0..3 {
             pt[j] += &delta[j] * &h[1] / &h[3];
         }

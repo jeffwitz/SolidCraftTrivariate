@@ -556,3 +556,28 @@ one to four selected rails. It compares independent integration of
 the resulting homogeneous nets with the analytic overlap integral and
 the volume of the removed profiles. Wrong owners, stale witnesses and
 excessive sizes must refuse without changing the source.
+
+### Different treatments on independent selected rails
+
+A selected rail carries its operation, kind and physical setback through
+placement. Reserve the common guide depth from the largest setback and
+compute the radial approximation budget from the most restrictive
+affected entry. Use each rail's own contact and setback when constructing
+the control net, including the opposite side of the same margin. The
+entry slot includes its end and the material side for an open rail. A
+closed entry occupies both sides. Each treated boundary fragment must
+have a recorded owner and every operation must own a result. Subsequent
+face loads can therefore distinguish two separate features.
+
+This joint placement applies only where selections on the original
+operand can coexist. It cannot collapse two successive edits of the
+same edge into a single cut or recover a changed selection by proximity.
+For dependent edits, re-resolve the ordered selections on the current
+boundary or refuse without editing the source.
+
+The transport suite above includes 50 further seeded histories with
+unequal treatments. Check selected operation identity, the independent
+volume integral, transformed copies, repeated selections and a final
+oversize setback. During host integration also replay independent edits
+on crossing tools with one or both blind ends and load the resulting
+faces by persistent name.

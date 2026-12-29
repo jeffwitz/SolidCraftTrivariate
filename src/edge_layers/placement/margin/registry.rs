@@ -206,8 +206,8 @@ pub(super) fn assemble(
     grid: &Grid,
     charts: &[Chart],
     strips: &[Strip],
-    kind: Finish,
-) -> Result<FittedView> {
+) -> Result<Placement> {
+    let mut owners = Map::new();
     let mut reg = Registry::default();
     let mut parents = vec![];
     for (i, p) in src.parents.iter().enumerate() {
@@ -216,7 +216,8 @@ pub(super) fn assemble(
     }
     for &s in strips {
         let chart = &charts[s.parent];
-        let p = grid.collar(&src.parents[s.parent], chart, s, kind)?;
+        let p = grid.collar(&src.parents[s.parent], chart, s)?;
+        owners.insert(p.id.clone(), grid.jobs[&s.slot].treatment.owner);
         reg.add(src, grid, chart, s, &p, &parents[s.parent])?;
         parents.push(p);
     }
@@ -250,16 +251,19 @@ pub(super) fn assemble(
         }
     }
     transfer(src, charts, &mut reg.links)?;
-    Ok(FittedView {
-        body: WideNurbsBody {
-            parents,
-            boundary_regions: reg.regions,
-            interfaces: reg.links,
-            embedded_edges: vec![],
+    Ok(Placement {
+        owners,
+        view: FittedView {
+            body: WideNurbsBody {
+                parents,
+                boundary_regions: reg.regions,
+                interfaces: reg.links,
+                embedded_edges: vec![],
+            },
+            origins: reg.origins,
+            corners: Map::new(),
+            layers: 1,
+            singular_vertices: vec![],
         },
-        origins: reg.origins,
-        corners: Map::new(),
-        layers: 1,
-        singular_vertices: vec![],
     })
 }

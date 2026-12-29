@@ -97,10 +97,10 @@ pub(super) fn varying_depth(p: &Parent) -> bool {
 
 /// Support normals identify the transverse planes. The third direction
 /// only fixes a basis on their intersection, never a tolerance for fit.
-fn frame(picks: &[Seed]) -> Result<[Point3; 3]> {
+fn frame(picks: &[Selection<'_>]) -> Result<[Point3; 3]> {
     let mut support = Map::new();
-    for seed in picks {
-        for (_, face) in &seed.faces {
+    for pick in picks {
+        for (_, face) in &pick.seed.faces {
             if let NamedSupport::Plane(n) = face {
                 if dot(n, n) != Q::one() {
                     return Err("non-unit stock support");
@@ -130,7 +130,11 @@ fn frame(picks: &[Seed]) -> Result<[Point3; 3]> {
     Ok([cross(&y, &z), y, z])
 }
 
-fn read<'a>(src: &'a WideNurbsBody, picks: &[Seed], d: Q) -> Result<(Grid, Vec<Patch<'a>>)> {
+fn read<'a>(
+    src: &'a WideNurbsBody,
+    picks: &[Selection<'_>],
+    d: Q,
+) -> Result<(Grid, Vec<Patch<'a>>)> {
     let frame = frame(picks)?;
     let charts = src
         .parents
@@ -167,21 +171,20 @@ fn read<'a>(src: &'a WideNurbsBody, picks: &[Seed], d: Q) -> Result<(Grid, Vec<P
         jobs: Map::new(),
         guards: Map::new(),
         reach: &d * fraction(3, 1),
-        d,
+        widest: d,
     };
     for pick in picks {
-        grid.resolve(pick)?;
+        grid.resolve(pick.seed, &pick.treatment)?;
     }
     Ok((grid, charts))
 }
 
 pub(super) fn project(
     src: &WideNurbsBody,
-    seeds: &[Seed],
-    kind: Finish,
+    seeds: &[Selection<'_>],
     d: Q,
     budget: usize,
-) -> Result<FittedView> {
+) -> Result<Placement> {
     let (grid, mut charts) = read(src, seeds, d)?;
     let strips = coverage::find(src, &grid, &mut charts)?;
     if src.parents.len() + strips.len() > budget {
@@ -193,5 +196,5 @@ pub(super) fn project(
         .collect::<Result<Vec<_>>>()?;
     let mut links = src.interfaces.clone();
     hinge::adjust(&charts, &grid, &mut parents, &mut links)?;
-    attach::complete(src, &charts, &grid, &strips, parents, links, kind)
+    attach::complete(src, &charts, &grid, &strips, parents, links)
 }

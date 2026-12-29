@@ -129,8 +129,7 @@ pub(super) fn complete(
     strips: &[Landing],
     mut parents: Vec<Parent>,
     links: Vec<VolumeInterface>,
-    kind: Finish,
-) -> Result<FittedView> {
+) -> Result<Placement> {
     let mut reg = Work {
         source: src,
         faces: src.boundary_regions.clone(),
@@ -138,23 +137,32 @@ pub(super) fn complete(
         links,
         ends: Map::new(),
     };
-    let rails = grid.rails(kind)?;
+    let mut owners = Map::new();
+    let rails = grid
+        .jobs
+        .iter()
+        .map(|(&slot, job)| Ok((slot, grid.rails(&job.treatment)?)))
+        .collect::<Result<Map<_, _>>>()?;
     for &s in strips {
-        let b = shape::sheet(&charts[s.id], grid, s, &rails)?;
+        let b = shape::sheet(&charts[s.id], grid, s, &rails[&s.slot])?;
+        owners.insert(b.id.clone(), grid.jobs[&s.slot].treatment.owner);
         reg.add(s, &charts[s.id], &parents[s.id], &b);
         parents.push(b);
     }
     reg.caps(grid)?;
-    Ok(FittedView {
-        body: WideNurbsBody {
-            parents,
-            boundary_regions: reg.faces,
-            interfaces: reg.links,
-            embedded_edges: vec![],
+    Ok(Placement {
+        owners,
+        view: FittedView {
+            body: WideNurbsBody {
+                parents,
+                boundary_regions: reg.faces,
+                interfaces: reg.links,
+                embedded_edges: vec![],
+            },
+            origins: reg.origins,
+            corners: Map::new(),
+            layers: 1,
+            singular_vertices: vec![],
         },
-        origins: reg.origins,
-        corners: Map::new(),
-        layers: 1,
-        singular_vertices: vec![],
     })
 }

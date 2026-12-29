@@ -56,6 +56,10 @@ struct Bores {
 
 impl Bores {
     fn build(&self) -> String {
+        self.history(&[])
+    }
+
+    fn history(&self, sequence: &[(usize, bool, i64)]) -> String {
         let [x, y, z] = self.origin;
         let [l, w, h] = self.size;
         let center = [x + l / 2, y + w / 2, z + h / 2];
@@ -81,11 +85,6 @@ impl Bores {
             let dims = if a == 1 { ["d4", "d5"] } else { ["d6", "d7"] };
             f.push(format!(r#"{{"id":{id},"name":"F{id}","type":"cylinder","operation":"cut","param_names":{dims:?},"suppressed":false,"body_names":["Body1"],"axis":{:?},"base":{:?},"height":"{}","radius":"{r}"}}"#,map(vec),map(base),self.size[a]));
         }
-        let (kind, key) = if self.round {
-            ("fillet", "radius")
-        } else {
-            ("chamfer", "distance")
-        };
         let mut names = vec![];
         let mut witnesses = vec![];
         for a in 0..self.edges {
@@ -111,13 +110,31 @@ impl Bores {
                 witnesses.push(map([cx + r, y0, z0]));
             }
         }
-        f.push(format!(r#"{{"id":4,"name":"Finish1","param_names":["d8"],"suppressed":false,"body":"Body1","edge_names":{names:?},"edges":{witnesses:?},"type":"{kind}","{key}":"{} mm","overflow":"keep_edges","turn":"auto"}}"#,self.cut));
+        let mut add = |round: bool, d: i64, names: &[String], witnesses: &[[i64; 3]]| {
+            let (kind, key) = if round {
+                ("fillet", "radius")
+            } else {
+                ("chamfer", "distance")
+            };
+            let id = f.len() + 1;
+            f.push(format!(r#"{{"id":{id},"name":"Finish{id}","param_names":["d{}"],"suppressed":false,"body":"Body1","edge_names":{names:?},"edges":{witnesses:?},"type":"{kind}","{key}":"{d} mm","overflow":"keep_edges","turn":"auto"}}"#,id+4));
+        };
+        if sequence.is_empty() {
+            add(self.round, self.cut, &names, &witnesses);
+        } else {
+            for &(edge, round, d) in sequence {
+                add(round, d, &names[edge..=edge], &witnesses[edge..=edge]);
+            }
+        }
         let commands = f
             .iter()
             .map(|v| format!(r#"{{"command":"timeline.add","params":{{"feature":{v}}}}}"#))
             .collect::<Vec<_>>()
             .join(",");
-        format!(r#"{{"omitted":[],"script":{{"commands":[{commands}]}},"steps":4}}"#)
+        format!(
+            r#"{{"omitted":[],"script":{{"commands":[{commands}]}},"steps":{}}}"#,
+            f.len()
+        )
     }
 
     fn expected(&self) -> f64 {
@@ -125,17 +142,22 @@ impl Bores {
         let (r, d) = (self.radius as f64, self.cut as f64);
         // Steinmetz overlap and integral of the radial setback squared.
         let raw = l * w * h - PI * r * r * (w + h) + 16. * r.powi(3) / 3.;
-        let (first, second) = if self.round {
+        raw - self.edges as f64 * self.removed(self.round, d)
+    }
+
+    fn removed(&self, round: bool, d: f64) -> f64 {
+        let l = self.size[0] as f64;
+        let r = self.radius as f64;
+        let (first, second) = if round {
             (1. - PI / 4., 5. / 3. - PI / 2.)
         } else {
             (0.5, 1. / 3.)
         };
-        let extra = if self.outer {
+        if self.outer {
             l * d * d * first
         } else {
             PI * (2. * r * d * d * first + d.powi(3) * second)
-        };
-        raw - self.edges as f64 * extra
+        }
     }
 }
 #[test]
@@ -264,5 +286,122 @@ fn shared_pole_is_distinct_from_external_tangency() {
         body.validate_interface_orientation().unwrap();
         let v = measured(&body);
         assert!((v - volume).abs() < 2e-7 * volume, "{x} {v} vs {volume}");
+    }
+}
+
+fn check_labels(p: &Bores, body: &WideNurbsBody, edits: &[(usize, bool, i64)]) {
+    // Surface lineage must follow the support, even when two opposite
+    // sides use different treatments. A nearest-centroid rule cannot
+    // distinguish the different entry directions in this test.
+    let mut counted = vec![0; edits.len()];
+    let reach = 3 * edits.iter().map(|edit| edit.2).max().unwrap();
+    for b in &body.boundary_regions {
+        if b.lineage.field("role").and_then(|v| v.text()) != Ok("edge_finish") {
+            continue;
+        }
+        let op = b.lineage.field("operation_id").unwrap().text().unwrap();
+        let k = (0..edits.len())
+            .position(|i| format!("feature-{}", i + 4) == op)
+            .expect("unknown finish");
+        counted[k] += 1;
+        let edge = edits[k].0;
+        let parent = body
+            .parents
+            .iter()
+            .find(|q| q.id == b.region.parent_id)
+            .unwrap();
+        for axis in [1, 2] {
+            if !p.outer && axis != 1 + edge / 2 {
+                continue;
+            }
+            let high = if p.outer {
+                (edge >> (axis - 1)) & 1 != 0
+            } else {
+                edge & 1 != 0
+            };
+            let side = p.origin[axis] + if high { p.size[axis] } else { 0 };
+            for h in &parent.controls {
+                let dist = (h[p.axes[axis]] - i128::from(side) * h[3]).abs();
+                assert!(dist <= i128::from(reach) * h[3], "{op} on wrong side");
+            }
+        }
+    }
+    assert!(counted.iter().all(|n| *n > 0));
+}
+
+#[test]
+fn seeded_distinct_treatments_keep_every_selected_owner() {
+    let mut seed = 0x9d94_78e2_u32;
+    let mut draw = |n: i64| {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        i64::from(seed >> 8) % n
+    };
+    for trial in 0..50usize {
+        let scale = 1 + draw(5);
+        let mut axes = [0, 1, 2];
+        axes.rotate_left(trial % 3);
+        if trial & 1 != 0 {
+            axes.swap(0, 2);
+        }
+        let p = Bores {
+            origin: std::array::from_fn(|_| draw(1401) - 700),
+            size: std::array::from_fn(|_| (44 + 2 * draw(12)) * scale),
+            axes,
+            radius: (4 + draw(4)) * scale,
+            cut: scale,
+            edges: 4,
+            outer: trial & 2 != 0,
+            round: false,
+        };
+        let mut order = [0, 1, 2, 3];
+        for j in 1..4 {
+            order.swap(j, draw((j + 1) as i64) as usize);
+        }
+        let edits = order
+            .iter()
+            .take(2 + trial % 3)
+            .enumerate()
+            .map(|(i, &edge)| (edge, (i + trial) % 2 == 0, (1 + (i % 2) as i64) * scale))
+            .collect::<Vec<_>>();
+        let design = parse(&p.history(&edits)).unwrap();
+        let before = design.to_string();
+        let built = Construction::plan(&design)
+            .map_err(String::from)
+            .and_then(|job| job.place())
+            .unwrap_or_else(|e| panic!("{trial}: {e:?} {before}"));
+        assert_eq!(design.to_string(), before);
+        assert_eq!(built.route, FinishRoute::Layers);
+        check_labels(&p, &built.body, &edits);
+        let initial = p.expected() + 4. * p.removed(false, scale as f64);
+        let expected = initial
+            - edits
+                .iter()
+                .map(|&(_, round, d)| p.removed(round, d as f64))
+                .sum::<f64>();
+        let got = measured(&built.body);
+        assert!(
+            (got - expected).abs() < 2e-10 * expected,
+            "{trial}: {got} != {expected}"
+        );
+    }
+}
+
+#[test]
+fn duplicate_or_oversize_later_support_is_an_atomic_refusal() {
+    let p = Bores {
+        origin: [0; 3],
+        size: [64, 50, 42],
+        axes: [0, 1, 2],
+        radius: 5,
+        cut: 1,
+        edges: 4,
+        outer: false,
+        round: false,
+    };
+    for later in [(0, false, 2), (2, false, 12)] {
+        let design = parse(&p.history(&[(0, true, 1), later])).unwrap();
+        let before = design.to_string();
+        assert!(Construction::plan(&design).is_err());
+        assert_eq!(design.to_string(), before);
     }
 }

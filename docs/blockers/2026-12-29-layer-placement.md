@@ -1,7 +1,7 @@
 # Layer placement after a topological cut
 
 The owner wants one hexahedral mechanism for bevels and rounds, with
-no per-part fallback. The new Rust planner stops at incidence. This
+no per-part fallback. The first Rust planner stopped at incidence. This
 note records why connecting it directly to the host would be premature.
 
 The review input was Constructeur_unique_pour_Astra.zip, SHA-256
@@ -42,3 +42,15 @@ trace, deviation, orientation or coverage check. Retain the five
 negative examples and the order of the CAD operations. There is no
 request for a tolerance change, a new schema or an owner exception.
 FieldCraft integration and removal of prior constructors are deferred.
+
+## Native follow-up on planar supports
+
+The temporary Rust geometry now passes the exact trace and closed-span
+regularity checks on the two formerly folded examples above. The
+placement proposal includes the actual profile knots before moving
+free vertices. Both STEP comparisons gave a single valid solid and
+zero measured difference in each direction using OCCT. These are
+independent regression diagnostics, not a proof of global coverage.
+No median-sign orientation or unsigned Jacobian enters the Rust gate.
+The kernel still needs curved supports, corner surfaces and ordered
+edits before comparison with the complete prototype set.

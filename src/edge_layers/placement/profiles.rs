@@ -1,0 +1,211 @@
+use super::*;
+
+/// A station of the ruling. At a mitre, the second offset includes
+/// the axial displacement from the other support.
+struct Section {
+    origin: Point3,
+    a: Point3,
+    b: Point3,
+    start: Q,
+    kind: Finish,
+}
+
+impl Section {
+    /// Polar form of the half-angle parameterisation. Its normal components
+    /// after subtracting the centre are (1-t²,2t)/(1+t²), up to signs.
+    fn polar(&self, t: &Q, u: &Q) -> H {
+        let product = t * u;
+        let (w, x, y) = match self.kind {
+            Finish::Round => (
+                Q::one() + &product,
+                &product + &product,
+                (Q::one() - t) * (Q::one() - u),
+            ),
+            Finish::Bevel => {
+                let x = (t + u) * fraction(1, 2);
+                (Q::one(), x.clone(), Q::one() - x)
+            }
+        };
+        let p = add(
+            &mul(&self.origin, &w),
+            &add(&mul(&self.a, &x), &mul(&self.b, &y)),
+        );
+        let mut h = lift(&p);
+        h[3] = w;
+        h
+    }
+
+    fn tip(&self) -> Point3 {
+        let h = self.polar(&self.start, &self.start);
+        from_fn(|i| &h[i] / &h[3])
+    }
+
+    fn segment(&self, end: &Q) -> Result<Vec<H>> {
+        let t = &self.start;
+        let a = self.polar(t, t);
+        let b = self.polar(end, end);
+        if self.kind == Finish::Bevel {
+            return Ok(vec![a, b]);
+        }
+        // Unit end weights are shared even when adjacent cells use
+        // different profile intervals. This changes no geometric point.
+        let (l, r) = (a[3].clone().recip(), b[3].clone().recip());
+        bezier::multiply_linear(&[a, self.polar(t, end), b], &l, &r)
+    }
+}
+
+pub(super) struct Profiles {
+    pub vertices: Vec<Point3>,
+    pub arcs: Map<(Edge, usize), Vec<H>>,
+    pub strips: Map<Face, Vec<Edge>>,
+}
+
+impl Profiles {
+    pub(super) fn new(s: &Stock, p: &Plan, r: &Q, kind: Finish) -> Result<Self> {
+        let mut result = Self {
+            vertices: s.view.points.clone(),
+            arcs: Map::new(),
+            strips: Map::new(),
+        };
+        let labels = s.topology.supports(&s.view.turns)?;
+        let mut frame = Map::new();
+        for (&v, joint) in &p.joints {
+            if *joint == Joint::Corner {
+                return Err("three incident finishes need a corner surface");
+            }
+            let incident: Vec<_> = p.sites.iter().filter(|(e, _)| e.contains(&v)).collect();
+            let (&e, site) = incident[0];
+            let faces = &s.topology.boundary[&e];
+            let first = site
+                .land
+                .unwrap_or_else(|| labels[&faces[0]].min(labels[&faces[1]]));
+            let mut other = Set::new();
+            for (&k, _) in incident {
+                if s.view.turns[&e] != s.view.turns[&k] {
+                    return Err("mixed-turn mitre");
+                }
+                for f in &s.topology.boundary[&k] {
+                    if labels[f] != first {
+                        other.insert(labels[f]);
+                    }
+                }
+            }
+            if other.len() != if *joint == Joint::Mitre { 2 } else { 1 } {
+                return Err("incompatible joint supports");
+            }
+            let n = &s.normals[&first];
+            let mut m = from_fn(|_| Q::zero());
+            for f in other {
+                let b = &s.normals[&f];
+                if !dot(n, b).is_zero() || !dot(&m, b).is_zero() {
+                    return Err("profile requires perpendicular supports");
+                }
+                m = add(&m, b);
+            }
+            let scale = if s.view.turns[&e] == Turn::Convex {
+                -r
+            } else {
+                r.clone()
+            };
+            let start = if site.land.is_some() {
+                Q::zero()
+            } else {
+                fraction(1, 2)
+            };
+            let sec = Section {
+                origin: s.view.points[v].clone(),
+                a: mul(n, &scale),
+                b: mul(&m, &scale),
+                start,
+                kind,
+            };
+            result.vertices[v] = sec.tip();
+            frame.insert(v, (first, sec));
+        }
+        for (&e, site) in &p.sites {
+            if frame[&e[0]].0 != frame[&e[1]].0 {
+                return Err("inconsistent chain orientation");
+            }
+            for &f in &s.topology.boundary[&e] {
+                if site.land != Some(labels[&f]) {
+                    let end = if labels[&f] == frame[&e[0]].0 {
+                        Q::zero()
+                    } else {
+                        Q::one()
+                    };
+                    result.strip(s, f, e, e.map(|v| frame[&v].1.segment(&end)))?;
+                }
+            }
+        }
+        result.check(s)?;
+        Ok(result)
+    }
+
+    fn strip(&mut self, s: &Stock, f: Face, e: Edge, ends: [Result<Vec<H>>; 2]) -> Result<()> {
+        let [a, b] = ends;
+        let arcs = [a?, b?];
+        let axis = difference(&s.view.points[e[1]], &s.view.points[e[0]]);
+        for (u, v) in arcs[0].iter().zip(&arcs[1]) {
+            // With a common positive denominator the transverse profile
+            // is invariant along the strip. Positive axial Bernstein
+            // coefficients certify strict ordering even at a mitre.
+            let d = from_fn(|i| &v[i] - &u[i]);
+            if u[3] != v[3]
+                || !u[3].is_positive()
+                || !dot(&d, &axis).is_positive()
+                || cross(&axis, &d).iter().any(|x| !x.is_zero())
+            {
+                return Err("unordered or skew profile rulings");
+            }
+        }
+        for (v, arc) in e.into_iter().zip(arcs) {
+            let k = rim(s.topology.cycle[&f])
+                .into_iter()
+                .find(|k| *k != e && k.contains(&v))
+                .unwrap();
+
+            if self
+                .arcs
+                .insert((k, v), arc.clone())
+                .is_some_and(|prev| prev != arc)
+            {
+                return Err("unequal profile traces at a shared rim");
+            }
+        }
+        self.strips.entry(f).or_default().push(e);
+        Ok(())
+    }
+
+    pub(super) fn check(&self, s: &Stock) -> Result<()> {
+        for (&f, n) in &s.normals {
+            let sides = rim(s.topology.cycle[&f]);
+            let level = dot(n, &s.view.points[f[0]]);
+            for e in sides {
+                for v in e {
+                    let curved = self
+                        .strips
+                        .get(&f)
+                        .is_some_and(|rails| rails.iter().any(|k| k.contains(&v)));
+                    if let Some(arc) = self.arcs.get(&(e, v)) {
+                        if curved && self.strips[&f].contains(&e) {
+                            return Err("intersecting bands");
+                        }
+                        let h = arc.last().unwrap();
+                        let pt = from_fn(|i| h[i].clone());
+                        if dot(n, &pt) != level
+                            || (!curved
+                                && arc
+                                    .iter()
+                                    .any(|p| dot(n, &from_fn(|i| p[i].clone())) != &level * &p[3]))
+                        {
+                            return Err("profile leaves adjacent support");
+                        }
+                    } else if !curved && dot(n, &self.vertices[v]) != level {
+                        return Err("uncovered edge transition");
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}

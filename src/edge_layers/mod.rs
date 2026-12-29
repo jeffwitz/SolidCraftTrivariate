@@ -4,6 +4,8 @@
 use std::collections::{BTreeMap as Map, BTreeSet as Set, VecDeque};
 
 mod cut;
+mod placement;
+pub use placement::{fit, Finish, FittedView};
 mod insert;
 mod native;
 mod turn;

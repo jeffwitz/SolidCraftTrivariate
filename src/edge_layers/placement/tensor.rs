@@ -1,0 +1,165 @@
+use super::profiles::Profiles;
+use super::*;
+use crate::{
+    exact::{spline_tensor, vector::encode_controls},
+    nurbs_volume::WideNurbsVolume,
+};
+
+pub(super) struct Axis {
+    degree: usize,
+    breaks: Vec<usize>,
+    pub(super) sites: Vec<Q>,
+    knots: Vec<Ratio>,
+}
+
+fn segment(c: &Cell, a: usize, i: usize) -> Edge {
+    [c[i], c[i | (1 << a)]]
+}
+
+fn lerp(x: &H, y: &H, t: &Q) -> H {
+    from_fn(|k| &x[k] + t * (&y[k] - &x[k]))
+}
+
+impl Axis {
+    pub(super) fn new(c: &Cell, a: usize, p: &Profiles) -> Self {
+        let mut degree = 1;
+        let mut breaks = Set::from([0, 3]);
+        for i in 0..8 {
+            if i & (1 << a) != 0 {
+                continue;
+            }
+            let edge = segment(c, a, i);
+            for (end, v) in edge.into_iter().enumerate() {
+                if let Some(arc) = p.arcs.get(&(key(edge), v)) {
+                    degree = arc.len() - 1;
+                    breaks.insert(1 + end);
+                }
+            }
+        }
+        let breaks: Vec<_> = breaks.into_iter().collect();
+        let mut sites = vec![Q::zero()];
+        let mut knots = vec![Ratio::zero(); degree + 1];
+        for b in breaks.windows(2) {
+            for k in 1..=degree {
+                sites.push(fraction(
+                    (b[0] * (degree - k) + b[1] * k) as i64,
+                    (3 * degree) as i64,
+                ));
+                knots.push(Ratio::new(b[1] as i128, 3).unwrap());
+            }
+        }
+        knots.push(Ratio::one());
+        Self {
+            degree,
+            breaks,
+            sites,
+            knots,
+        }
+    }
+
+    /// The contact lines are interior knots, including on an edge crossed
+    /// at both ends. Straight pieces may have additional knots from peers.
+    fn delta(&self, e: Edge, p: &Profiles) -> Result<Option<Vec<H>>> {
+        let [left, right] = e.map(|v| p.arcs.get(&(key(e), v)));
+        if left.is_none() && right.is_none() {
+            return Ok(None);
+        }
+        let [x, y] = e.map(|v| lift(&p.vertices[v]));
+        let a = left.map_or(&x, |arc| arc.last().unwrap());
+        let b = right.map_or(&y, |arc| arc.last().unwrap());
+        let start = if left.is_some() {
+            fraction(1, 3)
+        } else {
+            Q::zero()
+        };
+        let end = if right.is_some() {
+            fraction(2, 3)
+        } else {
+            Q::one()
+        };
+        let mut controls = vec![x.clone()];
+        for (i, pair) in self.breaks.windows(2).enumerate() {
+            for j in 1..=self.degree {
+                let t = &self.sites[i * self.degree + j];
+                let value = match (pair[0], pair[1], left, right) {
+                    (0, 1, Some(l), _) => l[j].clone(),
+                    (2, 3, _, Some(r)) => r[self.degree - j].clone(),
+                    _ => lerp(a, b, &((t - &start) / (&end - &start))),
+                };
+                controls.push(value);
+            }
+        }
+        Ok(Some(
+            controls
+                .iter()
+                .zip(&self.sites)
+                .map(|(h, t)| {
+                    let base = lerp(&x, &y, t);
+                    from_fn(|k| &h[k] - &base[k])
+                })
+                .collect(),
+        ))
+    }
+}
+
+fn parent(id: usize, c: &Cell, p: &Profiles) -> Result<WideNurbsVolume> {
+    let axes = from_fn::<_, 3, _>(|a| Axis::new(c, a, p));
+    let shape = axes.each_ref().map(|a| a.sites.len());
+    let degrees = axes.each_ref().map(|a| a.degree);
+    let mut edits = vec![];
+    for (a, axis) in axes.iter().enumerate() {
+        for i in 0..8 {
+            if i & (1 << a) == 0 {
+                if let Some(delta) = axis.delta(segment(c, a, i), p)? {
+                    edits.push((a, i, delta));
+                }
+            }
+        }
+    }
+    let corners = c.map(|v| lift(&p.vertices[v]));
+    let mut net = vec![];
+    for at in spline_tensor::coordinates(shape) {
+        let t = from_fn::<_, 3, _>(|a| &axes[a].sites[at[a]]);
+        let w = |i: usize, a: usize| {
+            if i & (1 << a) == 0 {
+                Q::one() - t[a]
+            } else {
+                t[a].clone()
+            }
+        };
+        let mut h: H = from_fn(|_| Q::zero());
+        for (i, corner) in corners.iter().enumerate() {
+            let coeff = w(i, 0) * w(i, 1) * w(i, 2);
+            for k in 0..4 {
+                h[k] += &coeff * &corner[k];
+            }
+        }
+        // Tensor Boolean sum of the shared edge corrections. Each
+        // correction vanishes at both ends, so traces commute with
+        // restriction and no neighbouring volume is repartitioned.
+        for &(a, i, ref delta) in &edits {
+            let coeff = w(i, (a + 1) % 3) * w(i, (a + 2) % 3);
+            for k in 0..4 {
+                h[k] += &coeff * &delta[at[a]][k];
+            }
+        }
+        net.push(h);
+    }
+    let controls = encode_controls(&net, [0; 3]).map_err(|e| e.message())?;
+    Ok(WideNurbsVolume {
+        id: format!("layer_view_{id}"),
+        degrees,
+        shape,
+        knots: axes.map(|a| a.knots),
+        controls,
+    })
+}
+
+pub(super) fn parents(s: &Stock, p: &Profiles) -> Result<Vec<WideNurbsVolume>> {
+    s.view
+        .cells
+        .iter()
+        .enumerate()
+        .map(|(i, c)| parent(i, c, p))
+        .collect()
+}

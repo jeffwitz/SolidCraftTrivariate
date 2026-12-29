@@ -1,5 +1,6 @@
 use solidcraft_trivariate::{
-    edge_layers::{plan, Edge, Joint, SharpView, Turn},
+    constraint_system::Ratio,
+    edge_layers::{fit, plan, Edge, Finish, Joint, SharpView, Turn},
     json::parse,
     nurbs_body::WideNurbsBody,
 };
@@ -49,12 +50,8 @@ fn seeded_edge_sets_match_independent_box_face_count() {
                 q[i] *= i128::from(lengths[i]);
             }
         }
-        let b = moved(
-            b,
-            i128::from(next() % 8 + 1),
-            i128::from(next() % 500) - 240,
-            next() as usize,
-        );
+        let scale = i128::from(next() % 8 + 1);
+        let b = moved(b, scale, i128::from(next() % 500) - 240, next() as usize);
         let before = b.clone();
         let v = SharpView::from_body(&b, 1).unwrap();
         assert_eq!(v.regions.len(), 6);
@@ -84,6 +81,28 @@ fn seeded_edge_sets_match_independent_box_face_count() {
             .joints
             .values()
             .all(|j| matches!(j, Joint::End { cap_quads: 1 })));
+        let kind = if admitted % 2 == 0 {
+            Finish::Bevel
+        } else {
+            Finish::Round
+        };
+        let candidate = fit(
+            &b,
+            &edges,
+            kind,
+            Ratio::new(scale, 1).unwrap(),
+            p.cells.len(),
+        )
+        .unwrap();
+        assert_eq!(candidate.body.parents.len(), p.cells.len());
+        assert_eq!(
+            candidate
+                .origins
+                .iter()
+                .filter(|(_, e)| e.is_some())
+                .count(),
+            2 * edges.len()
+        );
         assert_eq!(before, b);
         admitted += 1;
     }
@@ -196,4 +215,131 @@ fn the_two_caps_have_a_minimum_sheet_witness() {
         assert_eq!(cuts, 1);
     }
     assert_eq!(plan.sheet.len(), paths.len());
+}
+
+#[test]
+fn the_two_halves_lie_on_the_same_analytic_profile() {
+    use num_rational::BigRational;
+    let q = |a: i64| BigRational::from_integer(a.into());
+    let b = body(BOX);
+    for kind in [Finish::Round, Finish::Bevel] {
+        let v = fit(&b, &[[6, 4]], kind, Ratio::new(3, 1).unwrap(), 3).unwrap();
+        let mut strips = 0;
+        for (f, (_, edge)) in v.body.boundary_regions.iter().zip(&v.origins) {
+            if edge.is_none() {
+                continue;
+            }
+            assert_eq!(edge, &Some([4, 6]));
+            let g = &f.region;
+            let p = v.body.parents.iter().find(|p| p.id == g.parent_id).unwrap();
+            let tangents = [[1, 2], [0, 2], [0, 1]][g.axis];
+            let j = g
+                .domain
+                .iter()
+                .position(|k| k[0] != Ratio::zero() || k[1] != Ratio::one())
+                .unwrap();
+            for i in 0..=7 {
+                let mut t = [Ratio::new(2, 5).unwrap(); 3];
+                t[g.axis] = if g.upper { Ratio::one() } else { Ratio::zero() };
+                let start = if g.domain[j][0] == Ratio::zero() {
+                    0
+                } else {
+                    14
+                };
+                t[tangents[j]] = Ratio::new(start + i, 21).unwrap();
+                let [_, y, z] = p.evaluate(t).unwrap().point;
+                match kind {
+                    Finish::Round => assert_eq!((y - q(3)).pow(2) + (z - q(27)).pow(2), q(9)),
+                    Finish::Bevel => assert_eq!(y + q(30) - z, q(3)),
+                }
+            }
+            strips += 1;
+        }
+        assert_eq!(strips, 2);
+    }
+}
+
+#[test]
+fn split_selections_and_finished_insets_keep_their_boundary_origins() {
+    let cases: &[(&str, &[Edge], i128, usize)] = &[
+        (
+            include_str!("regressions/edge_layers/x_equerre_trois_conges.body.json"),
+            &[[6, 7], [0, 4], [1, 5]],
+            3,
+            10,
+        ),
+        (
+            include_str!("regressions/edge_layers/poche_L_R1.body.json"),
+            &[
+                [4, 6],
+                [6, 10],
+                [10, 14],
+                [14, 15],
+                [15, 19],
+                [18, 19],
+                [11, 18],
+                [7, 11],
+                [5, 7],
+                [4, 5],
+            ],
+            1,
+            36,
+        ),
+        (
+            include_str!("regressions/edge_layers/y_nervure_pied_complet_R1.body.json"),
+            &[[7, 22], [7, 11], [11, 18]],
+            1,
+            38,
+        ),
+        (POCKET, &[[6, 23], [4, 14], [7, 19], [5, 15]], 4, 13),
+        (PAIR, &[[4, 6]], 1, 51),
+    ];
+    for &(src, edges, r, n) in cases {
+        for (b, scale) in [(body(src), 1), (moved(body(src), 7, -100, 1), 7)] {
+            let before = b.clone();
+            let v = fit(
+                &b,
+                edges,
+                Finish::Round,
+                Ratio::new(r * scale, 1).unwrap(),
+                n,
+            )
+            .unwrap();
+            assert_eq!(v.body.parents.len(), n);
+            let mut ids = std::collections::BTreeSet::new();
+            for (&(i, e), region) in v.origins.iter().zip(&v.body.boundary_regions) {
+                if let Some(e) = e {
+                    ids.insert(e);
+                } else {
+                    assert_eq!(region.feature, b.boundary_regions[i].feature);
+                }
+            }
+            assert_eq!(ids, edges.iter().copied().collect());
+            assert_eq!(b, before);
+        }
+    }
+}
+
+#[test]
+fn a_failed_placement_never_returns_a_partial_body() {
+    for (b, s) in [(body(BOX), 1), (moved(body(BOX), 5, -14, 2), 5)] {
+        let before = b.clone();
+        let f = |edges: &[Edge], r: i128, limit| {
+            fit(
+                &b,
+                edges,
+                Finish::Round,
+                Ratio::new(s * r, 1).unwrap(),
+                limit,
+            )
+        };
+        assert!(f(&[[4, 6]], 0, 3).is_err());
+        assert!(f(&[[4, 6]], 1, 2).is_err());
+        assert!(f(&[[4, 6], [6, 4]], 1, 3).is_err());
+        assert!(f(&[[4, 6]], 40, 3).is_err());
+        assert!(f(&[[4, 6], [4, 5], [0, 4]], 1, 12)
+            .unwrap_err()
+            .contains("corner"));
+        assert_eq!(b, before);
+    }
 }

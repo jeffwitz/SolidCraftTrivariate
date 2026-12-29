@@ -125,6 +125,10 @@ pub(crate) fn corner_key(face: &FacePiece) -> [Point3; 4] {
 }
 
 pub(crate) fn full_orientation(a: &FacePiece, b: &FacePiece) -> Option<Orientation> {
+    quad_orientation(&a.corners, &b.corners)
+}
+
+pub(crate) fn quad_orientation<T: PartialEq>(a: &[T; 4], b: &[T; 4]) -> Option<Orientation> {
     let indices = [[0, 0], [1, 0], [1, 1], [0, 1]];
     for swap in [false, true] {
         for x in [false, true] {
@@ -141,7 +145,7 @@ pub(crate) fn full_orientation(a: &FacePiece, b: &FacePiece) -> Option<Orientati
                         mapped.swap(0, 1);
                     }
                     let j = indices.iter().position(|v| *v == mapped).unwrap();
-                    a.corners[i] == b.corners[j]
+                    a[i] == b[j]
                 });
                 if valid {
                     return Some(Orientation {

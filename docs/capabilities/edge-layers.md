@@ -49,6 +49,32 @@ Empty, smooth, duplicate, ambiguous and incompatible selections refuse.
 A failed minimum cut is not retried as an unrelated fitting recipe.
 No tolerance or special model name enters the planner.
 
+## Temporary placement
+
+`edge_layers::fit` takes the sharp wide body, resolved edges, round
+or bevel, one positive rational measure and a cell budget. A layer
+may subdivide another selected edge. Continue only on a unique chain
+of its vertex copies with both original boundary identities and turn.
+A failed attempt leaves the source untouched.
+
+For trilinear sharp spans with orthogonal planar supports and rational
+unit normals, the section uses the rational unit circle
+(1−t², 2t)/(1+t²) in a signed local frame or the straight bevel
+between the same contacts. A mitre includes an axial displacement.
+Require positive ordered axial separation in the common Bernstein
+representation. A positive linear factor gives unit endpoint weights
+without changing the curve. Use the same profile at a shared rim.
+Contact parameters are interior knots of full degree multiplicity.
+Extend the shared edge corrections by homogeneous transfinite interpolation.
+Keep the design origin and selected crease on the split boundary metadata.
+
+When initial corners fold, propose tangent slides of free vertices.
+Differentiate the projected corner determinants on the finished
+Bezier spans, including the contact intervals. Project the updates onto
+the intersection of the incident support planes in an orthonormal local
+frame. The iteration budget, scaled target and dyadic displacement steps
+are proposal settings only. Rebuild and check from rational data.
+
 ## Admission boundary
 
 The plan describes **connectivity**. It does not supply a radius,
@@ -57,8 +83,10 @@ whether three bevels meet. True contact lines must become internal
 knots, without cutting the design parents. Additional analysis cells
 belong to a transient view. Require equality of oriented traces, local
 geometry error at most 10⁻⁶ of the local size, orientation and global
-coverage before publishing a body. Map regularity and analysis
-admissibility remain unassessed. No result from this module authorises
+coverage before publishing a body. The candidate checks oriented
+trace identity and strict Jacobian positivity by rational Bernstein
+bounds on every closed span. Neither global coverage nor analysis
+admissibility follows from those checks. No result from this module authorises
 a solve. See the [placement blocker](../blockers/2026-12-29-layer-placement.md).
 
 ## Engineering checks
@@ -72,4 +100,8 @@ seam, partial caps, unequal depths and a refused termination, including
 transformed copies. Nine face-disjoint paths independently bound the
 minimum on the unequal-depth input. Refusals include a short budget,
 a non-manifold input, an incomplete turn map and conflicting selections.
+The seeded inputs exercise both surface choices. The two contact pieces
+on a box have an independent analytic circle or line oracle. The L
+pocket, rib foot and split selection on an angle bracket exercise
+shared positioning and provenance, also after rotation and rescaling.
 The previous finishing operators remain available throughout this work.

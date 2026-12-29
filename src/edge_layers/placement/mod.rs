@@ -18,6 +18,7 @@ mod cap;
 mod inset;
 mod profiles;
 mod relax;
+mod runout;
 mod select;
 mod support;
 pub(crate) use select::{resolve, Seed};
@@ -40,6 +41,8 @@ pub struct FittedView {
     /// Boundary region index to the joint shared by three spherical tiles.
     pub corners: Map<usize, usize>,
     pub layers: usize,
+    /// Only isolated first-order points at declared runout contacts.
+    pub singular_vertices: Vec<crate::section_patches::SimpleVertex>,
 }
 
 type H = [Q; 4];
@@ -128,6 +131,7 @@ pub fn fit_separated(
         }
         if plan.sheet.is_empty() {
             let mut profiles = profiles::Profiles::new(&stock, &plan, &ancestry, &specs)?;
+            runout::align(&stock, &plan, &mut profiles, &r)?;
             let mut parents = tensor::parents(&stock, &profiles)?;
             if profiles.charts.is_empty()
                 && stock.tubes.is_empty()
@@ -136,7 +140,10 @@ pub fn fit_separated(
                 profiles.check(&stock)?;
                 parents = tensor::parents(&stock, &profiles)?;
             }
-            return assemble::finish(&stock, &profiles, source, parents, layers, &ancestry);
+            let allowed = runout::prepare(&stock, &plan, &profiles, &mut parents)?;
+            let view = assemble::finish(&stock, &profiles, source, parents, layers, &ancestry)?;
+            runout::check(allowed, &view)?;
+            return Ok(view);
         }
         if layers >= specs.len() + 1 {
             return Err("unsettled sharp layer plan".into());

@@ -168,7 +168,7 @@ fn near_misses_do_not_change_the_operand() {
         let before = b.clone();
         assert!(SharpView::from_body(&b, 2).is_err());
         let v = SharpView::from_body(&b, 3).unwrap();
-        assert!(v.plan(&[[6, 12], [7, 13]]).unwrap_err().contains("runout"));
+        assert!(fit(&b, &[[6, 12], [7, 13]], Finish::Round, Ratio::one(), 3).is_err());
         assert!(v.plan(&[]).is_err());
         let smooth = *v.turns.iter().find(|(_, t)| **t == Turn::Smooth).unwrap().0;
         assert!(v.plan(&[smooth]).is_err());
@@ -562,5 +562,69 @@ fn resolve_real_timeline_owners_before_using_a_witness() {
             .unwrap();
         let sharp = Construction::plan(&prefix).unwrap().build().unwrap();
         assert!(edit.analysis_layers(&sharp, 128).is_err());
+    }
+}
+
+#[test]
+fn tangent_endings_only_allow_the_named_simple_vertices() {
+    use solidcraft_trivariate::section_patches::{
+        floor_history::FloorRound, solidcraft_columns::Construction,
+    };
+    let step = include_str!("regressions/edge_layers/y_marche_aretes_verticales_R3.export.json");
+    let rib = include_str!("regressions/edge_layers/g_nervure_pied_R1.export.json");
+    let mut seed = 0x95ac41b_u64;
+    let mut next = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        i128::from(seed >> 32)
+    };
+    for (input, edges, radius, count) in [
+        (step, [[6, 12], [7, 13]], 3, 11),
+        (rib, [[7, 22], [11, 18]], 1, 38),
+    ] {
+        let (prefix, edit) = FloorRound::split(&parse(input).unwrap()).unwrap().unwrap();
+        let original = Construction::plan(&prefix).unwrap().build().unwrap();
+        let before = original.clone();
+        let candidate = edit.analysis_layers(&original, count).unwrap();
+        assert_eq!(candidate.singular_vertices.len(), 2);
+        let v = SharpView::from_body(&original, count).unwrap();
+        let p = v.plan(&edges).unwrap();
+        assert_eq!(
+            p.joints
+                .values()
+                .filter(|j| matches!(j, Joint::Runout { .. }))
+                .count(),
+            2
+        );
+        assert!(edit.analysis_layers(&original, count - 1).is_err());
+        assert_eq!(original, before);
+        for n in 0..25 {
+            let mut b = original.clone();
+            let scale = 1 + next() % 7;
+            let lengths = [2 + next() % 2, 2 + next() % 2, 2 + next() % 2];
+            if n > 0 {
+                for q in b.parents.iter_mut().flat_map(|p| &mut p.controls) {
+                    for i in 0..3 {
+                        q[i] *= lengths[i];
+                    }
+                }
+            }
+            let b = moved(b, scale, next() % 500 - 250, n);
+            let view = fit(
+                &b,
+                &edges,
+                Finish::Round,
+                Ratio::new(radius * scale, 1).unwrap(),
+                count,
+            )
+            .unwrap();
+            assert_eq!(view.body.parents.len(), count);
+            assert_eq!(view.singular_vertices.len(), 2);
+            for z in view.singular_vertices {
+                assert!(z
+                    .point
+                    .iter()
+                    .all(|t| *t == Ratio::zero() || *t == Ratio::one()));
+            }
+        }
     }
 }

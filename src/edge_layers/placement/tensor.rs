@@ -40,15 +40,16 @@ impl Axis {
             }
         }
         let breaks: Vec<_> = breaks.into_iter().collect();
+        let station = |i| [0, 1, p.denominator - 1, p.denominator][i];
         let mut sites = vec![Q::zero()];
         let mut knots = vec![Ratio::zero(); degree + 1];
         for b in breaks.windows(2) {
             for k in 1..=degree {
                 sites.push(fraction(
-                    (b[0] * (degree - k) + b[1] * k) as i64,
-                    (3 * degree) as i64,
+                    station(b[0]) * (degree - k) as i64 + station(b[1]) * k as i64,
+                    p.denominator * degree as i64,
                 ));
-                knots.push(Ratio::new(b[1] as i128, 3).unwrap());
+                knots.push(Ratio::new(station(b[1]).into(), p.denominator.into()).unwrap());
             }
         }
         knots.push(Ratio::one());
@@ -81,12 +82,12 @@ impl Axis {
         let a = left.map_or(&x, |arc| arc.last().unwrap());
         let b = right.map_or(&y, |arc| arc.last().unwrap());
         let start = if left.is_some() {
-            fraction(1, 3)
+            fraction(1, p.denominator)
         } else {
             Q::zero()
         };
         let end = if right.is_some() {
-            fraction(2, 3)
+            fraction(p.denominator - 1, p.denominator)
         } else {
             Q::one()
         };

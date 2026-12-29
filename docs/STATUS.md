@@ -1,14 +1,15 @@
 # Project status
 
-**29 December 2026 · Capability · Shared edge layers and temporary placement.**
-The [edge planner](capabilities/edge-layers.md) works on temporary
-conforming views of the original sharp parents. Keep PR 387 in draft.
-No additional shape-specific bevel or fillet builder, change of route,
-deletion, T3 or merge. No owner decision is needed for this stage.
+**29 December 2026 · Capability · Terminal edge selection across hosts.**
+The owner requested an [audit of existing operators](capabilities/finish-routing.md),
+recovery of outstanding selections, default use in SolidCraft and FieldCraft,
+broader engineering regressions and a full T3 at integration. Keep the two
+PRs in draft. No merge or deletion was requested. Extra cells in the
+[edge planner](capabilities/edge-layers.md) remain transient.
 
 | Operation | Verified path | Boundary of the result |
 |---|---|---|
-| Classify edges and joints | Rational transport, exact dihedral signs, region ownership, landing constraints | Requires verified selected chains. A mixed-turn termination refuses |
+| Classify edges and joints | Rational transport, exact dihedral signs, region ownership, landing constraints | Requires verified selected chains. A mixed-turn end requires a verified terminal sector |
 | Insert a layer | Least outer support closure or a joint minimum cut for outstanding caps, with vertex-link and separation checks | Creases follow both region IDs and the copy map. No new persistent CAD volumes |
 | Cylinders and multiple edits | Exact translated arc and angular sweep. Re-extract the changed boundary or prove independent edits on the source | No operation reordering. Non-ruled supports refuse |
 | Triple corners | Exact stereographic sphere tiles on aligned triads with equal radii. Closed-span checks on both convex and reentrant joints | Triple bevels and mixed runouts refuse |

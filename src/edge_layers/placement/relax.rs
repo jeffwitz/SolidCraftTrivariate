@@ -76,7 +76,8 @@ fn stencil(
         for a in 0..3 {
             let u = c[i ^ (1 << a)];
             if p.arcs.contains_key(&(key([c[i], u]), u)) {
-                let fraction = ((3. * w[a] - 1.) / 2.).max(0.);
+                let d = p.denominator as f64;
+                let fraction = ((d * w[a] - 1.) / (d - 1.)).max(0.);
                 b += (fraction - w[a]) * w[(a + 1) % 3] * w[(a + 2) % 3];
             }
         }
@@ -156,10 +157,14 @@ pub(super) fn improve(
     for (&c, net) in s.view.cells.iter().zip(nets) {
         corners(c, p, net, &frame, &mut corners_all)?;
     }
-    if corners_all
-        .iter()
-        .all(|k| dot3_f64(k.cols[0], cross3_f64(k.cols[1], k.cols[2])) > 0.)
-    {
+    let runout = plan
+        .joints
+        .values()
+        .any(|j| matches!(j, Joint::Runout { .. }));
+    if corners_all.iter().all(|k| {
+        let d = dot3_f64(k.cols[0], cross3_f64(k.cols[1], k.cols[2]));
+        d > 0. || (runout && d == 0.)
+    }) {
         return Ok(false);
     }
     let mut delta = vec![[0.; 3]; p.vertices.len()];

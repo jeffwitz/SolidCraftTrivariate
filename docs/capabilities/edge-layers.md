@@ -28,7 +28,9 @@ boundary region of each exterior quad.
    each joint. A common support fixes a mitre landing. Propagate that
    constraint along a chain and reject conflicts with centred corners.
    An end with one quad on the third support needs a transverse layer.
-   Mixed turns on the other two creases require a separate runout proof.
+   For mixed turns retain one terminal sector. For a round check
+   collinearity and the common half-ray of the terminal tangent and
+   the continuing rim. Never cut the zero angle transversely.
 4. Insert one topological layer per call. First take the least closed
    cover of the supports adjacent to single-cell creases and reentrant
    off-centre landings with valence other than two. Closure includes
@@ -149,7 +151,7 @@ The seeded generator covers 64 boxes with independent dimensions, proper
 rotations, translations, rescaling and parallel edge subsets. The expected
 outer sheet count comes from the union of incident planes. Five sharp
 inputs from the supplied public review exercise all edges, a cylindrical
-seam, partial caps, unequal depths and a refused termination, including
+seam, partial caps, unequal depths and mixed-turn terminations, including
 transformed copies. Nine face-disjoint paths independently bound the
 minimum on the unequal-depth input. Refusals include a short budget,
 a non-manifold input, an incomplete turn map and conflicting selections.
@@ -164,3 +166,24 @@ opening, successive vertical and floor finishes, and a union of coplanar
 pocket floors. Wrong feature, wrong sign and unknown roles all refuse.
 The optional FieldCraft integration retains the ordinary live host,
 reaction, load and transfer checks. It is not a switch of the default.
+
+## Isolated tangent terminations
+
+A mixed-turn contact on a continuing planar support can have a single
+first-order zero on the terminal sector. For two contacts on one rim,
+insert a midpoint on the linear ruling and lift the first interior
+control by a degree step along the continuing plane normal. The lift
+lies in the cap plane, preserves its complete rim and changes no
+interface. All arithmetic here is rational. Reject ambiguous sectors,
+lost contacts, and unrecognised singularities. Require the exact
+Bernstein certificate on every closed span except the named vertices.
+At each such vertex require a simple zero and positive inward first
+terms. Retain the vertices in the analysis result. Neither successful
+construction nor this certificate alone qualifies a field space.
+For planar runouts use a shared transverse parameter interval whose
+physical length on opposite straight rulings is at most the radius.
+Halve the interval until its squared length satisfies this bound. A
+fixed third of a long wall can invert the map between regular corners.
+The two named exported histories and 50 seeded instances vary the
+positive axis stretches, scale, rotation and translation. Check short
+budgets and preservation of the source after failure.

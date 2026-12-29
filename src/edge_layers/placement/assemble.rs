@@ -31,11 +31,11 @@ fn regions(
         let mut spans = vec![];
         let mut mid = [Ratio::zero(), Ratio::one()];
         if let Some(e) = left {
-            mid[0] = Ratio::new(1, 3)?;
+            mid[0] = Ratio::new(1, p.denominator.into())?;
             spans.push(([Ratio::zero(), mid[0]], Some(e)));
         }
         if let Some(e) = right {
-            mid[1] = Ratio::new(2, 3)?;
+            mid[1] = Ratio::new((p.denominator - 1).into(), p.denominator.into())?;
             spans.push(([mid[1], Ratio::one()], Some(e)));
         }
         spans.push((mid, None));
@@ -132,11 +132,12 @@ pub(super) fn finish(
     };
     body.validate_interface_orientation()?;
     body.validate_structure()?;
-    crate::section_patches::certify_regular_spans(&body)?;
+    let singular_vertices = crate::section_patches::certify_vertex_spans(&body)?;
     Ok(FittedView {
         body,
         origins,
         corners,
+        singular_vertices,
         layers,
     })
 }

@@ -26,7 +26,13 @@ pub enum Turn {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Joint {
-    End { cap_quads: usize },
+    End {
+        cap_quads: usize,
+    },
+    /// A terminating crease meets one convex and one reentrant edge.
+    Runout {
+        cap: Face,
+    },
     Through,
     Mitre,
     Corner,
@@ -224,17 +230,25 @@ impl Selection {
         for (v, edges) in incident {
             let k = edges[0];
             let pair = sides[&k];
-            let joint = s.joint(m, label, &sides, v, &edges, &mut central)?;
+            let mut adjacent = sharp[&v].iter().filter(|&&e| e != k).map(|e| turns[e]);
+            let mixed = edges.len() == 1 && adjacent.next() != adjacent.next();
+            let joint = if mixed {
+                // A zero-angle sector cannot contain a transverse cut.
+                let mut h = m.at[&v].iter().filter(|q| !pair.contains(&label[*q]));
+                let (Some(cap), None) = (h.next(), h.next()) else {
+                    return Err("mixed-turn runout requires one terminal sector");
+                };
+                Joint::Runout { cap: *cap }
+            } else {
+                s.joint(m, label, &sides, v, &edges, &mut central)?
+            };
             if joint != Joint::Through && sharp[&v].len() != 3 {
                 return Err("incomplete chain or non-trihedral endpoint");
             }
-            if matches!(joint, Joint::End { .. }) {
-                let mut adjacent = sharp[&v].iter().filter(|&&e| e != k).map(|e| turns[e]);
-                if adjacent.next() != adjacent.next() {
-                    return Err("mixed-turn termination requires a separate runout proof");
-                }
-            }
-            if matches!(joint, Joint::End { .. } | Joint::Through) {
+            if matches!(
+                joint,
+                Joint::End { .. } | Joint::Through | Joint::Runout { .. }
+            ) {
                 for q in &m.at[&v] {
                     if pair.contains(&label[q])
                         && !rim(m.cycle[q]).iter().any(|e| edges.contains(e))

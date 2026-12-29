@@ -750,3 +750,6 @@ fn mitres_join_a_three_way_round_with_a_common_oriented_arc() {
         assert!(count > vm.corners.len());
     }
 }
+
+#[path = "edge_layers/prisms.rs"]
+mod prisms;

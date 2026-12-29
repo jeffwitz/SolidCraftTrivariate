@@ -139,9 +139,10 @@ pub(super) fn improve(
     nets: &[WideNurbsVolume],
     r: &Q,
 ) -> Result<bool> {
-    let faces = &s.topology.boundary[plan.sites.keys().next().unwrap()];
-    let (a, b) = (&s.normals[&faces[0]], &s.normals[&faces[1]]);
-    let frame = [a.clone(), b.clone(), cross(a, b)];
+    let e = plan.sites.keys().next().unwrap();
+    let faces = &s.topology.boundary[e];
+    let (a, b) = (s.outward(&faces[0], e[0]), s.outward(&faces[1], e[0]));
+    let frame = [a.clone(), b.clone(), cross(&a, &b)];
     let mut free = vec![[true; 3]; p.vertices.len()];
     for (&f, n) in &s.normals {
         for v in f {
@@ -152,6 +153,13 @@ pub(super) fn improve(
     }
     for &v in plan.joints.keys() {
         free[v] = [false; 3];
+    }
+    // Bows incorporate the motion of the radial end in both adjacent
+    // faces. Keep the angular endpoints fixed when changing inner edges.
+    for e in p.angular.keys() {
+        for &v in e {
+            free[v] = [false; 3];
+        }
     }
     let mut corners_all = vec![];
     for (&c, net) in s.view.cells.iter().zip(nets) {
@@ -168,7 +176,9 @@ pub(super) fn improve(
         return Ok(false);
     }
     let mut delta = vec![[0.; 3]; p.vertices.len()];
-    for _ in 0..64 {
+    // Cylindrical edges fix extra vertices, leaving fewer search directions.
+    let iterations = if p.angular.is_empty() { 64 } else { 512 };
+    for _ in 0..iterations {
         let mut moved = false;
         for k in &corners_all {
             moved |= k.adjust(&mut delta, &free);

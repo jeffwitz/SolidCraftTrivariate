@@ -86,7 +86,7 @@ impl Tube {
     }
 }
 
-fn classify(block: &BezierBlock<Q>, mut q: Face) -> Result<(Point3, Option<Tube>)> {
+pub(super) fn classify(block: &BezierBlock<Q>, mut q: Face) -> Result<(Point3, Option<Tube>)> {
     let d = block.degrees;
     let axis = |a: usize, b: usize| (a ^ b).trailing_zeros() as usize;
     if d[axis(q[0], q[1])] == 1 {
@@ -130,7 +130,10 @@ fn classify(block: &BezierBlock<Q>, mut q: Face) -> Result<(Point3, Option<Tube>
 
 impl Stock {
     pub fn new(source: &WideNurbsBody, budget: usize) -> std::result::Result<Self, String> {
-        let spans = crate::nurbs_body::layer_cells(source, budget)?;
+        let spans = match crate::nurbs_body::layer_cells(source, budget) {
+            Ok(spans) => spans,
+            Err(original) => return local_stock(source, budget, &original),
+        };
         let view = SharpView::from_spans(source, &spans)?;
         let topology = Complex::build(&view.cells)?;
         let mut normals = Map::new();

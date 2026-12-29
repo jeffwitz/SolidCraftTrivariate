@@ -227,6 +227,16 @@ fn place(s: &Stock, p: &Plan, r: &Q) -> Result<Vec<Point3>> {
                 step = step.min(fraction(2, 5) * dot(&l, &l) / proj);
             }
         }
+        // An angular sheet has one radial displacement. Clipping it
+        // locally to a short chord would put the next row inside the
+        // contact arc. Allow the free interior controls to move instead.
+        if s.topology
+            .at
+            .get(&v)
+            .is_some_and(|fs| fs.iter().any(|f| s.tube(f).is_some()))
+        {
+            step = h.clone();
+        }
         shifts.insert(v, (d, step));
     }
     // A different local clip at each end would turn a concentric copy

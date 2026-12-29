@@ -29,8 +29,10 @@ impl SharpView {
         body: &TensorBody<C>,
         budget: usize,
     ) -> std::result::Result<Self, String> {
-        let spans = layer_cells(body, budget)?;
-        Self::from_spans(body, &spans)
+        match layer_cells(body, budget) {
+            Ok(spans) => Self::from_spans(body, &spans),
+            Err(original) => placement::local_view(body, budget, &original),
+        }
     }
 
     pub(super) fn from_spans<C: Coefficient>(
@@ -100,7 +102,7 @@ impl SharpView {
     }
 }
 
-fn identify<C: Coefficient>(
+pub(super) fn identify<C: Coefficient>(
     body: &TensorBody<C>,
     ids: &Map<(&str, Point3), usize>,
     points: &[Point3],

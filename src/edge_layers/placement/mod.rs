@@ -16,6 +16,7 @@ use std::array::from_fn;
 mod assemble;
 mod cap;
 mod inset;
+mod prism;
 mod profiles;
 mod relax;
 mod runout;
@@ -58,6 +59,24 @@ fn mul(p: &Point3, s: &Q) -> Point3 {
 }
 fn lift(p: &Point3) -> H {
     [p[0].clone(), p[1].clone(), p[2].clone(), Q::one()]
+}
+
+pub(super) fn local_view<C: crate::exact::vector::Coefficient>(
+    source: &crate::nurbs_body::TensorBody<C>,
+    budget: usize,
+    original: &str,
+) -> std::result::Result<SharpView, String> {
+    local_stock(source, budget, original).map(|s| s.view)
+}
+
+fn local_stock<C: crate::exact::vector::Coefficient>(
+    source: &crate::nurbs_body::TensorBody<C>,
+    budget: usize,
+    original: &str,
+) -> std::result::Result<Stock, String> {
+    source.validate_structure()?;
+    source.validate_interface_orientation()?;
+    prism::stock(source, budget).map_err(|why| format!("{original}, local closure: {why}"))
 }
 
 struct Stock {
@@ -156,7 +175,6 @@ fn compact(
             runout::align(&stock, &plan, &mut profiles, r)?;
             let mut parents = tensor::parents(&stock, &profiles)?;
             if profiles.charts.is_empty()
-                && stock.tubes.is_empty()
                 && relax::improve(&stock, &plan, &mut profiles, &parents, r)?
             {
                 profiles.check(&stock)?;

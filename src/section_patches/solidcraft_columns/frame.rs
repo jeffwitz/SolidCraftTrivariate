@@ -19,6 +19,18 @@ impl ColumnFrame {
             .unwrap_or(input)
             .field("commands")?
             .items()?;
+        // Decide on the complete list before enforcing the unit-axis
+        // restriction of the column reader. Drill order is immaterial.
+        for c in commands {
+            if let Ok(f) = c.field("params").and_then(|p| p.field("feature")) {
+                if f.field("suppressed").and_then(Json::bool) != Ok(true)
+                    && f.field("type").and_then(Json::text) == Ok("cylinder")
+                    && separated::oblique::tilted(c)?
+                {
+                    return Err(MIXED);
+                }
+            }
+        }
         let mut direction = None;
         let mut columnar = true;
         for c in commands {

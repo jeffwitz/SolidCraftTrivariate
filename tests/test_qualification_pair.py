@@ -19,6 +19,9 @@ class Pair(unittest.TestCase):
         self.lines = ['test paired_spline_parent_load ... ok',
                       'test suite::iga_native_crossing_through_walls ... ok',
                       'test suite::iga_native_crossing_wall_support ... ok',
+                      'test suite::iga_native_crossing_blind_floors ... ok',
+                      'test suite::iga_native_oblique_drill ... ok',
+                      'test suite::iga_native_oblique_pair ... ok',
                       'test suite::native_hex_2 ... ok',
                       json.dumps(self.identity, sort_keys=True)]
         self.log.write_text('\n'.join(self.lines))

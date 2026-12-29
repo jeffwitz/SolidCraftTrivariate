@@ -5,7 +5,7 @@ mod equal;
 use crate::{
     curved_skeleton::{profile_loop, Loop},
     nurbs_volume::WideNurbsVolume,
-    section_patches::transverse_profile::sweep_pair,
+    section_patches::transverse_profile::{blind_pair, sweep_pair},
     tolerance::{APPROX, COLUMN_RELATIVE},
 };
 
@@ -13,7 +13,7 @@ fn mid(x: &[Q; 2]) -> Q {
     (&x[0] + &x[1]) / Q::from_integer(2.into())
 }
 
-fn owner(command: &Json) -> Result<String> {
+pub(super) fn owner(command: &Json) -> Result<String> {
     let f = command.field("params")?.field("feature")?;
     Ok(format!("feature-{}", f.field("id")?.number::<u64>()?))
 }
@@ -67,6 +67,33 @@ struct Frame {
     scale: Q,
 }
 impl Frame {
+    fn normalized(
+        axes: [usize; 3],
+        signs: [i32; 3],
+        center: [Q; 3],
+        smallest_radius: Q,
+    ) -> (Self, Q) {
+        let relative = Q::new(
+            COLUMN_RELATIVE.numerator.into(),
+            COLUMN_RELATIVE.denominator.into(),
+        );
+        let limit = Q::new(APPROX.numerator.into(), APPROX.denominator.into());
+        let bound = (smallest_radius * relative).min(limit.clone());
+        let frame = Frame {
+            axes,
+            signs,
+            center,
+            scale: limit / &bound,
+        };
+        (frame, bound)
+    }
+    fn bounds(&self, stock: &Bounds) -> Bounds {
+        [0, 1, 2].map(|i| {
+            let mut range = stock[self.axes[i]].each_ref().map(|x| self.local(i, x));
+            range.sort();
+            range
+        })
+    }
     fn local(&self, i: usize, x: &Q) -> Q {
         (x - &self.center[i]) * &self.scale * Q::from_integer(self.signs[i].into())
     }
@@ -115,11 +142,36 @@ pub(super) fn build(stock: &Bounds, commands: &[&Json], tools: &[Extent]) -> Res
         .find(|i| Some(*i) != a.direction && Some(*i) != b.direction)
         .ok_or("missing shared coordinate")?;
     let cyclic = a.direction == Some((normal + 1) % 3);
+    if let (Some(one), Some(two)) = (&ea, &eb) {
+        let tools = [(first, a, one), (second, b, two)];
+        let [i, j] = if cyclic { [0, 1] } else { [1, 0] };
+        let [(c, d, l), (e, f, h)] = [tools[i], tools[j]];
+        let axes = [normal, (normal + 1) % 3, (normal + 2) % 3];
+        let sign = |entry: &Entry| if entry.upper { 1 } else { -1 };
+        let signs = [sign(l) * sign(h), sign(l), sign(h)];
+        let center = [
+            mid(&d.bounds[normal]),
+            mid(&f.bounds[axes[1]]),
+            mid(&d.bounds[axes[2]]),
+        ];
+        let radius = |v: &Extent| mid(&v.bounds[normal]) - &v.bounds[normal][0];
+        let (frame, bound) = Frame::normalized(axes, signs, center, radius(d).min(radius(f)));
+        let floor = [frame.local(1, &l.floor), frame.local(2, &h.floor)];
+        let stock_id = owner(block)?;
+        let local = frame.bounds(stock);
+        let body = blind_pair(
+            &local,
+            &floor,
+            [frame.profile(c, d)?, frame.profile(e, f)?],
+            &stock_id,
+        )?;
+        return lift(body, &frame, SpatialMethod::Synchronized { bound });
+    }
     let ((c, d), (e, f), entry) = match (ea, eb) {
         (None, None) if !cyclic => ((second, b), (first, a), None),
         (None, other) => ((first, a), (second, b), other),
         (some, None) => ((second, b), (first, a), some),
-        _ => return Err("crossing two blind tools needs two backing partitions"),
+        _ => unreachable!(),
     };
     let axes = [
         normal,
@@ -184,23 +236,8 @@ fn synchronized(
         1,
         sign,
     ];
-    let relative = Q::new(
-        COLUMN_RELATIVE.numerator.into(),
-        COLUMN_RELATIVE.denominator.into(),
-    );
-    let limit = Q::new(APPROX.numerator.into(), APPROX.denominator.into());
-    let bound = (smallest_radius * relative).min(limit.clone());
-    let frame = Frame {
-        axes,
-        signs,
-        center,
-        scale: limit / &bound,
-    };
-    let local = [0, 1, 2].map(|i| {
-        let mut range = stock[axes[i]].each_ref().map(|x| frame.local(i, x));
-        range.sort();
-        range
-    });
+    let (frame, bound) = Frame::normalized(axes, signs, center, smallest_radius);
+    let local = frame.bounds(stock);
     let floor = entry.map(|e| frame.local(2, &e.floor));
     let rear = frame.local(2, &t.bounds[axes[2]][usize::from(sign < 0)]);
     if floor.as_ref().is_some_and(|x| x >= &rear) {

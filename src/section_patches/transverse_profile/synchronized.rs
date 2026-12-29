@@ -7,7 +7,9 @@ use crate::{
     curved_skeleton::{parse_section, Loop},
     nurbs_body::{assembly::incidence, geometry::pieces},
 };
+mod blind;
 mod graph;
+pub(in crate::section_patches) use blind::blind_pair;
 pub mod mixed;
 mod projection;
 mod wedge;
@@ -655,4 +657,48 @@ pub(in crate::section_patches) fn sweep_pair(
     assemble_with::<false, true>(b, &s, floor.unwrap_or(&b[2][0]), None, |r, k, h| {
         stock_face(r, k, h == &b[k][1])
     })
+}
+
+pub(in crate::section_patches) struct Station {
+    pub x: Vec<Q>,
+    pub walls: [Option<[Vec<Q>; 2]>; 2],
+}
+
+/// Keep the same certified polynomial graphs for skew axes. The caller
+/// embeds the coordinates in planes normal to both axes.
+pub(in crate::section_patches) fn paired_stations(
+    profiles: [(Loop, String); 2],
+) -> Result<Vec<Station>> {
+    let [a, b] = profiles;
+    let s = [sweep(a.0, a.1, None, None)?, sweep(b.0, b.1, None, None)?];
+    let span = limits(
+        s.iter()
+            .flat_map(|t| t.arcs.iter().flat_map(|r| r.range.clone())),
+    )?;
+    let width = &span[1] - &span[0];
+    let guard = &width + Q::one();
+    let bounds = [
+        [&span[0] - &guard, &span[1] + &guard],
+        [-&guard, guard.clone()],
+        [-&guard, guard.clone()],
+    ];
+    let mut rows = strips::<false, true, false>(&s, &bounds, &bounds[2][0])?;
+    if rows.len() < 3 {
+        return Err("empty drill station range");
+    }
+    rows.pop();
+    rows.remove(0);
+    Ok(rows
+        .into_iter()
+        .map(|r| Station {
+            x: r.x,
+            walls: r.walls.map(|w| {
+                if w.is_empty() {
+                    None
+                } else {
+                    Some([w[0].1.clone(), w[1].1.clone()])
+                }
+            }),
+        })
+        .collect())
 }

@@ -11,6 +11,7 @@ use crate::{
 };
 use num_traits::Zero;
 mod crossing;
+pub(super) mod oblique;
 const DIMS: [&str; 3] = ["length", "width", "height"];
 type Bounds = [[Q; 2]; 3];
 
@@ -203,6 +204,14 @@ pub(super) fn mixed(input: &Json, allow_cross: bool) -> Result<Option<Spatial>> 
     let stock = extent(commands.first().ok_or("missing stock")?)?;
     if stock.direction.is_some() {
         return Err("expected rectangular stock");
+    }
+    for c in &commands[1..] {
+        if oblique::tilted(c)? {
+            if !allow_cross {
+                return Err("oblique axes require spatial construction");
+            }
+            return oblique::build(&stock.bounds, &commands).map(Some);
+        }
     }
     let tools = commands[1..]
         .iter()

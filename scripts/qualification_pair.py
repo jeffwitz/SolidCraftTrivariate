@@ -76,7 +76,8 @@ def collect(verdict, log, identity, base):
     if not lines or lines[-1] != json.dumps(identity, sort_keys=True):
         raise ValueError('missing or mismatched FieldCraft completion')
     for family in ('paired_spline_parent_load', 'iga_native_crossing_through_walls',
-                   'iga_native_crossing_wall_support',
+                   'iga_native_crossing_wall_support', 'iga_native_crossing_blind_floors',
+                   'iga_native_oblique_drill', 'iga_native_oblique_pair',
                    'native_hex_'):
         if not any(line.startswith('test ') and family in line and line.endswith(' ... ok')
                    for line in lines):

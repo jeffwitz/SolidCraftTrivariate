@@ -30,6 +30,8 @@ impl Spatial {
 pub(super) enum SpatialMethod {
     Separated,
     EqualBores,
+    Skew { bound: Q },
+    Oblique { bound: Q },
     Synchronized { bound: Q },
 }
 
@@ -86,6 +88,8 @@ impl Construction {
                 SpatialMethod::Synchronized { bound } => {
                     ("synchronized_sweeps", Some(bound.to_string()))
                 }
+                SpatialMethod::Oblique { bound } => ("oblique_drill", Some(bound.to_string())),
+                SpatialMethod::Skew { bound } => ("oblique_pair", Some(bound.to_string())),
                 SpatialMethod::EqualBores => ("exact_crossed_bores", None),
                 SpatialMethod::Separated => ("separated_sweeps", None),
             },

@@ -14,6 +14,9 @@ construction never edits the input, inserts a STEP or substitutes a B-rep.
 | Two directions with a clear interior stock section | [Separated sweeps](solidcraft-column-timeline.md#two-separated-sweep-directions) | Build each half and remove the artificial caps by exact trace restrictions. |
 | Isolated through cylinders on perpendicular intersecting axes, identical radii | [Exact orthogonal bore partition](../steinmetz.md) | Restore world coordinates from the common primitive rational grid. Carry the original certified incidences and wall ownership. |
 | Two perpendicular cylindrical cuts with overlapping, distinct projection ends | [Synchronized sweep difference](transverse-profile-cut.md#crossing-mixed-nurbs-sweeps) | Convert both circles to rational loops. Use the same ordered graph constructor as for the closed spline pair. |
+| Two blind perpendicular drills, including intersecting floors | Synchronized intervals on both profiles | Keep both floor planes and both feature identities. Emit regular charts at simple or simultaneous tips. |
+| One tilted through drill | Elliptic sleeve | Translate an affine circle between opposite stock faces and join it to the outer rectangle. |
+| Two nonparallel through drills with different entrance plane families, at least one tilted | Sections perpendicular to the common normal | Intersect strips in each section. The axes can be skew. Require a certified interior partition. |
 | Rectangular native section with a through closed contour and an attached transverse profile | [Native transverse edit](transverse-profile-cut.md) | Reuse the profile events and material partition. The [mixed analysis atlas](mixed-sweep.md) shares events and keeps its own basis and volume representation. |
 
 The last row enters through the existing native sketch API. A timeline
@@ -30,11 +33,10 @@ the error of other operations.
 
 ## Spatial admission and certification
 
-Require one rectangular stock, distinct operations on one body, two
-signed Cartesian cutter directions, and contour extents strictly inside
-the stock in the radial directions. At least one cutter must pass through
-the stock. A blind cutter must enter an end plane and extend past the far
-wall of the through cylinder. Axis order and entry side determine a
+For crossing drills require rectangular stock and distinct subtractive
+operations on one body. In the perpendicular Cartesian case each opening
+must be strictly inside its stock end plane. When exactly one drill is
+blind its floor must be beyond the through drill's far wall. Axis order and entry side determine a
 right-handed frame. Reversing two through commands must not change the
 choice of frame. In the through case complement the two removed intervals
 and take their product at every station. There is no residual floor.
@@ -51,15 +53,71 @@ map regularity and analysis admission separate. FieldCraft must additionally
 check host agreement, face coverage, Jacobian admissibility and the load
 integrals on the actual solve.
 
-Refuse missing history, unknown operations, coincident projection ends
-outside the exact contract, unproved enclosures or traces, arithmetic
-overflow, two blind crossing floors, exterior breakouts, oblique axes,
-unresolved face fragments and mixed-frame terminal finishes. An explicit
-request for the original separated-only constructor still requires its
-separator. Existing accepted operands keep their original path.
+### Blind intersections
+
+Orient both cuts from their floor toward the entry. Split the common
+projection at both sets of wall extrema and at the roots where either
+profile reaches the other cutter's floor. On each open interval require
+ordered Bernstein coefficients. Remove the union of the two product
+intervals. A wall exists only in front of its own floor. A floor exists
+only over its own profile. All remaining interior cuts must have twins.
+
+When one interval closes, split its triangular parameter domain into
+three quadrilaterals. Substituting r times width(s)/s cancels the zero
+at the tip exactly. When two close together, split the square pyramid
+along a diagonal into two tetrahedra. Each vertex receives one chart
+from the barycentric subdivision. Continue the base quadrilaterals and
+neighboring edge clocks. Coalesce only restrictions of the same two
+parent traces with a common affine correspondence. Recheck tiling and
+orientation. The original extrusion and analysis-cap rules still apply.
+
+### Oblique through cuts
+
+Read the direction as a vector without assuming unit length. For each
+candidate pair of opposite planes, project the complete drill openings.
+Use the support of the tilted disk to check both finite tool ends and
+the side clearance. For a single drill of slope v, map the unit circle by
+r(I + vvᵀ/(1 + √(1 + vᵀv))). Enclose the factor and bound all coefficient
+and center rounding. Spokes connect this inner ring to straight stock
+edges with matching weights. Reject inverted or singular maps.
+
+For two drills, take sections normal to the cross product of their
+directions. In these planes each drill leaves a strip between parallel
+lines. Use the existing synchronized circle graphs for strip distances.
+Solve the two affine equations at each control, continuing absent strips
+by their center line. Close the end slabs on the remaining stock faces.
+This requires the entire section grid to stay inside the corresponding
+faces, including the extensions of the center lines. No angle list or
+choice by feature name is involved.
+
+Check order before and after rounding the projected offset. Combine the
+square-root enclosures, center displacement, profile fitting and final
+control rounding in the smaller of APPROX and COLUMN_RELATIVE times
+the smaller radius. Identical control points round identically, independently
+of owner. The nonnegative polynomial basis sums to one, so rounding
+within half a grid unit per coordinate moves a point by less than one
+grid unit. Stock planes stay exact. Recheck all interfaces and certify
+the span Jacobians on the stored nets. Report the profile bound on
+`oblique_drill` and `oblique_pair`. This is a geometric bound on the
+generating profiles only.
+
+Refuse missing history, unknown operations, unproved enclosures, order
+or traces, unresolved tangencies, arithmetic overflow, side breakouts,
+tilted blind tools, a tilted pair entering the same plane family, and
+mixed-frame terminal finishes. FieldCraft refuses unresolved fragments.
+The separated-only entry point still requires a separator.
 
 ## Regression gates
 
+* `cargo test --locked --offline --test spatial_tools` includes 50 seeded
+  instances per construction, signed axis permutations, scale changes,
+  translations, commuted cutters, decimal directions, STEP export, shared
+  tips and atomic refusals. Use the `public_` filter for T2.
+* The paired FieldCraft checks use ordinary named faces on the two floors
+  and cylindrical walls, verify volume by independent cylinder integrals,
+  check reaction balance and read the actual analysis controls. Run
+  `cargo test -p fieldcraft-engine --lib -- --ignored iga_native_crossing_ iga_native_oblique_`
+  in the fork. The T4 gate requires these tests explicitly.
 * `cargo test --locked --offline --test tool_intake` exercises the public
   histories, near misses, STEP, owner sets and 50 seeded translated,
   cyclically rotated, scaled, reordered and reversed cylinder pairs.

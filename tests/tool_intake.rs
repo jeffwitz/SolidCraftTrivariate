@@ -164,7 +164,7 @@ fn public_ambiguous_mixed_operations_refuse_atomically() {
         src.replace(r#""omitted":[]"#, r#""omitted":[1]"#),
         src.replace(r#""id":2"#, r#""id":3"#),
         src.replace(r#""height":"40.0""#, r#""height":"21.0""#),
-        src.replace(r#""height":"40.0""#, r#""height":"33.0""#)
+        src.replace(r#""height":"40.0""#, r#""height":"-33.0""#)
             .replace(r#""height":"30.0","id":3"#, r#""height":"25.0","id":3"#),
         src.replacen("Body1", "Other", 1),
         src.replace("[30.0,20.0,0.0]", "[41.0,20.0,0.0]"),

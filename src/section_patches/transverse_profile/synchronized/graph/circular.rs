@@ -142,7 +142,7 @@ fn cubic_at(p: &[f64; 4], t: f64) -> f64 {
 }
 type Span = [f64; 4];
 
-fn initial(arcs: &[Arc], bounds: &[Q; 2]) -> (Span, Vec<Span>, [bool; 2]) {
+fn initial(arcs: &[Arc], bounds: &[Q; 2], handle: f64) -> (Span, Vec<Span>, [bool; 2]) {
     let [l, h] = bounds.each_ref().map(real);
     let mut x = [l, l, h, h];
     let mut angle = 0.;
@@ -162,12 +162,16 @@ fn initial(arcs: &[Arc], bounds: &[Q; 2]) -> (Span, Vec<Span>, [bool; 2]) {
             fixed[i] |= (&bounds[i] - &a.center[0]).abs() == a.radius;
         }
     }
-    let quantum = QUANTUM.numerator as f64 / QUANTUM.denominator as f64;
+    // A pole fixes the common abscissa derivative. A one-quantum
+    // handle can force repeated subdivision just to turn a second,
+    // regular graph in the correct direction. Reserve part of the
+    // existing radial budget here. Certification is unchanged.
+    let handle = handle.min((h - l) / 4.);
     if fixed[0] {
-        x[1] = l + quantum;
+        x[1] = l + handle;
     }
     if fixed[1] {
-        x[2] = h - quantum;
+        x[2] = h - handle;
     }
     let y = arcs
         .iter()
@@ -225,8 +229,8 @@ fn step(x: &Span, y: &[Span], arcs: &[Arc], fixed: [bool; 2]) -> (f64, Option<Ve
     (worst, crate::section_patches::offset_fit::solve(a, b))
 }
 
-fn propose(arcs: &[Arc], bounds: &[Q; 2]) -> (Span, Vec<Span>, f64) {
-    let (mut x, mut y, fixed) = initial(arcs, bounds);
+fn propose(arcs: &[Arc], bounds: &[Q; 2], handle: f64) -> (Span, Vec<Span>, f64) {
+    let (mut x, mut y, fixed) = initial(arcs, bounds, handle);
     let mut last = f64::INFINITY;
     for _ in 0..12 {
         let (worst, delta) = step(&x, &y, arcs, fixed);
@@ -255,11 +259,11 @@ fn propose(arcs: &[Arc], bounds: &[Q; 2]) -> (Span, Vec<Span>, f64) {
     (x, y, last)
 }
 
-fn refine(arcs: &[Arc], bounds: [Q; 2], out: &mut Strip, depth: usize) -> Option<()> {
+fn refine(arcs: &[Arc], bounds: [Q; 2], out: &mut Strip, depth: usize, handle: f64) -> Option<()> {
     if depth > 12 || out.x.len() > 768 || bounds[0] >= bounds[1] {
         return None;
     }
-    let (trial, rows, error) = propose(arcs, &bounds);
+    let (trial, rows, error) = propose(arcs, &bounds, handle);
     let mut x = trial.map(mm);
     x[0] = bounds[0].clone();
     x[3] = bounds[1].clone();
@@ -290,8 +294,8 @@ fn refine(arcs: &[Arc], bounds: [Q; 2], out: &mut Strip, depth: usize) -> Option
     if m <= l || m >= h {
         m = mm((real(&l) + real(&h)) / 2.);
     }
-    refine(arcs, [l, m.clone()], out, depth + 1)?;
-    refine(arcs, [m, h], out, depth + 1)
+    refine(arcs, [l, m.clone()], out, depth + 1, handle)?;
+    refine(arcs, [m, h], out, depth + 1, handle)
 }
 
 pub(in super::super) fn fit<'a>(input: &[Vec<&'a Branch>; 2], w: &[Q]) -> Option<Strip<'a>> {
@@ -303,14 +307,27 @@ pub(in super::super) fn fit<'a>(input: &[Vec<&'a Branch>; 2], w: &[Q]) -> Option
         .flatten()
         .map(|p| Arc::read(p, w))
         .collect::<Option<Vec<_>>>()?;
-    let mut out = Strip {
-        x: vec![],
-        walls: input
-            .each_ref()
-            .map(|a| a.iter().map(|b| (*b, vec![])).collect()),
+    let attempt = |handle| {
+        let mut out = Strip {
+            x: vec![],
+            walls: input
+                .each_ref()
+                .map(|a| a.iter().map(|b| (*b, vec![])).collect()),
+        };
+        refine(&arcs, [w[0].clone(), w[1].clone()], &mut out, 0, handle)?;
+        Some(out)
     };
-    refine(&arcs, [w[0].clone(), w[1].clone()], &mut out, 0)?;
-    Some(out)
+    let quantum = QUANTUM.numerator as f64 / QUANTUM.denominator as f64;
+    let pole = arcs
+        .iter()
+        .any(|a| w.iter().any(|x| (x - &a.center[0]).abs() == a.radius));
+    if pole {
+        // Half of the radial envelope. Failure restarts the previous
+        // proposal from an empty strip, including its endpoint pins.
+        attempt(crate::tolerance::approx_mm() / 5.).or_else(|| attempt(quantum))
+    } else {
+        attempt(quantum)
+    }
 }
 
 #[cfg(test)]
@@ -358,6 +375,12 @@ mod tests {
             let pairs = sources.each_ref().map(|list| list.iter().collect());
             let row = fit(&pairs, &ends).expect("a single clock exists");
             assert!(row.x.windows(2).all(|p| p[0] < p[1]));
+            let last = row.x.len() - 1;
+            assert_eq!(row.x[last], ends[1]);
+            assert_eq!(
+                &row.x[last] - &row.x[last - 1],
+                mm(crate::tolerance::approx_mm() / 5.)
+            );
             for (i, pair) in row.walls.iter().enumerate() {
                 let [h, k] = centers[i].map(|a| a as f64);
                 for (arc, y) in pair {

@@ -557,6 +557,25 @@ the resulting homogeneous nets with the analytic overlap integral and
 the volume of the removed profiles. Wrong owners, stale witnesses and
 excessive sizes must refuse without changing the source.
 
+### Regular turns paired with a circular pole
+
+A very short abscissa handle at a pole can split a second, regular arc
+into unnecessarily narrow spans just to maintain positive angular
+speed. For a common cubic coordinate, first try a handle of one fifth
+of `APPROX` in the normalized construction frame, clipped to one quarter
+of the current interval. On failure discard the entire trial and retry
+from the original endpoints with a one-quantum proposal. A strip with
+no pole keeps its original proposal.
+
+Acceptance still requires strictly ordered rational abscissae, pinned
+ends, the correct half-disk and angular sign, a nonzero angular
+polynomial, and the same Bernstein enclosure of the squared radius.
+The radial share remains two fifths of `APPROX`. Endpoint contributions
+are unchanged. A preferred handle cannot override any check. The
+50 seeded paired-circle tests verify the pole and both orientations,
+including a perturbed interior that must fail the radial certificate.
+No element aspect ratio or convergence rate is guaranteed.
+
 ### Different treatments on independent selected rails
 
 A selected rail carries its operation, kind and physical setback through

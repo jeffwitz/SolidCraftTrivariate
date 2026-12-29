@@ -236,16 +236,32 @@ intersection tip (½, ½, ½) as well as the simplex at the origin. Cutting
 off the tip would be a different operation. Conforming quadrilaterals
 come from products and barycentric subdivisions on the active strata.
 
-For a round, lift the transverse triangle to a disk by the homogeneous
-map (x(1+y(1−y)/2), y(1+x), 1−x²y/2). On x+y=1 this has the circular
-trace (1−y², 2y, 1+y²) times the positive factor 1−y/2. Keep the two
-radial sides linear and transport the shared angular parameter through
-mitres. A three-way vertex needs a consistent order of the three support
-directions. Invert stereographic projection on its cap and extend the
-homogenized residual to degree seven, leaving the coordinate faces
-unchanged. All these restrictions are rational on the input support
-frame. The ordinary trace, sign and exterior accounting checks still
-apply. No fitted host facets enter the construction.
+For a round, lift the transverse triangle by the homogeneous vector
+D(x,y) = (x(1+y), y(1+x+y), 1+y−xy). Its circular trace on x+y=1 is
+(1−y², 2y, 1+y²), with no extra linear factor. The projected radius on
+either coordinate axis is unchanged. At a mitre, multiply the duplicate
+coordinate by the same factor as its paired numerator. The homogeneous
+coordinates then coincide on the bisector. An unrelated coordinate
+instead carries the full denominator.
+
+On a three-way joint use a consistent order of support directions.
+For the filled simplex x+y+z≤1, combine the xy, xz, yz disk faces at
+gauges 1+y−xy, (1+z)², (1+y+z)² respectively. Remove repeated axes by
+inclusion-exclusion, retaining the homogeneous origin once. Call this
+polynomial B. On the fourth face take the quartic spherical chart S
+below. Write t=x+y+z. Add t⁴(S−B)(x/t,y/t,z/t) for t positive and zero
+at the origin. This is a polynomial of degree at most four. Each rim
+of S agrees with its disk in **homogeneous** coordinates. Consequently
+the correction vanishes identically on all three coordinate planes.
+Trilinear substitution requires at most degree four per tensor axis.
+
+Run `python3 tests/references/quartic_corner.py` with SymPy. This
+independent polynomial form checks the four face identities and converts
+the weights and the homogeneous determinant to simplex Bernstein form.
+The weight range lies in [1,2] on the triangle and [1,8] on the
+tetrahedron. The 10 and 455 determinant coefficients are respectively
+in [1,8] and [1,4096]. This exact reference argument does not replace
+the trace, sign and exterior accounting checks on actual spans.
 
 The regression for meeting bevels checks the analytical intersection
 volume on 50 seeded transformed operands. The round test checks exact
@@ -282,7 +298,7 @@ On y=0 and x=0 the nonzero coordinate is (1−z)/(1+z), which lifts
 to the same quarter circle with parameter z. The squared-norm identity
 above holds everywhere. This chart has degree at most four, with
 degree five sufficient for its ruling to the original exterior.
-An interior octant still uses the volume extension of degree seven.
+The interior octant uses the quartic extension above.
 
 The test oracle for eight meeting bands integrates the material
 intersection of half-spaces independently on 50 poses. At each triple

@@ -97,7 +97,7 @@ fn mixed_round_joints_cover_every_original_rail_on_both_sides() {
         ),
         (
             include_str!("../regressions/edge_layers/join_fillet_mixed_2.export.json"),
-            7,
+            4,
         ),
     ] {
         let (b, edit) = sharp(input);
@@ -115,8 +115,8 @@ fn mixed_round_joints_cover_every_original_rail_on_both_sides() {
         let step = view.body.export_step_wide().unwrap();
         let patches = step.matches("SPHERICAL_SURFACE").count();
         assert!(patches > 0);
-        // The spherical shell must not require the homogeneous
-        // extension used inside a solid octant.
+        // A radial ruling to the bilinear exterior adds one degree
+        // only on that side. The solid octant itself stays quartic.
         assert_eq!(
             view.body.parents.iter().flat_map(|p| p.degrees).max(),
             Some(degree)

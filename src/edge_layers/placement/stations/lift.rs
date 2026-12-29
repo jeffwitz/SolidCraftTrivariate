@@ -4,41 +4,38 @@ use crate::{
     nurbs_volume::WideNurbsVolume,
 };
 
-// In the reference triangle x+y<=1 the radial sides are linear.
-// On x+y=1 the homogeneous point is (1-y/2)*(1-y²,2y,1+y²).
+// A quadratic extension of the stereographic rim. On x+y=1 the
+// homogeneous point is (1-y²,2y,1+y²), with no extra linear factor.
+// On either coordinate axis the projected radius stays unchanged.
 fn disk(x: &Q, y: &Q) -> ([Q; 2], Q) {
     (
-        [
-            x * (Q::one() + y * (Q::one() - y) * fraction(1, 2)),
-            y * (Q::one() + x),
-        ],
-        Q::one() - x * x * y * fraction(1, 2),
+        [x * (Q::one() + y), y * (Q::one() + x + y)],
+        Q::one() + y - x * y,
     )
 }
 
+// Extend the three disk faces to the tetrahedron. Choose their gauges
+// to agree as homogeneous polynomials on the common axes AND the
+// spherical rim. Inclusion-exclusion removes each repeated axis.
 fn boundary_sum([x, y, z]: [&Q; 3]) -> H {
-    let ([a, b], k) = disk(x, y);
-    let ([i, j], l) = disk(y, z);
-    let ([p, q], m) = disk(x, z);
-    [a + p - x, b + i - y, j + q - z, &k + l + m - fraction(2, 1)].map(|c| c * &k)
+    let ([a, b], u) = disk(x, y);
+    let ([c, d], v) = disk(x, z);
+    let ([e, f], w) = disk(y, z);
+    let h = (Q::one() + z).pow(2);
+    let k = (Q::one() + y + z).pow(2);
+    let gy = (Q::one() + y).pow(2);
+    let gz = (Q::one() + z) * &h;
+    [
+        a * &u + c * &h - x,
+        b * &u + e * &k - y * &gy,
+        d * &h + f * &k - z * &gz,
+        u.pow(2) + v * h + w * k - gy - gz,
+    ]
 }
 
-// On the simplex cap x+y+z=1, map to the quarter disk first,
-// then invert stereographic projection. The positive gauge makes
-// this trace equal to the sum on each of its three straight rims.
-fn octant([x, y, z]: [&Q; 3]) -> H {
-    let ([a, b], w) = disk(x, y);
-    let c = w + z;
-    let scale = Q::one() - z * fraction(1, 2);
-    stereographic(a, b, c).map(|h| h * &scale)
-}
-
-// A dual ruling needs only the sphere itself, with no extension to
-// the coordinate faces of the inner tetrahedron. On x+y+z=1 use a
-// quadratic projector. Its three rims have the same rational *maps*
-// as disk, up to a positive homogeneous factor. A fixed outer point
-// above each inner point needs the same weight on that ruling only.
-// The lifted surface has degree four and the ruled cell at most five.
+// The quartic spherical face has rim gauges 1+y², (1+z)² and 4
+// on z=0, y=0 and x=0, respectively. A dual ruling to a bilinear
+// exterior multiplies its weight by one more linear factor per axis.
 fn spherical_face([x, y, z]: [&Q; 3]) -> H {
     let two = fraction(2, 1);
     let a = x * (&two - x);
@@ -58,7 +55,7 @@ fn stereographic(a: Q, b: Q, c: Q) -> H {
     ]
 }
 
-// Homogenize the face residual to total degree seven. It vanishes
+// Homogenize the face residual to total degree four. It vanishes
 // on every coordinate plane so adjacent disk sectors are unchanged.
 fn ball(p: [&Q; 3]) -> H {
     let mut h = boundary_sum(p);
@@ -66,9 +63,9 @@ fn ball(p: [&Q; 3]) -> H {
     if !t.is_zero() {
         let q = p.map(|x| x / &t);
         let rim = q.each_ref();
-        let delta = octant(rim);
+        let delta = spherical_face(rim);
         let base = boundary_sum(rim);
-        let scale = t.pow(7);
+        let scale = t.pow(4);
         for j in 0..4 {
             h[j] += &scale * (&delta[j] - &base[j]);
         }
@@ -103,10 +100,8 @@ impl Lift {
                 // Scale the unused coordinate by the same factor as
                 // the larger one across the internal mitre bisector.
                 h[k] = match duplicate {
-                    Some(d) if d == i => {
-                        &p[k] * (Q::one() + &p[j] * (Q::one() - &p[j]) * fraction(1, 2))
-                    }
-                    Some(_) => &p[k] * (Q::one() + &p[i]),
+                    Some(d) if d == i => &p[k] * (Q::one() + &p[j]),
+                    Some(_) => &p[k] * (Q::one() + &p[i] + &p[j]),
                     None => &p[k] * &w,
                 };
                 h[3] = w;
@@ -120,7 +115,7 @@ impl Piece {
     fn degrees(&self, shell: bool) -> [usize; 3] {
         let degrees = match self.lift {
             Lift::Plane => [1; 3],
-            Lift::Sphere(_) => [7; 3],
+            Lift::Sphere(_) => [4; 3],
             Lift::Arc([i, j], None)
                 if self.q[0][i] == self.q[1][i]
                     && self.q[0][j] == self.q[1][j]
@@ -130,15 +125,15 @@ impl Piece {
                             .all(|&a| self.q[2 * n][a] == self.q[2 * n + 1][a])
                     }) =>
             {
-                [1, 3, 3]
+                [1, 2, 2]
             }
-            Lift::Arc(_, None) => [4; 3],
-            Lift::Arc(_, Some(_)) => [3; 3],
+            Lift::Arc(_, None) => [3; 3],
+            Lift::Arc(_, Some(_)) => [2; 3],
         };
         if shell {
             let d = match self.lift {
                 Lift::Plane => 1,
-                Lift::Arc(_, _) => 4,
+                Lift::Arc(_, _) => 3,
                 Lift::Sphere(_) => 5,
             };
             [d, d, 1]

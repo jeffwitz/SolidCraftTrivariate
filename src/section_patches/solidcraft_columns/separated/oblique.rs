@@ -18,10 +18,7 @@ struct Sleeve {
 }
 
 fn vector(f: &Json) -> Result<[Q; 3]> {
-    let [a, b, c] = f.field("axis")?.items()? else {
-        return Err("expected cylinder direction");
-    };
-    Ok([raw_literal(a)?, raw_literal(b)?, raw_literal(c)?])
+    axis_components(f.field("axis")?)
 }
 pub(in crate::section_patches::solidcraft_columns) fn tilted(c: &Json) -> Result<bool> {
     let f = c.field("params")?.field("feature")?;

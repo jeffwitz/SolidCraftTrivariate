@@ -28,8 +28,12 @@ All prior offline modes remain explicit. Use a fresh stem per run.
 - A translated loop retains feature identity. Sketch edges carry their
   source IDs. Quadrants and primitive sides are generated subentities,
   never a claim of host face identity. Suppressed steps are inactive.
-- Read literal numeric tokens and numeric strings exactly, refusing
-  dimensions off the host quantum. Encode each XYW control net with one
+- Read numeric tokens and literal length strings exactly. Accept a decimal
+  comma or point, signed exponents, a leading sign, optional whitespace
+  and a single mm, cm, m, um, µm, μm, nm, in or ft suffix. Unlabelled
+  lengths are in millimetres. Convert to rational millimetres before
+  normalisation. Directions remain dimensionless. Refuse expressions,
+  unknown units and dimensions off the direct recipe reader's quantum. Encode each XYW control net with one
   primitive integer scale. Decimal polygons use degree-one clamped edges.
   Keep integer polygons and integer control nets unchanged in recipe intake.
   Exponents, coefficient sizes and knots retain the existing kernel limits.

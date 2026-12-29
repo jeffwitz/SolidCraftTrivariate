@@ -43,7 +43,7 @@ fn extent(cmd: &Json) -> Result<Extent> {
         }
         "cylinder" => {
             let p = xyz(f.field("base")?)?;
-            let a = xyz(f.field("axis")?)?;
+            let a = axis_components(f.field("axis")?)?;
             let r = raw_literal(f.field("radius")?)?;
             let d = a
                 .iter()

@@ -343,7 +343,30 @@ fn public_floor_history_uses_named_owners() {
         .1
         .apply(&source)
         .is_err());
-    assert!(FloorRound::split(&parse(&doc.replace("1.0 mm", "1 in")).unwrap()).is_err());
+    // The host can re-express an existing dimension in inches. A full
+    // inch must not accidentally be applied as one millimetre.
+    let with_size = |value| FloorRound::split(&parse(&doc.replace("1.0 mm", value)).unwrap());
+    assert_eq!(
+        with_size("0.04 in")
+            .unwrap()
+            .unwrap()
+            .1
+            .apply(&source)
+            .unwrap()
+            .to_json(),
+        round_floor(&source, FLOOR, "feature-83", rat(127, 125))
+            .unwrap()
+            .to_json()
+    );
+    assert!(with_size("1 in")
+        .unwrap()
+        .unwrap()
+        .1
+        .apply(&source)
+        .is_err());
+    for bad in ["1 inch²", "1 rad", "1 in mm", "1e mm", "0.5 + 0.5 mm"] {
+        assert!(with_size(bad).is_err());
+    }
 }
 
 const RECT: &str = include_str!("regressions/rectangular_floor.export.json");

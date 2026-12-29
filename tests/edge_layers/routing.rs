@@ -165,3 +165,150 @@ fn an_open_upright_history_uses_the_local_view_but_still_checks_every_pick() {
     assert!(place(&stale).is_err());
     assert_eq!(sharp, before);
 }
+
+#[test]
+fn explicit_length_units_survive_dimension_edits_and_replay() {
+    let source = include_str!("../regressions/edge_layers/y_trois_chanfreins_un_coin.export.json");
+    // The host keeps the original mid-edge witnesses after resizing. They
+    // are still on both named supports. No new nearest-face search is needed.
+    let resize = |v: &str| source.replace(r#""length":"80.0""#, &format!(r#""length":"{v}""#));
+    assert_ne!(resize("96 mm"), source);
+    let native = place(&resize("96")).unwrap();
+    let edited = resize("96 mm").replace("2 mm", "0,2 cm");
+    let export = parse(&edited).unwrap();
+    let before = export.clone();
+    let placed = Construction::plan(&export).unwrap().place().unwrap();
+    assert_eq!(native.body, placed.body);
+    assert_ne!(native.body, place(source).unwrap().body);
+    assert_eq!(export, before);
+    for invalid in [
+        "96 cm²", "96 mm mm", "96°", "d2", "96 + 1", "96 0", "9..6", "0/0", "mm",
+    ] {
+        assert!(place(&resize(invalid)).is_err(), "{invalid}");
+    }
+    let extrusion = include_str!("../regressions/edge_layers/design_fillet_vertical.export.json");
+    let inches = extrusion.replace(r#""distance": "12.7""#, r#""distance": ".5 in""#);
+    assert_ne!(inches, extrusion);
+    assert_eq!(place(&inches).unwrap().body, place(extrusion).unwrap().body);
+}
+
+#[test]
+fn metric_and_imperial_literals_have_one_exact_scale() {
+    // All lengths are multiples of a tenth of an inch. Z, radius and
+    // stock coordinates use distinct syntax. Never attach a unit to a normal.
+    let mut seed = 0xb9d790_u64;
+    let mut next = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        ((seed >> 32) % 70 + 3) as i64
+    };
+    for n in 0..50 {
+        let scale = next();
+        let origin = [next() - 42, next() - 40, next() - 35].map(|x| x * scale);
+        let mut axis = [0; 3];
+        axis[n % 3] = 1;
+        let r = next() * scale;
+        let h = next() * scale;
+        let script = |radius: String, height: String| {
+            format!(
+                r#"{{
+            "omitted":[],"steps":1,"script":{{"commands":[{{"command":"timeline.add","params":{{"feature":{{
+                "id":1,"body_names":["Body1"],"name":"Cylinder","suppressed":false,"type":"cylinder",
+                "base":{origin:?},"axis":{axis:?},"operation":"new_body",
+                "radius":"{radius}","height":"{height}"
+            }}}}}}]}}
+        }}"#
+            )
+        };
+        let mm = script(format!("{}e-2", r * 254), format!("{}e-2", h * 254));
+        let suffix = ["um", "µm", "μm", "nm", "mm", "cm", "m"][n % 7];
+        let exponent = [1, 1, 1, 4, -2, -3, -5][n % 7];
+        let annotated = script(
+            format!("+{}e{exponent} {suffix}", r * 254),
+            format!("{h}e-1 in"),
+        );
+        assert_eq!(place(&mm).unwrap().body, place(&annotated).unwrap().body);
+        let bad = annotated.replace(&format!(r#""axis":{axis:?}"#), r#""axis":[0,0,"1 mm"]"#);
+        assert!(place(&bad).is_err());
+    }
+}
+
+#[test]
+fn retain_captured_edge_stations_only_with_an_unambiguous_named_reference() {
+    // These are actual parameter edits. The host retained the previous
+    // picks, including the radius of the old bore and both old end corners.
+    let pocket = include_str!("../regressions/edge_layers/resized-tool.export.json");
+    let rim = include_str!("../regressions/edge_layers/resized-rim.export.json");
+    for (saved, old, updated) in [
+        (rim, "[40.0, 20.0, 20.0]", "[42.0, 20.0, 20.0]"),
+        (pocket, "[60.0, ", "[64.0, "),
+    ] {
+        let direct = saved.replace(old, updated);
+        assert_ne!(saved, direct);
+        let before = parse(saved).unwrap();
+        let body = Construction::plan(&before).unwrap().place().unwrap().body;
+        assert_eq!(body, place(&direct).unwrap().body);
+        assert_eq!(before, parse(saved).unwrap());
+        assert!(place(&saved.replace("edge_refs", "absent")).is_err());
+    }
+    for bad in [
+        rim.replace("[40.0, 20.0, 20.0]", "[40.0, 20.0, 19.0]"),
+        rim.replace("[40.0, 20.0, 20.0]", "[30.0, 20.0, 20.0]"),
+        rim.replace("F3:bottom", "F3:top"),
+        pocket.replacen("[60.0, ", "[61.0, ", 1),
+        pocket.replace("F2:+x", "F2:-x"),
+    ] {
+        assert!(place(&bad).is_err());
+    }
+}
+
+#[test]
+fn transported_named_edges_match_direct_picks_in_fifty_moved_frames() {
+    let mut seed = 0x9be83_u64;
+    let mut next = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        ((seed >> 32) % 61) as i64
+    };
+    for n in 0..50 {
+        let k = n % 3;
+        let u = (k + 1) % 3;
+        let v = (k + 2) % 3;
+        let scale = 1 + next() % 6;
+        let lo = [next() - 34, next() - 24, next() - 18].map(|x| x * scale);
+        let lengths = [next(), next(), next()].map(|x| 2 * (x + 7) * scale);
+        let hi: [i64; 3] = std::array::from_fn(|i| lo[i] + lengths[i]);
+        let mut old = hi;
+        old[u] += (1 + next()) * scale;
+        if n % 2 == 0 {
+            old[k] += 2 * lengths[k];
+        }
+        let mut tangent = [0; 3];
+        tangent[k] = if n % 3 == 2 { -1 } else { 1 };
+        let names = ["x", "y", "z"];
+        let [l, w, h] = lengths;
+
+        let export = |high: [i64; 3], direction: [i64; 3]| {
+            let mut witness = lo;
+            witness[k] = (lo[k] + high[k]) / 2;
+            witness[u] = high[u];
+            let (a, b) = (names[u], names[v]);
+            format!(
+                r#"{{"omitted":[],"steps":2,"script":{{"commands":[
+                {{"command":"timeline.add","params":{{"feature":{{
+                    "type":"box","body_names":["Body1"],"operation":"new_body",
+                    "id":1,"name":"Stock","suppressed":false,"corner":{lo:?},
+                    "length":"{l} mm","width":"{w} mm","height":"{h} mm"
+                }}}}}},
+                {{"command":"timeline.add","params":{{"feature":{{
+                    "type":"chamfer","body":"Body1","id":2,"name":"Break","suppressed":false,
+                    "distance":"{scale} mm","edge_names":["F1:+{a}|F1:-{b}"],
+                    "edge_refs":[{{"dir":{direction:?},"min":{lo:?},"max":{high:?}}}],"edges":[{witness:?}]
+                }}}}}}
+            ]}}}}"#
+            )
+        };
+        let direct = place(&export(hi, tangent)).unwrap();
+        let recovered = place(&export(old, tangent)).unwrap();
+        assert_eq!(direct.body, recovered.body);
+        assert!(place(&export(old, [0; 3])).is_err());
+    }
+}

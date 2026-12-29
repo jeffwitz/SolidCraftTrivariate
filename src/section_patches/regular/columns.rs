@@ -173,12 +173,13 @@ fn place<C: Coefficient + Copy>(
     export: &Json,
     cap_mm: Option<&Json>,
 ) -> Result<(LayeredSection<C>, Vec<Contact>)> {
-    place_edited(export, cap_mm, |_, _| Ok(()))
+    place_edited(export, cap_mm, true, |_, _| Ok(()))
 }
 
 pub(crate) fn place_edited<C: Coefficient + Copy>(
     export: &Json,
     cap_mm: Option<&Json>,
+    retry: bool,
     mut edit: impl FnMut(
         &mut [crate::section_patches::solidcraft_columns::Feature],
         &crate::section_patches::solidcraft_columns::units::Frame,
@@ -199,11 +200,14 @@ pub(crate) fn place_edited<C: Coefficient + Copy>(
             false,
             reverse_clock,
             coalesce,
-            Some((limit.as_ref(), &mut contacts)),
+            retry.then_some((limit.as_ref(), &mut contacts)),
         )?;
         body.reflected_clock = reverse_clock;
         physical(body, contacts, &frame, cap.clone())
     };
+    if !retry {
+        return run(false, false);
+    }
     run(false, false).or_else(|first| {
         run(true, false)
             .or_else(|_| run(false, true))

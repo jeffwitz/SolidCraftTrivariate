@@ -204,12 +204,19 @@ pub fn decimal_recipe(input: &Json) -> Result<Json> {
 }
 
 pub(crate) mod units;
-pub(super) fn raw_literal(v: &Json) -> Result<Q> {
-    let x = match v {
-        Json::String(s) => decimal(&parse(s).map_err(|_| "expected literal millimetres")?)?,
-        _ => decimal(v)?,
+pub(super) use units::millimetres as raw_literal;
+
+fn scalar(v: &Json) -> Result<Q> {
+    match v {
+        Json::String(s) => decimal(&parse(s).map_err(|_| "expected dimensionless number")?),
+        _ => decimal(v),
+    }
+}
+fn axis_components(v: &Json) -> Result<[Q; 3]> {
+    let [x, y, z] = v.items()? else {
+        return Err("expected direction");
     };
-    Ok(x)
+    Ok([scalar(x)?, scalar(y)?, scalar(z)?])
 }
 fn literal(v: &Json) -> Result<Q> {
     let x = raw_literal(v)?;
@@ -429,7 +436,7 @@ fn profile(
         }
         "cylinder" => {
             let [x, y, z] = xyz(f.field("base")?)?;
-            let [a, b, c] = xyz(f.field("axis")?)?;
+            let [a, b, c] = axis_components(f.field("axis")?)?;
             if !a.is_zero() || !b.is_zero() || !c.abs().is_one() {
                 return Err("expected vertical unit axis");
             }

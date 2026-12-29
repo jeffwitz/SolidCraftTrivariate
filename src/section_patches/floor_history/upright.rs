@@ -126,6 +126,7 @@ pub(super) fn build(
     prefix: &Json,
     finish: &Finish,
     picks: &[Pick],
+    retry: bool,
 ) -> Result<WideNurbsBody> {
     let (sharp, contacts) =
         columns::placed_cells_wide(prefix, None).map_err(|_| "missing upright operand")?;
@@ -136,26 +137,27 @@ pub(super) fn build(
         witness(body, pick)?;
     }
     let mut names = vec![];
-    let (section, contacts) = columns::place_edited::<i128>(prefix, None, |history, frame| {
-        let f = history.last_mut().ok_or("missing upright feature")?;
-        if f.loops.len() != 1 || f.selected != [true] {
-            return Err("expected one active profile");
-        }
-        let mut targets = BTreeMap::new();
-        for p in picks {
-            if targets.insert(select(p, f, frame)?, p).is_some() {
-                return Err("repeated upright edge");
+    let (section, contacts) =
+        columns::place_edited::<i128>(prefix, None, retry, |history, frame| {
+            let f = history.last_mut().ok_or("missing upright feature")?;
+            if f.loops.len() != 1 || f.selected != [true] {
+                return Err("expected one active profile");
             }
-        }
-        names = trim(
-            &mut f.loops[0].spans,
-            &targets,
-            finish,
-            &(rational(finish.size) / &frame.unit),
-        )?;
-        Ok(())
-    })
-    .map_err(|_| "cannot certify selected uprights and their reconstructed section")?;
+            let mut targets = BTreeMap::new();
+            for p in picks {
+                if targets.insert(select(p, f, frame)?, p).is_some() {
+                    return Err("repeated upright edge");
+                }
+            }
+            names = trim(
+                &mut f.loops[0].spans,
+                &targets,
+                finish,
+                &(rational(finish.size) / &frame.unit),
+            )?;
+            Ok(())
+        })
+        .map_err(|_| "cannot certify selected uprights and their reconstructed section")?;
     if !contacts.is_empty() {
         return Err("upright edits require undisplaced contacts");
     }

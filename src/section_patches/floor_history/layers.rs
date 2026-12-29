@@ -8,7 +8,7 @@ use crate::{
 use num_traits::{One, Signed, Zero};
 use std::collections::BTreeMap;
 
-fn feature<'a>(prefix: &'a Json, op: &str) -> Result<&'a Json> {
+pub(super) fn feature<'a>(prefix: &'a Json, op: &str) -> Result<&'a Json> {
     let commands = prefix.field("script")?.field("commands")?.items()?;
     let mut features = commands
         .iter()

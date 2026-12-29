@@ -61,7 +61,11 @@ the generated test, separate from the named replay.
 
 FloorRound splits the contiguous terminal sequence of active automatic
 fillets and equal-distance chamfers from a private timeline. Use literal
-positive sizes in millimetres. Fillets require automatic turn and keep-edges
+positive lengths converted to rational millimetres by the
+[shared timeline reader](solidcraft-column-timeline.md). Re-expressing a
+size in a supported unit must not change its physical extent. Reject
+unknown suffixes and values beyond the local geometric limits. Fillets
+require automatic turn and keep-edges
 overflow. Rebuild the sharp prefix with the ordinary column operator.
 
 For each named edge require unambiguous ownership of one upward design

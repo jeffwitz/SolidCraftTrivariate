@@ -6,7 +6,9 @@ use crate::{
 };
 use std::collections::BTreeSet;
 
+mod anchors;
 mod context;
+pub(crate) use context::FirstPass;
 mod layers;
 mod upright;
 type Result<T> = std::result::Result<T, &'static str>;
@@ -16,7 +18,14 @@ pub struct FloorRound {
     edits: Vec<(Finish, Vec<Pick>)>,
 }
 
-fn pick(name: &Json, point: Option<&Json>) -> Result<Pick> {
+fn point(value: &Json) -> Result<crate::exact::frame::Point3> {
+    let [x, y, z] = value.items()? else {
+        return Err("invalid edge witness");
+    };
+    Ok([decimal(x)?, decimal(y)?, decimal(z)?])
+}
+
+fn pick(name: &Json, witness: Option<&Json>) -> Result<Pick> {
     let (a, b) = name
         .text()?
         .split_once('|')
@@ -39,14 +48,7 @@ fn pick(name: &Json, point: Option<&Json>) -> Result<Pick> {
         owners.insert(op.clone());
         faces.push((op, role.split('#').next().unwrap_or_default().into()));
     }
-    let at = if let Some(seed) = point {
-        let [x, y, z] = seed.items()? else {
-            return Err("invalid edge witness");
-        };
-        Some([decimal(x)?, decimal(y)?, decimal(z)?])
-    } else {
-        None
-    };
+    let at = witness.map(point).transpose()?;
     Ok(Pick {
         owners,
         faces,
@@ -55,7 +57,7 @@ fn pick(name: &Json, point: Option<&Json>) -> Result<Pick> {
     })
 }
 
-fn read(feature: &Json, bevel: bool) -> Result<(Finish, Vec<Pick>)> {
+fn read(history: &Json, feature: &Json, bevel: bool) -> Result<(Finish, Vec<Pick>)> {
     if !bevel
         && (feature.field("turn")?.text()? != "auto"
             || feature.field("overflow")?.text()? != "keep_edges")
@@ -70,21 +72,17 @@ fn read(feature: &Json, bevel: bool) -> Result<(Finish, Vec<Pick>)> {
     if names.is_empty() || points.is_some_and(|p| p.len() != names.len()) {
         return Err("expected matching named edges and picks");
     }
-    let picks = names
+    let mut picks: Vec<_> = names
         .iter()
         .enumerate()
         .map(|(i, f)| pick(f, points.map(|p| &p[i])))
         .collect::<Result<_>>()?;
+    anchors::restore(history, feature, names, &mut picks);
     let token = feature
         .field(if bevel { "distance" } else { "radius" })?
-        .text()?
-        .trim();
-    let mm = token.strip_suffix("mm").unwrap_or(token).trim();
-    if mm.is_empty() || mm.len() > 64 {
-        return Err("expected literal size in mm");
-    }
-    let size =
-        stored_ratio(decimal(&Json::Number(mm.into()))?).map_err(|_| "unrepresentable size")?;
+        .text()?;
+    let size = stored_ratio(super::solidcraft_columns::units::finish_size(token)?)
+        .map_err(|_| "unrepresentable size")?;
     if size.numerator() <= 0 {
         return Err("expected positive finish size");
     }
@@ -127,7 +125,7 @@ impl FloorRound {
                 "chamfer" => true,
                 _ => break,
             };
-            let edit = read(feature, bevel)?;
+            let edit = read(history, feature, bevel)?;
             if !seen.insert(edit.0.operation.clone()) {
                 return Err("reused finish identity");
             }

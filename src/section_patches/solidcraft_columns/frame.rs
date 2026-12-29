@@ -43,7 +43,7 @@ impl ColumnFrame {
             match f.field("type")?.text()? {
                 "box" => (),
                 "cylinder" => {
-                    let a = xyz(f.field("axis")?)?;
+                    let a = axis_components(f.field("axis")?)?;
                     let i = a
                         .iter()
                         .position(|v| v.abs().is_one())

@@ -10,7 +10,7 @@ use crate::{
 };
 use num_traits::{One, Zero};
 
-fn plane(role: &str) -> Option<(usize, bool)> {
+pub(super) fn plane(role: &str) -> Option<(usize, bool)> {
     match role.as_bytes() {
         [s @ (b'+' | b'-'), a @ b'x'..=b'z'] => Some((usize::from(a - b'x'), *s == b'+')),
         _ => None,
@@ -104,30 +104,40 @@ fn exterior(body: &WideNurbsBody, pick: &Pick) -> Result<Option<(usize, usize, [
     Ok(found)
 }
 
+pub(crate) enum FirstPass {
+    Compact,
+    Local,
+    Placed(WideNurbsBody),
+}
+
 impl FloorRound {
-    /// An open component in the graph of upright picks only changes part
-    /// of an extrusion perimeter. Prefer a local edit to rebuilding every
-    /// column with all alternative loop parameterizations. This is only
-    /// an ordering hint. Both paths still check each identity and witness.
-    pub(crate) fn local_first(&self) -> bool {
-        let [(_, picks)] = self.edits.as_slice() else {
-            return false;
+    /// An open perimeter changes only part of an extrusion. On a closed
+    /// selection try the original section once. Defer alternative clocks
+    /// and frame symmetries until local placement also failed.
+    pub(crate) fn first_pass(&self, body: &WideNurbsBody) -> FirstPass {
+        let [(finish, picks)] = self.edits.as_slice() else {
+            return FirstPass::Compact;
         };
         let mut odd = BTreeSet::new();
         for p in picks {
             if p.owners.len() != 1 {
-                return false;
+                return FirstPass::Compact;
             }
             for f in &p.faces {
                 if !plane(&f.1).is_some_and(|(a, _)| a < 2) {
-                    return false;
+                    return FirstPass::Compact;
                 }
                 if !odd.insert(f) {
                     odd.remove(f);
                 }
             }
         }
-        !odd.is_empty()
+        if odd.is_empty() {
+            if let Ok(placed) = super::upright::build(body, &self.prefix, finish, picks, false) {
+                return FirstPass::Placed(placed);
+            }
+        }
+        FirstPass::Local
     }
 }
 
@@ -164,7 +174,7 @@ pub(super) fn evaluate(edit: &FloorRound, body: &WideNurbsBody) -> Result<WideNu
                 .iter()
                 .all(|(_, r)| plane(r).is_some_and(|(a, _)| a < 2))
     }) {
-        let rounded = super::upright::build(body, &edit.prefix, first, picks)?;
+        let rounded = super::upright::build(body, &edit.prefix, first, picks, true)?;
         if edit.edits.len() == 1 {
             return Ok(rounded);
         }

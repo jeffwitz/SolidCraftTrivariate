@@ -3,7 +3,11 @@
 use super::*;
 use crate::{
     nurbs_body::WideNurbsBody,
-    section_patches::{columns::placed_cells_wide, floor_history::FloorRound, SimpleVertex},
+    section_patches::{
+        columns::placed_cells_wide,
+        floor_history::{FirstPass, FloorRound},
+        SimpleVertex,
+    },
 };
 
 /// Companion geometry. A layer view never replaces a saved CAD operand.
@@ -52,16 +56,12 @@ impl Placement {
                 layer_contacts: None,
             });
         };
-        let compact = || {
-            if frame != ColumnFrame::default() {
-                return Err("named supports in world coordinates");
-            }
-            edit.apply(&body).map(|body| Self {
-                body,
-                route: FinishRoute::Compact,
-                layer_contacts: None,
-            })
+        let completed = |body| Self {
+            body,
+            route: FinishRoute::Compact,
+            layer_contacts: None,
         };
+        let compact = || edit.apply(&body).map(completed);
         let layers = || {
             edit.analysis_layers(&body, ANALYSIS_CELL_LIMIT)
                 .map(|view| Self {
@@ -71,10 +71,13 @@ impl Placement {
                 })
         };
         let refused = |a, b| format!("edge layers: {b} (compact: {a})");
-        if edit.local_first() {
-            layers().or_else(|b| compact().map_err(|a| refused(a, b)))
-        } else {
-            compact().or_else(|a| layers().map_err(|b| refused(a, b)))
+        if frame != ColumnFrame::default() {
+            return layers().map_err(|b| refused("named supports in world coordinates", b));
+        }
+        match edit.first_pass(&body) {
+            FirstPass::Placed(body) => Ok(completed(body)),
+            FirstPass::Local => layers().or_else(|b| compact().map_err(|a| refused(a, b))),
+            FirstPass::Compact => compact().or_else(|a| layers().map_err(|b| refused(a, b))),
         }
     }
 }

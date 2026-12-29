@@ -53,8 +53,11 @@ including transition rings, never become editable design features.
 2. Keep the compact upright, connected floor and whole-edge operators
    where available. For a single **open** selection around a profile,
    identified by odd incidence at a generating side, try local placement
-   before reconstructing the whole section. Closed selections keep their
-   compact preference. Both requests validate both supports and every pick.
+   before reconstructing the whole section. On a closed selection try
+   the primary exact chart, then the local placement, before spending
+   the host budget on symmetry, clock and coalescing alternatives. The
+   original exhaustive constructor remains accessible if both fail.
+   All requests validate both supports and every pick.
    Failure on one path may try the other on the unchanged sharp source.
    It can never return the sharp body as a successful finished result.
 3. For other frames or when the compact operator cannot prove the edit,
@@ -101,3 +104,35 @@ including transition rings, never become editable design features.
 A proof of global injectivity for every possible arrangement, qualification
 of arbitrary curved supports and convergence of local stresses are outside
 these engineering checks. Do not remove the earlier APIs on this evidence.
+
+## Length edits and captured witnesses
+
+SolidCraft 0.63 retains the original pick and `edge_refs` when a dimension
+is changed. A witness can outlive the point it described. Read the
+physical dimension with the [length grammar](solidcraft-column-timeline.md).
+Keep the operation, both support identities and the signed roles.
+Recompute a point only for a named, unsplit, single-owner edge with an
+explicit original tangent and valid original bounds enclosing the pick.
+
+* On Cartesian face pairs a moving upper support must previously have
+  coincided with the stock limit, or carry matching evidence from another
+  incident edge on that same support. Require an axial chord and preserve
+  fixed lower coordinates. When a shortened root edge loses the old
+  interior station, reuse its exact fraction of the original interval.
+* On a circular cap boundary require a zero chord, the correct cap
+  coordinate, a positive rational old radius and a previous circle
+  contained in the capture envelope. Use the same spoke at the new
+  radius. No angular search or partial rim reassignment.
+* A missing, conflicting or ambiguous reference cannot move a witness.
+  The original point must then pass the usual check. The kernel always
+  resolves the resulting point against the named sharp supports. Do not
+  modify the source timeline, infer a new owner or snap to an unrelated
+  surface. A move of the defining origin, a split edge or a generic CAD
+  topology change may still require an explicit new selection.
+
+Use the `edge_layers` routing tests for stale owner, wrong cap, mismatched
+corners, missing references and invalid tangents. The generator compares
+50 captured stations in translated, scaled and axis-permuted frames with
+direct fresh selections. Separate tests compare real resized tool and
+rim histories with fresh picks. Use `compact_floor` to check physical
+size conversion and rejection of incompatible units and excessive radii.

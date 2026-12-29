@@ -167,12 +167,18 @@ impl Construction {
                 finish,
             }),
             Err(frame::MIXED) => {
-                let mut sharp =
-                    Self::Spatial(separated::mixed(&source, true)?.ok_or("missing tool axes")?);
+                let limit = finish.as_ref().and_then(FloorRound::profile_limit);
+                let mut sharp = Self::Spatial(
+                    separated::mixed(&source, true, limit.as_ref())?.ok_or("missing tool axes")?,
+                );
                 if let Some(edit) = finish {
                     let (_, bound) = sharp.description();
                     let Self::Spatial(part) = &mut sharp else {
                         unreachable!()
+                    };
+                    let bound = match (&part.method, limit) {
+                        (SpatialMethod::Synchronized { .. }, Some(t)) => Some(t.to_string()),
+                        _ => bound,
                     };
                     let placed = edit
                         .analysis_layers(&part.body, ANALYSIS_CELL_LIMIT)

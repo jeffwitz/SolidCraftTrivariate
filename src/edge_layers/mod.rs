@@ -6,7 +6,7 @@ use std::collections::{BTreeMap as Map, BTreeSet as Set, VecDeque};
 mod cut;
 mod placement;
 pub use placement::{fit, fit_separated, Finish, FinishSet, FittedView};
-pub(crate) use placement::{NamedSupport, Prepared, Seed};
+pub(crate) use placement::{margin, NamedSupport, Prepared, Seed};
 mod insert;
 mod native;
 mod turn;

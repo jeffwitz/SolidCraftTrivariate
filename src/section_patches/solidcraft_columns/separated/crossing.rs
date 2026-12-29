@@ -72,18 +72,30 @@ impl Frame {
         signs: [i32; 3],
         center: [Q; 3],
         smallest_radius: Q,
+        finish_limit: Option<&Q>,
     ) -> (Self, Q) {
         let relative = Q::new(
             COLUMN_RELATIVE.numerator.into(),
             COLUMN_RELATIVE.denominator.into(),
         );
         let limit = Q::new(APPROX.numerator.into(), APPROX.denominator.into());
-        let bound = (smallest_radius * relative).min(limit.clone());
+        let mut bound = (smallest_radius * relative).min(limit.clone());
+        if let Some(cap) = finish_limit {
+            bound = bound.min(cap / Q::from_integer(2.into()));
+        }
+        // A nonintegral unit can move an exact tool extremum off the
+        // source lattice before a contact is resolved. Keep every input
+        // multiple of the host quantum on the lattice. Rounding scale
+        // upwards can only decrease the physical enclosure.
+        let mut scale = limit / &bound;
+        if finish_limit.is_some() {
+            scale = scale.ceil();
+        }
         let frame = Frame {
             axes,
             signs,
             center,
-            scale: limit / &bound,
+            scale,
         };
         (frame, bound)
     }
@@ -132,7 +144,12 @@ impl Frame {
     }
 }
 
-pub(super) fn build(stock: &Bounds, commands: &[&Json], tools: &[Extent]) -> Result<Spatial> {
+pub(super) fn build(
+    stock: &Bounds,
+    commands: &[&Json],
+    tools: &[Extent],
+    finish_limit: Option<&Q>,
+) -> Result<Spatial> {
     let ([block, first, second], [a, b]) = (commands, tools) else {
         return Err("need one isolated crossing pair");
     };
@@ -155,7 +172,8 @@ pub(super) fn build(stock: &Bounds, commands: &[&Json], tools: &[Extent]) -> Res
             mid(&d.bounds[axes[2]]),
         ];
         let radius = |v: &Extent| mid(&v.bounds[normal]) - &v.bounds[normal][0];
-        let (frame, bound) = Frame::normalized(axes, signs, center, radius(d).min(radius(f)));
+        let (frame, bound) =
+            Frame::normalized(axes, signs, center, radius(d).min(radius(f)), finish_limit);
         let floor = [frame.local(1, &l.floor), frame.local(2, &h.floor)];
         let stock_id = owner(block)?;
         let local = frame.bounds(stock);
@@ -207,6 +225,7 @@ pub(super) fn build(stock: &Bounds, commands: &[&Json], tools: &[Extent]) -> Res
         center,
         entry,
         radius(d).min(radius(f)),
+        finish_limit,
     )
 }
 
@@ -218,6 +237,7 @@ fn synchronized(
     center: [Q; 3],
     entry: Option<Entry>,
     smallest_radius: Q,
+    finish_limit: Option<&Q>,
 ) -> Result<Spatial> {
     let [(through, t), (crossing, u)] = profiles;
     // Keep a direct frame. Reversing the entry normal also reverses
@@ -236,7 +256,7 @@ fn synchronized(
         1,
         sign,
     ];
-    let (frame, bound) = Frame::normalized(axes, signs, center, smallest_radius);
+    let (frame, bound) = Frame::normalized(axes, signs, center, smallest_radius, finish_limit);
     let local = frame.bounds(stock);
     let floor = entry.map(|e| frame.local(2, &e.floor));
     let rear = frame.local(2, &t.bounds[axes[2]][usize::from(sign < 0)]);

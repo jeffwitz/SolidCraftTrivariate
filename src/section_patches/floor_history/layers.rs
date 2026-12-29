@@ -2,7 +2,9 @@
 //! in world coordinates before resolving exact witnesses in the complex.
 use super::*;
 use crate::{
-    edge_layers::{Edge, Finish as Profile, FinishSet, FittedView, NamedSupport, Prepared, Seed},
+    edge_layers::{
+        margin, Edge, Finish as Profile, FinishSet, FittedView, NamedSupport, Prepared, Seed,
+    },
     json::object,
 };
 use num_traits::{One, Signed, Zero};
@@ -73,7 +75,20 @@ fn face(prefix: &Json, (op, role): &(String, String)) -> Result<(String, NamedSu
     let cut = f.field("operation")?.text()? == "cut";
     let n = match (f.field("type")?.text()?, role.as_str()) {
         ("extrude", _) => extrusion(prefix, f, role, cut)?,
-        ("cylinder", "side") => NamedSupport::Cylinder,
+        ("cylinder", "side") => {
+            use super::super::solidcraft_columns::{axis_components, raw_literal, xyz};
+            let geometry = || -> Result<_> {
+                if !cut {
+                    return Err("not an internal cylindrical support");
+                }
+                Ok(Box::new(margin::Cylinder {
+                    axis: axis_components(f.field("axis")?)?,
+                    center: xyz(f.field("base")?)?,
+                    radius: raw_literal(f.field("radius")?)?,
+                }))
+            };
+            NamedSupport::Cylinder(geometry().ok())
+        }
         ("cylinder", "top" | "bottom") => {
             let [a, b, c] = f.field("axis")?.items()? else {
                 return Err("missing cylinder axis");
@@ -134,6 +149,24 @@ fn tag(view: &mut FittedView, jobs: &[(String, Vec<Edge>)]) -> std::result::Resu
 }
 
 impl FloorRound {
+    /// Reserve room for outward radial displacement. For r >= d,
+    /// homothety amplifies a radial defect by at most two.
+    pub(crate) fn profile_limit(&self) -> Option<crate::exact::bezier::Q> {
+        let [(op, picks)] = self.edits.as_slice() else {
+            return None;
+        };
+        picks
+            .iter()
+            .flat_map(|p| &p.faces)
+            .any(|p| {
+                matches!(
+                    face(&self.prefix, p),
+                    Ok((_, NamedSupport::Cylinder(Some(_))))
+                )
+            })
+            .then(|| margin::allowance(&crate::nurbs_volume::rational(op.size)))
+    }
+
     /// Temporary trivariates, never an update to a stored CAD operand.
     /// The caller must verify the active host and each selected region.
     pub fn analysis_layers(
@@ -141,7 +174,7 @@ impl FloorRound {
         source: &WideNurbsBody,
         budget: usize,
     ) -> std::result::Result<FittedView, String> {
-        let sharp = Prepared::new(source, budget)?;
+        let mut prepared = None;
         let mut jobs = vec![];
         let mut result: Option<FittedView> = None;
         let mut common = true;
@@ -158,6 +191,30 @@ impl FloorRound {
                     })
                 })
                 .collect::<Result<Vec<_>>>()?;
+            if self.edits.len() == 1 && margin::applicable(source) {
+                let profile = if f.bevel {
+                    Profile::Bevel
+                } else {
+                    Profile::Round
+                };
+                match margin::place(source, &seeds, profile, f.size, budget) {
+                    Ok(mut placed) => {
+                        let edges = placed.origins.iter().filter_map(|row| row.1).collect();
+                        tag(&mut placed, &[(f.operation.clone(), edges)])?;
+                        return Ok(placed);
+                    }
+                    Err(reason) => {
+                        prepared = Some(
+                            Prepared::new(source, budget)
+                                .map_err(|other| format!("{reason}, global closure: {other}"))?,
+                        );
+                    }
+                }
+            }
+            if prepared.is_none() {
+                prepared = Some(Prepared::new(source, budget)?);
+            }
+            let sharp = prepared.as_ref().unwrap();
             let original = if result.is_none() {
                 Some(sharp.resolve(&seeds)?)
             } else if common {

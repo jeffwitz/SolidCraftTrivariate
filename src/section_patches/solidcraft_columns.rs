@@ -212,7 +212,7 @@ fn scalar(v: &Json) -> Result<Q> {
         _ => decimal(v),
     }
 }
-fn axis_components(v: &Json) -> Result<[Q; 3]> {
+pub(super) fn axis_components(v: &Json) -> Result<[Q; 3]> {
     let [x, y, z] = v.items()? else {
         return Err("expected direction");
     };
@@ -223,7 +223,7 @@ fn literal(v: &Json) -> Result<Q> {
     decimals(&x).map_err(|_| "dimension outside the host quantum")?;
     Ok(x)
 }
-fn xyz(v: &Json) -> Result<[Q; 3]> {
+pub(super) fn xyz(v: &Json) -> Result<[Q; 3]> {
     let [x, y, z] = v.items()? else {
         return Err("expected XYZ");
     };

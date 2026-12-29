@@ -254,11 +254,7 @@ fn parent_rows(
     let shape = [net.len() / (rows * 2), rows, 2];
     let mut knots = [vec![], vec![], vec![]];
     for i in 0..3 {
-        let n = (shape[i] - 1) / deg[i];
-        for j in 0..=n {
-            let v = Ratio::new(j as i128, n as i128)?;
-            knots[i].extend(vec![v; deg[i] + usize::from(j == 0 || j == n)]);
-        }
+        knots[i] = crate::nurbs_volume::uniform_bezier_knots(shape[i], deg[i])?;
     }
     let p = NurbsVolume::from_exact(format!("sweep/{}", out.len()), deg, knots, shape, &net)
         .map_err(|_| "crossing_encoding")?;

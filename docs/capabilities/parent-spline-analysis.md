@@ -6,7 +6,7 @@ The original column and desktop solvers keep their existing contracts.
 ## Input and refusal boundary
 
 The caller supplies an audited `WideNurbsBody` with valid, injective material
-coverage, positive weights, unit parameter cubes and degrees one to seven.
+coverage, positive weights, unit parameter cubes and degrees one to eight.
 The body carries its own oriented, affine, separable interface maps. Its
 parents may have different degrees, knot vectors and rational weights.
 No extrusion test, global vertical axis, CAD feature family or coordinate

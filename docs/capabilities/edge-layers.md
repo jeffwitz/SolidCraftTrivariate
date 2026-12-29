@@ -451,3 +451,47 @@ constraints and mutually perpendicular circular supports. The seeded
 test changes the measure, placement and orientation, including rational
 rotations, and checks all 50 fits, both profile kinds, wrong owners,
 an incorrect side and a budget below the proposed construction.
+
+## Projecting a contact along a free entry margin
+
+A local guide can carry the same rational round or straight bevel even
+when some other wall has no rational normal. Work in a right-handed
+orthonormal support frame. In the shared sweep case, the sharp charts are
+polynomial sections of the form (X(u),Y0(u)+v DY(u),Z0(u)+w DZ(u)).
+The longitudinal clock can span many cubics. Match the stock and wall by
+the recorded operations, verify the outward directions and check the
+witness on the original straight segment or source cylinder. Require a
+complete rail, or both monotone sides and both poles of a circular entry.
+
+The analysis copy inserts three guide intervals between the entry plane
+and the untouched interior. In the normal plane the inserted U-shaped
+strip follows the existing contact profile to depth d, then the original
+wall up to the guide depth. Its opposite edge attaches to the central
+guide interval. Only the visible contact is tagged with the new operation.
+All other regions retain their source. A straight side translates. An
+entry circle dilates about its own axis. Taper longitudinal motion to zero
+at the external stock planes, using the existing pole knots. Reconnect
+every end window at the union of the incident physical stations and verify
+the two restricted rational maps there.
+
+For a nominal circle of radius R greater than the finish size d, reserve
+half the local finish allowance in the source sweep. Normalize with an
+integral multiplier to preserve source extrema. Before placement, enclose
+the whole squared radius polynomial and the signed angular derivative in
+Bernstein form. Account for the maximum amplification (R+d)/R at the
+exposed surface. The allowance is the smaller of APPROX and the local
+column bound evaluated at d. The resulting STEP follows that bounded
+profile. A cylindrical source that satisfies the identity exactly stays
+exact. These geometric bounds do not bound solution error.
+
+The entry path requires a strict span certificate, complete incidence,
+matching orientations and positive remaining material. Truncated arcs,
+a blocked margin, incompatible face ownership, exhausted budgets and
+unproved bounds refuse this path. No operand is edited. The independent
+whole-complex placement stays available on the unchanged sharp input.
+
+Run `cargo test --release --locked --test edge_layers margins::`.
+The two histories exercise crossed sweeps, circular entries and an outer
+rail. The seeded generator also exercises 50 transformed exact sections
+with signed support permutations, rescaling, dimension and name edits.
+Negative cases include wrong owners, stale witnesses and an exhausted budget.

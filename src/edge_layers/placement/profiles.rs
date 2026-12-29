@@ -54,6 +54,20 @@ impl Section {
     }
 }
 
+/// Homogeneous depth and setback along the full contact in a local
+/// normal plane. Both end weights are one for the adjacent straight rails.
+pub(super) fn contact(kind: Finish, size: &Q) -> Result<Vec<H>> {
+    let zero = Q::zero();
+    Section {
+        origin: from_fn(|_| Q::zero()),
+        a: [size.clone(), zero.clone(), zero.clone()],
+        b: [zero.clone(), size.clone(), zero],
+        start: Q::zero(),
+        kind,
+    }
+    .segment(&Q::one())
+}
+
 pub(super) struct Profiles {
     pub denominator: i64,
     pub rebalanced: bool,

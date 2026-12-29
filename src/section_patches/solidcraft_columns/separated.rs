@@ -155,10 +155,14 @@ fn half(
 
 /// None delegates a conventional history to the single-frame builder.
 pub fn separated(input: &Json) -> Result<Option<WideNurbsBody>> {
-    Ok(mixed(input, false)?.map(|c| c.body))
+    Ok(mixed(input, false, None)?.map(|c| c.body))
 }
 
-pub(super) fn mixed(input: &Json, allow_cross: bool) -> Result<Option<Spatial>> {
+pub(super) fn mixed(
+    input: &Json,
+    allow_cross: bool,
+    finish_limit: Option<&Q>,
+) -> Result<Option<Spatial>> {
     if !matches!(ColumnFrame::align(input), Err(frame::MIXED)) {
         return Ok(None);
     }
@@ -220,7 +224,7 @@ pub(super) fn mixed(input: &Json, allow_cross: bool) -> Result<Option<Spatial>> 
     let (axis, at) = match separator(&stock.bounds, &tools) {
         Ok(pair) => pair,
         Err(_) if allow_cross => {
-            return crossing::build(&stock.bounds, &commands, &tools).map(Some)
+            return crossing::build(&stock.bounds, &commands, &tools, finish_limit).map(Some)
         }
         Err(e) => return Err(e),
     };

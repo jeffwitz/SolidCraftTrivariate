@@ -10,6 +10,7 @@ PACKAGES = (".", "scripts/figures/kernel_data", "plugins/solidcraft-trivariate")
 MIT_OPTIONS = {
     "MIT", "MIT OR Apache-2.0", "Apache-2.0 OR MIT", "MIT/Apache-2.0",
     "MIT OR Apache-2.0 OR BSD-1-Clause",
+    "0BSD OR MIT OR Apache-2.0", "MIT OR Zlib OR Apache-2.0",
     "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT", "Unlicense OR MIT",
 }
 
@@ -17,12 +18,18 @@ MIT_OPTIONS = {
 def notices(package):
     folder = Path(package["manifest_path"]).parent
     expression = package["license"]
-    if expression == "MIT" and not (folder / "LICENSE-MIT").is_file():
-        names = ["LICENSE"]
-    elif expression in MIT_OPTIONS:
-        names = ["LICENSE-MIT"]
-    elif expression == "(MIT OR Apache-2.0) AND Unicode-3.0":
-        names = ["LICENSE-MIT", "LICENSE-UNICODE"]
+    if expression in MIT_OPTIONS or expression == "(MIT OR Apache-2.0) AND Unicode-3.0":
+        # Multi-licensed archives must carry a specifically identified MIT
+        # notice. Only MIT-only crates may use the unqualified LICENSE file.
+        files = ["LICENSE-MIT", "LICENSE-MIT.md"]
+        if expression == "MIT":
+            files.extend(["LICENSE", "LICENSE.md"])
+        mit = next((name for name in files if (folder / name).is_file()), None)
+        if not mit:
+            raise ValueError(f"Missing MIT notice for {package['name']}")
+        names = [mit]
+        if expression == "(MIT OR Apache-2.0) AND Unicode-3.0":
+            names.append("LICENSE-UNICODE")
     elif expression in {"Zlib", "BSD-3-Clause"}:
         names = ["LICENSE"]
     else:

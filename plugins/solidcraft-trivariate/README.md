@@ -266,6 +266,13 @@ Reopen the original or use Undo when comparing alternative results.
 
 ### Driving a study from SolidCraft
 
+In the [paired desktop](../../docs/capabilities/fieldcraft-handoff.md)
+choose **FieldCraft** on the Model ribbon to open the first study. Edit
+a dimension, send it again, inspect any stale sets and use Solve in the
+same window. **Ouvrir une nouvelle étude** keeps the previous window
+open and pairs the new study. The independent **Volumes IGA** button
+builds the local volume companion without sending anything.
+
 Use **Publier les cotes** once on a supported extrusion. Edit the resulting
 favorites in **Change Parameters**, choose **Actualiser**, then save the
 document before opening it in FieldCraft. See [supported dimensions and

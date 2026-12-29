@@ -31,7 +31,7 @@ fn script(snapshot: &Value) -> Result<Value> {
                 "box" | "sketch" | "cylinder" | "extrude" | "fillet" | "chamfer"
             )
         {
-            return Err(format!("Unsupported feature {kind}. Use a sketch and vertical extrusions, or open the original design in FieldCraft for standard FEM.").into());
+            return Err(format!("Unsupported feature {kind}. Use the supported design operations or open the original design in FieldCraft for standard FEM.").into());
         }
         commands.push(json!({"command":"timeline.add","params":{"feature":f}}));
     }
@@ -69,10 +69,59 @@ fn replay(input: &Path, destination: &Path) -> Result<PathBuf> {
     Ok(design)
 }
 
-fn send(profile: &Path, app: &Path, input: &Path) -> Result<Child> {
-    let design = replay(input, profile)?;
-    println!("Opening {}", design.display());
-    Ok(Command::new(app).arg(design).spawn()?)
+#[derive(Default)]
+struct Studies {
+    current: Option<Child>,
+    previous: Vec<Child>,
+}
+
+impl Studies {
+    fn reap(&mut self) -> Result<()> {
+        self.previous
+            .retain_mut(|p| matches!(p.try_wait(), Ok(None)));
+        if let Some(window) = &mut self.current
+            && window.try_wait()?.is_some()
+        {
+            // Never update a different, older study after closing the paired one.
+            self.current = None;
+        }
+        Ok(())
+    }
+
+    fn send(&mut self, profile: &Path, app: &Path, input: &Path, new_study: bool) -> Result<()> {
+        let design = replay(input, profile)?;
+        self.reap()?;
+        if !new_study && let Some(window) = &mut self.current {
+            let folder = design
+                .parent()
+                .and_then(Path::file_name)
+                .and_then(|v| v.to_str())
+                .ok_or("Missing study directory")?;
+            let pipe = window
+                .stdin
+                .as_mut()
+                .ok_or("The paired window is unavailable")?;
+            writeln!(pipe, "{folder}")?;
+            println!("Sent {} to the paired study", design.display());
+            return Ok(());
+        }
+        let child = Command::new(app)
+            .arg("--solidcraft-session")
+            .arg(&design)
+            .stdin(Stdio::piped())
+            .spawn()?;
+        println!("Opening {}", design.display());
+        if let Some(mut other) = self.current.replace(child) {
+            drop(other.stdin.take());
+            self.previous.push(other);
+        }
+        Ok(())
+    }
+}
+
+fn updated(file: &Path) -> Option<SystemTime> {
+    let meta = file.symlink_metadata().ok()?;
+    meta.is_file().then(|| meta.modified().ok()).flatten()
 }
 
 fn main() -> Result<()> {
@@ -80,7 +129,10 @@ fn main() -> Result<()> {
     let profile = PathBuf::from(args.next().ok_or("Expected profile directory")?).canonicalize()?;
     let app = PathBuf::from(args.next().ok_or("Expected FieldCraft executable")?).canonicalize()?;
     let folder = profile.join("companion");
-    let input = folder.join("timeline.json");
+    let inputs = [
+        folder.join("timeline.json"),
+        folder.join("new.timeline.json"),
+    ];
     let mut cmd = Command::new("solidcraft");
     cmd.env("XDG_DATA_HOME", profile.join("donnees"))
         .env("SOLIDCRAFT_SETTINGS_DIR", profile.join("reglages"))
@@ -95,22 +147,29 @@ fn main() -> Result<()> {
     lock.try_lock()
         .map_err(|_| "This profile is already running")?;
     // Never replay stale requests after a restart.
-    let mut seen = fs::metadata(&input).and_then(|v| v.modified()).ok();
+    let mut seen = inputs.each_ref().map(|p| updated(p));
     let mut sc = cmd.spawn()?;
-    let mut children: Vec<Child> = vec![];
+    let mut studies = Studies::default();
     loop {
         std::thread::sleep(Duration::from_millis(300));
-        children.retain_mut(|p| matches!(p.try_wait(), Ok(None)));
-        if let Ok(meta) = input.symlink_metadata()
-            && meta.is_file()
-            && Some(meta.modified()?) != seen
-        {
+        studies.reap()?;
+        let mut pending = inputs
+            .iter()
+            .enumerate()
+            .filter_map(|(i, f)| {
+                let time = updated(f)?;
+                (Some(time) != seen[i]).then_some((time, i))
+            })
+            .collect::<Vec<_>>();
+        pending.sort_unstable();
+        for (time, i) in pending {
+            let input = &inputs[i];
             std::thread::sleep(Duration::from_millis(100));
-            if input.metadata()?.modified()? != meta.modified()? {
+            if updated(input) != Some(time) {
                 continue;
             }
-            seen = Some(meta.modified()?);
-            if let Err(e) = send(&profile, &app, &input).map(|p| children.push(p)) {
+            seen[i] = Some(time);
+            if let Err(e) = studies.send(&profile, &app, input, i == 1) {
                 eprintln!("{e}");
                 let _ = Command::new("kdialog")
                     .arg("--error")

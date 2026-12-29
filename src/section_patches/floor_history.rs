@@ -178,9 +178,9 @@ impl FloorRound {
         body: &WideNurbsBody,
     ) -> Option<(super::solidcraft_columns::BoxSection, WideNurbsBody, Self)> {
         use super::{columns::placed_cells_wide, solidcraft_columns::BoxSection};
-        let axis = (0..3).find(|&axis| self.profile_edges(axis))?;
         let basis = BoxSection::read(&self.prefix)?;
-        if basis.order[2] != axis {
+        let axis = basis.order[2];
+        if !(self.profile_edges(axis) || self.section_rims(axis)) {
             return None;
         }
         let (original, contacts) = placed_cells_wide(&self.prefix, None).ok()?;

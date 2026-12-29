@@ -230,3 +230,122 @@ fn signed_permutations_preserve_open_round_control_nets() {
     }
     assert_eq!(count, 24);
 }
+
+// The Boolean has united two end planes. The face at the end of one
+// tool can meet a side belonging to the other, including at a reflex turn.
+impl Pose {
+    fn rim(&self, cut: bool, bevel: bool) -> (String, f64) {
+        let w = |owner: i32, a: usize, side: i64| {
+            let k = self.order.iter().position(|&i| i == a).unwrap();
+            let sign = if self.signs[k] * side > 0 { '+' } else { '-' };
+            format!("F{owner}:{sign}{}", ["x", "y", "z"][k])
+        };
+        let direction = if cut { -1 } else { 1 };
+        let (x, y, depth, height) = (10, 8, 12, 21);
+        let (length, width, reach, arm) = (40, 14, 26, 18);
+        let end = height + depth * direction;
+        let base = [x, y, end.min(height)];
+        let op = if cut { "cut" } else { "join" };
+        let cap = w(2, 2, direction);
+        let walls = [
+            (2, 1, -1),
+            (2, 0, 1),
+            (2, 1, 1),
+            (3, 0, 1),
+            (3, 1, 1),
+            (2, 0, -1),
+        ];
+        let names = walls.map(|(owner, a, sign)| format!("{cap}|{}", w(owner, a, sign)));
+        let v = [
+            (0, 0),
+            (length, 0),
+            (length, width),
+            (arm, width),
+            (arm, reach),
+            (0, reach),
+        ];
+        let points = (0..v.len())
+            .map(|i| {
+                let (a, b) = v[i];
+                let (c, d) = v[(i + 1) % v.len()];
+                self.point([x + (a + c) / 2, y + (b + d) / 2, end])
+            })
+            .collect::<Vec<_>>();
+        let treatment = if bevel {
+            r#""type":"chamfer","distance""#
+        } else {
+            r#""type":"fillet","turn":"auto","overflow":"keep_edges","radius""#
+        };
+        let radius = 2 * self.factor;
+        let cmds = [
+            self.box_feature(1, "new_body", [0;3], [59,41,height]),
+            self.box_feature(2, op, base, [length,width,depth]),
+            self.box_feature(3, op, base, [arm,reach,depth]),
+            format!(r#"{{{treatment}:"{radius} mm","body":"Body1","id":4,"name":"F4","suppressed":false,"edges":{points:?},"edge_names":{names:?}}}"#),
+        ].map(|f|format!(r#"{{"command":"timeline.add","params":{{"feature":{f}}}}}"#)).join(",");
+        // A parallel inward offset q changes the area of the section by
+        // -2(L+B)q+4q². Integrate q and q² on the line or quarter circle.
+        let (u, v) = if bevel {
+            (0.5, 1. / 3.)
+        } else {
+            let pi = std::f64::consts::PI;
+            (1. - pi / 4., 5. / 3. - pi / 2.)
+        };
+        let loss = 2. * (length + reach) as f64 * 4. * u - 4. * 8. * v;
+        let raw = (length * width + arm * (reach - width)) * depth;
+        let vol = (59 * 41 * height) as f64 + direction as f64 * (raw as f64 - loss);
+        (
+            format!(r#"{{"omitted":[],"steps":4,"script":{{"commands":[{cmds}]}}}}"#),
+            vol * self.factor.pow(3) as f64,
+        )
+    }
+}
+
+#[test]
+fn merged_end_contours_follow_the_tool_in_signed_frames() {
+    let mut seed = 0x170271_u64;
+    let mut rand = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 32) as i64
+    };
+    for cut in [false, true] {
+        for bevel in [false, true] {
+            let mut reference = None;
+            for k in 0..13 {
+                let mut order = [0, 1, 2];
+                order.rotate_left(k % 3);
+                let parity = if k % 2 == 0 {
+                    1
+                } else {
+                    order.swap(0, 1);
+                    -1
+                };
+                let x = if k % 4 < 2 { 1 } else { -1 };
+                let y = if k % 8 < 4 { 1 } else { -1 };
+                let pose = Pose {
+                    order,
+                    signs: [x, y, x * y * parity],
+                    offset: std::array::from_fn(|_| rand() % 217 - 101),
+                    factor: rand() % 5 + 1,
+                };
+                let (src, expected) = pose.rim(cut, bevel);
+                let placed = place(&src).unwrap_or_else(|e| panic!("{src}: {e}"));
+                let nets = pose.undo(&placed.body);
+                if let Some((route, old)) = &reference {
+                    assert_eq!(&placed.route, route);
+                    assert!(old == &nets, "non-intrinsic section {src}");
+                } else {
+                    let actual = super::super::measured(&placed.body);
+                    assert!(
+                        (actual - expected).abs() < 1e-10 * expected,
+                        "{actual} {expected} {src}"
+                    );
+                    reference = Some((placed.route, nets));
+                    let stale = src.replace("|F3:", "|F8:");
+                    assert_ne!(src, stale);
+                    assert!(place(&stale).is_err());
+                }
+            }
+        }
+    }
+}

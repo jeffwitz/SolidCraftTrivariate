@@ -122,6 +122,18 @@ impl FloorRound {
         })
     }
 
+    /// End treatments lie on one axial plane and one section side.
+    /// This also covers a cap united across adjacent additive or
+    /// subtractive tools. The two owners can differ on its perimeter.
+    pub(super) fn section_rims(&self, axis: usize) -> bool {
+        self.edits.first().is_some_and(|(_, picks)| {
+            picks.iter().all(|p| {
+                let [(_,a),(_,b)] = p.faces.as_slice() else { return false; };
+                matches!((plane(a),plane(b)), (Some((u,_)),Some((v,_))) if (u == axis) != (v == axis))
+            })
+        })
+    }
+
     /// Try the primary compact section for any upright selection on one
     /// generating side set. Alternative clocks and frame symmetries remain
     /// behind local placement, regardless of perimeter closure.

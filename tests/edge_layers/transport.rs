@@ -5,43 +5,7 @@ use solidcraft_trivariate::{
 };
 use std::f64::consts::PI;
 
-#[path = "../references/multiblock_volume.rs"]
-mod reference;
-
-// The projected charts store C0 Bezier strips. Read their original control
-// nets in the independent volume oracle without using the kernel extractor.
-fn measured(body: &WideNurbsBody) -> f64 {
-    let mut blocks = Vec::new();
-    for p in &body.parents {
-        let d = p.degrees;
-        let s = p.shape;
-        for k in 0..3 {
-            let internal = &p.knots[k][d[k] + 1..s[k]];
-            assert!(internal
-                .chunk_by(|x, y| x == y)
-                .all(|row| row.len() == d[k]));
-        }
-        for u in (0..s[0] - 1).step_by(d[0]) {
-            for v in (0..s[1] - 1).step_by(d[1]) {
-                for w in (0..s[2] - 1).step_by(d[2]) {
-                    let mut h = Vec::new();
-                    for i in u..=u + d[0] {
-                        for j in v..=v + d[1] {
-                            for k in w..=w + d[2] {
-                                h.push(p.controls[(i * s[1] + j) * s[2] + k]);
-                            }
-                        }
-                    }
-                    blocks.push(format!(r#"{{"degrees":{d:?},"controls":{h:?}}}"#));
-                }
-            }
-        }
-    }
-    let input = parse(&format!(r#"{{"blocks":[{}]}}"#, blocks.join(","))).unwrap();
-    let (volume, min) = reference::integrate(&input, 14);
-    assert!(min > 0.);
-    volume
-}
+use super::measured;
 
 struct Bores {
     origin: [i64; 3],

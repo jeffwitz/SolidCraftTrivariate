@@ -115,8 +115,12 @@ these engineering checks. Do not remove the earlier APIs on this evidence.
 The box command itself does not declare a sweep axis. Consider a separate
 section only when every active tool meets the original stock boundary in
 one common coordinate, is strictly inside in the other two, and the first
-operation selects uprights parallel to that coordinate. Keep a supplied
-cylinder direction. A second direction, a stock corner or an unsupported
+operation selects either uprights parallel to that coordinate or a set of
+rims. A rim joins an axial plane to a side plane. It need not terminate
+on the side of the tool that owns the end face. A Boolean may have united
+several coplanar tool ends. Still require both persistent face names and
+the geometric edge witness on every pick. Keep a supplied cylinder
+direction. A second direction, a stock corner or an unsupported
 feature gives no preference. The normal comes from stock incidence. Use
 the longer in-plane dimension and distances to the walls for orientation,
 preserving handedness and allowing a negative entry direction.
@@ -129,6 +133,14 @@ directions. If the alternate section, placement or restoration cannot be
 certified, try the original construction on the untouched sharp body.
 This trial neither replaces saved CAD features nor changes the default
 frame for a sharp solid.
+
+For a contour crossing the seam of two rectangular tools, exercise 52
+signed frames with both addition and removal, bevels and rounds. Compare
+the restored control nets, the relative weights and the selected route.
+For each base contour integrate the stored rational spans independently
+and check the change in area along the end profile. Reject a missing
+owner on the second tool even when the first still names the end face.
+This is a check on the operation, not a census of general shapes.
 
 The generator compares signed prism volumes to the rectangular operation
 minus the triangular setbacks in 51 translated, rescaled and permuted

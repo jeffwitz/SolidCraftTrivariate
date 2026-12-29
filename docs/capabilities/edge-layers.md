@@ -244,3 +244,59 @@ The regression for meeting bevels checks the analytical intersection
 volume on 50 seeded transformed operands. The round test checks exact
 radii across a mitre and spherical cap under a rational rotation,
 translation and scaling. These are engineering checks.
+
+### Interior and exterior contact stations
+
+For a single equal-size operation on mutually orthogonal planar
+supports, classify the open cells of the exact support arrangement by
+parity of the oriented sharp shell. Only true creases contribute.
+The active rails must span whole sides of one chamber and have the same
+material sense. A signed frame follows the support normals. A level with
+more than one owner or sign, an incomplete rail, overlapping bands,
+inconsistent occupancy of the adjacent chambers, a missing exterior
+margin or an incomplete face pairing refuses. There is no assumption on
+which feature created this arrangement.
+
+On the filled side, use the same station cells as above. For material
+on the exterior side, project the rays of a wall tile onto the active
+guide planes. Split where two projections compete. The two sides of a
+projected segment share the midpoint **after projection**. Store each
+vertex once by exact coordinates in the common reference arrangement.
+Let a projected point with homogeneous lift (X,W) connect to a point
+Y of the original wall. The ruling uses (X,W) and (WY,W), so a change
+of positive gauge on a shared edge leaves its full trace unchanged.
+No straight chord is used to approximate an arc.
+
+For the three-way spherical face, x+y+z=1 in the orientation of the
+angular traces. Project the pair A=x(2−x), B=2y with denominator
+C=1+2z+(y+z)² by inverse stereographic projection. On z=0 the planar
+coordinates are the ordinary rational quarter circle with parameter y.
+On y=0 and x=0 the nonzero coordinate is (1−z)/(1+z), which lifts
+to the same quarter circle with parameter z. The squared-norm identity
+above holds everywhere. This chart has degree at most four, with
+degree five sufficient for its ruling to the original exterior.
+An interior octant still uses the volume extension of degree seven.
+
+The test oracle for eight meeting bands integrates the material
+intersection of half-spaces independently on 50 poses. At each triple
+corner the sum of the three triangular wedges overcounts their union
+by 3d³/4. The regression checks both material senses, a partial blend
+with a spherical junction, invalid radii, and the computation budget.
+
+### Local closure of partial prism interfaces
+
+If exact transport through opposite sides does not close, a translated
+prismatic complex can still admit local closure. Require full parallel
+generators and inspect all homogeneous controls, cap planes, side
+identities and interface maps. Transport each knot only across the
+actual shared interval. Match the counts on opposite sides by shortest
+augmenting paths ending at another deficit or a free side. A step must
+decrease the total outstanding deficit. Interior parameters interpolate
+between opposite stations. A centre fan on the individual sections
+remains available if the counts do not close. Freeze every angular end
+in the tangential quality adjustment. All candidates still undergo the
+same exact interface, support and sign checks. The public sharp view
+and finish resolver use the same vertex numbering and budget.
+The generator checks the incidence of every region over 50 rigid
+motions with uniform scale changes. An incomplete interface and a
+budget smaller than the required view are near misses.

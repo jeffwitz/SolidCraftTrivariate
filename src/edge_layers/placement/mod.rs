@@ -144,7 +144,7 @@ pub fn fit_separated(
         Ok(v) => Ok(v),
         Err(first) if sets.len() == 1 => {
             let sharp = Stock::new(source, budget)?;
-            if specs.keys().all(|e| sharp.view.turns[e] == Turn::Convex) && sharp.tubes.is_empty() {
+            if sharp.tubes.is_empty() {
                 return stations::place(&sharp, source, &specs, &r, budget)
                     .map_err(|why| format!("{first}, station closure: {why}"));
             }

@@ -88,7 +88,7 @@ impl Closure {
 // jointly on all incident faces. An open pair must agree at the common
 // support. Three rails admit a single stereographic chart exactly when
 // the order is transitive. Deterministic bounded search, no recursion.
-fn choose(
+pub(super) fn choose(
     incident: &Map<usize, Vec<Edge>>,
     sides: &Map<Edge, [Face; 2]>,
     budget: usize,

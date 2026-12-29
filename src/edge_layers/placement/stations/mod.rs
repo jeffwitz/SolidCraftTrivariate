@@ -5,6 +5,7 @@ use super::*;
 use crate::{exact::spline_tensor, nurbs_volume::WideNurbsVolume};
 mod lift;
 mod plan;
+mod signed;
 mod split;
 use plan::Closure;
 
@@ -186,12 +187,17 @@ impl Frame {
         }
     }
 
-    fn vertex(&self, q: &Point3, c: Cell) -> (Vec<usize>, Point3) {
+    fn world(&self, q: &Point3) -> Point3 {
         let mut x = self.origin.clone();
-        let mut link = vec![];
         for (u, d) in q.iter().zip(&self.vector) {
             x = add(&x, &mul(d, u));
         }
+        x
+    }
+
+    fn vertex(&self, q: &Point3, c: Cell) -> (Vec<usize>, Point3) {
+        let x = self.world(q);
+        let mut link = vec![];
         for (i, v) in c.into_iter().enumerate() {
             if (0..3).all(|k| self.on(q, k).is_none_or(|s| s == ((i >> k) & 1))) {
                 link.push(v);
@@ -213,6 +219,10 @@ impl Frame {
                 }
             }
         }
+        self.treatment(q, kind)
+    }
+
+    fn treatment(&self, q: [&Point3; 4], kind: Finish) -> Option<Tag> {
         if self.rails.len() == 3
             && kind == Finish::Round
             && q.iter().all(|x| x.iter().sum::<Q>() == Q::one())
@@ -243,12 +253,15 @@ impl Mesh {
     fn insert(
         &mut self,
         f: &Frame,
-        s: &Stock,
-        c: Cell,
+        original: Option<(&Stock, Cell)>,
+        shell: bool,
         mut piece: Piece,
         kind: Finish,
     ) -> Result<()> {
-        let q = piece.q.each_ref().map(|u| f.vertex(u, c));
+        let q = piece.q.each_ref().map(|u| match original {
+            Some((_, c)) => f.vertex(u, c),
+            None => (vec![], f.world(u)),
+        });
         let [a, b, d] = [1, 2, 4].map(|i| difference(&q[i].1, &q[0].1));
         let sign = dot(&a, &cross(&b, &d));
         if sign.is_zero() {
@@ -264,11 +277,16 @@ impl Mesh {
                 piece.q.swap(i, i + 1);
             }
         }
-        let parent = piece.parent(f, self.cells.len())?;
+        let parent = piece.parent(f, self.cells.len(), shell)?;
         for corners in cycles(&[0, 1, 2, 3, 4, 5, 6, 7]) {
-            if let Some(tag) = f.identify(corners.map(|i| &piece.q[i]), s, kind) {
+            let points = corners.map(|i| &piece.q[i]);
+            let tag = match original {
+                Some((s, _)) => f.identify(points, s, kind),
+                None => f.treatment(points, kind),
+            };
+            if let Some(tag) = tag {
                 let face = key(corners.map(|i| cell[i]));
-                if self.tags.insert(face, tag).is_some() {
+                if self.tags.insert(face, tag).is_some() && original.is_some() {
                     return Err("duplicated exterior sector");
                 }
             }
@@ -280,6 +298,24 @@ impl Mesh {
 }
 
 pub(super) fn place(
+    s: &Stock,
+    source: &WideNurbsBody,
+    specs: &Map<Edge, (Q, Finish)>,
+    r: &Q,
+    budget: usize,
+) -> std::result::Result<FittedView, String> {
+    if specs.keys().all(|e| s.view.turns[e] == Turn::Convex) {
+        match direct(s, source, specs, r, budget) {
+            Ok(m) => return Ok(m),
+            Err(a) => {
+                return signed::place(s, source, specs, r, budget).map_err(|b| format!("{a}, {b}"))
+            }
+        }
+    }
+    signed::place(s, source, specs, r, budget)
+}
+
+fn direct(
     s: &Stock,
     source: &WideNurbsBody,
     specs: &Map<Edge, (Q, Finish)>,
@@ -303,10 +339,17 @@ pub(super) fn place(
                 return Err("station cell budget exceeded".into());
             }
             for piece in pieces {
-                mesh.insert(&frame, s, cell, piece, kind)?;
+                mesh.insert(&frame, Some((s, cell)), false, piece, kind)?;
             }
         }
     }
+    finish_mesh(mesh, source, specs)
+}
+fn finish_mesh(
+    mesh: Mesh,
+    source: &WideNurbsBody,
+    specs: &Map<Edge, (Q, Finish)>,
+) -> std::result::Result<FittedView, String> {
     let topology = Complex::build(&mesh.cells)?;
     let surface: Set<_> = topology
         .owners

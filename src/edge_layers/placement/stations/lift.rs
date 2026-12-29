@@ -29,6 +29,25 @@ fn boundary_sum([x, y, z]: [&Q; 3]) -> H {
 fn octant([x, y, z]: [&Q; 3]) -> H {
     let ([a, b], w) = disk(x, y);
     let c = w + z;
+    let scale = Q::one() - z * fraction(1, 2);
+    stereographic(a, b, c).map(|h| h * &scale)
+}
+
+// A dual ruling needs only the sphere itself, with no extension to
+// the coordinate faces of the inner tetrahedron. On x+y+z=1 use a
+// quadratic projector. Its three rims have the same rational *maps*
+// as disk, up to a positive homogeneous factor. A fixed outer point
+// above each inner point needs the same weight on that ruling only.
+// The lifted surface has degree four and the ruled cell at most five.
+fn spherical_face([x, y, z]: [&Q; 3]) -> H {
+    let two = fraction(2, 1);
+    let a = x * (&two - x);
+    let b = y * &two;
+    let c = Q::one() + &two * z + (y + z).pow(2);
+    stereographic(a, b, c)
+}
+
+fn stereographic(a: Q, b: Q, c: Q) -> H {
     let r = &a * &a + &b * &b;
     let half = fraction(1, 2);
     [
@@ -37,7 +56,6 @@ fn octant([x, y, z]: [&Q; 3]) -> H {
         (&c * &c - &r) * &half,
         (&c * &c + r) * &half,
     ]
-    .map(|k| k * (Q::one() - z * &half))
 }
 
 // Homogenize the face residual to total degree seven. It vanishes
@@ -59,11 +77,16 @@ fn ball(p: [&Q; 3]) -> H {
 }
 
 impl Lift {
-    fn value(self, p: &Point3) -> H {
+    fn value(self, p: &Point3, shell: bool) -> H {
         match self {
             Lift::Plane => lift(p),
             Lift::Sphere(order) => {
-                let [x, y, z, w] = ball(order.map(|i| &p[i]));
+                let args = order.map(|i| &p[i]);
+                let [x, y, z, w] = if shell {
+                    spherical_face(args)
+                } else {
+                    ball(args)
+                };
                 let mut h = [x, y, z, w];
                 let src = h.clone();
                 for i in 0..3 {
@@ -94,7 +117,7 @@ impl Lift {
 }
 
 impl Piece {
-    pub fn parent(&self, frame: &Frame, id: usize) -> Result<WideNurbsVolume> {
+    pub fn parent(&self, frame: &Frame, id: usize, shell: bool) -> Result<WideNurbsVolume> {
         let degrees = match self.lift {
             Lift::Plane => [1; 3],
             Lift::Sphere(_) => [7; 3],
@@ -112,8 +135,23 @@ impl Piece {
             Lift::Arc(_, None) => [4; 3],
             Lift::Arc(_, Some(_)) => [3; 3],
         };
-        let eval = |p: &Point3| {
-            let h = self.lift.value(p);
+        let degrees = if shell {
+            let d = match self.lift {
+                Lift::Plane => 1,
+                Lift::Arc(_, _) => 4,
+                Lift::Sphere(_) => 5,
+            };
+            [d, d, 1]
+        } else {
+            degrees
+        };
+        let eval = |p: &Point3, outer: Option<Point3>| {
+            let mut h = self.lift.value(p, shell);
+            if let Some(q) = outer {
+                for j in 0..3 {
+                    h[j] = &h[3] * &q[j];
+                }
+            }
             let mut xyz = mul(&frame.origin, &h[3]);
             for i in 0..3 {
                 xyz = add(&xyz, &mul(&frame.vector[i], &h[i]));
@@ -126,12 +164,21 @@ impl Piece {
             (
                 [2; 3],
                 spline_tensor::coordinates([2; 3])
-                    .map(|[a, b, c]| eval(&self.q[a + 2 * b + 4 * c]))
+                    .map(|[a, b, c]| eval(&self.q[a + 2 * b + 4 * c], None))
                     .collect(),
             )
         } else {
             spline_tensor::interpolate_pieces(degrees, &breaks, |uvw| {
-                Ok(eval(&spline_tensor::trilinear(&self.q, uvw.each_ref())))
+                let mut p = uvw.clone();
+                if shell {
+                    p[2] = Q::zero();
+                }
+                let outer = (shell && !uvw[2].is_zero())
+                    .then(|| spline_tensor::trilinear(&self.q, uvw.each_ref()));
+                Ok(eval(
+                    &spline_tensor::trilinear(&self.q, p.each_ref()),
+                    outer,
+                ))
             })?
         };
         let controls = encode_controls(&net, [0; 3]).map_err(|e| e.message())?;

@@ -9,13 +9,14 @@ mod signed;
 mod split;
 use plan::Closure;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialOrd, Ord, PartialEq, Eq)]
 enum Lift {
     Plane,
     Arc([usize; 2], Option<usize>),
     Sphere([usize; 3]),
 }
 
+#[derive(PartialOrd, Ord, PartialEq, Eq)]
 struct Piece {
     q: [Point3; 8],
     lift: Lift,
@@ -243,6 +244,7 @@ type Tag = (usize, Option<Edge>, Option<usize>);
 
 #[derive(Default)]
 struct Mesh {
+    nets: lift::Charts,
     parents: Vec<WideNurbsVolume>,
     cells: Vec<Cell>,
     tags: Map<Face, Tag>,
@@ -277,7 +279,7 @@ impl Mesh {
                 piece.q.swap(i, i + 1);
             }
         }
-        let parent = piece.parent(f, self.cells.len(), shell)?;
+        let parent = piece.parent(f, self.cells.len(), shell, &mut self.nets)?;
         for corners in cycles(&[0, 1, 2, 3, 4, 5, 6, 7]) {
             let points = corners.map(|i| &piece.q[i]);
             let tag = match original {

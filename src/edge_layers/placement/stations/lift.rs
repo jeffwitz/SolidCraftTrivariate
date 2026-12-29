@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    exact::{spline_tensor, vector::encode_controls},
+    exact::{spline_tensor, vector::ReferenceNet},
     nurbs_volume::WideNurbsVolume,
 };
 
@@ -117,7 +117,7 @@ impl Lift {
 }
 
 impl Piece {
-    pub fn parent(&self, frame: &Frame, id: usize, shell: bool) -> Result<WideNurbsVolume> {
+    fn degrees(&self, shell: bool) -> [usize; 3] {
         let degrees = match self.lift {
             Lift::Plane => [1; 3],
             Lift::Sphere(_) => [7; 3],
@@ -135,7 +135,7 @@ impl Piece {
             Lift::Arc(_, None) => [4; 3],
             Lift::Arc(_, Some(_)) => [3; 3],
         };
-        let degrees = if shell {
+        if shell {
             let d = match self.lift {
                 Lift::Plane => 1,
                 Lift::Arc(_, _) => 4,
@@ -144,7 +144,10 @@ impl Piece {
             [d, d, 1]
         } else {
             degrees
-        };
+        }
+    }
+
+    fn reference(&self, degrees: [usize; 3], shell: bool) -> Result<ReferenceNet> {
         let eval = |p: &Point3, outer: Option<Point3>| {
             let mut h = self.lift.value(p, shell);
             if let Some(q) = outer {
@@ -152,15 +155,10 @@ impl Piece {
                     h[j] = &h[3] * &q[j];
                 }
             }
-            let mut xyz = mul(&frame.origin, &h[3]);
-            for i in 0..3 {
-                xyz = add(&xyz, &mul(&frame.vector[i], &h[i]));
-            }
-            let [x, y, z] = xyz;
-            [x, y, z, h[3].clone()]
+            h
         };
         let breaks = from_fn(|_| vec![Q::zero(), Q::one()]);
-        let (shape, net) = if degrees == [1; 3] {
+        let (_, net) = if degrees == [1; 3] {
             (
                 [2; 3],
                 spline_tensor::coordinates([2; 3])
@@ -181,7 +179,76 @@ impl Piece {
                 ))
             })?
         };
-        let controls = encode_controls(&net, [0; 3]).map_err(|e| e.message())?;
+        ReferenceNet::new(&net).map_err(|e| e.message())
+    }
+}
+
+/// Local to one placement. The key contains the full rational guide cell,
+/// the analytic map and its extraction degrees, never just corner valence.
+pub(super) type Charts = Map<(Piece, bool, [usize; 3]), ReferenceNet>;
+
+impl Piece {
+    fn chart(&self, shell: bool) -> (Piece, [usize; 3], [usize; 3], usize) {
+        let (world, lift) = match self.lift {
+            Lift::Plane => ([0, 1, 2], Lift::Plane),
+            Lift::Sphere(order) => (order, Lift::Sphere([0, 1, 2])),
+            Lift::Arc([i, j], other) => (
+                [i, j, 3 - i - j],
+                Lift::Arc([0, 1], other.map(|a| usize::from(a != i))),
+            ),
+        };
+        let local = self.q.each_ref().map(|p| world.map(|i| p[i].clone()));
+        // Use the same parameter cube for reflected or permuted copies.
+        // On ruled cells the final axis already has fixed inner/outer ends.
+        let mut start = 0;
+        let mut axes = [0, 1, 2];
+        if !shell {
+            start = (0..8).min_by_key(|&b| &local[b]).unwrap();
+            axes.sort_by_key(|&a| &local[start ^ (1 << a)]);
+        }
+        let q = from_fn(|i| {
+            let bits = axes
+                .iter()
+                .enumerate()
+                .fold(start, |b, (k, a)| b ^ (((i >> k) & 1) << a));
+            local[bits].clone()
+        });
+        (Piece { q, lift }, world, axes, start)
+    }
+
+    pub(super) fn parent(
+        &self,
+        frame: &Frame,
+        id: usize,
+        shell: bool,
+        charts: &mut Charts,
+    ) -> Result<WideNurbsVolume> {
+        let degrees = self.degrees(shell);
+        let shape = degrees.map(|d| d + 1);
+        let (guide, world, axes, start) = self.chart(shell);
+        let orders = axes.map(|a| degrees[a]);
+        let net = match charts.entry((guide, shell, orders)) {
+            std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
+            std::collections::btree_map::Entry::Vacant(e) => {
+                let poles = e.key().0.reference(orders, shell)?;
+                e.insert(poles)
+            }
+        };
+        let local = net
+            .place(&frame.origin, world.map(|j| &frame.vector[j]))
+            .map_err(|e| e.message())?;
+        let controls = spline_tensor::coordinates(shape)
+            .map(|p| {
+                let q = axes.map(|a| {
+                    if start & (1 << a) == 0 {
+                        p[a]
+                    } else {
+                        degrees[a] - p[a]
+                    }
+                });
+                local[spline_tensor::index(orders.map(|d| d + 1), q)]
+            })
+            .collect();
         let knots =
             degrees.map(|d| [vec![Ratio::zero(); d + 1], vec![Ratio::one(); d + 1]].concat());
         Ok(WideNurbsVolume {

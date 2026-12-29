@@ -1,5 +1,7 @@
 //! Tensor-line traversal; all geometric arithmetic remains in shared operators.
 
+mod extraction;
+
 use super::{
     bezier::Q,
     spline::{Result, SplineError, MAX_CONTROLS},
@@ -75,7 +77,6 @@ pub(crate) fn interpolate_pieces<const N: usize>(
     breaks: &[Vec<Q>; 3],
     mut value: impl FnMut([Q; 3]) -> std::result::Result<[Q; N], &'static str>,
 ) -> std::result::Result<([usize; 3], Vec<[Q; N]>), &'static str> {
-    use super::affine_constraints::System;
     use num_traits::{One, Zero};
     let mut stations: [Vec<Q>; 3] = std::array::from_fn(|_| vec![Q::zero()]);
     for (a, &d) in degrees.iter().enumerate() {
@@ -104,16 +105,12 @@ pub(crate) fn interpolate_pieces<const N: usize>(
         if d == 1 {
             continue;
         }
-        let basis = sample_matrix(d);
+        let basis = extraction::Extraction::at(d)?;
         (_, data) = map_axis(shape, &data, a, |line| {
             let mut result = vec![];
             for start in (0..line.len() - 1).step_by(d) {
-                let mut sys = System::<N>::default();
-                for (i, row) in basis.iter().enumerate() {
-                    sys.impose(row.clone(), line[start + i].clone())
-                        .map_err(|_| SplineError::InvalidShape)?;
-                }
-                result.extend(sys.solve(d + 1).into_iter().skip(usize::from(start > 0)));
+                let coefficients = basis.apply(&line[start..=start + d]);
+                result.extend(coefficients.into_iter().skip(usize::from(start > 0)));
             }
             Ok(result)
         })
@@ -146,11 +143,7 @@ pub(crate) fn interpolate_line<const N: usize>(
     if samples.len() < 2 || samples.len() > super::spline::MAX_DEGREE + 1 {
         return Err("invalid interpolation degree");
     }
-    let mut system = super::affine_constraints::System::<N>::default();
-    for (row, rhs) in sample_matrix(samples.len() - 1).into_iter().zip(samples) {
-        system.impose(row, rhs.clone())?;
-    }
-    Ok(system.solve(samples.len()))
+    Ok(extraction::Extraction::at(samples.len() - 1)?.apply(samples))
 }
 
 /// Remove redundant station degree in a single tensor Bézier span.

@@ -87,16 +87,20 @@ fn primitive_net(
             std::array::from_fn(|axis| point[axis].numer() * (&denominator / point[axis].denom()))
         })
         .collect();
+    Ok(normalize(integers))
+}
+
+fn normalize(integers: Vec<[BigInt; 4]>) -> Vec<[BigInt; 4]> {
     // Homogeneous scale carries no geometry. An arbitrarily large common
     // gauge must be removed before applying the unchanged i64 storage limit.
     let divisor = integers
         .iter()
         .flatten()
         .fold(BigInt::zero(), |g, n| g.gcd(n));
-    Ok(integers
+    integers
         .into_iter()
         .map(|p| p.map(|x| x / &divisor))
-        .collect())
+        .collect()
 }
 
 /// Encode a rational homogeneous net with one common positive integer gauge.
@@ -132,8 +136,14 @@ pub(crate) fn encode_controls<C: Coefficient>(
     controls: &[[num_rational::BigRational; 4]],
     origin: [i64; 3],
 ) -> Result<Vec<[C; 4]>, NetError> {
-    primitive_net(controls)?
-        .into_iter()
+    narrow(primitive_net(controls)?, origin)
+}
+
+fn narrow<C: Coefficient>(
+    data: Vec<[BigInt; 4]>,
+    origin: [i64; 3],
+) -> Result<Vec<[C; 4]>, NetError> {
+    data.into_iter()
         .map(|mut p| {
             if origin != [0; 3] {
                 for i in 0..3 {
@@ -241,5 +251,53 @@ mod storage_tests {
             encode_homogeneous_q(&net),
             Err("rational homogeneous net exceeds i64")
         );
+    }
+}
+
+/// A reusable reference net. Clear each frame's scale only once, then
+/// normalize again after transport. General affine maps need not preserve
+/// primitivity, so narrowing the local gauge before transport is unsafe.
+pub(crate) struct ReferenceNet(Vec<[BigInt; 4]>);
+
+impl ReferenceNet {
+    pub(crate) fn new(controls: &[[super::bezier::Q; 4]]) -> Result<Self, NetError> {
+        primitive_net(controls).map(Self)
+    }
+
+    pub(crate) fn place<C: Coefficient>(
+        &self,
+        origin: &super::frame::Point3,
+        columns: [&super::frame::Point3; 3],
+    ) -> Result<Vec<[C; 4]>, NetError> {
+        let scale = columns
+            .iter()
+            .flat_map(|u| u.iter())
+            .chain(origin)
+            .fold(BigInt::one(), |d, v| d.lcm(v.denom()));
+        let integer = |v: &super::bezier::Q| v.numer() * (&scale / v.denom());
+        let delta = origin.each_ref().map(integer);
+        let linear = columns.map(|u| u.each_ref().map(integer));
+        let controls = self
+            .0
+            .iter()
+            .map(|p| {
+                let mut out = std::array::from_fn(|i| {
+                    if i == 3 {
+                        &scale * &p[3]
+                    } else {
+                        &delta[i] * &p[3]
+                    }
+                });
+                for (v, c) in linear.iter().zip(p) {
+                    for (x, a) in out.iter_mut().zip(v) {
+                        if !a.is_zero() {
+                            *x += a * c;
+                        }
+                    }
+                }
+                out
+            })
+            .collect();
+        narrow(normalize(controls), [0; 3])
     }
 }

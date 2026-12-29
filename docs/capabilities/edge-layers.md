@@ -359,3 +359,26 @@ the safe chart retain the spline. The two mixed-chamber regressions
 exercise the real writer after placement and a similarity. Compare the
 resulting trimmed shell with independently generated CAD, including
 both directed cuts.
+
+### Reuse of exact reference cells
+
+Many cells at unrelated supports differ only by a rational affine
+frame. Compute the inverse of the uniform Bernstein sampling matrix
+once per allowed degree, by exact elimination with an identity right
+hand side. Reject a rank defect. Clear the denominators of each row
+and input channel before the dot product. The inverse contains no
+user data. The 50 generated round trips include mixed denominators,
+every admitted order, both endpoints, and invalid input lengths.
+
+Before evaluating a contact cell, order its local support axes and
+orient its parameter cube deterministically. Keep the inner and outer
+faces of a ruled cell distinct. Key a placement-local cache by all
+eight rational corners in this order, the lift, its ruling and its
+degrees. On a hit, transform the primitive homogeneous net in
+arbitrary precision, normalize the whole net and restore the original
+axis order and reversals. This commutes with polynomial extraction and
+does not identify CAD features or their ownership. Retain the same
+trace, support and regularity checks on each placed instance.
+Use the transformed incidence and contact tests in `edge_layers` plus
+the exact extraction tests in the library. Do not extend host resource
+limits on account of polynomial degree.

@@ -57,15 +57,22 @@ impl Section {
 pub(super) struct Profiles {
     pub vertices: Vec<Point3>,
     pub arcs: Map<(Edge, usize), Vec<H>>,
+    pub angular: Map<Edge, support::Tube>,
     pub strips: Map<Face, Vec<Edge>>,
 }
 
 impl Profiles {
-    pub(super) fn new(s: &Stock, p: &Plan, r: &Q, kind: Finish) -> Result<Self> {
+    pub(super) fn new(
+        s: &Stock,
+        p: &Plan,
+        ancestry: &Map<Edge, Edge>,
+        specs: &Map<Edge, (Q, Finish)>,
+    ) -> Result<Self> {
         let mut result = Self {
             vertices: s.view.points.clone(),
             arcs: Map::new(),
             strips: Map::new(),
+            angular: s.angular()?,
         };
         let labels = s.topology.supports(&s.view.turns)?;
         let mut frame = Map::new();
@@ -75,6 +82,7 @@ impl Profiles {
             }
             let incident: Vec<_> = p.sites.iter().filter(|(e, _)| e.contains(&v)).collect();
             let (&e, site) = incident[0];
+            let (r, kind) = &specs[&ancestry[&e]];
             let faces = &s.topology.boundary[&e];
             let first = site
                 .land
@@ -93,10 +101,16 @@ impl Profiles {
             if other.len() != if *joint == Joint::Mitre { 2 } else { 1 } {
                 return Err("incompatible joint supports");
             }
-            let n = &s.normals[&first];
+            let local = |support| {
+                s.topology.at[&v]
+                    .iter()
+                    .find(|f| labels[*f] == support)
+                    .unwrap()
+            };
+            let n = &s.outward(local(first), v);
             let mut m = from_fn(|_| Q::zero());
             for f in other {
-                let b = &s.normals[&f];
+                let b = &s.outward(local(f), v);
                 if !dot(n, b).is_zero() || !dot(&m, b).is_zero() {
                     return Err("profile requires perpendicular supports");
                 }
@@ -117,7 +131,7 @@ impl Profiles {
                 a: mul(n, &scale),
                 b: mul(&m, &scale),
                 start,
-                kind,
+                kind: *kind,
             };
             result.vertices[v] = sec.tip();
             frame.insert(v, (first, sec));
@@ -179,6 +193,13 @@ impl Profiles {
     pub(super) fn check(&self, s: &Stock) -> Result<()> {
         for (&f, n) in &s.normals {
             let sides = rim(s.topology.cycle[&f]);
+            let tube = s.tube(&f);
+            let on_support = |x: &Point3| {
+                tube.map_or_else(
+                    || dot(n, x) == dot(n, &s.view.points[f[0]]),
+                    |t| t.contains(x),
+                )
+            };
             let level = dot(n, &s.view.points[f[0]]);
             for e in sides {
                 for v in e {
@@ -192,15 +213,16 @@ impl Profiles {
                         }
                         let h = arc.last().unwrap();
                         let pt = from_fn(|i| h[i].clone());
-                        if dot(n, &pt) != level
+                        if !on_support(&pt)
                             || (!curved
+                                && tube.is_none()
                                 && arc
                                     .iter()
                                     .any(|p| dot(n, &from_fn(|i| p[i].clone())) != &level * &p[3]))
                         {
                             return Err("profile leaves adjacent support");
                         }
-                    } else if !curved && dot(n, &self.vertices[v]) != level {
+                    } else if !curved && !on_support(&self.vertices[v]) {
                         return Err("uncovered edge transition");
                     }
                 }

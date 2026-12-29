@@ -343,3 +343,111 @@ fn a_failed_placement_never_returns_a_partial_body() {
         assert_eq!(b, before);
     }
 }
+
+#[test]
+fn sweep_preserves_exact_radius_through_the_landing() {
+    use num_rational::BigRational;
+    let q = |a: i64| BigRational::from_integer(a.into());
+    let edges = [[25, 39], [19, 25], [13, 19], [13, 39]];
+    for kind in [Finish::Round, Finish::Bevel] {
+        let v = fit(&body(BORE), &edges, kind, Ratio::one(), 64).unwrap();
+        let mut strips = 0;
+        for (f, (_, edge)) in v.body.boundary_regions.iter().zip(&v.origins) {
+            if edge.is_none() {
+                continue;
+            }
+            strips += 1;
+            let g = &f.region;
+            let p = v.body.parents.iter().find(|p| p.id == g.parent_id).unwrap();
+            let tangents = [[1, 2], [0, 2], [0, 1]][g.axis];
+            let j = g
+                .domain
+                .iter()
+                .position(|k| k[0] != Ratio::zero() || k[1] != Ratio::one())
+                .unwrap();
+            for i in [0, 2, 5] {
+                let mut t = [Ratio::new(1, 3).unwrap(); 3];
+                t[g.axis] = if g.upper { Ratio::one() } else { Ratio::zero() };
+                let start = if g.domain[j][0] == Ratio::zero() {
+                    0
+                } else {
+                    10
+                };
+                t[tangents[j]] = Ratio::new(start + i, 15).unwrap();
+                let [x, y, z] = p.evaluate(t).unwrap().point;
+                let rho2 = (x - q(40)).pow(2) + (y - q(25)).pow(2);
+                assert!(rho2 >= q(64) && rho2 <= q(81) && z >= q(9) && z <= q(10));
+                match kind {
+                    Finish::Round => {
+                        assert_eq!((&rho2 + q(80) + (z - q(9)).pow(2)).pow(2), q(324) * rho2)
+                    }
+                    Finish::Bevel => assert_eq!(rho2, (z - q(1)).pow(2)),
+                }
+            }
+        }
+        assert_eq!(strips, edges.len());
+        let rotated = moved(body(BORE), 3, -14, 2);
+        let w = fit(&rotated, &edges, kind, Ratio::new(3, 1).unwrap(), 64).unwrap();
+        assert_eq!(v.origins, w.origins);
+    }
+}
+
+#[test]
+fn shared_placement_needs_independent_operation_footprints() {
+    use solidcraft_trivariate::edge_layers::{fit_separated, FinishSet};
+    for (b, s) in [(body(BOX), 1), (moved(body(BOX), 7, -5, 1), 7)] {
+        let a = FinishSet {
+            edges: &[[4, 6]],
+            kind: Finish::Round,
+            size: Ratio::new(s, 1).unwrap(),
+        };
+        let b2 = FinishSet {
+            edges: &[[5, 7]],
+            size: Ratio::new(2 * s, 1).unwrap(),
+            ..a
+        };
+        let separate = fit_separated(&b, &[a, b2], 16).unwrap();
+        let other = fit_separated(&b, &[b2, a], 16).unwrap();
+        assert_eq!(separate.body, other.body);
+        let adjacent = FinishSet {
+            edges: &[[4, 5]],
+            ..b2
+        };
+        assert!(fit_separated(&b, &[a, adjacent], 16)
+            .unwrap_err()
+            .contains("ordered resolution"));
+    }
+}
+
+#[test]
+fn reapply_on_the_modified_boundary_at_a_rounded_pocket_floor() {
+    let walls = [[6, 23], [4, 14], [7, 19], [5, 15]];
+    let floor = [
+        [38, 39],
+        [38, 99],
+        [39, 43],
+        [43, 47],
+        [47, 59],
+        [59, 63],
+        [63, 67],
+        [67, 77],
+        [77, 81],
+        [81, 85],
+        [85, 95],
+        [95, 99],
+    ];
+    for (b, s) in [(body(POCKET), 1), (moved(body(POCKET), 3, 55, 2), 3)] {
+        let v = fit(&b, &walls, Finish::Round, Ratio::new(4 * s, 1).unwrap(), 64).unwrap();
+        let original = v.body.clone();
+        let w = fit(
+            &v.body,
+            &floor,
+            Finish::Round,
+            Ratio::new(s, 1).unwrap(),
+            64,
+        )
+        .unwrap();
+        assert_eq!(w.body.parents.len(), 45);
+        assert_eq!(original, v.body);
+    }
+}

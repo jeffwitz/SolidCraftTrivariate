@@ -75,6 +75,27 @@ the intersection of the incident support planes in an orthonormal local
 frame. The iteration budget, scaled target and dyadic displacement steps
 are proposal settings only. Rebuild and check from rational data.
 
+## Cylindrical support and ordered edits
+
+On translated circular spans, check the ruling in homogeneous coordinates
+and the circle polynomial on the complete generating curve. Propagate
+the signed radial normal to the section. The angular sweep transports
+the section controls around the axis and blends its homogeneous correction
+only between contact lines. Couple the step along a copied angular chain
+and retain the arc on coaxial offset edges. Using the chord there can
+invert a cell away from its corners. Non-ruled curved supports, skew
+angular boundaries and unresolved sweep stations refuse. Tangential
+repair is currently limited to plane-only operands.
+
+For a new edge on a changed boundary, extract a fresh view and resolve
+the new selection there. For sets explicitly resolved on a common sharp
+body, `fit_separated` checks separation for every pair of edits before
+joint construction. A unit support direction must separate projected
+rails by more than √3 times the sum of the measures. This bounds the
+boxes of orthogonal profile and mitre offsets. Project a complete circle
+conservatively unless the projection is axial. This API cannot infer
+history identity or authorise a reorder of touching operations.
+
 ## Admission boundary
 
 The plan describes **connectivity**. It does not supply a radius,

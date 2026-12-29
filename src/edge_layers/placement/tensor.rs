@@ -7,7 +7,7 @@ use crate::{
 
 pub(super) struct Axis {
     degree: usize,
-    breaks: Vec<usize>,
+    pub(super) breaks: Vec<usize>,
     pub(super) sites: Vec<Q>,
     knots: Vec<Ratio>,
 }
@@ -29,9 +29,12 @@ impl Axis {
                 continue;
             }
             let edge = segment(c, a, i);
+            if p.angular.contains_key(&key(edge)) {
+                degree = 3;
+            }
             for (end, v) in edge.into_iter().enumerate() {
                 if let Some(arc) = p.arcs.get(&(key(edge), v)) {
-                    degree = arc.len() - 1;
+                    degree = degree.max(arc.len() - 1);
                     breaks.insert(1 + end);
                 }
             }
@@ -63,6 +66,16 @@ impl Axis {
         let [left, right] = e.map(|v| p.arcs.get(&(key(e), v)));
         if left.is_none() && right.is_none() {
             return Ok(None);
+        }
+        if [left, right]
+            .into_iter()
+            .flatten()
+            .any(|a| a.len() != self.degree + 1)
+        {
+            return Err("unmatched transverse degrees");
+        }
+        if p.angular.contains_key(&key(e)) {
+            return Err("overlapping angular and transverse bands");
         }
         let [x, y] = e.map(|v| lift(&p.vertices[v]));
         let a = left.map_or(&x, |arc| arc.last().unwrap());
@@ -107,9 +120,13 @@ fn parent(id: usize, c: &Cell, p: &Profiles) -> Result<WideNurbsVolume> {
     let shape = axes.each_ref().map(|a| a.sites.len());
     let degrees = axes.each_ref().map(|a| a.degree);
     let mut edits = vec![];
+    let mut bows = vec![];
     for (a, axis) in axes.iter().enumerate() {
         for i in 0..8 {
             if i & (1 << a) == 0 {
+                if let Some(b) = sweep::Bow::new(*c, a, i, p, &axes)? {
+                    bows.push(b);
+                }
                 if let Some(delta) = axis.delta(segment(c, a, i), p)? {
                     edits.push((a, i, delta));
                 }
@@ -142,6 +159,9 @@ fn parent(id: usize, c: &Cell, p: &Profiles) -> Result<WideNurbsVolume> {
             for k in 0..4 {
                 h[k] += &coeff * &delta[at[a]][k];
             }
+        }
+        for b in &bows {
+            b.apply(&mut h, at, &w);
         }
         net.push(h);
     }

@@ -30,10 +30,17 @@ impl SharpView {
         budget: usize,
     ) -> std::result::Result<Self, String> {
         let spans = layer_cells(body, budget)?;
+        Self::from_spans(body, &spans)
+    }
+
+    pub(super) fn from_spans<C: Coefficient>(
+        body: &TensorBody<C>,
+        spans: &Spans,
+    ) -> std::result::Result<Self, String> {
         let mut ids = Map::new();
         let mut points = vec![];
         let mut cells = Vec::new();
-        for s in &spans {
+        for s in spans {
             let d = s.block.degrees;
             let mut cell = [0; 8];
             for (p, id) in cell.iter_mut().enumerate() {
@@ -61,7 +68,7 @@ impl SharpView {
             });
         }
         let m = Complex::build(&cells)?;
-        let regions = owners(body, &spans, &cells, &m)?;
+        let regions = owners(body, spans, &cells, &m)?;
         let mut turns = Map::new();
         for (&e, pair) in &m.boundary {
             let [a, b] = [0, 1].map(|i| {

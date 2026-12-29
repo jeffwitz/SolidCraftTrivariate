@@ -17,6 +17,8 @@ mod assemble;
 mod inset;
 mod profiles;
 mod relax;
+mod support;
+mod sweep;
 mod tensor;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,36 +55,11 @@ struct Stock {
     view: SharpView,
     normals: Map<Face, Point3>,
     topology: Complex,
+    tubes: Map<usize, support::Tube>,
+    bows: Map<Edge, support::Tube>,
 }
 
-fn normal(q: Face, pts: &[Point3]) -> Result<Point3> {
-    let [a, b, c, d] = q.map(|v| &pts[v]);
-    let n = cross(&difference(b, a), &difference(d, a));
-    let len = crate::exact::polynomial::rational_sqrt(&dot(&n, &n))
-        .filter(|s| !s.is_zero())
-        .ok_or("non-rational or degenerate support normal")?;
-    if !dot(&n, &difference(c, a)).is_zero() {
-        return Err("nonplanar layer face");
-    }
-    Ok(mul(&n, &len.recip()))
-}
-
-impl Stock {
-    fn new(view: SharpView) -> Result<Self> {
-        let topology = Complex::build(&view.cells)?;
-        let mut normals = Map::new();
-        for &f in view.regions.keys() {
-            normals.insert(f, normal(topology.cycle[&f], &view.points)?);
-        }
-        Ok(Self {
-            view,
-            topology,
-            normals,
-        })
-    }
-}
-
-/// Fit one resolved set of straight sharp chains with one common measure.
+/// Fit one resolved set of sharp chains with one common measure.
 /// Temporary parents use full-multiplicity contact knots. The original
 /// body stays immutable even when a late orientation check refuses.
 pub fn fit(
@@ -92,21 +69,50 @@ pub fn fit(
     size: Ratio,
     budget: usize,
 ) -> std::result::Result<FittedView, String> {
-    let r = rational(size);
-    if !r.is_positive() {
-        return Err("nonpositive edge measure".into());
-    }
-    let view = SharpView::from_body(source, budget)?;
-    for p in &source.parents {
-        if p.degrees != [1; 3] || p.controls.iter().any(|h| h[3] != p.controls[0][3]) {
-            return Err("placement needs trilinear sharp spans".into());
+    fit_separated(source, &[FinishSet { edges, kind, size }], budget)
+}
+
+/// One operation resolved on the common sharp operand.
+#[derive(Clone, Copy)]
+pub struct FinishSet<'a> {
+    pub edges: &'a [Edge],
+    pub kind: Finish,
+    pub size: Ratio,
+}
+
+/// Fit disjoint operations together only when their original edges
+/// are explicitly supplied and their influence regions separate.
+pub fn fit_separated(
+    source: &WideNurbsBody,
+    sets: &[FinishSet<'_>],
+    budget: usize,
+) -> std::result::Result<FittedView, String> {
+    let mut stock = Stock::new(source, budget)?;
+    let mut specs = Map::new();
+    for set in sets {
+        let r = rational(set.size);
+        if set.edges.is_empty() || !r.is_positive() {
+            return Err("empty or nonpositive edge finish".into());
+        }
+        for &e in set.edges {
+            if !stock.view.turns.contains_key(&key(e)) {
+                return Err("missing crease".into());
+            }
+            if specs.insert(key(e), (r.clone(), set.kind)).is_some() {
+                return Err("duplicate crease".into());
+            }
         }
     }
-    let mut stock = Stock::new(view)?;
-    let mut ancestry: Map<_, _> = edges.iter().map(|&e| (key(e), key(e))).collect();
-    if ancestry.len() != edges.len() {
-        return Err("duplicate crease".into());
+    let r = specs
+        .values()
+        .map(|(r, _)| r)
+        .max()
+        .ok_or("empty selection")?
+        .clone();
+    if sets.len() > 1 {
+        stock.separate(sets)?;
     }
+    let mut ancestry: Map<_, _> = specs.keys().map(|&e| (e, e)).collect();
     let mut layers = 0;
     loop {
         let plan = stock
@@ -116,15 +122,16 @@ pub fn fit(
             return Err("inset cell budget exceeded".into());
         }
         if plan.sheet.is_empty() {
-            let mut profiles = profiles::Profiles::new(&stock, &plan, &r, kind)?;
+            let mut profiles = profiles::Profiles::new(&stock, &plan, &ancestry, &specs)?;
             let mut parents = tensor::parents(&stock, &profiles)?;
-            if relax::improve(&stock, &plan, &mut profiles, &parents, &r)? {
+            if stock.tubes.is_empty() && relax::improve(&stock, &plan, &mut profiles, &parents, &r)?
+            {
                 profiles.check(&stock)?;
                 parents = tensor::parents(&stock, &profiles)?;
             }
             return assemble::finish(&stock, &profiles, source, parents, layers, &ancestry);
         }
-        if layers >= edges.len() + 1 {
+        if layers >= specs.len() + 1 {
             return Err("unsettled sharp layer plan".into());
         }
         stock = inset::insert(stock, plan, &r, &mut ancestry)?;

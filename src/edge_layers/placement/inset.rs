@@ -35,6 +35,10 @@ fn direction(s: &Stock, p: &Plan, id: usize, v: usize) -> Result<Point3> {
         if !f.contains(&v) {
             continue;
         }
+        if s.view.regions.contains_key(&f) {
+            offsets.insert(mul(&s.outward(&f, v), &-Q::one()));
+            continue;
+        }
         let q = cycles(&s.view.cells[c])
             .into_iter()
             .find(|q| key(*q) == f)
@@ -62,7 +66,7 @@ fn direction(s: &Stock, p: &Plan, id: usize, v: usize) -> Result<Point3> {
     for f in s.topology.at.get(&v).into_iter().flatten() {
         let c = s.topology.owners[f][0];
         if !p.sheet.contains_key(f) && p.cells[c].contains(&id) {
-            let n = &s.normals[f];
+            let n = &s.outward(f, v);
             d = difference(&d, &mul(n, &dot(&d, n)));
         }
     }
@@ -85,27 +89,7 @@ fn offset_scale(points: &[Point3], q: Face) -> Q {
 
 pub(super) fn insert(s: Stock, p: Plan, r: &Q, ancestry: &mut Map<Edge, Edge>) -> Result<Stock> {
     let tags = follow(&s, &p)?;
-    let mut x = s.view.points.clone();
-    let h = if p.sites.values().any(|a| a.land.is_some()) {
-        r * fraction(3, 2)
-    } else {
-        r.clone()
-    };
-    for (&id, &v) in &p.copies {
-        if id != x.len() {
-            return Err("non-contiguous inset copies");
-        }
-        let d = direction(&s, &p, id, v)?;
-        let mut step = h.clone();
-        for e in s.topology.edge_cells.keys().filter(|e| e.contains(&v)) {
-            let l = difference(&x[e[0]], &x[e[1]]);
-            let proj = dot(&l, &d).abs();
-            if !proj.is_zero() {
-                step = step.min(fraction(2, 5) * dot(&l, &l) / proj);
-            }
-        }
-        x.push(add(&x[v], &mul(&d, &step)));
-    }
+    let x = place(&s, &p, r)?;
     // A provisional inset can be inverted. Keep each support's original
     // normal during placement, then certify on the finished spans.
     let mut planes = Map::new();
@@ -116,7 +100,11 @@ pub(super) fn insert(s: Stock, p: Plan, r: &Q, ancestry: &mut Map<Edge, Edge>) -
     let mut normals = Map::new();
     for (&f, &j) in &tags {
         let (n, level) = &planes[&j];
-        if f.iter().any(|&v| dot(n, &x[v]) != *level) {
+        if let Some(t) = s.tubes.get(&j) {
+            if f.iter().any(|&v| !t.contains(&x[v])) {
+                return Err("inset leaves original cylinder");
+            }
+        } else if f.iter().any(|&v| dot(n, &x[v]) != *level) {
             return Err("inset leaves original plane");
         }
         normals.insert(f, (*n).clone());
@@ -124,6 +112,8 @@ pub(super) fn insert(s: Stock, p: Plan, r: &Q, ancestry: &mut Map<Edge, Edge>) -
     let mut next = Stock {
         topology: Complex::build(&p.cells)?,
         normals,
+        tubes: s.tubes.clone(),
+        bows: Map::new(),
         view: SharpView {
             points: x,
             cells: p.cells,
@@ -131,9 +121,30 @@ pub(super) fn insert(s: Stock, p: Plan, r: &Q, ancestry: &mut Map<Edge, Edge>) -
             turns: Map::new(),
         },
     };
+    // A chord across the offset can cut back through the curved wall.
+    // Carry a circular rail to each coaxial image of its two ends.
+    let copies: Map<_, _> = p.copies.iter().map(|(&w, &v)| (v, w)).collect();
+    for (e, t) in s.angular()? {
+        for k in [e, e.map(|v| copies.get(&v).copied().unwrap_or(v))] {
+            if !next.topology.edge_cells.contains_key(&key(k)) {
+                continue;
+            }
+            let [a, b] = k.map(|v| &next.view.points[v]);
+            let (u, w) = (t.radial(a), t.radial(b));
+            if t.projection(a) == t.projection(b)
+                && dot(&u, &u) == dot(&w, &w)
+                && e.into_iter().zip([u, w]).all(|(i, x)| {
+                    let z = t.radial(&s.view.points[i]);
+                    cross(&z, &x).iter().all(Zero::is_zero) && dot(&z, &x).is_positive()
+                })
+            {
+                next.bows.insert(key(k), t.clone());
+            }
+        }
+    }
     for (e, pair) in &next.topology.boundary {
-        let a = &next.normals[&pair[0]];
-        let b = &next.normals[&pair[1]];
+        let a = &next.outward(&pair[0], e[0]);
+        let b = &next.outward(&pair[1], e[0]);
         let turn = if a == b {
             Turn::Smooth
         } else {
@@ -196,4 +207,61 @@ fn inherit(
         }
     }
     Ok(children)
+}
+
+fn place(s: &Stock, p: &Plan, r: &Q) -> Result<Vec<Point3>> {
+    let mut x = s.view.points.clone();
+    let h = if p.sites.values().any(|a| a.land.is_some()) {
+        r * fraction(3, 2)
+    } else {
+        r.clone()
+    };
+    let mut shifts = Map::new();
+    for (&id, &v) in &p.copies {
+        let d = direction(s, p, id, v)?;
+        let mut step = h.clone();
+        for e in s.topology.edge_cells.keys().filter(|e| e.contains(&v)) {
+            let l = difference(&x[e[0]], &x[e[1]]);
+            let proj = dot(&l, &d).abs();
+            if !proj.is_zero() {
+                step = step.min(fraction(2, 5) * dot(&l, &l) / proj);
+            }
+        }
+        shifts.insert(v, (d, step));
+    }
+    // A different local clip at each end would turn a concentric copy
+    // into a chord. Couple the step along each connected angular chain.
+    let mut neighbours = Map::<usize, Vec<usize>>::new();
+    for [a, b] in s.angular()?.into_keys() {
+        if shifts.contains_key(&a) && shifts.contains_key(&b) {
+            neighbours.entry(a).or_default().push(b);
+            neighbours.entry(b).or_default().push(a);
+        }
+    }
+    let mut seen = Set::new();
+    for &seed in neighbours.keys() {
+        if seen.contains(&seed) {
+            continue;
+        }
+        let mut group = vec![];
+        let mut todo = vec![seed];
+        while let Some(v) = todo.pop() {
+            if seen.insert(v) {
+                todo.extend(&neighbours[&v]);
+                group.push(v);
+            }
+        }
+        let step = group.iter().map(|v| &shifts[v].1).min().unwrap().clone();
+        for v in group {
+            shifts.get_mut(&v).unwrap().1 = step.clone();
+        }
+    }
+    for (&id, &v) in &p.copies {
+        if id != x.len() {
+            return Err("non-contiguous inset copies");
+        }
+        let (d, step) = &shifts[&v];
+        x.push(add(&x[v], &mul(d, step)));
+    }
+    Ok(x)
 }

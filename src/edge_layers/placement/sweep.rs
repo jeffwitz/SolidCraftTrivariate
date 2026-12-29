@@ -1,0 +1,160 @@
+//! Angular part of the tensor extension. Transport the same meridian
+//! controls around the cylinder. On planar remnants, taper to zero
+//! between the two contact lines rather than across the entire face.
+use super::{
+    profiles::Profiles,
+    support::{xyz, Tube},
+    tensor::Axis,
+    *,
+};
+
+/// Return the cubic homogeneous correction to a straight chord.
+fn bow(t: &Tube, mut a: H, mut b: H, grid: &Axis) -> Result<Vec<H>> {
+    let (x, y) = (xyz(&a), xyz(&b));
+    let centre = t.projection(&x);
+    let (u, v) = (t.radial(&x), t.radial(&y));
+    let r2 = dot(&u, &u);
+    let turn = dot(&cross(&u, &v), &t.axis);
+    if r2 != dot(&v, &v) || turn.is_zero() || centre != t.projection(&y) || a[3] != b[3] {
+        return Err("unmatched angular stations");
+    }
+    let factor = &r2 / (&r2 + dot(&u, &v));
+    let weight = fraction(2, 1) * &factor;
+    let mid = add(&centre, &mul(&add(&u, &v), &factor));
+    let pole = lift(&mid).map(|k| k * &a[3]);
+    if turn.is_negative() {
+        std::mem::swap(&mut a, &mut b);
+    }
+    let end = b.clone().map(|k| k * &weight);
+    let mut net = bezier::multiply_linear(&[a.clone(), pole, end], &Q::one(), &weight.recip())?;
+    if turn.is_negative() {
+        net.reverse();
+        std::mem::swap(&mut a, &mut b);
+    }
+    let mut delta = vec![];
+    for pair in grid.breaks.windows(2) {
+        let curve = bezier::restrict(
+            &net,
+            &fraction(pair[0] as i64, 3),
+            &fraction(pair[1] as i64, 3),
+        )?;
+        for h in curve.into_iter().skip(usize::from(!delta.is_empty())) {
+            let u = &grid.sites[delta.len()];
+            delta.push(from_fn(|k| &h[k] - (&a[k] + u * (&b[k] - &a[k]))));
+        }
+    }
+    Ok(delta)
+}
+
+pub(super) struct Bow {
+    axis: usize,
+    vertex: usize,
+    base: Vec<H>,
+    // Store only the departures from a linear transverse extension.
+    sides: Vec<(usize, Vec<Vec<H>>)>,
+}
+
+fn meridian(e: Edge, opp: Edge, p: &Profiles) -> Result<Option<[Vec<H>; 2]>> {
+    let [l, r] = [0, 1].map(|i| p.arcs.get(&(key([e[i], opp[i]]), e[i])));
+    match (l, r) {
+        (Some(a), Some(b)) => Ok(Some([a.clone(), b.clone()])),
+        (None, None) => Ok(None),
+        _ => Err("incomplete angular band"),
+    }
+}
+
+impl Bow {
+    pub fn new(
+        c: Cell,
+        axis: usize,
+        i: usize,
+        p: &Profiles,
+        axes: &[Axis; 3],
+    ) -> Result<Option<Self>> {
+        let at = |j| [c[j], c[j | (1 << axis)]];
+        let e = at(i);
+        let Some(t) = p.angular.get(&key(e)) else {
+            return Ok(None);
+        };
+        let sweep = |[a, b]: [H; 2]| bow(t, a, b, &axes[axis]);
+        let base = sweep(e.map(|v| lift(&p.vertices[v])))?;
+        let mut sides = vec![];
+        for j in 0..3 {
+            if j == axis {
+                continue;
+            }
+            let opp = at(i ^ (1 << j));
+            let m = meridian(e, opp, p)?;
+            let other = p.angular.contains_key(&key(opp)) && meridian(opp, e, p)?.is_some();
+            if m.is_none() && !other {
+                continue;
+            }
+            let mut rows = vec![];
+            if let Some([l, r]) = m {
+                for poles in l.into_iter().zip(r) {
+                    rows.push(sweep([poles.0, poles.1])?);
+                }
+            } else {
+                rows.push(base.clone());
+            }
+            let g = &axes[j];
+            let upper = i & (1 << j) != 0;
+            let first = if rows.len() == 1 {
+                Q::zero()
+            } else {
+                fraction(1, 3)
+            };
+            let last = if other { fraction(2, 3) } else { Q::one() };
+            let mut side = vec![];
+            for (order, u) in g.sites.iter().enumerate() {
+                let x = if upper { Q::one() - u } else { u.clone() };
+                let d = if x <= first {
+                    let n = if upper {
+                        g.sites.len() - 1 - order
+                    } else {
+                        order
+                    };
+                    rows.get(n)
+                        .ok_or("missing transverse contact site")?
+                        .clone()
+                } else {
+                    let a = ((last.clone() - &x) / (&last - &first)).max(Q::zero());
+                    rows.last()
+                        .unwrap()
+                        .iter()
+                        .map(|h| from_fn(|k| &a * &h[k]))
+                        .collect()
+                };
+                side.push(
+                    d.iter()
+                        .zip(&base)
+                        .map(|(a, b)| from_fn(|k| &a[k] - (Q::one() - &x) * &b[k]))
+                        .collect(),
+                );
+            }
+            sides.push((j, side));
+        }
+        Ok(Some(Self {
+            axis,
+            vertex: i,
+            base,
+            sides,
+        }))
+    }
+
+    pub fn apply(&self, h: &mut H, at: [usize; 3], w: &impl Fn(usize, usize) -> Q) {
+        let a = self.axis;
+        let s = at[a];
+        let f = |j| w(self.vertex, j);
+        let k = f((a + 1) % 3) * f((a + 2) % 3);
+        for (x, y) in h.iter_mut().zip(&self.base[s]) {
+            *x += &k * y;
+        }
+        for (j, delta) in &self.sides {
+            let k = f(3 - a - j);
+            for (x, y) in h.iter_mut().zip(&delta[at[*j]][s]) {
+                *x += &k * y;
+            }
+        }
+    }
+}

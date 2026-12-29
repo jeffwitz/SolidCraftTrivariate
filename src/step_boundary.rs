@@ -6,9 +6,9 @@ use crate::{
     json::Json,
 };
 use std::fmt::Write as _;
+mod revolved;
 mod rims;
 mod ruled;
-mod revolved;
 pub(crate) use rims::write as write_native_rims;
 
 /// Proleptic Gregorian UTC timestamp for the Part 21 exchange header.

@@ -187,3 +187,27 @@ fixed third of a long wall can invert the map between regular corners.
 The two named exported histories and 50 seeded instances vary the
 positive axis stretches, scale, rotation and translation. Check short
 budgets and preservation of the source after failure.
+
+### Dense tensor orientation certificate
+
+On a rational Bernstein span with positive weights W, let X denote the
+homogeneous spatial numerator and x = X / W. In any one direction of
+degree p, W times the Cartesian derivative divided by p is a convex
+combination of first differences ΔX − x ΔW. Bound each component of x
+by the Cartesian pole hull. Interval arithmetic with outward rounding
+then encloses all three scaled derivatives and their determinant.
+A fixed affine change of coordinates can narrow those intervals. Its
+orientation is checked independently by an interval determinant.
+
+Only a strictly positive lower endpoint on the **whole closed span**
+or on every subspan of a de Casteljau cover can succeed. Restriction
+multiplies the derivatives by positive parameter factors. This sign
+certificate needs no geometric tolerance. A nonpositive weight, a
+nonfinite bound, an inconclusive hull or exhausted subdivision budget
+gives no positive certificate. The exact determinant path remains the
+fallback. Declared singular rails use the original polynomial test.
+This certificate concerns the local map only. Closure, traces, target
+surface and analysis checks remain separate.
+
+Exercise the fast predicate with `cargo test --lib exact::regular::hull`.
+The same shared tensor restriction is used for bicubic surface bounds.

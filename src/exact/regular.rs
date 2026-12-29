@@ -1,5 +1,6 @@
 //! Sufficient closed-cube regularity proof on general rational tensor maps.
 //! Restrict the original derivative numerators, never local leaf derivatives.
+pub(crate) mod hull;
 use super::{
     bezier::Q,
     sweep::{Proof, Result},

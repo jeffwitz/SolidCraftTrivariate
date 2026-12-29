@@ -160,6 +160,28 @@ fn fan<C: Coefficient + Copy>(
     Ok((bound, maps))
 }
 
+// Two real corners and two prescribed opposite seam vertices. Preserve
+// the four clocks verbatim so neighbors can use half-interval restrictions.
+pub(in crate::section_patches) fn split_diagonal(edges: [Vec<H>; 4]) -> Result<Vec<CoonsPatch>> {
+    let mut maps = Vec::new();
+    for start in [0, 2] {
+        let a = &edges[start];
+        let b = &edges[start + 1];
+        let chord = vec![
+            b.last().ok_or("missing side")?.clone(),
+            a.first().ok_or("missing side")?.clone(),
+        ];
+        let parts = [
+            (a.clone(), start, unit()),
+            (b.clone(), start + 1, unit()),
+            (chord, 4 + start / 2, unit()),
+        ];
+        let (_, children) = fan::<i128>(&parts, &[0, 1, 2], 3 + 3 * (start / 2), false)?;
+        maps.extend(children);
+    }
+    Ok(maps)
+}
+
 // The two half-side points and either original corner form a
 // three-corner sector. Both fans use the same oriented chord clock.
 fn two_corners<C: Coefficient + Copy>(

@@ -1,5 +1,7 @@
 //! Exact tensor Bernstein Jacobian helpers used by singular-map certificates.
 
+pub(crate) mod composition;
+pub(crate) mod planar;
 use super::polynomial::{binomial, divide_tensor_bernstein_boundary};
 use num_bigint::BigInt;
 use num_integer::Integer;
@@ -210,30 +212,7 @@ pub(crate) fn scaled_jacobian<C: Copy + Into<i128>>(
     }
     // Compute the determinant in powers. Differentiation removes constant
     // directions and elevated degrees cancel before the sparse products.
-    let weights = binomial_rows(degrees);
-    let scaled = std::array::from_fn(|component| {
-        let mut values = Vec::with_capacity(controls.len());
-        for_each_index(degrees, |[i, j, k]| {
-            let v: i128 = controls[values.len()][component].into();
-            values.push(&weights[0][i] * &weights[1][j] * &weights[2][k] * v);
-        });
-        change_basis(&mut values, degrees, false);
-        let mut row: [IntegerTerms; 4] = std::array::from_fn(|_| Vec::new());
-        for_each_index(degrees, |i| {
-            let value = std::mem::take(&mut values[flat(i, degrees)]);
-            if !value.is_zero() {
-                for axis in 0..3 {
-                    if i[axis] > 0 {
-                        let mut j = i;
-                        j[axis] -= 1;
-                        row[axis].push((j, &value * i[axis]));
-                    }
-                }
-                row[3].push((i, value));
-            }
-        });
-        row
-    });
+    let scaled = integer_jet(degrees, controls, |c| BigInt::from(c.into()));
     // All terms share these degrees, regardless of which rows supply the derivatives.
     let minor_degrees = |first: usize, second: usize| -> Result<[usize; 3], &'static str> {
         let mut result = [0; 3];
@@ -262,12 +241,45 @@ pub(crate) fn scaled_jacobian<C: Copy + Into<i128>>(
         (1, 3, 0, 2, false),
         (2, 3, 0, 1, true),
     ] {
-        let left = integer_minor(&scaled, i, j, 0, left_degrees)?;
-        let right = integer_minor(&scaled, k, l, 2, right_degrees)?;
+        let left = integer_minor(&scaled, i, j, [0, 1], left_degrees)?;
+        let right = integer_minor(&scaled, k, l, [2, 3], right_degrees)?;
         accumulate_product(&mut sum, total_degrees, &left, &right, positive);
     }
     change_basis(&mut sum, total_degrees, true);
     Ok((total_degrees, sum))
+}
+
+/// Sparse monomial coefficients of the homogeneous components and their
+/// three first derivatives. The caller has already checked the net shape.
+fn integer_jet<C: Copy>(
+    degrees: [usize; 3],
+    controls: &[[C; 4]],
+    to_integer: impl Fn(C) -> BigInt,
+) -> [[IntegerTerms; 4]; 4] {
+    let weights = binomial_rows(degrees);
+    std::array::from_fn(|component| {
+        let mut values = Vec::with_capacity(controls.len());
+        for_each_index(degrees, |[i, j, k]| {
+            let v = to_integer(controls[values.len()][component]);
+            values.push(&weights[0][i] * &weights[1][j] * &weights[2][k] * v);
+        });
+        change_basis(&mut values, degrees, false);
+        let mut row: [IntegerTerms; 4] = std::array::from_fn(|_| Vec::new());
+        for_each_index(degrees, |i| {
+            let value = std::mem::take(&mut values[flat(i, degrees)]);
+            if !value.is_zero() {
+                for axis in 0..3 {
+                    if i[axis] > 0 {
+                        let mut j = i;
+                        j[axis] -= 1;
+                        row[axis].push((j, &value * i[axis]));
+                    }
+                }
+                row[3].push((i, value));
+            }
+        });
+        row
+    })
 }
 
 fn binomial_rows(d: [usize; 3]) -> [Vec<BigInt>; 3] {
@@ -334,7 +346,7 @@ fn change_basis(values: &mut [BigInt], d: [usize; 3], inverse: bool) {
 
 /// Clear binomial factors with a single positive common scale, preserving
 /// signs and the exact polynomial for subdivision and witness evaluation.
-pub(crate) fn unscale_bernstein(d: [usize; 3], values: &mut [BigInt]) {
+pub(crate) fn unscale_bernstein(d: [usize; 3], values: &mut [BigInt]) -> BigInt {
     let multipliers = binomial_rows(d).map(|row| {
         let lcm = row.iter().fold(BigInt::one(), |s, w| s.lcm(w));
         row.into_iter().map(|w| &lcm / w).collect::<Vec<_>>()
@@ -342,6 +354,8 @@ pub(crate) fn unscale_bernstein(d: [usize; 3], values: &mut [BigInt]) {
     for_each_index(d, |[i, j, k]| {
         values[flat([i, j, k], d)] *= &multipliers[0][i] * &multipliers[1][j] * &multipliers[2][k];
     });
+    // The binomial at index zero is one in every direction.
+    &multipliers[0][0] * &multipliers[1][0] * &multipliers[2][0]
 }
 
 fn matrix_degree(degrees: [usize; 3], column: usize, axis: usize) -> usize {
@@ -374,24 +388,28 @@ fn integer_minor(
     matrix: &[[IntegerTerms; 4]; 4],
     i: usize,
     j: usize,
-    column: usize,
+    [first, second]: [usize; 2],
     degrees: [usize; 3],
 ) -> Result<IntegerTerms, &'static str> {
     let mut dense = vec![BigInt::zero(); coefficient_count(degrees)?];
     accumulate_product(
         &mut dense,
         degrees,
-        &matrix[i][column],
-        &matrix[j][column + 1],
+        &matrix[i][first],
+        &matrix[j][second],
         true,
     );
     accumulate_product(
         &mut dense,
         degrees,
-        &matrix[j][column],
-        &matrix[i][column + 1],
+        &matrix[j][first],
+        &matrix[i][second],
         false,
     );
+    Ok(sparse(degrees, dense))
+}
+
+fn sparse(degrees: [usize; 3], mut dense: Vec<BigInt>) -> IntegerTerms {
     let mut terms = Vec::new();
     for_each_index(degrees, |index| {
         let coefficient = std::mem::take(&mut dense[flat(index, degrees)]);
@@ -399,7 +417,7 @@ fn integer_minor(
             terms.push((index, coefficient));
         }
     });
-    Ok(terms)
+    terms
 }
 
 #[cfg(test)]

@@ -59,6 +59,25 @@ pub(crate) struct IntegerNet {
     pub scale: BigInt,
 }
 impl IntegerNet {
+    /// Coefficients carrying their tensor binomial factors. Clear those
+    /// factors once and keep the exact common scale through subdivision.
+    pub(super) fn from_binomial(
+        degrees: [usize; 3],
+        mut coeff: Vec<BigInt>,
+    ) -> Result<Self, &'static str> {
+        let count = degrees.into_iter().try_fold(1usize, |size, degree| {
+            size.checked_mul(degree.checked_add(1)?)
+        });
+        if count != Some(coeff.len()) {
+            return Err("invalid scaled Bernstein net");
+        }
+        let scale = super::tensor_jacobian::unscale_bernstein(degrees, &mut coeff);
+        Ok(Self {
+            degrees,
+            coeff,
+            scale,
+        })
+    }
     pub fn from((degrees, c): ([usize; 3], Vec<BigRational>)) -> Self {
         let scale = c.iter().fold(BigInt::one(), |a, b| a.lcm(b.denom()));
         let coeff = c.iter().map(|x| x.numer() * (&scale / x.denom())).collect();

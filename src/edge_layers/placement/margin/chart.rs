@@ -108,7 +108,12 @@ impl Grid {
         ))
     }
     pub(super) fn world(&self, point: &Point3) -> Point3 {
-        from_fn(|i| (0..3).map(|a| &self.frame[a][i] * &point[a]).sum())
+        from_fn(|i| {
+            crate::exact::vector::dot3_borrowed(
+                self.frame.each_ref().map(|e| &e[i]),
+                point.each_ref(),
+            )
+        })
     }
     // A guide must miss *all* neighboring sections, including those
     // ending at T junctions. Keep its three intervals, shortening the

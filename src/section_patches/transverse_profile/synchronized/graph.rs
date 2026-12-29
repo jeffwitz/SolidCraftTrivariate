@@ -4,8 +4,8 @@
 use super::*;
 pub(super) mod circular;
 use crate::exact::{
-    bezier::{elevate, evaluate},
-    tensor_jacobian::TensorBernstein as B,
+    bezier::evaluate,
+    tensor_jacobian::{composition, TensorBernstein as B},
 };
 use crate::tolerance::{APPROX, QUANTUM};
 use num_traits::ToPrimitive;
@@ -117,30 +117,6 @@ fn cubic([a, b, c, d]: [f64; 4]) -> [f64; 4] {
         (2. * a - 9. * b + 18. * c - 5. * d) / 6.,
         d,
     ]
-}
-// Bernstein basis of the source span after a cubic parameter change.
-// The source degree is independent of the graph degree.
-fn weights(ts: &[Q; 4], degree: usize) -> Result<Vec<B>> {
-    let t = B::new([3, 0, 0], ts.to_vec())?;
-    let s = B::new([3, 0, 0], ts.iter().map(|v| Q::one() - v).collect())?;
-    let mut powers = vec![B::new([0; 3], vec![Q::one()])?];
-    for i in 0..degree {
-        powers.push(powers[i].product(&s)?);
-    }
-    let mut tj = powers[0].clone();
-    let mut basis = vec![];
-    for j in 0..=degree {
-        let mut term = tj.product(&powers[degree - j])?;
-        let factor = crate::exact::polynomial::binomial(degree, j);
-        for v in &mut term.values {
-            *v *= &factor;
-        }
-        basis.push(term);
-        if j < degree {
-            tj = tj.product(&t)?;
-        }
-    }
-    Ok(basis)
 }
 impl Branch {
     // A positive-weight control polygon ordered along a line traces the
@@ -323,57 +299,12 @@ impl Branch {
     }
 
     fn certify(&self, t: &[Q; 4], x: &[Q; 4], y: &[Q; 4]) -> Result<()> {
-        let n = self.p.len() - 1;
-        let degree = 3 * n;
-        let w = weights(t, n)?;
         let bound = Q::new(APPROX.numerator.into(), (2 * APPROX.denominator).into());
-        let compose = |k: usize| {
-            (0..=degree)
-                .map(|i| {
-                    self.p
-                        .iter()
-                        .zip(&w)
-                        .map(|(p, b)| &p[k] * &b.values[i])
-                        .sum()
-                })
-                .collect::<Vec<Q>>()
-        };
-        // A constant denominator needs no product with the graph.
-        if self.p.iter().all(|h| h[2] == Q::one()) {
-            for (k, row) in [x, y].into_iter().enumerate() {
-                let target = elevate(&row.clone().map(|v| [v]), degree)?;
-                if compose(k)
-                    .iter()
-                    .zip(target)
-                    .any(|(a, [b])| (a - b).abs() > bound)
-                {
-                    return Err("crossing_refine");
-                }
-            }
+        if composition::within(&self.p, t, [x, y], &bound)? {
+            Ok(())
         } else {
-            // |P(T)-candidate W(T)| <= budget W(T) coefficientwise.
-            let den = B::new([degree, 0, 0], compose(2))?;
-            let limit = elevate(
-                &den.values.iter().map(|v| [v * &bound]).collect::<Vec<_>>(),
-                degree + 3,
-            )?;
-            for (k, row) in [x, y].into_iter().enumerate() {
-                let target = den.product(&B::new([3, 0, 0], row.to_vec())?)?;
-                let num = elevate(
-                    &compose(k).into_iter().map(|v| [v]).collect::<Vec<_>>(),
-                    degree + 3,
-                )?;
-                if num
-                    .iter()
-                    .zip(target.values)
-                    .zip(&limit)
-                    .any(|(([a], b), [tol])| &(a - b).abs() > tol)
-                {
-                    return Err("crossing_refine");
-                }
-            }
+            Err("crossing_refine")
         }
-        Ok(())
     }
 }
 

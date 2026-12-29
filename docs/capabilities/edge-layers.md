@@ -600,3 +600,30 @@ volume integral, transformed copies, repeated selections and a final
 oversize setback. During host integration also replay independent edits
 on crossing tools with one or both blind ends and load the resulting
 faces by persistent name.
+
+### Exact evaluation in the host
+
+Some admissible sections exhaust the WebAssembly budget if rational
+coefficients are reduced after every product. Preserve the region, degree
+and arithmetic of the proof. Only the order of the integer operations
+changes.
+
+* Omit zero terms in a frame product. Multiplication by a signed unit
+  copies or negates the other rational component.
+* For a rational profile on a polynomial clock of degree m, compose X, Y
+  and W by the same de Casteljau recurrence in binomial-scaled integers.
+  A common denominator cancels in the inequalities. If the source has
+  degree n, the comparison uses degree mn for unit weights or m(n+1)
+  otherwise. Require positive denominator coefficients. A larger degree
+  might accept an interval previously refused.
+* For the planar Jacobian, compute the two columns of W²J by integer
+  minors. Carry their three scalar products, the determinant and W⁴ to
+  the common bidegree (4a,4b) of the former section bound. Keep a positive
+  scale per net through subdivision.
+
+Seeded tests include dense and signed sparse axes, large controls,
+reversed clocks, interval restrictions and a smaller bound than required.
+The comparison uses monomial Horner composition for the curve and the
+original rational Bernstein products for all five section nets. Reject
+invalid dimensions, unresolved signs and degenerate weights. No change
+to the precision, local deviation limit, or admission of a singular map.

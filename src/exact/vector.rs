@@ -38,11 +38,33 @@ pub fn cross3_i128(a: [i128; 3], b: [i128; 3]) -> Result<[i128; 3], &'static str
 }
 
 /// Exact scalar product of rational three-vectors.
-pub(crate) fn dot3_q(
-    a: &[num_rational::BigRational; 3],
-    b: &[num_rational::BigRational; 3],
-) -> num_rational::BigRational {
-    (0..3).map(|axis| &a[axis] * &b[axis]).sum()
+pub(crate) fn dot3_q(a: &[Q; 3], b: &[Q; 3]) -> Q {
+    dot3_borrowed(a.each_ref(), b.each_ref())
+}
+
+/// Support normals and local frames often select just one coordinate.
+/// Keep signed permutation entries in their original reduced gauge.
+/// Dense and non-integral frames still use general rational arithmetic.
+pub(crate) fn dot3_borrowed(a: [&Q; 3], b: [&Q; 3]) -> Q {
+    fn signed(unit: &Q, value: &Q) -> Option<Q> {
+        (unit.denom().is_one() && unit.numer().magnitude().is_one()).then(|| {
+            if unit.numer().sign() == num_bigint::Sign::Minus {
+                -value
+            } else {
+                value.clone()
+            }
+        })
+    }
+    a.into_iter()
+        .zip(b)
+        .filter(|(x, y)| !x.is_zero() && !y.is_zero())
+        .map(|(x, y)| {
+            signed(x, y)
+                .or_else(|| signed(y, x))
+                .unwrap_or_else(|| x * y)
+        })
+        .reduce(|u, v| u + v)
+        .unwrap_or_else(Q::zero)
 }
 
 /// Exact vector product of rational three-vectors.
@@ -336,5 +358,36 @@ impl ReferenceNet {
             })
             .collect();
         narrow(normalize(controls), [0; 3])
+    }
+}
+
+#[cfg(test)]
+mod frame_products {
+    use super::*;
+    use std::array::from_fn;
+
+    #[test]
+    fn signed_sparse_and_dense_axes_preserve_arbitrary_width_coordinates() {
+        let mut seed = 0x7d80_c3c4_u64;
+        let mut q = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let numerator = (BigInt::from(seed as i64) << ((seed >> 57) as usize)) + BigInt::one();
+            Q::new(numerator, BigInt::from(seed | 1))
+        };
+        for _ in 0..50 {
+            let frame: [[Q; 3]; 3] = from_fn(|_| from_fn(|_| q()));
+            let point = from_fn(|_| q());
+            for i in 0..3 {
+                for sign in [-1, 0, 1] {
+                    let axis = from_fn(|k| Q::from_integer((if k == i { sign } else { 0 }).into()));
+                    assert_eq!(dot3_q(&point, &axis), &point[i] * BigInt::from(sign));
+                    assert_eq!(dot3_q(&axis, &point), dot3_q(&point, &axis));
+                }
+                let row = frame.each_ref().map(|v| &v[i]);
+                let expected: Q = (0..3).map(|j| &point[j] * row[j]).sum();
+                assert_eq!(dot3_borrowed(row, point.each_ref()), expected);
+                assert_eq!(dot3_q(&from_fn(|j| row[j].clone()), &point), expected);
+            }
+        }
     }
 }

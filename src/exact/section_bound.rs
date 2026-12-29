@@ -4,12 +4,11 @@
 pub(crate) mod prism;
 use super::vector::{encode_controls, Coefficient};
 use super::{
-    bezier::Q,
-    sweep::Result,
-    tensor_jacobian::{self as jac, TensorBernstein as B},
-    tensor_subdivision::IntegerNet as Net,
+    bezier::Q, sweep::Result, tensor_jacobian::planar::nets, tensor_subdivision::IntegerNet as Net,
 };
-use num_traits::{One, Signed, Zero};
+use num_traits::{Signed, Zero};
+#[cfg(test)]
+mod reference;
 
 pub(crate) fn limit() -> Q {
     let k = Q::from_integer(crate::tolerance::SHARED_MAX_KAPPA.into());
@@ -20,11 +19,13 @@ fn ratio(f: &Net, d: &Net) -> Option<Q> {
     if d.coeff.iter().any(|a| !a.is_positive()) {
         return None;
     }
+    // Common positive scales cancel in the comparison. Reduce just
+    // the extremal quotient, preserving the original rational bound.
     f.coeff
         .iter()
         .zip(&d.coeff)
+        .max_by(|&(a, b), &(c, e)| (a * e).cmp(&(c * b)))
         .map(|(x, y)| Q::new(x * &d.scale, y * &f.scale))
-        .max()
 }
 
 fn bound(f: &Net, d: &Net, depth: usize, fuel: &mut usize) -> Result<Q> {
@@ -49,10 +50,7 @@ fn bound(f: &Net, d: &Net, depth: usize, fuel: &mut usize) -> Result<Q> {
     Ok(lo.max(bound(&r, &b, depth - 1, fuel)?))
 }
 
-fn forms<C: Coefficient + Copy>(
-    [a, b]: [usize; 2],
-    points: &[[Q; 3]],
-) -> Result<(Net, Net, Vec<[C; 4]>)> {
+fn forms<C: Coefficient + Copy>([a, b]: [usize; 2], points: &[[Q; 3]]) -> Result<(Net, Net, Net)> {
     let net = points
         .iter()
         .map(|[x, y, w]| [x.clone(), y.clone(), Q::zero(), w.clone()])
@@ -65,11 +63,13 @@ fn forms<C: Coefficient + Copy>(
         }
         e => e.message(),
     })?;
-    let xy = columns([a, b], &h)?;
-    let [mut f, g, d] = metrics(&xy)?;
-    f.add_signed(&g, 1)?;
-    let net = |p: B| Net::from(([4 * a, 4 * b, 0], p.values));
-    Ok((net(f), net(d), h))
+    let [mut f, g, _, d, w4] = nets([a, b], &h)?;
+    // Both coordinate squares have the same tensor degree and scale.
+    debug_assert_eq!(f.scale, g.scale);
+    for (x, y) in f.coeff.iter_mut().zip(g.coeff) {
+        *x += y;
+    }
+    Ok((f, d, w4))
 }
 
 pub(crate) fn certify_at_width<C: Coefficient + Copy>(
@@ -84,8 +84,7 @@ pub(crate) fn certify_at_width<C: Coefficient + Copy>(
 /// squared and the inverse spectral norm squared are bounded by
 /// f/W⁴ and (f/d)(W⁴/d), respectively. Keep the original clock.
 pub(crate) fn sizes([a, b]: [usize; 2], points: &[[Q; 3]]) -> Result<[Q; 2]> {
-    let (f, d, h) = forms::<i64>([a, b], points)?;
-    let w4 = weight_fourth([a, b], &h)?;
+    let (f, d, w4) = forms::<i64>([a, b], points)?;
     fn visit(f: &Net, d: &Net, w: &Net, depth: usize, fuel: &mut usize) -> Result<[Q; 2]> {
         if let (Some(k), Some(r), Some(m)) = (ratio(f, d), ratio(w, d), ratio(f, w)) {
             return Ok([m, k * r]);
@@ -102,42 +101,4 @@ pub(crate) fn sizes([a, b]: [usize; 2], points: &[[Q; 3]]) -> Result<[Q; 2]> {
         Ok([a.max(c), b.max(e)])
     }
     visit(&f, &d, &w4, 12, &mut 256)
-}
-
-/// Both L1 and the extrusion test use the *same* W²-scaled planar columns.
-fn columns<C: Coefficient + Copy>([a, b]: [usize; 2], h: &[[C; 4]]) -> Result<[B; 4]> {
-    let derivative = |axis, k| {
-        let (d, v) = jac::homogeneous_coordinate_derivative_numerator([a, b, 0], h, k, axis)?;
-        B::new(d, v)
-    };
-    Ok([
-        derivative(0, 0)?,
-        derivative(0, 1)?,
-        derivative(1, 0)?,
-        derivative(1, 1)?,
-    ])
-}
-
-/// Squared lengths and signed area in one common Bernstein basis.
-fn metrics([x, y, u, v]: &[B; 4]) -> Result<[B; 3]> {
-    let mut det = x.product(v)?;
-    det.add_signed(&y.product(u)?, -1)?;
-    // Multiply by the constant one represented at the missing degrees.
-    let mut f = x.product(x)?;
-    f.add_signed(&y.product(y)?, 1)?;
-    let mut g = u.product(u)?;
-    g.add_signed(&v.product(v)?, 1)?;
-    Ok([
-        f.product(&B::new([2, 0, 0], vec![Q::one(); 3])?)?,
-        g.product(&B::new([0, 2, 0], vec![Q::one(); 3])?)?,
-        det.product(&B::new([1, 1, 0], vec![Q::one(); 4])?)?,
-    ])
-}
-fn weight_fourth<C: Coefficient + Copy>([a, b]: [usize; 2], h: &[[C; 4]]) -> Result<Net> {
-    let w = B::new(
-        [a, b, 0],
-        h.iter().map(|p| Q::from_integer(p[3].into())).collect(),
-    )?;
-    let w2 = w.product(&w)?;
-    Ok(Net::from(([4 * a, 4 * b, 0], w2.product(&w2)?.values)))
 }

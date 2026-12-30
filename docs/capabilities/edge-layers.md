@@ -681,3 +681,53 @@ STEP data before and after the change, including the cylindrical and
 independent-margin tests, and exercise the SolidCraft component on large
 exports. This optimisation does not alter the host deadline or any model
 or geometric tolerance.
+
+## Finishes ending on an oblique plane
+
+Capability. A straight selected rail can terminate against the plane
+left by an earlier bevel. This includes an end formed by several quads,
+a continuing planar face, or landings at both ends of a later rail.
+Use the named operations, both incident faces and the original witness
+on the actual changed operand. Insert only the usual temporary sheets.
+The diagonal remains unselected unless the design selects it.
+
+**Exact support and profile.** A rational plane needs an oriented
+covector, even if its length has no rational square root. In that case
+divide by the largest absolute component. Do not use this representative
+as a distance axis. The active offsets here still use perpendicular unit
+normals. Evaluate the signed turn from the oriented scalar triple product.
+Projection onto a normal n divides by n·n. Apply each projection on shared
+points, then check every incident plane exactly.
+
+At a planar termination let t be the direction of the straight ruling.
+Map each transverse offset d to d − t (n·d)/(n·t). This linear map is
+the identity after transverse projection. Thus the rational circle
+or line is preserved over the entire interval, and its intersection
+with the terminal plane is exact on quantized inputs. The two offsets
+and zero contain the section in their convex hull. Require each trimmed
+offset to stay within the same √3 times the measure used for separation.
+The existing common-weight and strict axial-order checks still apply.
+
+**Placement and checks.** A binary axis mask can freeze a mobile point on
+a diagonal and invert the next cell. Start with the identity projector P
+at a free vertex. For each incident normal n set w = P n. Whenever w is
+nonzero, update P by subtracting w wᵀ/(w·w). This projects onto the common
+tangent space independently of the order and multiplicity of the planes.
+Apply it to the displacement proposals and again in exact arithmetic
+after rounding. Lock profile and angular endpoints. Use physical contact
+spacing for narrow planar bands adjoining projective normals.
+
+Keep the rational trace, plane, weight, structure and closed-span
+orientation checks. In particular a missing land, a folded span or
+a new singularity outside the runout contract cannot be accepted by
+relaxation. Map regularity and analysis admissibility retain their
+separate gates. The active metric case needs additional proof.
+
+**Engineering checks.** Run `cargo test --release --locked --offline --test
+edge_layers bevel_ends`. Three fresh SolidCraft 0.63 histories cover a
+boss, a pocket floor and an open entry. The generator submits 54
+translations, rational rotations, axis permutations, scale changes and
+measures to the same operator. Compare signed material to analytic parallel
+sections using the independent control-net integration. Keep the 0.01 mm
+secondary bevel, touching and overrun contacts, a stale owner and a wrong
+face as regressions.

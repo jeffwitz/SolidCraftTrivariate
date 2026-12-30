@@ -1,5 +1,16 @@
 # Project status
 
+**30 December 2026 · Capability · Ends on earlier bevels.**
+[Planar terminations](capabilities/edge-layers.md#finishes-ending-on-an-oblique-plane)
+extend the existing layer operator. An unselected diagonal is an exact
+trimming plane even when its Euclidean unit normal is irrational. A
+shared tangent projector releases the previously frozen stations.
+Both the boss and the blind pocket in the [blocker](blockers/2026-12-30-oblique-end-supports.md)
+now admit a later round or bevel, including the open entry of a pocket.
+No new design volume, schema or tolerance. A separate proof is needed
+for an offset measured on the diagonal itself. Keep both profile and
+incidence checks on the active faces. No owner decision is pending.
+
 **30 December 2026 · Capability · Material removal.**
 [FieldCraft 7](https://github.com/jeffwitz/fieldcraft/pull/7) merged at
 `960b37dd` after the engine test on a finished step, a rib and a
@@ -78,6 +89,7 @@ PRs in draft. No merge or deletion was requested. Extra cells in the
 | Cylinders and successive edits | [Angular sweeps](capabilities/edge-layers.md#cylindrical-support-and-ordered-edits) with split prisms, mixed meridians and staggered contact stations. Prove clearance on the sharp source or resolve on the changed boundary | No operation reordering. Non-ruled supports and inconsistent landing constraints can refuse |
 | Free margins | Transfer contact guides on common clocks or projected fibres. Opposite entries and independent rails share guides while retaining each operation, size and contact profile | Full verified supports, positive free depth, exact traces and strict orientation. Approximation bounds carry through the dilation |
 | Intersecting bands | Directed stations on orthogonal chambers, both sides of the material, rational mitres and spherical joints. Three bevels keep their common tip | Positive remaining core, compatible contact widths and verified chamber layout. The separately requested vertex cap still removes additional material |
+| Finish against a prior bevel | [Trim the ruled profile and slide free stations in the terminal plane](capabilities/edge-layers.md#finishes-ending-on-an-oblique-plane). Preserve the selected edge and check the remaining land | Requires perpendicular metric supports and a qualified end. Measuring on the diagonal needs a separate profile bound |
 | Place and certify | [Contact and termination checks](blockers/2026-12-29-layer-placement.md) include trace equality, strict span orientation or isolated simple vertex zeros, and rational STEP sphere recognition | Temporary view only. Global coverage for arbitrary arrangements and local stress accuracy remain open |
 | Resolve SolidCraft selections | `Construction::place` uses compact placement or checks the named layer chain. Both support owners, sign and witness are required. The Model ribbon exports a separate companion | No rewrite of the CAD operand. A refused history remains host-only. A successful export still awaits independent checks in FieldCraft |
 | [Paired study](capabilities/fieldcraft-handoff.md) | Model → FieldCraft reopens the edited design using keep. A separate choice opens a fresh study. Model → Volumes IGA stays local | Requires the paired launcher and fork. Replacing the document breaks the pairing. Recheck stale sets and run Solve again |

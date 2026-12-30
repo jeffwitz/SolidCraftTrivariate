@@ -23,6 +23,20 @@ pub(super) fn unit(v: Point3) -> Result<Point3> {
         .ok_or("non-rational or degenerate support normal")
 }
 
+/// A plane predicate only needs an oriented direction. Keep the rational
+/// unit vector whenever it exists. Otherwise use a canonical projective
+/// representative, independent of the patch area. It is not a distance
+/// axis. Metric consumers must check the squared length first.
+fn plane_normal(n: Point3) -> Result<Point3> {
+    let square = dot(&n, &n);
+    if square.is_zero() {
+        return Err("degenerate support normal");
+    }
+    let scale =
+        poly::rational_sqrt(&square).unwrap_or_else(|| n.iter().map(Signed::abs).max().unwrap());
+    Ok(mul(&n, &scale.recip()))
+}
+
 impl Tube {
     pub fn projection(&self, x: &Point3) -> Point3 {
         add(
@@ -123,7 +137,7 @@ pub(super) fn classify(block: &BezierBlock<Q>, mut q: Face) -> Result<(Point3, O
         .flat_map(row)
         .all(|h| dot(&n, &from_fn(|i| h[i].clone())) == &level * &h[3])
     {
-        return Ok((unit(n)?, None));
+        return Ok((plane_normal(n)?, None));
     }
     if d[v] != 1 {
         return Err("non-ruled curved support");
@@ -234,6 +248,8 @@ impl Stock {
         let axes: Set<_> = self
             .normals
             .values()
+            // The interval gap below is a physical distance.
+            .filter(|n| dot(n, n).is_one())
             .chain(self.tubes.values().map(|t| &t.axis))
             .collect();
         let bounds = |e: Edge, n: &Point3| {

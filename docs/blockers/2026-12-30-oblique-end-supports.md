@@ -1,5 +1,11 @@
 # Successive finishes at an oblique plane
 
+**Resolved for passive end planes, 30 December.** The third approach
+projects the motion of the shared end vertices as well as trimming the
+profile. See the [placement contract](../capabilities/edge-layers.md#finishes-ending-on-an-oblique-plane).
+The attempts below describe the earlier failure. No approximate
+normal is used to measure a distance on these terminal planes.
+
 Capability. Stop before changing the default route. The operator must
 preserve the plane of a prior chamfer and the selected rails of the new
 operation. An extra rail on the bevel would change the design.

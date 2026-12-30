@@ -11,6 +11,49 @@ struct Section {
 }
 
 impl Section {
+    /// The terminal design plane can comprise several coplanar quads.
+    /// No arbitrary plane choice at an unresolved corner.
+    fn at_end(&mut self, s: &Stock, labels: &Map<Face, Face>, e: Edge, v: usize) -> Result<()> {
+        let faces = &s.topology.boundary[&e];
+        let mut cap = None;
+        for f in &s.topology.at[&v] {
+            if faces.iter().any(|g| labels[g] == labels[f]) || s.tube(f).is_some() {
+                continue;
+            }
+            let n = &s.normals[f];
+            if cap.replace(n).is_some_and(|c| c != n) {
+                return Err("ambiguous terminal plane");
+            }
+        }
+        if let Some(n) = cap {
+            if !dot(n, &self.a).is_zero() || !dot(n, &self.b).is_zero() {
+                let t = difference(&s.view.points[e[1]], &s.view.points[e[0]]);
+                self.trim(n, &t)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Intersect both transverse offsets with the terminal plane along
+    /// the ruling. Linearity trims the entire rational profile this way.
+    /// The two transverse coordinates, including the radius, are unchanged.
+    fn trim(&mut self, n: &Point3, axis: &Point3) -> Result<()> {
+        let span = dot(n, axis);
+        if span.is_zero() {
+            return Err("terminal plane parallel to the ruling");
+        }
+        for d in [&mut self.a, &mut self.b] {
+            let square = dot(d, d);
+            *d = difference(d, &mul(axis, &(dot(n, d) / &span)));
+            // Keep the circumscribed ball used to prove separation. Every
+            // profile point is a convex combination of these offsets and 0.
+            if dot(d, d) > fraction(3, 1) * square {
+                return Err("oblique end exceeds the finish clearance bound");
+            }
+        }
+        Ok(())
+    }
+
     /// Polar form of the half-angle parameterisation. Its normal components
     /// after subtracting the centre are (1-t²,2t)/(1+t²), up to signs.
     fn polar(&self, t: &Q, u: &Q) -> H {
@@ -150,13 +193,18 @@ impl Profiles {
             } else {
                 fraction(1, 2)
             };
-            let sec = Section {
+            let mut sec = Section {
                 origin: s.view.points[v].clone(),
                 a: mul(n, &scale),
                 b: mul(&m, &scale),
                 start,
                 kind: *kind,
             };
+            if matches!(joint, Joint::End { .. } | Joint::Runout { .. })
+                && !result.angular.contains_key(&e)
+            {
+                sec.at_end(s, &labels, e, v)?;
+            }
             result.vertices[v] = sec.tip();
             frame.insert(v, (first, sec));
         }

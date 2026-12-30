@@ -151,6 +151,14 @@ impl<'a> Prepared<'a> {
                 if !stock.view.turns.contains_key(&key(e)) {
                     return Err("missing crease".into());
                 }
+                for f in &stock.topology.boundary[&key(e)] {
+                    let n = &stock.normals[f];
+                    if !dot(n, n).is_one() {
+                        return Err(
+                            "finish needs a rational unit normal on both active supports".into(),
+                        );
+                    }
+                }
                 if specs.insert(key(e), (r.clone(), set.kind)).is_some() {
                     return Err("duplicate crease".into());
                 }

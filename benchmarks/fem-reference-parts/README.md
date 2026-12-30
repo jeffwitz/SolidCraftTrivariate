@@ -78,6 +78,14 @@ quota. Rust uses three build jobs. Numerical studies run one at a time.
 Tetrahedral meshes above 700,000 displacement unknowns get a recorded
 skip. The FieldCraft budget is unchanged. No total wall time is assumed.
 
+## A rotated drawing under load
+
+The [independent orientation comparison](../../docs/results/turned-section-work/README.md)
+has its own protocol and pinned pair of revisions. It uses the same
+engine driver, STEP verifier, Code_Aster script and unknown cap. Run
+`make check-fem-reference-parts` at the repository root to verify the
+recorded inputs and the matched grids for both studies.
+
 ## Shorter check using the saved studies and Solve
 
 For a candidate revision, build the test tools and run the ten saved steps

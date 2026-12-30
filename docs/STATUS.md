@@ -1,5 +1,13 @@
 # Project status
 
+**30 December 2026 · Claim · Placement and strain energy.**
+The [paired replay of an eight-hole flange](results/turned-section-work/README.md)
+retains the initial and held-out comparisons. The orientation difference
+in the native uniform field decreases at 8 mm. The three placements
+still need different analysis sizes. All three edge refinement requests
+exceed the stiffness budget and three tetrahedral grids exceed the
+unknown limit. Local stress convergence is untested here.
+
 **30 December 2026 · Capability · Rounded tangent endpoints.**
 [Offline profile review](capabilities/solidcraft-column-timeline.md#bounded-endpoints-of-tangent-segments)
 shares a verified endpoint across incident columns and evaluates the step

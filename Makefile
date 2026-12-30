@@ -63,6 +63,12 @@ check-fem-reference-parts:
 
 FEM_PYTHON ?= python3
 FEM_RESERVE_GIB ?= 100
+.PHONY: replay-saved-studies
+replay-saved-studies: check-fem-reference-parts
+	@test -n "$(FIELDCRAFT_CLI)" -a -n "$(FEM_WORK)" || { echo "Set FIELDCRAFT_CLI and FEM_WORK" >&2; exit 2; }
+	"$(FEM_PYTHON)" benchmarks/fem-reference-parts/saved_studies.py --cli "$(FIELDCRAFT_CLI)" \
+	  docs/results/public-fem-replay/drawings.zip "$(FEM_WORK)" --reserve-gib "$(FEM_RESERVE_GIB)"
+
 replay-fem-reference-parts: check-fem-reference-parts
 	@test -n "$(FIELDCRAFT_REPO)" -a -n "$(FEM_WORK)" || { echo "Set FIELDCRAFT_REPO and FEM_WORK" >&2; exit 2; }
 	"$(FEM_PYTHON)" benchmarks/fem-reference-parts/replay.py "$(FIELDCRAFT_REPO)" "$(FEM_WORK)" --reserve-gib "$(FEM_RESERVE_GIB)"

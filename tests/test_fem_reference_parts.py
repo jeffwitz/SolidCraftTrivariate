@@ -9,6 +9,6 @@ class PublicFEMReferenceParts(unittest.TestCase):
     def test_contract(self):
         bench = Path(__file__).resolve().parents[1] / "benchmarks/fem-reference-parts"
         subprocess.run(
-            [sys.executable, "-m", "unittest", "-q", "test_replay", "test_archive", "test_turned"],
+            [sys.executable, "-m", "unittest", "-q", "test_replay", "test_archive", "test_cli_study", "test_turned"],
             cwd=bench, check=True, timeout=60,
         )

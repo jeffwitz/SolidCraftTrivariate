@@ -1,0 +1,85 @@
+{
+ "name": "mambo_s9_rod",
+ "history": "mambo_s9_rod",
+ "young": 210000.0,
+ "poisson": 0.3,
+ "sets": {
+  "BIG": [
+   "F5:side"
+  ],
+  "SMALL": [
+   "F6:side"
+  ]
+ },
+ "points": [
+  [
+   255,
+   0,
+   0
+  ]
+ ],
+ "steps": [
+  {
+   "name": "LOAD",
+   "supports": [
+    {
+     "set": "BIG",
+     "values": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "loads": [
+    {
+     "set": "SMALL",
+     "force": [
+      0,
+      -10000,
+      2000
+     ]
+    }
+   ]
+  }
+ ],
+ "iga": [
+  {
+   "spacing": 249.654,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 93.6202,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 46.8101,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 26.7486,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 187.2405,
+   "resolve": "native_clamps"
+  },
+  {
+   "spacing": 62.4135,
+   "resolve": "native_clamps"
+  },
+  {
+   "spacing": 31.2067,
+   "resolve": "native_clamps"
+  },
+  {
+   "spacing": 124.827,
+   "resolve": "native_edges"
+  }
+ ],
+ "tet": [
+  26.7486,
+  17.0219,
+  11.0141
+ ]
+}

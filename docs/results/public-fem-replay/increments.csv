@@ -1,0 +1,51 @@
+case,step,method,grid,completed,planned,fine_mm,coarser_mm,change_pct
+abaqus_lug,SYM,IGA,uniform,2,2,21.5058,64.5174,1.5076818995393593
+abaqus_lug,SYM,IGA,clamps,1,1,32.2587,,
+abaqus_lug,SYM,IGA,edges,3,3,7.1686,12.9035,0.053439308055192036
+abaqus_lug,ANTI,IGA,uniform,2,2,21.5058,64.5174,3.043803525334221
+abaqus_lug,ANTI,IGA,clamps,1,1,32.2587,,
+abaqus_lug,ANTI,IGA,edges,3,3,7.1686,12.9035,0.07560165479763015
+abaqus_lug,SYM,Code_Aster TETRA10,uniform,3,3,3.7951,5.8652,0.11453064894024756
+abaqus_lug,ANTI,Code_Aster TETRA10,uniform,3,3,3.7951,5.8652,0.17641915884070158
+abaqus_lug,SYM,Code_Aster TETRA10,graded,3,3,6.8312,10.5574,0.10835536708726501
+abaqus_lug,ANTI,Code_Aster TETRA10,graded,3,3,6.8312,10.5574,0.08457467187987788
+ansys_corner_bracket,LOAD,IGA,uniform,2,2,36.478,109.4339,0.11360461260152555
+ansys_corner_bracket,LOAD,IGA,clamps,1,1,54.717,,
+ansys_corner_bracket,LOAD,IGA,edges,3,3,12.1593,21.8868,0.004646356225723736
+ansys_corner_bracket,LOAD,Code_Aster TETRA10,uniform,3,3,6.4373,9.9485,0.022871407843783054
+ansys_corner_bracket,LOAD,Code_Aster TETRA10,graded,3,3,11.5871,17.9073,0.029902770997392025
+calculix_stepped_shaft,LOAD,IGA,uniform,2,2,40.8248,122.4745,0.5085454487748331
+calculix_stepped_shaft,LOAD,IGA,clamps,1,1,61.2372,,
+calculix_stepped_shaft,LOAD,IGA,edges,3,3,13.6083,24.4949,0.06135153495212542
+calculix_stepped_shaft,LOAD,Code_Aster TETRA10,uniform,3,3,7.2044,11.134,0.02350611816230863
+calculix_stepped_shaft,LOAD,Code_Aster TETRA10,graded,3,3,12.9679,20.0412,0.049599986076254154
+hexme_bridge,LOAD,IGA,uniform,2,2,2.0412,6.1237,1.4844121885566386
+hexme_bridge,LOAD,IGA,clamps,1,1,3.0619,,
+hexme_bridge,LOAD,IGA,edges,3,3,0.6804,1.2247,0.007173066107180048
+hexme_bridge,LOAD,Code_Aster TETRA10,uniform,3,3,0.3602,0.5567,0.12264661172780578
+hexme_bridge,LOAD,Code_Aster TETRA10,graded,3,3,0.6484,1.0021,0.11503015302898323
+mambo_m1_flange,LOAD,IGA,uniform,4,4,12.454,21.7945,3.583448773009179
+mambo_m1_flange,LOAD,IGA,clamps,3,3,14.5297,29.0593,3.0418075598191097
+mambo_m1_flange,LOAD,IGA,edges,1,1,58.1187,,
+mambo_m1_flange,LOAD,Code_Aster TETRA10,uniform,3,3,5.1281,7.9253,1.7135879369621465
+mambo_m1_flange,LOAD,Code_Aster TETRA10,graded,3,3,9.2306,14.2655,0.6486111544258488
+mambo_s1_plate,LOAD,IGA,uniform,2,2,28.7076,86.1227,0.2483069533609772
+mambo_s1_plate,LOAD,IGA,clamps,1,1,43.0614,,
+mambo_s1_plate,LOAD,IGA,edges,3,3,9.5692,17.2245,0.044246781821177805
+mambo_s1_plate,LOAD,Code_Aster TETRA10,uniform,3,3,5.066,7.8293,0.36527330369497957
+mambo_s1_plate,LOAD,Code_Aster TETRA10,graded,3,3,9.1188,14.0927,0.16148955588466407
+mambo_s22_lever,LOAD,IGA,uniform,4,4,10.8987,19.0726,1.2848717077350136
+mambo_s22_lever,LOAD,IGA,clamps,3,3,12.7151,25.4302,0.20737747394492523
+mambo_s22_lever,LOAD,IGA,edges,0,1,,,
+mambo_s22_lever,LOAD,Code_Aster TETRA10,uniform,3,3,4.4877,6.9355,0.6675306977282469
+mambo_s22_lever,LOAD,Code_Aster TETRA10,graded,3,3,8.0779,12.4839,0.26652545900218705
+mambo_s8_fork,LOAD,IGA,uniform,4,4,10.8403,18.9705,1.4171343819056714
+mambo_s8_fork,LOAD,IGA,clamps,3,3,12.647,25.294,0.7302431263545683
+mambo_s8_fork,LOAD,IGA,edges,0,1,,,
+mambo_s8_fork,LOAD,Code_Aster TETRA10,uniform,3,3,4.4636,6.8984,3.8103661184995863
+mambo_s8_fork,LOAD,Code_Aster TETRA10,graded,2,3,12.4171,19.5125,1.1708851169498713
+mambo_s9_rod,LOAD,IGA,uniform,4,4,26.7486,46.8101,-0.4180370645833209
+mambo_s9_rod,LOAD,IGA,clamps,3,3,31.2067,62.4135,1.533061982386319
+mambo_s9_rod,LOAD,IGA,edges,1,1,124.827,,
+mambo_s9_rod,LOAD,Code_Aster TETRA10,uniform,3,3,11.0141,17.0219,1.564546121306165
+mambo_s9_rod,LOAD,Code_Aster TETRA10,graded,3,3,19.8254,30.6394,0.3122252129913461

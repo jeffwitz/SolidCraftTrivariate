@@ -1,5 +1,15 @@
 # Project status
 
+**30 December 2026 · Claim · Editable public reference parts.**
+The [pinned comparison](results/public-fem-replay/README.md) includes
+the author's nine cases, full and half lug, two editable revisions of
+each drawing, paired FieldCraft studies, and a [replay command](../benchmarks/fem-reference-parts/README.md).
+The two coordinate-only probe checks failed. The actual host parent
+and parameters reproduce all 54 shoulder readings. At the smooth
+junction three regular sectors meet. The submitted solution still fails
+the local stress gates. Additional field knots pass the sampled checks
+for that case. No solver or CAD setting changes. No owner decision is pending.
+
 **30 December 2026 · Capability · Explicit stock names.**
 [Name validation](capabilities/solidcraft-column-timeline.md#requested-and-resolved-stock-names)
 accepts a redundant stock name from SolidCraft 0.63 after checking it
@@ -723,6 +733,7 @@ stress remain open. No owner decision is needed for this isolated work.
 
 | Area | Available | Boundary / next proof |
 |---|---|---|
+| Public elasticity reference | [Nine editable designs, two lug steps and independent stress checks](results/public-fem-replay/README.md) | Sixty-six spline and 59 primary TETRA10 solutions. Both coordinate-only checks failed. Shoulder accuracy after grading is exploratory. |
 | Successive finishes | [Rim and floor profiles on an earlier bevel](capabilities/edge-layers.md#finishes-supported-by-a-previous-bevel) on temporary layers | Perpendicular active planes, certified local offset and named ancestry required. |
 | Rolling edge contexts | [One selection API](capabilities/rolling-edge-context.md) · Exact straight reductions, tangent floor chains, interior three-way rounds and bevel junctions. | Complete isolated edges and exterior edges shared by two prisms. The latter requires a full internal seam, free ends and opposite-rail clearance. |
 | Whole curved edge | [Full rolling strip](capabilities/rolling-original-ends.md) and [native solid](capabilities/full-stock-fillet.md) · Constant radius on two curved walls, both original end surfaces and six source lineages retained. | One isolated polynomial parent, total degree at most two and one owner per face, subject to clearance and chart proofs. General weights, several spans, interacting edges and local stress accuracy remain open. |

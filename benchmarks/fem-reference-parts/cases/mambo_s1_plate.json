@@ -1,0 +1,77 @@
+{
+ "name": "mambo_s1_plate",
+ "history": "mambo_s1_plate",
+ "young": 210000.0,
+ "poisson": 0.3,
+ "sets": {
+  "BORE": [
+   "F4:side"
+  ],
+  "HOLE": [
+   "F3:side"
+  ]
+ },
+ "points": [
+  [
+   100,
+   40,
+   0
+  ]
+ ],
+ "steps": [
+  {
+   "name": "LOAD",
+   "supports": [
+    {
+     "set": "BORE",
+     "values": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "loads": [
+    {
+     "set": "HOLE",
+     "force": [
+      0,
+      -1000,
+      -500
+     ]
+    }
+   ]
+  }
+ ],
+ "iga": [
+  {
+   "spacing": 86.1227,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 28.7076,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 43.0614,
+   "resolve": "native_clamps"
+  },
+  {
+   "spacing": 43.0614,
+   "resolve": "native_edges"
+  },
+  {
+   "spacing": 17.2245,
+   "resolve": "native_edges"
+  },
+  {
+   "spacing": 9.5692,
+   "resolve": "native_edges"
+  }
+ ],
+ "tet": [
+  12.3032,
+  7.8293,
+  5.066
+ ]
+}

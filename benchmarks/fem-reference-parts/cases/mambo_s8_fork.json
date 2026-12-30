@@ -1,0 +1,96 @@
+{
+ "name": "mambo_s8_fork",
+ "history": "mambo_s8_fork",
+ "young": 210000.0,
+ "poisson": 0.3,
+ "sets": {
+  "TUBE": [
+   "F8:side"
+  ],
+  "CHEEK": [
+   "F2:+x"
+  ],
+  "TIP": [
+   "F3:+x"
+  ]
+ },
+ "points": [
+  [
+   -32,
+   63,
+   13
+  ]
+ ],
+ "steps": [
+  {
+   "name": "LOAD",
+   "supports": [
+    {
+     "set": "TUBE",
+     "values": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "loads": [
+    {
+     "set": "CHEEK",
+     "force": [
+      -2000,
+      0,
+      0
+     ]
+    },
+    {
+     "set": "TIP",
+     "force": [
+      -500,
+      0,
+      300
+     ]
+    }
+   ]
+  }
+ ],
+ "iga": [
+  {
+   "spacing": 101.1759,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 37.9409,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 18.9705,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 10.8403,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 75.8819,
+   "resolve": "native_clamps"
+  },
+  {
+   "spacing": 25.294,
+   "resolve": "native_clamps"
+  },
+  {
+   "spacing": 12.647,
+   "resolve": "native_clamps"
+  },
+  {
+   "spacing": 50.5879,
+   "resolve": "native_edges"
+  }
+ ],
+ "tet": [
+  10.8403,
+  6.8984,
+  4.4636
+ ]
+}

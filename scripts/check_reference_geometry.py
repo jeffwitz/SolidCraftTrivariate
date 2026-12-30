@@ -247,6 +247,15 @@ def main() -> None:
         check_station_evidence(shells)
         covered.update((cavities, shells))
         checks += 2
+        # Authenticate all members of both public replay archives.
+        for filename, digest in [
+            ("drawings.zip", "9b7f6a4a8042f2bc640bc354f19307e92df3854153888adcab10e6234dfe2faf"),
+            ("observations.zip", "e16e55f902d3eda8dd73900ceaa44fd1bf89ae878e4ddd1b5c434871157daccc"),
+        ]:
+            public = results / "public-fem-replay" / filename
+            check_frozen_archive(public, digest)
+            covered.add(public)
+            checks += 1
         station_outputs = check_station_outputs(cli, results / "general-sweeps", work)
         covered.update(station_outputs)
         checks += len(station_outputs)

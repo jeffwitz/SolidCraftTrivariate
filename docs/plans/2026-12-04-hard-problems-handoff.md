@@ -1,5 +1,13 @@
 # General edge path: resumption guide
 
+30 December · Claim. [Public stress replay](../results/public-fem-replay/README.md).
+Run `make check-fem-reference-parts` to reconstruct the ledger from
+both archives. For a seam use both parent addresses, a common normal
+and independent measurements inside the material. The production
+54-point read, the two coordinate-only failures and the exploratory
+knot result are distinct. See the [recipe](../../benchmarks/fem-reference-parts/README.md)
+before rebuilding the offline pair.
+
 30 December · Capability. Validate the [requested stock name](../capabilities/solidcraft-column-timeline.md#requested-and-resolved-stock-names)
 before lifting a named timeline into a bevelled analysis view.
 

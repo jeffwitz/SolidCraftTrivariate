@@ -1,0 +1,31 @@
+{
+  "addresses": 1206,
+  "coordinate_only": {
+    "different_parents": 11,
+    "max_displacement": 6.168271571867058e-17,
+    "max_stress": 0.006332638311938045,
+    "mismatched_displacement": 0,
+    "mismatched_stress": 55
+  },
+  "direct": {
+    "different_parents": 0,
+    "max_displacement": 6.168271571867058e-17,
+    "max_stress": 8.844835974741727e-11,
+    "mismatched_displacement": 0,
+    "mismatched_stress": 0
+  },
+  "original-5-boundary-3-endpoints": {
+    "different_parents": 0,
+    "max_displacement": 0.0,
+    "max_stress": 0.0,
+    "mismatched_displacement": 0,
+    "mismatched_stress": 0
+  },
+  "original-5-interior-3-endpoints": {
+    "different_parents": 0,
+    "max_displacement": 0.0,
+    "max_stress": 0.0,
+    "mismatched_displacement": 0,
+    "mismatched_stress": 0
+  }
+}

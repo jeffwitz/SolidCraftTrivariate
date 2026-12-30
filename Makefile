@@ -56,6 +56,17 @@ check-design-brep:
 check-embedded-edges:
 	cargo test --locked --offline --release --lib --test nurbs_volume --test nurbs_parent_interfaces --test native_nurbs_body_views --test embedded_edge_templates --test nurbs_fold_edit --test embedded_edge_preparation --test embedded_edge_multilayer --test embedded_edge_operations
 
+# The replay is explicit. The fast checks need neither Code_Aster nor a GUI.
+.PHONY: check-fem-reference-parts replay-fem-reference-parts
+check-fem-reference-parts:
+	python3 -m unittest discover -s tests -p test_fem_reference_parts.py
+
+FEM_PYTHON ?= python3
+FEM_RESERVE_GIB ?= 100
+replay-fem-reference-parts: check-fem-reference-parts
+	@test -n "$(FIELDCRAFT_REPO)" -a -n "$(FEM_WORK)" || { echo "Set FIELDCRAFT_REPO and FEM_WORK" >&2; exit 2; }
+	"$(FEM_PYTHON)" benchmarks/fem-reference-parts/replay.py "$(FIELDCRAFT_REPO)" "$(FEM_WORK)" --reserve-gib "$(FEM_RESERVE_GIB)"
+
 # Routine development checks are intentionally small. Budgets assume a warm
 # worktree Cargo target; a cold build is compilation setup, not test runtime.
 check-dev: check-native-plugin-policy
@@ -66,7 +77,7 @@ check-fast: check-dev
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-fast-native-plugin-boundary -- cargo test --locked --offline --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest-path plugins/solidcraft-trivariate/Cargo.toml commands::tests
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-fast-rust-subset -- python3 scripts/run_test_subset.py --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest tests/validation/fast-rust.json
 
-check-integration: check-fast
+check-integration: check-fast check-fem-reference-parts
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-tool-intake -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test tool_intake --test spatial_tools public_
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-vertical-edge-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations vertical_edge_operation_sweep_t2 -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-edge-generality-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test edge_generality_sweep edge_generality_sweep_t2 -- --exact

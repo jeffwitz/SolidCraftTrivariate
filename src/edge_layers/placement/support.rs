@@ -198,6 +198,33 @@ impl Stock {
     }
 }
 
+/// Lower bound the distance of two *arcs* by the minimum distance
+/// between their carrier circles. In projection, they are either nested,
+/// externally separated or intersecting. Subtract the axial gap from
+/// the squared budget first, then compare the remaining radial lengths
+/// without computing any square root.
+fn circles_clear(a: &Tube, x: &Point3, b: &Tube, y: &Point3, limit: &Q) -> bool {
+    if dot(&a.axis, &b.axis).abs() != Q::one() {
+        return false;
+    }
+    let centers = difference(&a.projection(x), &b.projection(y));
+    let height = dot(&a.axis, &centers);
+    let axial = &height * &height;
+    if &axial > limit {
+        return true;
+    }
+    let left = limit - &axial;
+    let offset = dot(&centers, &centers) - axial;
+    // sqrt(big) > sqrt(small) + sqrt(left), strictly.
+    let clears = |big: &Q, small: &Q| {
+        let d = big - small - &left;
+        d.is_positive() && &d * &d > fraction(4, 1) * small * &left
+    };
+    let sum = a.radius.abs() + b.radius.abs();
+    let diff = a.radius.abs() - b.radius.abs();
+    clears(&offset, &(&sum * &sum)) || clears(&(&diff * &diff), &offset)
+}
+
 impl Stock {
     /// A right-angle profile stays inside the box of one measure
     /// along each of three orthogonal directions, including at a mitre.
@@ -228,6 +255,17 @@ impl Stock {
                 let limit = fraction(3, 1) * &r * &r;
                 for &e in a.edges {
                     for &f in b.edges {
+                        if let Some((a, b)) = arcs.get(&key(e)).zip(arcs.get(&key(f))) {
+                            if circles_clear(
+                                a,
+                                &self.view.points[e[0]],
+                                b,
+                                &self.view.points[f[0]],
+                                &limit,
+                            ) {
+                                continue;
+                            }
+                        }
                         if !axes.iter().any(|n| {
                             let [lo, hi] = bounds(e, n);
                             let [l, h] = bounds(f, n);

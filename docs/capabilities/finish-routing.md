@@ -67,8 +67,13 @@ including transition rings, never become editable design features.
    use the [layer contract](edge-layers.md). Read the exact transformed
    planes, cylinders or sketch-entity traces of the sharp operand. Reuse
    one checked incidence view per operand for selection, fitting and any
-   station closure. Repeating an edit on a changed operand creates a new
-   view. A spatial constructor can supply a sharp operand under the same
+   station closure. Resolve the longest initial sequence on the sharp
+   source first. Attempt its common placement only with the pairwise
+   clearance proof. On failure shorten this prefix until a common
+   placement succeeds or the first edit refuses. Resolve all remaining
+   edits in order, each on the actual changed operand. This avoids
+   fitting every shorter sequence on independent selections.
+   A spatial constructor can supply a sharp operand under the same
    support and direction predicates. If a single-frame proof fails,
    preserve the previous world-space layer attempt on the untouched
    sharp operand, with all checks active. This does not turn an arbitrary

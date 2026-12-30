@@ -809,3 +809,6 @@ fn measured(body: &WideNurbsBody) -> f64 {
     assert!(min > 0.);
     volume
 }
+
+#[path = "edge_layers/annular.rs"]
+mod annular;

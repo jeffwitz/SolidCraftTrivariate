@@ -243,71 +243,67 @@ impl FloorRound {
         source: &WideNurbsBody,
         budget: usize,
     ) -> std::result::Result<FittedView, String> {
-        let mut prepared = None;
-        let mut jobs = vec![];
-        let mut result: Option<FittedView> = None;
-        let mut common = true;
         let selections = self
             .edits
             .iter()
             .map(|(_, picks)| self.seeds(picks))
             .collect::<Result<Vec<_>>>()?;
-        if margin::applicable(source) {
+        let sharp = if margin::applicable(source) {
             match self.on_margin(source, &selections, budget) {
                 Ok(placed) => return Ok(placed),
-                Err(reason) => {
-                    prepared = Some(
-                        Prepared::new(source, budget)
-                            .map_err(|other| format!("{reason}, global closure: {other}"))?,
-                    );
-                }
+                Err(reason) => Prepared::new(source, budget)
+                    .map_err(|other| format!("{reason}, global closure: {other}"))?,
+            }
+        } else {
+            Prepared::new(source, budget)?
+        };
+        // Prove the largest independent prefix once. Each selection must
+        // resolve on the untouched operand and place() proves pairwise
+        // clearance of distinct edits before fitting their common view.
+        let mut jobs = vec![];
+        for ((f, _), seeds) in self.edits.iter().zip(&selections) {
+            match sharp.resolve(seeds) {
+                Ok(edges) => jobs.push((f.operation.clone(), edges)),
+                Err(why) if jobs.is_empty() => return Err(why),
+                Err(_) => break,
             }
         }
-        for ((f, _), seeds) in self.edits.iter().zip(&selections) {
-            if prepared.is_none() {
-                prepared = Some(Prepared::new(source, budget)?);
+        let mut result = loop {
+            if jobs.is_empty() {
+                return Err("empty finish sequence".into());
             }
-            let sharp = prepared.as_ref().unwrap();
-            let original = if result.is_none() {
-                Some(sharp.resolve(seeds)?)
-            } else if common {
-                sharp.resolve(seeds).ok()
-            } else {
-                None
-            };
-            if let Some(edges) = original {
-                jobs.push((f.operation.clone(), edges));
-                let sets = jobs
-                    .iter()
-                    .zip(&self.edits)
-                    .map(|((_, e), (op, _))| FinishSet {
-                        edges: e,
-                        kind: profile(op),
-                        size: op.size,
-                    })
-                    .collect::<Vec<_>>();
-                match sharp.place(&sets) {
-                    Ok(mut v) => {
-                        tag(&mut v, &jobs)?;
-                        result = Some(v);
-                        continue;
-                    }
-                    Err(e) if result.is_none() => return Err(e),
-                    Err(_) => {}
+            let sets = jobs
+                .iter()
+                .zip(&self.edits)
+                .map(|((_, e), (op, _))| FinishSet {
+                    edges: e,
+                    kind: profile(op),
+                    size: op.size,
+                })
+                .collect::<Vec<_>>();
+            match sharp.place(&sets) {
+                Ok(mut view) => {
+                    tag(&mut view, &jobs)?;
+                    break view;
+                }
+                Err(why) if jobs.len() == 1 => return Err(why),
+                Err(_) => {
+                    jobs.pop();
                 }
             }
-            common = false;
-            let b = result.as_ref().map_or(source, |v| &v.body);
-            let modified = Prepared::new(b, budget)?;
+        };
+        // Resolve every dependent edit on the actual changed surface.
+        for ((f, _), seeds) in self.edits.iter().zip(&selections).skip(jobs.len()) {
+            let modified = Prepared::new(&result.body, budget)?;
             let edges = modified.resolve(seeds)?;
-            let mut v = modified.place(&[FinishSet {
+            let mut view = modified.place(&[FinishSet {
                 edges: &edges,
                 kind: profile(f),
                 size: f.size,
             }])?;
-            tag(&mut v, &[(f.operation.clone(), edges)])?;
-            result = Some(v);
+            tag(&mut view, &[(f.operation.clone(), edges)])?;
+            result = view;
         }
-        result.ok_or_else(|| "empty finish sequence".into())
+        Ok(result)
     }
 }

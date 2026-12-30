@@ -15,6 +15,7 @@ use num_traits::{One, Signed, Zero};
 use std::array::from_fn;
 mod assemble;
 mod cap;
+mod generators;
 mod inset;
 pub(crate) mod margin;
 mod prism;
@@ -171,7 +172,7 @@ impl<'a> Prepared<'a> {
         if sets.len() > 1 {
             stock.separate(sets)?;
         }
-        let first = match compact(source, stock.clone(), &specs, &r, budget, None) {
+        let first = match compact(source, stock.clone(), &specs, &r, budget, None, None) {
             Ok(v) => return Ok(v),
             Err(e) => e,
         };
@@ -182,9 +183,28 @@ impl<'a> Prepared<'a> {
                 Err(why) => reason = format!("{first}, station closure: {why}"),
             }
         }
+        // Avoid moving any station when the existing map is already valid.
+        // On circular finishes retry the same plan with a common clock
+        // and re-spaced straight rulings, retaining the original shell.
+        if !stock.tubes.is_empty()
+            && matches!(
+                first.as_str(),
+                "negative span Jacobian" | "unresolved or nonsimple span singularity"
+            )
+        {
+            let mut other = stock.clone();
+            let pinned = specs.keys().flatten().copied().collect();
+            let clock = specs.values().map(|(size, _)| size).min().unwrap();
+            if generators::distribute(&mut other, source, &pinned).is_ok() {
+                match compact(source, other, &specs, &r, budget, None, Some(clock)) {
+                    Ok(v) => return Ok(v),
+                    Err(why) => reason.push_str(&format!(", generator spacing: {why}")),
+                }
+            }
+        }
         if first == LANDING_CONFLICT {
             for sheet in landings(stock, specs.keys().copied(), budget)? {
-                match compact(source, stock.clone(), &specs, &r, budget, Some(sheet)) {
+                match compact(source, stock.clone(), &specs, &r, budget, Some(sheet), None) {
                     Ok(v) => return Ok(v),
                     Err(why) => reason.push_str(&format!(", support inset: {why}")),
                 }
@@ -235,6 +255,7 @@ fn compact(
     r: &Q,
     budget: usize,
     pad: Option<Map<Face, usize>>,
+    clock: Option<&Q>,
 ) -> std::result::Result<FittedView, String> {
     let mut ancestry: Map<_, _> = specs.keys().map(|&e| (e, e)).collect();
     let mut layers = 0;
@@ -262,7 +283,13 @@ fn compact(
         }
         if plan.sheet.is_empty() {
             let mut profiles = profiles::Profiles::new(&stock, &plan, &ancestry, specs)?;
-            runout::align(&stock, &plan, &mut profiles, r)?;
+            if let Some(size) =
+                clock.filter(|_| profiles.charts.is_empty() && !profiles.angular.is_empty())
+            {
+                runout::physical_clock(&stock, &mut profiles, size)?;
+            } else {
+                runout::align(&stock, &plan, &mut profiles, r)?;
+            }
             let mut parents = match tensor::parents(&stock, &profiles) {
                 Err(tensor::OVERFLOW) if profiles.charts.is_empty() => {
                     relax::regrid(&stock, &plan, &mut profiles, r)?;

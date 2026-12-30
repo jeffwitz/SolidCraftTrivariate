@@ -45,11 +45,11 @@ fn bow(t: &Tube, mut a: H, mut b: H, grid: &Axis, balanced: bool) -> Result<Vec<
         std::mem::swap(&mut a, &mut b);
     }
     let mut delta = vec![];
-    for pair in grid.breaks.windows(2) {
+    for i in 0..grid.breaks.len() - 1 {
         let curve = bezier::restrict(
             &net,
-            &fraction(pair[0] as i64, 3),
-            &fraction(pair[1] as i64, 3),
+            &grid.sites[grid.degree * i],
+            &grid.sites[grid.degree * (i + 1)],
         )?;
         for h in curve.into_iter().skip(usize::from(!delta.is_empty())) {
             let u = &grid.sites[delta.len()];
@@ -104,8 +104,10 @@ impl Bow {
             }
             let mut rows = vec![];
             if let Some([l, r]) = m {
-                for poles in l.into_iter().zip(r) {
-                    rows.push(sweep([poles.0, poles.1])?);
+                let l = axes[j].profile(&l)?;
+                let r = axes[j].profile(&r)?;
+                for (a, b) in l.iter().zip(r.iter()) {
+                    rows.push(sweep([a.clone(), b.clone()])?);
                 }
             } else {
                 rows.push(base.clone());
@@ -115,9 +117,13 @@ impl Bow {
             let first = if rows.len() == 1 {
                 Q::zero()
             } else {
-                fraction(1, 3)
+                fraction(1, p.denominator)
             };
-            let last = if other { fraction(2, 3) } else { Q::one() };
+            let last = if other {
+                fraction(p.denominator - 1, p.denominator)
+            } else {
+                Q::one()
+            };
             let mut side = vec![];
             for (order, u) in g.sites.iter().enumerate() {
                 let x = if upper { Q::one() - u } else { u.clone() };

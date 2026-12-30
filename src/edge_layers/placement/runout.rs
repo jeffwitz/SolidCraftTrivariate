@@ -23,6 +23,10 @@ pub(super) fn align(s: &Stock, plan: &Plan, p: &mut Profiles, r: &Q) -> Result<(
     {
         return Ok(());
     }
+    physical_clock(s, p, r)
+}
+
+pub(super) fn physical_clock(s: &Stock, p: &mut Profiles, r: &Q) -> Result<()> {
     for c in &s.view.cells {
         for a in [1, 2, 4] {
             if !(0..8).any(|i| p.arcs.contains_key(&(key([c[i], c[i ^ a]]), c[i]))) {

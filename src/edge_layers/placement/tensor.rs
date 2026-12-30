@@ -66,6 +66,15 @@ impl Axis {
         }
     }
 
+    /// Degree-elevate the homogeneous meridian, never its Cartesian
+    /// control polygon. A straight bevel and a round may share one line.
+    pub(super) fn profile<'a>(&self, line: &'a [H]) -> Result<std::borrow::Cow<'a, [H]>> {
+        if line.len() == self.degree + 1 {
+            return Ok(line.into());
+        }
+        Ok(bezier::elevate(line, self.degree)?.into())
+    }
+
     /// The contact lines are interior knots, including on an edge crossed
     /// at both ends. Straight pieces may have additional knots from peers.
     fn delta(&self, e: Edge, p: &Profiles) -> Result<Option<Vec<H>>> {
@@ -73,13 +82,9 @@ impl Axis {
         if left.is_none() && right.is_none() {
             return Ok(None);
         }
-        if [left, right]
-            .into_iter()
-            .flatten()
-            .any(|a| a.len() != self.degree + 1)
-        {
-            return Err("unmatched transverse degrees");
-        }
+        let lo = left.map(|l| self.profile(l)).transpose()?;
+        let hi = right.map(|r| self.profile(r)).transpose()?;
+        let (left, right) = (lo.as_deref(), hi.as_deref());
         if p.angular.contains_key(&key(e)) {
             return Err("overlapping angular and transverse bands");
         }

@@ -93,11 +93,38 @@ repair is currently limited to plane-only operands.
 For a new edge on a changed boundary, extract a fresh view and resolve
 the new selection there. For sets explicitly resolved on a common sharp
 body, `fit_separated` checks separation for every pair of edits before
-joint construction. A unit support direction must separate projected
-rails by more than √3 times the sum of the measures. This bounds the
-boxes of orthogonal profile and mitre offsets. Project a complete circle
-conservatively unless the projection is axial. This API cannot infer
-history identity or authorise a reorder of touching operations.
+joint construction. A clearance above √3 times the sum of the measures
+separates the boxes of orthogonal profile and mitre offsets. Project a
+complete circle conservatively unless the projection is axial. For
+parallel carrier circles also bound their distance directly. With
+axial gap h, projected centre distance d and radii r and R, its square
+is h² + max(0, d − r − R, |r − R| − d)². Evaluate each strict inequality
+by checking the sign before squaring. Complete carriers give a lower
+bound even for short subarcs. Equality needs another proof of separation
+or ordered evaluation. Never infer identity from clearance.
+
+Straight and circular finishes can share a direction. Degree-elevate
+homogeneous meridians to their common degree and restrict on the actual
+knot intervals, including nonuniform contact stations. On a failed
+orientation check with parallel cylindrical axes, retry the same plan
+on a temporary copy. Redistribute the unselected intermediate points of
+each monotone straight ruling between its fixed ends, including interior
+points. Hold branches, selected vertices, transverse faces and changes
+of design identity fixed. Compare lineage across the moving station on
+each side of an angular seam. Recheck that circular stations remain
+transverse. Set a common dyadic subdivision of the original contact
+intervals until the longest corresponding displacement divided by the
+denominator fits the smallest finish measure. The new proposal must pass
+the same support, trace and Jacobian checks. The original, successful
+parameterisation always takes precedence.
+
+`tests/edge_layers/annular.rs` exercises 50 seeded annuli with mixed rim
+profiles, rigid motions and rescaling. Compare integrated material with
+the first moments of the two removed planar sections. Reject duplicate
+and insufficiently separated rims without changing the operand. Two
+versions of a history with staggered circular shoulders exercise default
+placement, preservation of all three operation identities, oriented
+interfaces and the signed material contribution of each profile.
 
 ## Three incident rounds
 

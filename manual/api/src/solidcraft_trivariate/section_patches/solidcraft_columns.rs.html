@@ -496,7 +496,7 @@
 <a href=#493 id=493 data-nosnippet>493</a>    ordered: <span class="prelude-ty">Option</span>&lt;Vec&lt;Feature&gt;&gt;,
 <a href=#494 id=494 data-nosnippet>494</a>}
 <a href=#495 id=495 data-nosnippet>495</a><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>&gt; Timeline&lt;<span class="lifetime">'a</span>&gt; {
-<a href=#496 id=496 data-nosnippet>496</a>    <span class="kw">fn </span>add(<span class="kw-2">&amp;mut </span><span class="self">self</span>, c: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
+<a href=#496 id=496 data-nosnippet>496</a>    <span class="kw">fn </span>add(<span class="kw-2">&amp;mut </span><span class="self">self</span>, c: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>Json, script: <span class="kw-2">&amp;</span>Json) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
 <a href=#497 id=497 data-nosnippet>497</a>        <span class="kw">if </span>c.field(<span class="string">"command"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">? </span>!= <span class="string">"timeline.add" </span>{
 <a href=#498 id=498 data-nosnippet>498</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"unsupported command"</span>);
 <a href=#499 id=499 data-nosnippet>499</a>        }
@@ -527,125 +527,137 @@
 <a href=#524 id=524 data-nosnippet>524</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(());
 <a href=#525 id=525 data-nosnippet>525</a>        }
 <a href=#526 id=526 data-nosnippet>526</a>        <span class="kw">let </span>id = <span class="macro">format!</span>(<span class="string">"feature-{key}"</span>);
-<a href=#527 id=527 data-nosnippet>527</a>        <span class="kw">let </span>(curves, lo, hi, selected) = profile(f, <span class="kw-2">&amp;</span>id, <span class="kw-2">&amp;</span><span class="self">self</span>.sketches)<span class="question-mark">?</span>;
-<a href=#528 id=528 data-nosnippet>528</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(history) = <span class="self">self</span>.ordered.as_mut() {
-<a href=#529 id=529 data-nosnippet>529</a>            <span class="kw">let </span>add = <span class="kw">match </span>(history.is_empty(), f.field(<span class="string">"operation"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">?</span>) {
-<a href=#530 id=530 data-nosnippet>530</a>                (<span class="bool-val">true</span>, <span class="string">"new_body"</span>) | (<span class="bool-val">false</span>, <span class="string">"join"</span>) =&gt; <span class="bool-val">true</span>,
-<a href=#531 id=531 data-nosnippet>531</a>                (<span class="bool-val">false</span>, <span class="string">"cut"</span>) =&gt; <span class="bool-val">false</span>,
-<a href=#532 id=532 data-nosnippet>532</a>                <span class="kw">_ </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"expected one initial stock, then joins or cuts"</span>),
-<a href=#533 id=533 data-nosnippet>533</a>            };
-<a href=#534 id=534 data-nosnippet>534</a>            <span class="kw">let </span>loops = curves
-<a href=#535 id=535 data-nosnippet>535</a>                .into_iter()
-<a href=#536 id=536 data-nosnippet>536</a>                .enumerate()
-<a href=#537 id=537 data-nosnippet>537</a>                .map(|(i, entities)| {
-<a href=#538 id=538 data-nosnippet>538</a>                    <span class="kw">let </span>contour = object([
-<a href=#539 id=539 data-nosnippet>539</a>                        (<span class="string">"id"</span>, string(<span class="macro">format!</span>(<span class="string">"{id}/loop-{i}"</span>))),
-<a href=#540 id=540 data-nosnippet>540</a>                        (<span class="string">"nurbs_entities"</span>, entities),
-<a href=#541 id=541 data-nosnippet>541</a>                    ]);
-<a href=#542 id=542 data-nosnippet>542</a>                    <span class="kw">crate</span>::curved_skeleton::profile_loop(<span class="kw-2">&amp;</span>contour)
-<a href=#543 id=543 data-nosnippet>543</a>                })
-<a href=#544 id=544 data-nosnippet>544</a>                .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
-<a href=#545 id=545 data-nosnippet>545</a>            history.push(Feature {
-<a href=#546 id=546 data-nosnippet>546</a>                id,
-<a href=#547 id=547 data-nosnippet>547</a>                add,
-<a href=#548 id=548 data-nosnippet>548</a>                z: [lo, hi],
-<a href=#549 id=549 data-nosnippet>549</a>                loops,
-<a href=#550 id=550 data-nosnippet>550</a>                selected,
-<a href=#551 id=551 data-nosnippet>551</a>            });
-<a href=#552 id=552 data-nosnippet>552</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(());
-<a href=#553 id=553 data-nosnippet>553</a>        }
-<a href=#554 id=554 data-nosnippet>554</a>        <span class="kw">if </span>f.field(<span class="string">"profiles"</span>)
-<a href=#555 id=555 data-nosnippet>555</a>            .is_ok_and(|p| p.field(<span class="string">"type"</span>).and_then(Json::text) != <span class="prelude-val">Ok</span>(<span class="string">"all"</span>))
-<a href=#556 id=556 data-nosnippet>556</a>        {
-<a href=#557 id=557 data-nosnippet>557</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"expected all profiles"</span>);
-<a href=#558 id=558 data-nosnippet>558</a>        }
-<a href=#559 id=559 data-nosnippet>559</a>        <span class="kw">let </span>[curves] = curves.try_into().map_err(|<span class="kw">_</span>| <span class="string">"expected a single profile"</span>)<span class="question-mark">?</span>;
-<a href=#560 id=560 data-nosnippet>560</a>        <span class="kw">let </span><span class="kw-2">mut </span>contour = object([(<span class="string">"id"</span>, string(<span class="kw-2">&amp;</span>id)), (<span class="string">"nurbs_entities"</span>, curves)]);
-<a href=#561 id=561 data-nosnippet>561</a>        <span class="kw">let </span>op = f.field(<span class="string">"operation"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">?</span>;
-<a href=#562 id=562 data-nosnippet>562</a>        <span class="kw">if </span>op == <span class="string">"new_body" </span>{
-<a href=#563 id=563 data-nosnippet>563</a>            <span class="kw">if </span><span class="self">self</span>.base.is_some() || !lo.is_zero() {
-<a href=#564 id=564 data-nosnippet>564</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"expected one stock starting at z=0"</span>);
-<a href=#565 id=565 data-nosnippet>565</a>            }
-<a href=#566 id=566 data-nosnippet>566</a>            <span class="self">self</span>.base = <span class="prelude-val">Some</span>((id, contour, hi));
-<a href=#567 id=567 data-nosnippet>567</a>        } <span class="kw">else </span>{
-<a href=#568 id=568 data-nosnippet>568</a>            <span class="kw">let </span>(<span class="kw">_</span>, <span class="kw">_</span>, h) = <span class="self">self</span>.base.as_ref().ok_or(<span class="string">"missing stock"</span>)<span class="question-mark">?</span>;
-<a href=#569 id=569 data-nosnippet>569</a>            <span class="kw">let </span>material = <span class="kw">match </span>op {
-<a href=#570 id=570 data-nosnippet>570</a>                <span class="string">"join" </span><span class="kw">if </span><span class="kw-2">&amp;</span>lo == h =&gt; <span class="string">"add"</span>,
-<a href=#571 id=571 data-nosnippet>571</a>                <span class="string">"cut" </span><span class="kw">if </span>!lo.is_negative() &amp;&amp; (<span class="kw-2">&amp;</span>hi &lt;= h || lo.is_zero()) =&gt; <span class="string">"remove"</span>,
-<a href=#572 id=572 data-nosnippet>572</a>                <span class="kw">_ </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"unsupported material operation or height interval"</span>),
-<a href=#573 id=573 data-nosnippet>573</a>            };
-<a href=#574 id=574 data-nosnippet>574</a>            <span class="kw">let </span>o = fields(<span class="kw-2">&amp;mut </span>contour)<span class="question-mark">?</span>;
-<a href=#575 id=575 data-nosnippet>575</a>            o.insert(<span class="string">"operation_id"</span>.into(), string(id));
-<a href=#576 id=576 data-nosnippet>576</a>            o.insert(<span class="string">"operation"</span>.into(), string(material));
-<a href=#577 id=577 data-nosnippet>577</a>            o.insert(
-<a href=#578 id=578 data-nosnippet>578</a>                <span class="string">"z_interval_mm"</span>.into(),
-<a href=#579 id=579 data-nosnippet>579</a>                Json::Array(<span class="macro">vec!</span>[decimals(<span class="kw-2">&amp;</span>lo)<span class="question-mark">?</span>, decimals(<span class="kw-2">&amp;</span>hi)<span class="question-mark">?</span>]),
-<a href=#580 id=580 data-nosnippet>580</a>            );
-<a href=#581 id=581 data-nosnippet>581</a>            <span class="self">self</span>.ops.push(contour);
-<a href=#582 id=582 data-nosnippet>582</a>        }
-<a href=#583 id=583 data-nosnippet>583</a>        <span class="prelude-val">Ok</span>(())
-<a href=#584 id=584 data-nosnippet>584</a>    }
-<a href=#585 id=585 data-nosnippet>585</a>}
-<a href=#586 id=586 data-nosnippet>586</a><span class="doccomment">/// Translate a complete export or its script. Diagnostics are accumulated
-<a href=#587 id=587 data-nosnippet>587</a>/// before returning, with no partial recipe on refusal.
-<a href=#588 id=588 data-nosnippet>588</a></span><span class="kw">pub fn </span>timeline_recipe(input: <span class="kw-2">&amp;</span>Json) -&gt; std::result::Result&lt;Json, String&gt; {
-<a href=#589 id=589 data-nosnippet>589</a>    <span class="kw">let </span>timeline = read(input, <span class="bool-val">false</span>)<span class="question-mark">?</span>;
-<a href=#590 id=590 data-nosnippet>590</a>    <span class="kw">let </span>(id, outer, h) = timeline.base.unwrap();
-<a href=#591 id=591 data-nosnippet>591</a>    <span class="prelude-val">Ok</span>(object([
-<a href=#592 id=592 data-nosnippet>592</a>        (<span class="string">"family"</span>, string(<span class="string">"sketch_layers_v2"</span>)),
-<a href=#593 id=593 data-nosnippet>593</a>        (<span class="string">"base_operation_id"</span>, string(id)),
-<a href=#594 id=594 data-nosnippet>594</a>        (<span class="string">"height_mm"</span>, decimals(<span class="kw-2">&amp;</span>h)<span class="question-mark">?</span>),
-<a href=#595 id=595 data-nosnippet>595</a>        (<span class="string">"outer"</span>, outer),
-<a href=#596 id=596 data-nosnippet>596</a>        (<span class="string">"operations"</span>, Json::Array(timeline.ops)),
-<a href=#597 id=597 data-nosnippet>597</a>    ]))
-<a href=#598 id=598 data-nosnippet>598</a>}
-<a href=#599 id=599 data-nosnippet>599</a>
-<a href=#600 id=600 data-nosnippet>600</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>ordered(input: <span class="kw-2">&amp;</span>Json) -&gt; std::result::Result&lt;Vec&lt;Feature&gt;, String&gt; {
-<a href=#601 id=601 data-nosnippet>601</a>    <span class="prelude-val">Ok</span>(read(input, <span class="bool-val">true</span>)<span class="question-mark">?</span>.ordered.unwrap())
-<a href=#602 id=602 data-nosnippet>602</a>}
-<a href=#603 id=603 data-nosnippet>603</a><span class="kw">fn </span>read(input: <span class="kw-2">&amp;</span>Json, ordered: bool) -&gt; std::result::Result&lt;Timeline&lt;<span class="lifetime">'_</span>&gt;, String&gt; {
-<a href=#604 id=604 data-nosnippet>604</a>    <span class="kw">let </span><span class="kw-2">mut </span>errors = <span class="macro">vec!</span>[];
-<a href=#605 id=605 data-nosnippet>605</a>    <span class="kw">if let </span><span class="prelude-val">Ok</span>(omitted) = input.field(<span class="string">"omitted"</span>) {
-<a href=#606 id=606 data-nosnippet>606</a>        <span class="kw">for </span>item <span class="kw">in </span>omitted.items()<span class="question-mark">? </span>{
-<a href=#607 id=607 data-nosnippet>607</a>            <span class="kw">if </span>item.text() != <span class="prelude-val">Ok</span>(<span class="string">"the Home view"</span>) {
-<a href=#608 id=608 data-nosnippet>608</a>                errors.push(<span class="macro">format!</span>(<span class="string">"omitted {item}"</span>))
-<a href=#609 id=609 data-nosnippet>609</a>            }
-<a href=#610 id=610 data-nosnippet>610</a>        }
-<a href=#611 id=611 data-nosnippet>611</a>    }
-<a href=#612 id=612 data-nosnippet>612</a>    <span class="kw">let </span>script = input.field(<span class="string">"script"</span>).unwrap_or(input);
-<a href=#613 id=613 data-nosnippet>613</a>    <span class="kw">let </span>commands = script.field(<span class="string">"commands"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">?</span>;
-<a href=#614 id=614 data-nosnippet>614</a>    <span class="kw">if let </span><span class="prelude-val">Ok</span>(n) = input.field(<span class="string">"steps"</span>) {
-<a href=#615 id=615 data-nosnippet>615</a>        <span class="kw">if </span>n.number::&lt;usize&gt;()<span class="question-mark">? </span>!= commands.len() {
-<a href=#616 id=616 data-nosnippet>616</a>            errors.push(<span class="string">"inconsistent step count"</span>.into())
-<a href=#617 id=617 data-nosnippet>617</a>        }
-<a href=#618 id=618 data-nosnippet>618</a>    }
-<a href=#619 id=619 data-nosnippet>619</a>    <span class="kw">let </span><span class="kw-2">mut </span>timeline = Timeline {
-<a href=#620 id=620 data-nosnippet>620</a>        ordered: ordered.then(Vec::new),
-<a href=#621 id=621 data-nosnippet>621</a>        ..Timeline::default()
-<a href=#622 id=622 data-nosnippet>622</a>    };
-<a href=#623 id=623 data-nosnippet>623</a>    <span class="kw">for </span>(i, c) <span class="kw">in </span>commands.iter().enumerate() {
-<a href=#624 id=624 data-nosnippet>624</a>        <span class="kw">if let </span><span class="prelude-val">Err</span>(e) = timeline.add(c) {
-<a href=#625 id=625 data-nosnippet>625</a>            <span class="kw">let </span>label = c
-<a href=#626 id=626 data-nosnippet>626</a>                .field(<span class="string">"params"</span>)
-<a href=#627 id=627 data-nosnippet>627</a>                .and_then(|p| p.field(<span class="string">"feature"</span>))
-<a href=#628 id=628 data-nosnippet>628</a>                .map(|f| {
-<a href=#629 id=629 data-nosnippet>629</a>                    [<span class="string">"id"</span>, <span class="string">"type"</span>, <span class="string">"name"</span>]
-<a href=#630 id=630 data-nosnippet>630</a>                        .iter()
-<a href=#631 id=631 data-nosnippet>631</a>                        .filter_map(|k| f.field(k).ok())
-<a href=#632 id=632 data-nosnippet>632</a>                        .map(Json::to_string)
-<a href=#633 id=633 data-nosnippet>633</a>                        .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;()
-<a href=#634 id=634 data-nosnippet>634</a>                        .join(<span class="string">" "</span>)
-<a href=#635 id=635 data-nosnippet>635</a>                })
-<a href=#636 id=636 data-nosnippet>636</a>                .unwrap_or_else(|<span class="kw">_</span>| c.field(<span class="string">"command"</span>).map(Json::to_string).unwrap_or_default());
-<a href=#637 id=637 data-nosnippet>637</a>            errors.push(<span class="macro">format!</span>(<span class="string">"step {} {label}: {e}"</span>, i + <span class="number">1</span>))
-<a href=#638 id=638 data-nosnippet>638</a>        }
-<a href=#639 id=639 data-nosnippet>639</a>    }
-<a href=#640 id=640 data-nosnippet>640</a>    <span class="kw">if </span>timeline.base.is_none() &amp;&amp; timeline.ordered.as_ref().is_none_or(Vec::is_empty) {
-<a href=#641 id=641 data-nosnippet>641</a>        errors.push(<span class="string">"no supported stock"</span>.into())
-<a href=#642 id=642 data-nosnippet>642</a>    }
-<a href=#643 id=643 data-nosnippet>643</a>    <span class="kw">if </span>!errors.is_empty() {
-<a href=#644 id=644 data-nosnippet>644</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(errors.join(<span class="string">"\n"</span>));
-<a href=#645 id=645 data-nosnippet>645</a>    }
-<a href=#646 id=646 data-nosnippet>646</a>    <span class="prelude-val">Ok</span>(timeline)
-<a href=#647 id=647 data-nosnippet>647</a>}
+<a href=#527 id=527 data-nosnippet>527</a>        <span class="comment">// A named initial stock may repeat the resolved identity in
+<a href=#528 id=528 data-nosnippet>528</a>        // a timeline exported by the host. Share the strict bridge
+<a href=#529 id=529 data-nosnippet>529</a>        // reader, including its release and name equality checks.
+<a href=#530 id=530 data-nosnippet>530</a>        </span><span class="kw">if let </span><span class="prelude-val">Ok</span>(names) = f.field(<span class="string">"requested_body_names"</span>) {
+<a href=#531 id=531 data-nosnippet>531</a>            <span class="kw">crate</span>::solidcraft_bridge::validate_history_metadata(script)<span class="question-mark">?</span>;
+<a href=#532 id=532 data-nosnippet>532</a>            <span class="kw">if </span>f.field(<span class="string">"operation"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">? </span>!= <span class="string">"new_body"
+<a href=#533 id=533 data-nosnippet>533</a>                </span>|| !<span class="macro">matches!</span>(names.items()<span class="question-mark">?</span>,[name] <span class="kw">if </span>!name.text()<span class="question-mark">?</span>.trim().is_empty())
+<a href=#534 id=534 data-nosnippet>534</a>            {
+<a href=#535 id=535 data-nosnippet>535</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"expected one unambiguous initial stock name"</span>);
+<a href=#536 id=536 data-nosnippet>536</a>            }
+<a href=#537 id=537 data-nosnippet>537</a>        }
+<a href=#538 id=538 data-nosnippet>538</a>        <span class="kw">let </span>source = <span class="kw">crate</span>::solidcraft_bridge::extrusion_fields(script, f)<span class="question-mark">?</span>;
+<a href=#539 id=539 data-nosnippet>539</a>        <span class="kw">let </span>(curves, lo, hi, selected) = profile(<span class="kw-2">&amp;</span>source, <span class="kw-2">&amp;</span>id, <span class="kw-2">&amp;</span><span class="self">self</span>.sketches)<span class="question-mark">?</span>;
+<a href=#540 id=540 data-nosnippet>540</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(history) = <span class="self">self</span>.ordered.as_mut() {
+<a href=#541 id=541 data-nosnippet>541</a>            <span class="kw">let </span>add = <span class="kw">match </span>(history.is_empty(), f.field(<span class="string">"operation"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">?</span>) {
+<a href=#542 id=542 data-nosnippet>542</a>                (<span class="bool-val">true</span>, <span class="string">"new_body"</span>) | (<span class="bool-val">false</span>, <span class="string">"join"</span>) =&gt; <span class="bool-val">true</span>,
+<a href=#543 id=543 data-nosnippet>543</a>                (<span class="bool-val">false</span>, <span class="string">"cut"</span>) =&gt; <span class="bool-val">false</span>,
+<a href=#544 id=544 data-nosnippet>544</a>                <span class="kw">_ </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"expected one initial stock, then joins or cuts"</span>),
+<a href=#545 id=545 data-nosnippet>545</a>            };
+<a href=#546 id=546 data-nosnippet>546</a>            <span class="kw">let </span>loops = curves
+<a href=#547 id=547 data-nosnippet>547</a>                .into_iter()
+<a href=#548 id=548 data-nosnippet>548</a>                .enumerate()
+<a href=#549 id=549 data-nosnippet>549</a>                .map(|(i, entities)| {
+<a href=#550 id=550 data-nosnippet>550</a>                    <span class="kw">let </span>contour = object([
+<a href=#551 id=551 data-nosnippet>551</a>                        (<span class="string">"id"</span>, string(<span class="macro">format!</span>(<span class="string">"{id}/loop-{i}"</span>))),
+<a href=#552 id=552 data-nosnippet>552</a>                        (<span class="string">"nurbs_entities"</span>, entities),
+<a href=#553 id=553 data-nosnippet>553</a>                    ]);
+<a href=#554 id=554 data-nosnippet>554</a>                    <span class="kw">crate</span>::curved_skeleton::profile_loop(<span class="kw-2">&amp;</span>contour)
+<a href=#555 id=555 data-nosnippet>555</a>                })
+<a href=#556 id=556 data-nosnippet>556</a>                .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
+<a href=#557 id=557 data-nosnippet>557</a>            history.push(Feature {
+<a href=#558 id=558 data-nosnippet>558</a>                id,
+<a href=#559 id=559 data-nosnippet>559</a>                add,
+<a href=#560 id=560 data-nosnippet>560</a>                z: [lo, hi],
+<a href=#561 id=561 data-nosnippet>561</a>                loops,
+<a href=#562 id=562 data-nosnippet>562</a>                selected,
+<a href=#563 id=563 data-nosnippet>563</a>            });
+<a href=#564 id=564 data-nosnippet>564</a>            <span class="kw">return </span><span class="prelude-val">Ok</span>(());
+<a href=#565 id=565 data-nosnippet>565</a>        }
+<a href=#566 id=566 data-nosnippet>566</a>        <span class="kw">if </span>f.field(<span class="string">"profiles"</span>)
+<a href=#567 id=567 data-nosnippet>567</a>            .is_ok_and(|p| p.field(<span class="string">"type"</span>).and_then(Json::text) != <span class="prelude-val">Ok</span>(<span class="string">"all"</span>))
+<a href=#568 id=568 data-nosnippet>568</a>        {
+<a href=#569 id=569 data-nosnippet>569</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"expected all profiles"</span>);
+<a href=#570 id=570 data-nosnippet>570</a>        }
+<a href=#571 id=571 data-nosnippet>571</a>        <span class="kw">let </span>[curves] = curves.try_into().map_err(|<span class="kw">_</span>| <span class="string">"expected a single profile"</span>)<span class="question-mark">?</span>;
+<a href=#572 id=572 data-nosnippet>572</a>        <span class="kw">let </span><span class="kw-2">mut </span>contour = object([(<span class="string">"id"</span>, string(<span class="kw-2">&amp;</span>id)), (<span class="string">"nurbs_entities"</span>, curves)]);
+<a href=#573 id=573 data-nosnippet>573</a>        <span class="kw">let </span>op = f.field(<span class="string">"operation"</span>)<span class="question-mark">?</span>.text()<span class="question-mark">?</span>;
+<a href=#574 id=574 data-nosnippet>574</a>        <span class="kw">if </span>op == <span class="string">"new_body" </span>{
+<a href=#575 id=575 data-nosnippet>575</a>            <span class="kw">if </span><span class="self">self</span>.base.is_some() || !lo.is_zero() {
+<a href=#576 id=576 data-nosnippet>576</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"expected one stock starting at z=0"</span>);
+<a href=#577 id=577 data-nosnippet>577</a>            }
+<a href=#578 id=578 data-nosnippet>578</a>            <span class="self">self</span>.base = <span class="prelude-val">Some</span>((id, contour, hi));
+<a href=#579 id=579 data-nosnippet>579</a>        } <span class="kw">else </span>{
+<a href=#580 id=580 data-nosnippet>580</a>            <span class="kw">let </span>(<span class="kw">_</span>, <span class="kw">_</span>, h) = <span class="self">self</span>.base.as_ref().ok_or(<span class="string">"missing stock"</span>)<span class="question-mark">?</span>;
+<a href=#581 id=581 data-nosnippet>581</a>            <span class="kw">let </span>material = <span class="kw">match </span>op {
+<a href=#582 id=582 data-nosnippet>582</a>                <span class="string">"join" </span><span class="kw">if </span><span class="kw-2">&amp;</span>lo == h =&gt; <span class="string">"add"</span>,
+<a href=#583 id=583 data-nosnippet>583</a>                <span class="string">"cut" </span><span class="kw">if </span>!lo.is_negative() &amp;&amp; (<span class="kw-2">&amp;</span>hi &lt;= h || lo.is_zero()) =&gt; <span class="string">"remove"</span>,
+<a href=#584 id=584 data-nosnippet>584</a>                <span class="kw">_ </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"unsupported material operation or height interval"</span>),
+<a href=#585 id=585 data-nosnippet>585</a>            };
+<a href=#586 id=586 data-nosnippet>586</a>            <span class="kw">let </span>o = fields(<span class="kw-2">&amp;mut </span>contour)<span class="question-mark">?</span>;
+<a href=#587 id=587 data-nosnippet>587</a>            o.insert(<span class="string">"operation_id"</span>.into(), string(id));
+<a href=#588 id=588 data-nosnippet>588</a>            o.insert(<span class="string">"operation"</span>.into(), string(material));
+<a href=#589 id=589 data-nosnippet>589</a>            o.insert(
+<a href=#590 id=590 data-nosnippet>590</a>                <span class="string">"z_interval_mm"</span>.into(),
+<a href=#591 id=591 data-nosnippet>591</a>                Json::Array(<span class="macro">vec!</span>[decimals(<span class="kw-2">&amp;</span>lo)<span class="question-mark">?</span>, decimals(<span class="kw-2">&amp;</span>hi)<span class="question-mark">?</span>]),
+<a href=#592 id=592 data-nosnippet>592</a>            );
+<a href=#593 id=593 data-nosnippet>593</a>            <span class="self">self</span>.ops.push(contour);
+<a href=#594 id=594 data-nosnippet>594</a>        }
+<a href=#595 id=595 data-nosnippet>595</a>        <span class="prelude-val">Ok</span>(())
+<a href=#596 id=596 data-nosnippet>596</a>    }
+<a href=#597 id=597 data-nosnippet>597</a>}
+<a href=#598 id=598 data-nosnippet>598</a><span class="doccomment">/// Translate a complete export or its script. Diagnostics are accumulated
+<a href=#599 id=599 data-nosnippet>599</a>/// before returning, with no partial recipe on refusal.
+<a href=#600 id=600 data-nosnippet>600</a></span><span class="kw">pub fn </span>timeline_recipe(input: <span class="kw-2">&amp;</span>Json) -&gt; std::result::Result&lt;Json, String&gt; {
+<a href=#601 id=601 data-nosnippet>601</a>    <span class="kw">let </span>timeline = read(input, <span class="bool-val">false</span>)<span class="question-mark">?</span>;
+<a href=#602 id=602 data-nosnippet>602</a>    <span class="kw">let </span>(id, outer, h) = timeline.base.unwrap();
+<a href=#603 id=603 data-nosnippet>603</a>    <span class="prelude-val">Ok</span>(object([
+<a href=#604 id=604 data-nosnippet>604</a>        (<span class="string">"family"</span>, string(<span class="string">"sketch_layers_v2"</span>)),
+<a href=#605 id=605 data-nosnippet>605</a>        (<span class="string">"base_operation_id"</span>, string(id)),
+<a href=#606 id=606 data-nosnippet>606</a>        (<span class="string">"height_mm"</span>, decimals(<span class="kw-2">&amp;</span>h)<span class="question-mark">?</span>),
+<a href=#607 id=607 data-nosnippet>607</a>        (<span class="string">"outer"</span>, outer),
+<a href=#608 id=608 data-nosnippet>608</a>        (<span class="string">"operations"</span>, Json::Array(timeline.ops)),
+<a href=#609 id=609 data-nosnippet>609</a>    ]))
+<a href=#610 id=610 data-nosnippet>610</a>}
+<a href=#611 id=611 data-nosnippet>611</a>
+<a href=#612 id=612 data-nosnippet>612</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>ordered(input: <span class="kw-2">&amp;</span>Json) -&gt; std::result::Result&lt;Vec&lt;Feature&gt;, String&gt; {
+<a href=#613 id=613 data-nosnippet>613</a>    <span class="prelude-val">Ok</span>(read(input, <span class="bool-val">true</span>)<span class="question-mark">?</span>.ordered.unwrap())
+<a href=#614 id=614 data-nosnippet>614</a>}
+<a href=#615 id=615 data-nosnippet>615</a><span class="kw">fn </span>read(input: <span class="kw-2">&amp;</span>Json, ordered: bool) -&gt; std::result::Result&lt;Timeline&lt;<span class="lifetime">'_</span>&gt;, String&gt; {
+<a href=#616 id=616 data-nosnippet>616</a>    <span class="kw">let </span><span class="kw-2">mut </span>errors = <span class="macro">vec!</span>[];
+<a href=#617 id=617 data-nosnippet>617</a>    <span class="kw">if let </span><span class="prelude-val">Ok</span>(omitted) = input.field(<span class="string">"omitted"</span>) {
+<a href=#618 id=618 data-nosnippet>618</a>        <span class="kw">for </span>item <span class="kw">in </span>omitted.items()<span class="question-mark">? </span>{
+<a href=#619 id=619 data-nosnippet>619</a>            <span class="kw">if </span>item.text() != <span class="prelude-val">Ok</span>(<span class="string">"the Home view"</span>) {
+<a href=#620 id=620 data-nosnippet>620</a>                errors.push(<span class="macro">format!</span>(<span class="string">"omitted {item}"</span>))
+<a href=#621 id=621 data-nosnippet>621</a>            }
+<a href=#622 id=622 data-nosnippet>622</a>        }
+<a href=#623 id=623 data-nosnippet>623</a>    }
+<a href=#624 id=624 data-nosnippet>624</a>    <span class="kw">let </span>script = input.field(<span class="string">"script"</span>).unwrap_or(input);
+<a href=#625 id=625 data-nosnippet>625</a>    <span class="kw">let </span>commands = script.field(<span class="string">"commands"</span>)<span class="question-mark">?</span>.items()<span class="question-mark">?</span>;
+<a href=#626 id=626 data-nosnippet>626</a>    <span class="kw">if let </span><span class="prelude-val">Ok</span>(n) = input.field(<span class="string">"steps"</span>) {
+<a href=#627 id=627 data-nosnippet>627</a>        <span class="kw">if </span>n.number::&lt;usize&gt;()<span class="question-mark">? </span>!= commands.len() {
+<a href=#628 id=628 data-nosnippet>628</a>            errors.push(<span class="string">"inconsistent step count"</span>.into())
+<a href=#629 id=629 data-nosnippet>629</a>        }
+<a href=#630 id=630 data-nosnippet>630</a>    }
+<a href=#631 id=631 data-nosnippet>631</a>    <span class="kw">let </span><span class="kw-2">mut </span>timeline = Timeline {
+<a href=#632 id=632 data-nosnippet>632</a>        ordered: ordered.then(Vec::new),
+<a href=#633 id=633 data-nosnippet>633</a>        ..Timeline::default()
+<a href=#634 id=634 data-nosnippet>634</a>    };
+<a href=#635 id=635 data-nosnippet>635</a>    <span class="kw">for </span>(i, c) <span class="kw">in </span>commands.iter().enumerate() {
+<a href=#636 id=636 data-nosnippet>636</a>        <span class="kw">if let </span><span class="prelude-val">Err</span>(e) = timeline.add(c, script) {
+<a href=#637 id=637 data-nosnippet>637</a>            <span class="kw">let </span>label = c
+<a href=#638 id=638 data-nosnippet>638</a>                .field(<span class="string">"params"</span>)
+<a href=#639 id=639 data-nosnippet>639</a>                .and_then(|p| p.field(<span class="string">"feature"</span>))
+<a href=#640 id=640 data-nosnippet>640</a>                .map(|f| {
+<a href=#641 id=641 data-nosnippet>641</a>                    [<span class="string">"id"</span>, <span class="string">"type"</span>, <span class="string">"name"</span>]
+<a href=#642 id=642 data-nosnippet>642</a>                        .iter()
+<a href=#643 id=643 data-nosnippet>643</a>                        .filter_map(|k| f.field(k).ok())
+<a href=#644 id=644 data-nosnippet>644</a>                        .map(Json::to_string)
+<a href=#645 id=645 data-nosnippet>645</a>                        .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;()
+<a href=#646 id=646 data-nosnippet>646</a>                        .join(<span class="string">" "</span>)
+<a href=#647 id=647 data-nosnippet>647</a>                })
+<a href=#648 id=648 data-nosnippet>648</a>                .unwrap_or_else(|<span class="kw">_</span>| c.field(<span class="string">"command"</span>).map(Json::to_string).unwrap_or_default());
+<a href=#649 id=649 data-nosnippet>649</a>            errors.push(<span class="macro">format!</span>(<span class="string">"step {} {label}: {e}"</span>, i + <span class="number">1</span>))
+<a href=#650 id=650 data-nosnippet>650</a>        }
+<a href=#651 id=651 data-nosnippet>651</a>    }
+<a href=#652 id=652 data-nosnippet>652</a>    <span class="kw">if </span>timeline.base.is_none() &amp;&amp; timeline.ordered.as_ref().is_none_or(Vec::is_empty) {
+<a href=#653 id=653 data-nosnippet>653</a>        errors.push(<span class="string">"no supported stock"</span>.into())
+<a href=#654 id=654 data-nosnippet>654</a>    }
+<a href=#655 id=655 data-nosnippet>655</a>    <span class="kw">if </span>!errors.is_empty() {
+<a href=#656 id=656 data-nosnippet>656</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(errors.join(<span class="string">"\n"</span>));
+<a href=#657 id=657 data-nosnippet>657</a>    }
+<a href=#658 id=658 data-nosnippet>658</a>    <span class="prelude-val">Ok</span>(timeline)
+<a href=#659 id=659 data-nosnippet>659</a>}
 </code></pre></div></section></main></body></html>

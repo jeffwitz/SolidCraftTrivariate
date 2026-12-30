@@ -37,22 +37,43 @@ pub(crate) fn multiply_polynomial<const N: usize>(
 /// `left` represents `[0, t]` and `right` represents `[t, 1]`, both
 /// reparameterized affinely onto `[0, 1]`.
 pub fn split<const N: usize>(controls: &[[Q; N]], t: &Q) -> (Vec<[Q; N]>, Vec<[Q; N]>) {
+    let s = Q::one() - t;
+    split_by(controls, |a, b| {
+        std::array::from_fn(|k| &a[k] * &s + &b[k] * t)
+    })
+}
+
+pub(super) fn split_by<T: Clone>(controls: &[T], mix: impl Fn(&T, &T) -> T) -> (Vec<T>, Vec<T>) {
     let n = controls.len();
     let mut work = controls.to_vec();
     let mut left = Vec::with_capacity(n);
     let mut right = Vec::with_capacity(n);
-    let s = Q::one() - t;
     left.push(work[0].clone());
     right.push(work[n - 1].clone());
     for level in 1..n {
         for i in 0..n - level {
-            work[i] = std::array::from_fn(|k| &work[i][k] * &s + &work[i + 1][k] * t);
+            work[i] = mix(&work[i], &work[i + 1]);
         }
         left.push(work[0].clone());
         right.push(work[n - 1 - level].clone());
     }
     right.reverse();
     (left, right)
+}
+
+/// Numerical dyadic restriction of a tensor field in homogeneous form.
+/// This shares the tensor order and subdivision triangle used for exact
+/// geometry. It does not provide an outward-rounded certificate.
+pub fn bisect_tensor_f64<const N: usize>(
+    degrees: [usize; 3],
+    controls: &[[f64; N]],
+    axis: usize,
+) -> Result<(Vec<[f64; N]>, Vec<[f64; N]>), &'static str> {
+    super::tensor_subdivision::split(degrees, controls, axis, |row| {
+        Ok(split_by(row, |a, b| {
+            std::array::from_fn(|i| a[i].midpoint(b[i]))
+        }))
+    })
 }
 
 /// Homogeneous value at `t` (de Casteljau).

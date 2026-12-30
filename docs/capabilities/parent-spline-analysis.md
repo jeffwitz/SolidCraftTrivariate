@@ -483,3 +483,41 @@ with a thin neighbor under exact uniaxial compression. Rotate, translate
 and rescale each instance. An additional regression uses a width ratio
 of 2²⁶. These tests exercise numerical equilibrium. They do not establish
 a minimum physical wall thickness or local stress convergence.
+
+## Exterior displacement
+
+The colour plot samples the host skin. Its largest displayed displacement
+can change when the same body is rotated because a different set of
+vertices lies near the maximum. For a solved parent field,
+`Field::exterior_displacement` uses every original exterior region, even
+on an unselected face or across a partial interface. The search excludes
+the internal parts of a parent side. Positions and displacements are in
+millimetres in this library.
+
+Clip each nonempty tangential knot span to the region window. Polar
+evaluation gives the Bernstein controls of the homogeneous displacement
+on that rectangle. With positive weights the displacement at any parameter
+is a convex combination of the projected controls. The largest of their
+norms bounds the norm on the patch in real arithmetic. Each of the four
+corners gives an attained value. Subdivide the patch with the largest
+remaining estimate along the parameter of greater variation. Evaluate the
+best witness again on the original analysis spline. This only uses basis
+values. A singular inverse Jacobian at a declared vertex still prevents a
+stress probe there.
+
+Return the witness, its native address, the largest remaining upper
+estimate and the subdivision count. The relative gap is their difference
+in norm divided by the upper estimate, or zero for a zero field.
+`complete` means this gap is at most the square root of binary64 machine
+epsilon. Keep the remaining estimate across the work and queue limits.
+An invalid interval, nonpositive weight, missing exterior or nonfinite
+field is an error. This computation uses ordinary floating point.
+It does not certify roundoff, convergence, stress or a volume maximum.
+It never changes the analysis spaces or their quadrature.
+
+Exercise rational fields with known interior and clipped maxima, signed
+directions, translations, rescaling and degrees three through eight
+(60 seeded instances). Cross-check extraction on repeated knots against
+the rational basis. Check exhausted budgets, a zero field and refusal of
+degenerate input. The paired engine checks corresponding witnesses on
+a rotated and resized study with a pressure on a bevel.

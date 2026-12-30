@@ -21,6 +21,7 @@ pub struct FaceTrace {
 
 /// A coefficient can depend on several independent vectors at a partial
 /// interface. The first prescribed slots are the support translation slots.
+#[cfg_attr(test, derive(Default))]
 pub struct BoundaryMap {
     pub traces: BTreeMap<usize, FaceTrace>,
     pub prescribed: usize,

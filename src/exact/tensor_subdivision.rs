@@ -10,7 +10,7 @@ pub(crate) fn split_axis_half(
     split(degrees, coefficients, axis, split_bernstein_half)
 }
 
-fn split<T: Clone>(
+pub(super) fn split<T: Clone>(
     degrees: [usize; 3],
     coefficients: &[T],
     axis: usize,

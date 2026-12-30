@@ -2,7 +2,7 @@ mod gram;
 use super::*;
 use gram::Gram;
 type Matrix = [Vector; 3];
-type Basis = [[f64; 2]; MAX_DEGREE + 1];
+pub(super) type Basis = [[f64; 2]; MAX_DEGREE + 1];
 type Point = [f64; 4];
 type Rule = Vec<(Basis, f64)>;
 
@@ -389,6 +389,7 @@ pub(super) fn run(
     let sol = sys.solve_reactions(Audit::default(), Traces::default(), &mut reactions)?;
     Ok((
         Field {
+            skin: extrema::windows(body, s),
             boundary,
             quadrature_orders: orders,
             degrees: s.patches.iter().map(|a| a.degrees).collect(),

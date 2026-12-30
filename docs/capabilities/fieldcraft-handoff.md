@@ -146,3 +146,8 @@ An omitted window and a twisted carrier are negative controls. The paired
 host regression selects a wall and floor shared by two cutters, applies
 distinct pressures on those faces and the opposing return, then moves
 the restraint onto the entire shared wall.
+
+The partner also checks analytic normal directions on the selected
+planes and curved supports before testing the integral cover. A small
+region near an edge cannot belong to both the end and wall of a tool
+merely because it fits the display chord envelope.

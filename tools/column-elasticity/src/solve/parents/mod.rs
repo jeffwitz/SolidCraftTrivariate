@@ -27,6 +27,8 @@ pub use components::Prescription;
 use components::{Map, Transform};
 mod boundary;
 pub use boundary::{BoundaryMap, FaceTrace};
+mod extrema;
+pub use extrema::BoundaryPeak;
 mod geometry;
 mod grid;
 #[cfg(test)]
@@ -130,6 +132,7 @@ pub struct Field {
     coefficients: Vec<Vec<Vector>>,
     knots: Vec<[Vec<f64>; 3]>,
     geometry: Vec<Vec<[f64; 4]>>,
+    skin: Vec<extrema::Window>,
     lame: [f64; 2],
 }
 
@@ -233,11 +236,11 @@ impl Field {
     pub fn knots(&self) -> &[[Vec<f64>; 3]] {
         &self.knots
     }
-    /// Knot values use the right limit except at the upper end.
-    pub fn sample(&self, parent: usize, uvw: Vector) -> Result<Sample> {
-        if self.singular_vertices.contains(&(parent, uvw)) {
-            return Err("stress at an isolated singular vertex is undefined".into());
-        }
+    fn support(
+        &self,
+        parent: usize,
+        uvw: Vector,
+    ) -> Result<(integrate::Span, [integrate::Basis; 3])> {
         let k = self.knots.get(parent).ok_or("unknown parent")?;
         if uvw.iter().any(|u| !(0.0..=1.).contains(u)) {
             return Err("probe outside parent".into());
@@ -248,9 +251,16 @@ impl Field {
             k[a].partition_point(|x| *x <= uvw[a]).min(shape[a]) - d[a] - 1
         });
         let span = integrate::Span::new(shape, d, start, &self.geometry[parent]);
-        let s = span.sample(std::array::from_fn(|a| {
-            integrate::basis(&k[a], d[a], start[a], uvw[a])
-        }))?;
+        let basis = std::array::from_fn(|a| integrate::basis(&k[a], d[a], start[a], uvw[a]));
+        Ok((span, basis))
+    }
+    /// Knot values use the right limit except at the upper end.
+    pub fn sample(&self, parent: usize, uvw: Vector) -> Result<Sample> {
+        if self.singular_vertices.contains(&(parent, uvw)) {
+            return Err("stress at an isolated singular vertex is undefined".into());
+        }
+        let (span, basis) = self.support(parent, uvw)?;
+        let s = span.sample(basis)?;
         let mut displacement = [0.; 3];
         let mut grad = [[0.; 3]; 3];
         for (i, id) in span.ids.into_iter().enumerate() {

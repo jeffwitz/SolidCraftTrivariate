@@ -1,5 +1,31 @@
 # Project status
 
+**30 December 2026 · Capability · Integration freeze.**
+The owner requested full T3 and paired T4 before any merge. The workflow
+checks [FieldCraft PR 6](https://github.com/jeffwitz/fieldcraft/pull/6)
+at `5e93047404242cf53c94723462db5d8f4a98e6ee` against the exact
+[PR 387](https://github.com/jeffwitz/SolidCraftTrivariate/pull/387)
+candidate. The standalone host pins the production code at
+`2098fd0c94568d614c6f4496de314cdf64f0d7bd`. The integration change
+only sets the paired revision and records this status. T4 requires
+a complete T3 verdict on the same attempt. Refer to the Actions run on
+the PR head for both outcomes. Keep both drafts for owner review.
+
+The [operator audit](capabilities/finish-routing.md) reviewed 267 changes.
+All 37 initial public histories replayed on the default route, including
+the three meeting bevels with no extra vertex cut. The native solver
+passed 57 library and 11 integration tests locally. These engineering
+checks do not establish coverage of arbitrary models. The independent
+review still reports refusals of successive finishes with non-rational
+support normals, ineffective reentrant-edge grading on finished solids,
+and combination cuts with crossing tools.
+
+Only validation fixes are in scope until the owner reviews both results.
+After an approved merge, start from main with bounded normals for successive
+finishes, then reentrant grading and a shared layer construction for removal.
+Review operator retirement only after checking replacement coverage.
+No additional result viewer work, deletion or merge is authorised here.
+
 **30 December 2026 · Capability · Terminal edge selection across hosts.**
 The owner requested an [audit of existing operators](capabilities/finish-routing.md),
 recovery of outstanding selections, default use in SolidCraft and FieldCraft,

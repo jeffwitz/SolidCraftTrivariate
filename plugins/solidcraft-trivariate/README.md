@@ -218,6 +218,23 @@ and dimensions used for qualification.
 
 [Bracket edge treatment by axial knot insertion](../../docs/results/bracket-edge-knot-insertion.md)
 
+### Review bounded intersections
+
+In **Volumes IGA**, enable **Review bounded intersections** for a
+separate export of the sharp timeline with its local contact movements.
+The programmatic call is `snapshot-timeline` with
+`{"review_contacts":true}`. Leave both strict build options off.
+The default stays strict about displaced contacts.
+
+A result with moved intersections includes `review.body.json`,
+`review.step`, `review.contacts.txt` and `review.timeline.json`.
+All four may have the suffix `.gz`. Use the filenames returned by this
+invocation. The panel reports how many contacts moved. The reply gives
+their local section axes and the largest squared motion bound in mm².
+Read the [evidence and scope](../../docs/capabilities/solidcraft-column-timeline.md#explicit-review-of-displaced-intersections)
+before reusing a result. The ordinary filenames still apply when there
+is no movement. Keep the saved `.sc` for edits and for FieldCraft.
+
 ### Building volumes with terminal edge treatments
 
 Save the design with its construction history. In **Model**, choose

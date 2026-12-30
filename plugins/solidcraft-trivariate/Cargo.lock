@@ -411,6 +411,7 @@ version = "0.6.29"
 dependencies = [
  "ed25519-dalek",
  "flate2",
+ "num-rational",
  "serde_json",
  "solidcraft-trivariate",
  "wit-bindgen",

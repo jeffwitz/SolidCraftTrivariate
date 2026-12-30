@@ -1,5 +1,11 @@
 # General edge path: resumption guide
 
+30 December · Capability. [Review bounded intersections](../capabilities/solidcraft-column-timeline.md#explicit-review-of-displaced-intersections)
+on the current timeline. Use the evidence and source returned together.
+Ordinary strict snapshots keep their existing behavior. A height
+transition is still an independent offline check.
+
+
 30 December · Capability. [Layout replay](../capabilities/section-layout-predicates.md)
 compares both primary decisions and recovered transition bodies. Use a
 fresh candidate build against the previous review before changing the planner.

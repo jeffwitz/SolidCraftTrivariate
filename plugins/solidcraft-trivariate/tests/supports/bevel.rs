@@ -1,5 +1,5 @@
 //! Exercise the real plugin export boundary on a SolidCraft timeline.
-use super::placed_candidate;
+use super::{Candidate, placed_candidate};
 const ACTIVE: &str =
     include_str!("../../../../tests/regressions/edge_layers/on_bevel_join_ring.export.json");
 const TERMINAL: &str =
@@ -8,7 +8,13 @@ const TERMINAL: &str =
 #[test]
 fn the_bevel_enclosure_and_scope_reach_the_companion_export() {
     for (raw, bound) in [(ACTIVE, Some("1/1000000")), (TERMINAL, None)] {
-        let (info, net, step) = placed_candidate(raw).unwrap();
+        let Candidate {
+            info,
+            net,
+            step,
+            evidence,
+        } = placed_candidate(raw, false).unwrap();
+        assert!(evidence.is_none());
         assert_eq!(info["analysis_copy"], true);
         assert_eq!(info["cad_operand_updated"], false);
         assert_eq!(info["finish_route"], "edge_layers");
@@ -23,5 +29,5 @@ fn the_bevel_enclosure_and_scope_reach_the_companion_export() {
     }
     let stale = ACTIVE.replace("F3:blend", "F1:blend");
     assert_ne!(stale, ACTIVE);
-    assert!(placed_candidate(&stale).is_err());
+    assert!(placed_candidate(&stale, false).is_err());
 }

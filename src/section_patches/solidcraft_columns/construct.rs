@@ -4,7 +4,7 @@ use super::*;
 use crate::{
     nurbs_body::WideNurbsBody,
     section_patches::{
-        columns::placed_cells_wide,
+        columns::{placed_cells_wide, Contact},
         floor_history::{FirstPass, FloorRound},
         SimpleVertex,
     },
@@ -249,6 +249,23 @@ impl Construction {
         Ok(self.place()?.body)
     }
     pub fn place(self) -> std::result::Result<Placement, String> {
+        self.place_recording(None)
+    }
+
+    /// The caller must expose all intersection records alongside the
+    /// candidate, with the original history. Their planar coordinates
+    /// are physical millimetres in the columns' right-handed frame.
+    /// No overlay with a second approximation or edge finish is implied.
+    pub fn review_contacts(self) -> std::result::Result<(Placement, Vec<Contact>), String> {
+        let mut records = Vec::new();
+        let placement = self.place_recording(Some(&mut records))?;
+        Ok((placement, records))
+    }
+
+    fn place_recording(
+        self,
+        evidence: Option<&mut Vec<Contact>>,
+    ) -> std::result::Result<Placement, String> {
         match self {
             Self::Spatial(part) => Ok(Placement {
                 body: part.body,
@@ -270,7 +287,11 @@ impl Construction {
                 let (cell, contacts) =
                     placed_cells_wide(&source, None).map_err(|e| e.to_string())?;
                 if !contacts.is_empty() {
-                    return Err("host review requires undisplaced contacts".into());
+                    let detail = evidence.ok_or("host review requires undisplaced contacts")?;
+                    if finish.is_some() || cell.profile_bound_mm.is_some() {
+                        return Err("a moved intersection with a finish or an enclosed profile needs a joint bound".into());
+                    }
+                    *detail = contacts;
                 }
                 Placement::columns(cell.body, frame, finish.as_ref())
             }

@@ -35,6 +35,29 @@ class PairedDesign(unittest.TestCase):
         self.assertTrue(guest["permissions"]["files"][0]["write"])
         self.assertFalse(guest["entries"][0]["input_schema"]["properties"]["new_study"]["default"])
 
+    def test_contact_review_is_opt_in_on_the_design_button_only(self):
+        manifest = ROOT / "plugins/solidcraft-trivariate/plugin.json"
+
+        def properties(data):
+            entry = next(
+                row for row in data["runtime"]["entries"]
+                if row["name"] == "snapshot-timeline"
+            )
+            return entry["input_schema"]["properties"]
+
+        standard, build, launch, previous = (json.loads(manifest.read_text()) for _ in range(4))
+        self.assertEqual(properties(standard)["review_contacts"]["type"], "boolean")
+        design_ribbon(build)
+        self.assertEqual(set(properties(build)), {"review_contacts"})
+        self.assertIs(properties(build)["review_contacts"]["default"], False)
+        self.assertEqual(build["runtime"]["limits"], standard["runtime"]["limits"])
+        fieldcraft_ribbon(launch)
+        self.assertEqual(set(properties(launch)), {"new_study"})
+        # Packaging an earlier guest must not invent an unsupported switch.
+        del properties(previous)["review_contacts"]
+        design_ribbon(previous)
+        self.assertEqual(properties(previous), {})
+
     def test_paired_folders_cannot_overlap(self):
         with tempfile.TemporaryDirectory() as folder:
             profile = Path(folder)

@@ -231,8 +231,22 @@ fn geometry_summary(result: &serde_json::Value) -> [(&'static str, String); 6] {
         (Some(_), Some(b)) => format!("≤ {b} mm"),
         (Some(_), None) => label("Non déclarée", "None declared").to_owned(),
     };
-    let (source, files) = if let Some(n) = result["displaced_contacts"].as_u64().filter(|n| *n > 0)
-    {
+    let (source, files) = if result["construction"] == "column_transition" {
+        let n = result["displaced_contacts"].as_u64().unwrap_or_default();
+        let topic = label(
+            "Transition expérimentale · points déplacés",
+            "Experimental transition · moved points",
+        );
+        let archive = if result["compression"] == "gzip" {
+            " (.gz)"
+        } else {
+            ""
+        };
+        (
+            format!("{topic} · {n}"),
+            format!("transition.* + TSV + TXT{archive}"),
+        )
+    } else if let Some(n) = result["displaced_contacts"].as_u64().filter(|n| *n > 0) {
         let topic = label("Contacts déplacés", "Moved contacts");
         let archive = if result["compression"] == "gzip" {
             " (.gz)"

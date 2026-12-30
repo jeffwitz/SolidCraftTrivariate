@@ -1,4 +1,4 @@
-//! Offline geometry audit for a vanishing material angle at a height step.
+//! Explicit geometry audit for a vanishing material angle at a height step.
 //! A trial wall can be displaced only on its common, internal height.
 //! Its exposed span is restored before a body can leave this module.
 use super::*;
@@ -40,6 +40,21 @@ pub struct TangentReview {
 }
 
 impl TangentReview {
+    /// Preserve the source span identifiers, both endpoints and each
+    /// local squared length in the right-handed section frame, in mm.
+    pub fn change_record(&self) -> String {
+        let mut changes = String::from("previous\tnext\tx\ty\tX\tY\tlocal_mm2\n");
+        for e in &self.changes {
+            let [a, b] = &e.from;
+            let [x, y] = &e.to;
+            changes.push_str(&format!(
+                "{}\t{}\t{a}\t{b}\t{x}\t{y}\t{}\n",
+                e.previous, e.next, e.local_mm2
+            ));
+        }
+        changes
+    }
+
     /// Maximum squared endpoint movement in physical mm². Every
     /// translated segment lies in the same envelope by convexity.
     pub fn maximum_movement_squared(&self) -> Option<Q> {

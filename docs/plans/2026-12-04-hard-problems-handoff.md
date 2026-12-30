@@ -1,5 +1,10 @@
 # General edge path: resumption guide
 
+30 December · Capability. [Sharp transition handoff](../capabilities/solidcraft-column-timeline.md#sharp-transitions-in-the-contact-review)
+uses the actual drawing and a separate review package. Preserve strict
+behavior. No automatic reuse of adjusted geometry or local stress at
+isolated zeros.
+
 30 December · Capability. [Review bounded intersections](../capabilities/solidcraft-column-timeline.md#explicit-review-of-displaced-intersections)
 on the current timeline. Use the evidence and source returned together.
 Ordinary strict snapshots keep their existing behavior. A height

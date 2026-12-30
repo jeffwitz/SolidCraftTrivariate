@@ -1,5 +1,12 @@
 # Project status
 
+**30 December 2026 · Capability · Review of sharp height transitions.**
+[SolidCraft contact review](capabilities/solidcraft-column-timeline.md#sharp-transitions-in-the-contact-review)
+can export restored height transitions, moved endpoints and isolated
+vertices separately from normal candidates. The strict route keeps its
+refusals. No change to a host operand or automatic analysis admission.
+The FieldCraft experiment requires an explicit build feature.
+
 **30 December 2026 · Capability · Recorded companion intersections.**
 [Explicit review](capabilities/solidcraft-column-timeline.md#explicit-review-of-displaced-intersections)
 exports the original contact records and sharp world-frame geometry

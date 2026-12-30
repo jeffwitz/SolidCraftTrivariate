@@ -137,8 +137,8 @@
           "properties": {
             "review_contacts": {
               "type": "boolean",
-              "title": "Review bounded intersections",
-              "description": "Allow recorded movements of line and circle intersections in a separate candidate. No design edits or analysis approval."
+              "title": "Review contacts and height steps",
+              "description": "Export a separate candidate with recorded contact moves. An unsuccessful sharp layout can trigger experimental height transitions. Verify material before use. No design edits or analysis approval."
             },
             "build_placed": {
               "type": "boolean"

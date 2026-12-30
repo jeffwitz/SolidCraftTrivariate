@@ -76,7 +76,9 @@ fn inspect(raw: &str, shift: usize, x: i32, y: i32, r: i32, cut: i32) {
         .unwrap();
     let body = WideNurbsBody::from_json(&parse(&candidate.net).unwrap()).unwrap();
     body.validate_interface_orientation().unwrap();
-    let records = candidate.evidence.as_ref().unwrap();
+    let Some(super::Evidence::Contacts(records)) = candidate.evidence.as_ref() else {
+        panic!("expected a contact ledger");
+    };
     let (mut signs, bounds): (Vec<_>, Vec<_>) = records
         .lines()
         .map(|d| line_witness(d, x, y, r, cut))

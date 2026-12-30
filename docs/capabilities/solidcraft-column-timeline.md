@@ -139,8 +139,8 @@ The displacement certificate concerns these contact points. It does not
 enclose the material error of an arbitrary Boolean chain. The existing
 strict positive interval, face trace and STEP checks apply. If the
 intersections have moved, reject an additional profile enclosure, a
-terminal finish or missing evidence. There is no singular height-step
-fallback here. For an empty movement list, keep exactly the ordinary
+terminal finish or missing evidence. The intersection-only API excludes
+height transitions. On primary success with an empty movement list, keep the ordinary
 candidate and filenames, including the independent regularity verdict
 of the applicable constructor.
 
@@ -185,7 +185,74 @@ column replay. Run with the wrapped WASM component and a fresh directory.
 ```sh
 cargo test --locked --offline --release --manifest-path plugins/solidcraft-trivariate/Cargo.toml
 python3 tests/regressions/plane_partition/contact_exports.py "$WASM" "$NEW_DIRECTORY" \
-    --sections "$REGULAR_OUTPUT"
+    --sections "$WHOLE_REVIEW_OUTPUT"
+```
+
+## Sharp transitions in the contact review
+
+A user who enables **Review contacts and height steps** in **Volumes IGA**
+opts into the same extra geometric trial for every timeline. The
+compact French ribbon exposes this choice as **Examiner les contacts
+et les changements de hauteur**, initially unchecked. The
+programmatic request is `snapshot-timeline` with
+`{"review_contacts":true}`. The [primary layout](#explicit-review-of-displaced-intersections)
+runs first. The review may continue after a sharp layout failure.
+It cannot retry a finish, a contact that failed a later check, a failed
+STEP export, a face correspondence error or a failed solve.
+`Construction::place` and `Construction::review_contacts` keep their
+strict and intersection-only contracts respectively.
+
+The secondary construction uses the same [height recovery](#closing-angles-at-an-exposed-height-step)
+and [endpoint budget](#bounded-endpoints-of-tangent-segments) as the
+geometric audit. A tip moved by at most a millionth of its local size
+is still a change to the candidate. A second approximation, a remaining
+inexact crossing, an unexplained closure or an unproved local
+determinant causes a refusal. There is no separate tolerance in the
+plugin. A cyclic permutation of the three coordinate axes restores
+controls to the design frame without changing the parameter intervals
+of the interface or singular vertices.
+
+### Result and limits
+
+A successful `column_transition` returns the movement count, the
+largest squared displacement bound in mm² when nonempty, and the
+right-handed section axes. `transition.changes.tsv` contains both
+incident addresses, the before and after points in these section axes
+and the squared local length. `transition.vertices.txt` preserves the
+offline vertex report. Read the structured `singular_span_vertices`
+in the command result for the parent and parametric domain.
+Zero displacement still requires the separate transition record.
+The other files are `transition.body.json`, `transition.step` and
+the matching `transition.timeline.json`. The same compression and
+source-last rules apply.
+
+The map status distinguishes a strict determinant from isolated simple
+zeros. The contact review is experimental and does not establish global
+injectivity. The host operand stays unchanged. Independently check
+material and resolve all named faces before analysis. The paired
+FieldCraft fork can exercise the same sharp-layout trial on a build
+with `fieldcraft-engine/review-height-steps`. The default engine keeps
+its previous refusals. It reads a saved design and independently runs
+its geometry, face and basis checks. Never infer a stress at a declared
+singular vertex.
+
+### Checks
+
+The generated test uses 50 sets of tangent features, each with a
+translation, rescaling and the three cyclic axis orders. Compare the
+physical endpoints with analytic contact locations. Check exact and
+moved tips, completeness of the evidence list, the refusal of an invalid
+input and the unchanged strict result. The host replay consumes the
+output of the [whole drawing check](#whole-drawing-replay). It obtains
+the expected squared displacement independently from the endpoint
+coordinates, including for rotated sketches. It requires the old
+primary failure in strict mode even if the review succeeds.
+
+```sh
+cargo test --locked --release --manifest-path plugins/solidcraft-trivariate/Cargo.toml \
+    --lib height_tests -- --ignored --test-threads=1
+python3 tests/regressions/plane_partition/contact_exports.py "$WASM" "$NEW_DIRECTORY" \
+    --sections "$WHOLE_REVIEW_OUTPUT"
 ```
 
 ## Named straight edges and upright corners
@@ -450,9 +517,9 @@ refusals separately and fails on any other refusal or an invalid result.
 
 ## Closing angles at an exposed height step
 
-This is an offline geometry review. `audit_tangent_columns` operates on
+The same review is available offline. `audit_tangent_columns` operates on
 the solved SolidCraft timeline, with the column builder's normalization.
-It does not register a new route in SolidCraft or FieldCraft. No host
+The offline tool does not update a CAD operand. No host
 face, follow-on finish or mechanical admissibility is inferred from this
 result. A true zero material angle along an *exterior* edge is still
 outside the contract.

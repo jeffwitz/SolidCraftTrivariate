@@ -4,7 +4,7 @@ use super::*;
 use crate::{
     nurbs_body::WideNurbsBody,
     section_patches::{
-        columns::{placed_cells_wide, Contact},
+        columns::{placed_cells_wide, tangent_review, Contact, TangentReview},
         floor_history::{FirstPass, FloorRound},
         SimpleVertex,
     },
@@ -156,6 +156,29 @@ pub enum Construction {
     },
     Spatial(Spatial),
 }
+/// One construction and one applicable kind of evidence. A height
+/// transition cannot be represented as a line-circle contact list.
+pub enum GeometryReview {
+    Primary(Placement, Vec<Contact>),
+    Transition(TangentReview),
+}
+
+#[derive(PartialEq)]
+enum Scope {
+    Strict,
+    Intersections,
+    Transitions,
+}
+
+impl GeometryReview {
+    fn primary(self) -> std::result::Result<(Placement, Vec<Contact>), String> {
+        match self {
+            Self::Primary(body, evidence) => Ok((body, evidence)),
+            Self::Transition(_) => Err("height transitions require a separate review".into()),
+        }
+    }
+}
+
 impl Construction {
     pub fn plan(input: &Json) -> Result<Self> {
         let split = FloorRound::split(input)?;
@@ -249,7 +272,7 @@ impl Construction {
         Ok(self.place()?.body)
     }
     pub fn place(self) -> std::result::Result<Placement, String> {
-        self.place_recording(None)
+        Ok(self.resolve(Scope::Strict)?.primary()?.0)
     }
 
     /// The caller must expose all intersection records alongside the
@@ -257,43 +280,61 @@ impl Construction {
     /// are physical millimetres in the columns' right-handed frame.
     /// No overlay with a second approximation or edge finish is implied.
     pub fn review_contacts(self) -> std::result::Result<(Placement, Vec<Contact>), String> {
-        let mut records = Vec::new();
-        let placement = self.place_recording(Some(&mut records))?;
-        Ok((placement, records))
+        self.resolve(Scope::Intersections)?.primary()
     }
 
-    fn place_recording(
-        self,
-        evidence: Option<&mut Vec<Contact>>,
-    ) -> std::result::Result<Placement, String> {
+    /// Keep a sharp transition in its own result, with the original
+    /// displacement records and isolated vertices. The caller must
+    /// retain the associated design and compare the two solids.
+    pub fn review_geometry(self) -> std::result::Result<GeometryReview, String> {
+        self.resolve(Scope::Transitions)
+    }
+
+    fn resolve(self, scope: Scope) -> std::result::Result<GeometryReview, String> {
         match self {
-            Self::Spatial(part) => Ok(Placement {
-                body: part.body,
-                route: if matches!(part.method, SpatialMethod::Finished { .. }) {
-                    FinishRoute::Layers
-                } else {
-                    FinishRoute::Sharp
+            Self::Spatial(part) => Ok(GeometryReview::Primary(
+                Placement {
+                    body: part.body,
+                    route: if matches!(part.method, SpatialMethod::Finished { .. }) {
+                        FinishRoute::Layers
+                    } else {
+                        FinishRoute::Sharp
+                    },
+                    layer_contacts: match part.method {
+                        SpatialMethod::Finished { vertices, .. } => Some(vertices),
+                        _ => None,
+                    },
                 },
-                layer_contacts: match part.method {
-                    SpatialMethod::Finished { vertices, .. } => Some(vertices),
-                    _ => None,
-                },
-            }),
+                Vec::new(),
+            )),
             Self::Columns {
                 frame,
                 source,
                 finish,
             } => {
-                let (cell, contacts) =
-                    placed_cells_wide(&source, None).map_err(|e| e.to_string())?;
+                let (cell, contacts) = match placed_cells_wide(&source, None) {
+                    Ok(ordinary) => ordinary,
+                    // A change of construction is allowed only on failure of
+                    // a sharp layout. It cannot repair an error in a finish,
+                    // contact audit, face mapping, STEP export or host check.
+                    Err(primary) if scope == Scope::Transitions && finish.is_none() => {
+                        let mut review = tangent_review(&source)
+                            .map_err(|e| format!("{primary}. Height review: {e}"))?;
+                        frame.restore(&mut review.body);
+                        return Ok(GeometryReview::Transition(review));
+                    }
+                    Err(e) => return Err(e.to_string()),
+                };
                 if !contacts.is_empty() {
-                    let detail = evidence.ok_or("host review requires undisplaced contacts")?;
+                    if scope == Scope::Strict {
+                        return Err("host review requires undisplaced contacts".into());
+                    }
                     if finish.is_some() || cell.profile_bound_mm.is_some() {
                         return Err("a moved intersection with a finish or an enclosed profile needs a joint bound".into());
                     }
-                    *detail = contacts;
                 }
-                Placement::columns(cell.body, frame, finish.as_ref())
+                let placed = Placement::columns(cell.body, frame, finish.as_ref())?;
+                Ok(GeometryReview::Primary(placed, contacts))
             }
         }
     }

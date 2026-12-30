@@ -96,6 +96,80 @@ def add(tests, source):
         (tests / f"strict-{key}.json").write_text(json.dumps(case))
 
 
+def add_transitions(tests, section_root):
+    """Use the verified changes, including empty records at exact tangency."""
+    import csv
+
+    verdicts = json.loads((section_root / "review.json").read_bytes())
+    original = json.loads((section_root / "results.json").read_bytes())
+    for design, info in verdicts.items():
+        if info["primary"] != "refused":
+            continue
+        base = section_root / design
+        audit = base / "review"
+        name = design + ".sc"
+        shutil.copyfile(base / name, tests / name)
+        with (audit / "changes.tsv").open() as f:
+            rows = list(csv.DictReader(f, delimiter="\t"))
+        moves = []
+        for r in rows:
+            d2 = sum(
+                (Fraction(r[key]) - Fraction(r[key.upper()])) ** 2 for key in ("x", "y")
+            )
+            if d2 <= 0 or d2 > Fraction(r["local_mm2"]) / 10**12:
+                raise ValueError(f"{name}: invalid endpoint bound")
+            moves.append(d2)
+        isolated = (audit / "vertices.txt").read_text().count("SimpleVertex {")
+        expected_files = dict(
+            body="body.json",
+            step="step",
+            timeline="timeline.json",
+            changes="changes.tsv",
+            vertices="vertices.txt",
+        )
+        sizes = [
+            p.stat().st_size
+            for p in (
+                audit / "review.body.json",
+                audit / "review.step",
+                base / "source.json",
+                audit / "changes.tsv",
+                audit / "vertices.txt",
+            )
+        ]
+        suffix = ".gz" if max(sizes) > 1 << 20 else ""
+        files = {k: "transition." + v + suffix for k, v in expected_files.items()}
+        expected = dict(
+            cad_operand_updated=False,
+            host_verified=False,
+            analysis_admitted=False,
+            construction="column_transition",
+            analysis_copy=True,
+            displaced_contacts=len(moves),
+            map_regularity="isolated_simple_vertices" if isolated else "strict",
+        )
+        if moves:
+            expected.update(contact_bound_mm2=str(max(moves)))
+        case = json.loads((PLUGIN / "tests/snapshot-timeline.json").read_text())
+        case.update(design=name, params=dict(review_contacts=True))
+        case["expect"] = dict(
+            files=["companion/" + f for f in files.values()],
+            reply=dict(result={**expected, **files}),
+            model=dict(body_count=1),
+        )
+        (tests / f"review-{design}.json").write_text(json.dumps(case))
+        reason = original[design]["reason"]
+        if not reason.startswith('Error: "'):
+            raise ValueError(f"{name}: unexpected primary failure")
+        case["params"] = dict(build_placed=True)
+        case["expect"] = dict(
+            error="invalid_input",
+            message=json.loads(reason.removeprefix("Error: ")),
+            model=dict(body_count=1),
+        )
+        (tests / f"strict-{design}.json").write_text(json.dumps(case))
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("wasm", type=Path)
@@ -106,6 +180,8 @@ def main():
     tests = install(args.out, args.wasm)
     for source in corpus(args.sections):
         add(tests, source)
+    if args.sections:
+        add_transitions(tests, args.sections)
     subprocess.run(
         [
             "solidcraft-cli",

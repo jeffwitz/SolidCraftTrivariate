@@ -2,7 +2,7 @@
 mod construct;
 mod frame;
 mod radii;
-pub use construct::{Construction, FinishRoute, Placement, Spatial};
+pub use construct::{Construction, FinishRoute, GeometryReview, Placement, Spatial};
 mod separated;
 use super::transverse_profile::decimals;
 use crate::{

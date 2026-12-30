@@ -98,20 +98,28 @@ fn validate_timeline_export(export: &Value) -> Result<(), PluginError> {
     Ok(())
 }
 
+enum Evidence {
+    Contacts(String),
+    Transition { changes: String, vertices: String },
+}
+
 struct Candidate {
     info: Value,
     net: String,
     step: String,
-    evidence: Option<String>,
+    evidence: Option<Evidence>,
 }
 
 impl Candidate {
     fn prepare(self, raw: &str) -> Result<bundle::Bundle, String> {
         match self.evidence {
             None => bundle::Bundle::prepare(self.info, self.net, self.step, raw),
-            Some(records) => {
+            Some(Evidence::Contacts(records)) => {
                 bundle::Bundle::with_contacts(self.info, &self.net, &self.step, &records, raw)
             }
+            Some(Evidence::Transition { changes, vertices }) => bundle::Bundle::with_transition(
+                self.info, &self.net, &self.step, &changes, &vertices, raw,
+            ),
         }
     }
 }
@@ -121,7 +129,7 @@ impl Candidate {
 fn placed_candidate(raw: &str, review: bool) -> Result<Candidate, String> {
     use solidcraft_trivariate::{
         json::parse,
-        section_patches::solidcraft_columns::{Construction, FinishRoute},
+        section_patches::solidcraft_columns::{Construction, FinishRoute, GeometryReview},
     };
     let export = parse(raw)?;
     let plan = Construction::plan(&export)?;
@@ -130,15 +138,48 @@ fn placed_candidate(raw: &str, review: bool) -> Result<Candidate, String> {
         Construction::Columns { frame, .. } => Some(frame.local(["X", "Y", "Z"])),
         Construction::Spatial(_) => None,
     };
-    let (placed, records) = if review {
-        plan.review_contacts()?
+    let review = if review {
+        plan.review_geometry()?
     } else {
-        (plan.place()?, Vec::new())
+        GeometryReview::Primary(plan.place()?, Vec::new())
     };
-    let candidate = placed.body;
+    let mut result = json!({"construction":route, "profile_bound_mm":bound});
+    let (candidate, finish, isolated, evidence) = match review {
+        GeometryReview::Primary(placed, records) => {
+            let evidence = if let Some(maximum) = records.iter().map(|r| &r.bound_mm2).max() {
+                result["displaced_contacts"] = json!(records.len());
+                result["contact_bound_mm2"] = json!(maximum.to_string());
+                Some(Evidence::Contacts(
+                    solidcraft_trivariate::section_patches::columns::contact_record(&records),
+                ))
+            } else {
+                None
+            };
+            (placed.body, placed.route, placed.layer_contacts, evidence)
+        }
+        GeometryReview::Transition(trial) => {
+            result["construction"] = json!("column_transition");
+            result["displaced_contacts"] = json!(trial.changes.len());
+            result["contact_bound_mm2"] =
+                json!(trial.maximum_movement_squared().map(|q| q.to_string()));
+            let files = Evidence::Transition {
+                changes: trial.change_record(),
+                vertices: format!("{:?}", trial.isolated),
+            };
+            (
+                trial.body,
+                FinishRoute::Sharp,
+                Some(trial.isolated),
+                Some(files),
+            )
+        }
+    };
+    if evidence.is_some() {
+        result["contact_axes"] = json!(plane.ok_or("missing contact frame")?);
+    }
     candidate.validate_interface_orientation()?;
     let step = candidate.export_step_wide()?;
-    let contacts = placed.layer_contacts.as_deref();
+    let contacts = isolated.as_deref();
     let regularity = match contacts {
         Some([]) => "strict",
         Some(_) => "isolated_simple_vertices",
@@ -150,25 +191,17 @@ fn placed_candidate(raw: &str, review: bool) -> Result<Candidate, String> {
     let vertices = contacts.map(|items| items.iter().map(|v| {
         json!({"parent":v.parent, "point":v.point.map(ratio), "domain":v.domain.map(|r| r.map(ratio))})
     }).collect::<Vec<_>>());
-    let mut result = json!({
-        "parents": candidate.parents.len(), "floor_finishes":placed.route != FinishRoute::Sharp,
-        "construction":route, "profile_bound_mm":bound,
-        "finish_route":placed.route.label(),
-        "analysis_copy":placed.route == FinishRoute::Layers,
-        "body_status":"native", "scope":"companion", "cad_operand_updated":false,
-        "map_regularity":regularity, "singular_span_vertices":vertices,
-        "host_verified": false, "analysis_admitted": false
-    });
-    let evidence = if let Some(maximum) = records.iter().map(|r| &r.bound_mm2).max() {
-        let axes = plane.ok_or("missing contact frame")?;
-        result["displaced_contacts"] = json!(records.len());
-        result["contact_bound_mm2"] = json!(maximum.to_string());
-        result["contact_axes"] = json!(axes);
-        result["analysis_copy"] = json!(true);
-        Some(solidcraft_trivariate::section_patches::columns::contact_record(&records))
-    } else {
-        None
-    };
+    result["parents"] = json!(candidate.parents.len());
+    result["floor_finishes"] = json!(finish != FinishRoute::Sharp);
+    result["finish_route"] = json!(finish.label());
+    result["analysis_copy"] = json!(evidence.is_some() || finish == FinishRoute::Layers);
+    result["body_status"] = json!("native");
+    result["scope"] = json!("companion");
+    result["cad_operand_updated"] = json!(false);
+    result["map_regularity"] = json!(regularity);
+    result["singular_span_vertices"] = json!(vertices);
+    result["host_verified"] = json!(false);
+    result["analysis_admitted"] = json!(false);
     Ok(Candidate {
         info: result,
         net: candidate.to_json().to_string(),
@@ -913,3 +946,7 @@ mod bevel_export_tests;
 #[cfg(test)]
 #[path = "../tests/supports/contacts.rs"]
 mod contact_export_tests;
+
+#[cfg(test)]
+#[path = "../tests/supports/height.rs"]
+mod height_tests;

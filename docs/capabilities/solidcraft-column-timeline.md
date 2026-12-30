@@ -170,3 +170,27 @@ Run `cargo test --test separated_sweeps` for two public histories,
 a crossing refusal, STEP serialization and 50 seeded cyclic rotations,
 translations and scales. The paired engine exercises a pressure on
 one end of the stock and a support spanning both halves.
+
+## Requested and resolved stock names
+
+Capability. A SolidCraft 0.63 history in format 90 can record an
+explicit name twice on the initial stock. Check the host release pair,
+the `new_body` operation, the single nonblank output and the exact
+equality of both name lists in the common history bridge. Remove only
+the redundant request from the local feature view. All dimensional
+fields, IDs, cutting tools, subsequent bevels, timeline contents and
+the host body itself retain their original meaning.
+
+Reject a mismatched release, a different requested name, an empty or
+multiple request and a repeated request on a join or cut. This adds
+no distance tolerance or new geometry. Use the same regularity,
+profile bound, host verification and analysis checks as for an unnamed
+stock. FieldCraft already supplies evaluated names from its own editor
+document. The plugin also receives requests in live timeline exports.
+
+Run `cargo test --locked --offline --release --test transverse_axis`.
+The seeded generator compares the complete control nets, interfaces and
+names in 54 pairs of signed, scaled and translated timelines through
+axis permutations. A boss with a previous chamfer and a later finish
+must produce the original placed body and refuse ambiguous identities
+without writing to the input.

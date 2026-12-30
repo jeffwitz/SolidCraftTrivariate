@@ -1,5 +1,8 @@
 # General edge path: resumption guide
 
+30 December · Capability. Validate the [requested stock name](../capabilities/solidcraft-column-timeline.md#requested-and-resolved-stock-names)
+before lifting a named timeline into a bevelled analysis view.
+
 30 December · Capability. [Generated support](../capabilities/edge-layers.md#finishes-supported-by-a-previous-bevel)
 resolves the selected bevel by history on the changed body. Check
 `cargo test --locked --offline --release --test edge_layers on_bevel`.

@@ -3,13 +3,19 @@
 **30 December 2026 · Capability · Integration freeze.**
 The owner requested full T3 and paired T4 before any merge. The workflow
 checks [FieldCraft PR 6](https://github.com/jeffwitz/fieldcraft/pull/6)
-at `5e93047404242cf53c94723462db5d8f4a98e6ee` against the exact
+at `671d532a87deb8e103479d23ed4d8afc05e4a63c` against the exact
 [PR 387](https://github.com/jeffwitz/SolidCraftTrivariate/pull/387)
 candidate. The standalone host pins the production code at
 `2098fd0c94568d614c6f4496de314cdf64f0d7bd`. The integration change
 only sets the paired revision and records this status. T4 requires
 a complete T3 verdict on the same attempt. Refer to the Actions run on
 the PR head for both outcomes. Keep both drafts for owner review.
+
+The [first paired run](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52701433177)
+passed all 18 T3 suites. T4 stopped at the compilation of an existing
+thermal test. The next FieldCraft revision uses the model's tabulated
+amplitude conversion in that test. Its load and assertions are unchanged.
+Both verdicts must be produced again for the corrected pair.
 
 The [operator audit](capabilities/finish-routing.md) reviewed 267 changes.
 All 37 initial public histories replayed on the default route, including

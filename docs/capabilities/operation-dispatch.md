@@ -150,6 +150,42 @@ Verify any [terminal treatment](finish-routing.md) on the restored
 complex. FieldCraft refuses unresolved fragments.
 The separated-only entry point still requires a separator.
 
+## Material removal by stock layers
+
+Use this fallback only for cuts with axis-aligned tool bounds, after the
+existing separated and spatial constructions refuse. A terminal operation
+requiring a new profile bound stays on its original route. Never reinterpret
+an addition as a cut.
+
+Sweep the tool intervals along each Cartesian stock direction. Between
+connected components, place a section strictly inside a positive gap
+whenever the existing section encoder admits its midpoint. At a section
+every cutter ends strictly before it or begins strictly after it.
+Therefore restriction of the ordered difference to each closed slab
+uses exactly its local tools. Keep their order, the original face owners,
+and the identities of the outer stock faces. Reuse the column or spatial
+operator in each occupied slab. The largest inherited profile bound
+applies across the disjoint interiors. No new approximation is introduced.
+
+Check every positive-weight control against the slab. Discard both
+artificial caps only in a temporary candidate. Intersect their rectangular
+regions, map the restrictions with the proper orientation, then validate
+coverage, exact traces and orientation before returning. Reject failure
+of any layer or interface. Existing map and analysis checks still apply
+to the assembled parents. A successful construction is not an IGA verdict.
+
+This is a stock decomposition. It does not wrap a curved tool with
+an inset sheet. Intersections without an intact separating section still
+require an admitted local constructor. Keep the existing edge and sweep
+operators. They supply distinct local maps and none can be retired on
+the evidence of this extension.
+
+Run `cargo test --locked --offline --test separated_sweeps removal_layers`
+for 50 seeded positions, radii, axial permutations, translations and
+scales, checking the exposed owners and representative STEP and analysis
+exports. An additional intersecting cut without a free section must not
+disappear from the operand.
+
 ## Regression gates
 
 * `cargo test --locked --offline --test spatial_tools` includes 50 seeded

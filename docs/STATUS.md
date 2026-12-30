@@ -1,5 +1,18 @@
 # Project status
 
+**30 December 2026 · Capability · Material removal.**
+[FieldCraft 7](https://github.com/jeffwitz/fieldcraft/pull/7) merged at
+`960b37dd` after the engine test on a finished step, a rib and a
+convex bevel. Only the bevel produced the redundant-grading warning.
+[389](https://github.com/jeffwitz/SolidCraftTrivariate/pull/389) records
+the oblique termination blocker without changing geometry.
+
+[Stock layers](capabilities/operation-dispatch.md#material-removal-by-stock-layers)
+allow independent groups of cuts to use different constructors in a
+single native body. An intact stock section is required between groups.
+A general inset around an intersecting tool remains open. Retain the
+legacy constructors and the existing sharp-edge and trace checks.
+
 **30 December 2026 · Capability · Successive finishes.**
 The [kernel grading change](https://github.com/jeffwitz/SolidCraftTrivariate/pull/388)
 merged at `287170a39` after [T2](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52742746677),
@@ -11,7 +24,7 @@ Track the command warning in [FieldCraft 7](https://github.com/jeffwitz/fieldcra
 [Oblique end supports](blockers/2026-12-30-oblique-end-supports.md)
 remain refused. Both experimental end treatments failed geometric
 checks. No experimental normal or modified contact is in production.
-The next task is material removal by layers. No owner action is needed.
+No owner action is needed.
 
 **30 December 2026 · Capability · Native edge grading.**
 [Full T3 and paired T4](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52715697347)

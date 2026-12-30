@@ -127,7 +127,6 @@ def trial(binary, body, data, out, family, depth, stations, label):
         data["order"],
         file,
         addresses=data["addresses"],
-        extra=[t for h in (0.1, 0.01, 0.001) for t in (h, -h, 90 - h, 90 + h)],
     )
     changes = compare(data, read(file))
     print(

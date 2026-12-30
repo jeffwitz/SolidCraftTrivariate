@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import subprocess
 import numpy as np
+import interior
 
 from meridian import STATION, angles
 
@@ -29,7 +30,8 @@ def position(theta, phi):
 
 
 def grid(extra=()):
-    return sorted(set(angles()) | set(extra))
+    contacts = {t for h in (0.1, 0.01, 0.001) for t in (h, -h, 90 - h, 90 + h)}
+    return sorted(set(angles()) | set(extra) | contacts)
 
 
 def inputs(path):
@@ -106,8 +108,13 @@ def launch(binary, body, setting, order, dest, extra=(), addresses=()):
     ]
     queries = [(a, b) for b in AZIMUTHS for a in grid(extra)]
     pts = [position(a, b) for a, b in queries]
+    samples = [
+        interior.rotate_point(w, b)
+        for b in AZIMUTHS
+        for w in interior.stations(STATION)
+    ]
     addresses = list(addresses)
-    payload = "\n".join(" ".join(map(str, p)) for p in pts + addresses) + "\n"
+    payload = "\n".join(" ".join(map(str, p)) for p in pts + samples + addresses) + "\n"
     child = subprocess.run(
         list(map(str, params)),
         input=payload,
@@ -118,7 +125,7 @@ def launch(binary, body, setting, order, dest, extra=(), addresses=()):
     if child.returncode:
         raise RuntimeError(child.stderr[-2000:] or f"exit {child.returncode}")
     result, *rows = map(json.loads, child.stdout.splitlines())
-    if len(rows) != len(pts) + len(addresses):
+    if len(rows) != len(pts) + len(samples) + len(addresses):
         raise ValueError("lost sample")
     missing = []
     for i, (query, x, point) in enumerate(
@@ -128,6 +135,12 @@ def launch(binary, body, setting, order, dest, extra=(), addresses=()):
             missing.append(i)
         elif math.dist(x, point["at"]) > REACH:
             raise ValueError(f"inverse error at {query}")
+    inside = rows[len(pts) : len(pts) + len(samples)]
+    for i, (x, point) in enumerate(zip(samples, inside, strict=True)):
+        if point is None:
+            missing.append(f"interior-{i}")
+        elif math.dist(x, point["at"]) > REACH:
+            raise ValueError(f"inverse error at interior-{i}")
     result.update(
         **setting,
         order=order,
@@ -135,7 +148,8 @@ def launch(binary, body, setting, order, dest, extra=(), addresses=()):
         azimuths=AZIMUTHS,
         points=rows[: len(pts)],
         addresses=addresses,
-        direct=rows[len(pts) :],
+        inside=inside,
+        direct=rows[len(pts) + len(samples) :],
         missing=missing,
     )
     with dest.open("x") as f:

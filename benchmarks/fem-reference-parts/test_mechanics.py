@@ -2,6 +2,8 @@
 
 import unittest
 import numpy as np
+import meridian
+import interior
 from meridian import straight_check, STATION
 from finish_spans import candidates
 from observations import superpose
@@ -69,6 +71,29 @@ class Checks(unittest.TestCase):
                     [0.75, 0.875] if upper else [0.0625, 0.125],
                 )
                 self.assertEqual(len(candidates(body, grid, 2, True)), 6)
+
+    def test_material_side_samples(self):
+        points = list(interior.stations(STATION))
+        self.assertEqual(len(points), 90)
+        patches = meridian.geometry(16, False)
+        origins = {interior.coordinates(patches, w)[0] for w in points}
+        self.assertEqual(origins, {0, 3, 5})
+        # A linear axial extension z -> z / E is reproduced exactly even
+        # on the graded plane patches. A rigid axial translation vanishes
+        # on the curved band too.
+        ids = {}
+        cells = [meridian.nodes(p, ids) for p in patches]
+        u = np.zeros(len(ids) * 2)
+        u[1::2] = 1.0
+        checks = list(meridian.inspection(patches, cells, u))
+        np.testing.assert_allclose([w["stress"] for w in checks], 0, atol=1e-8)
+        u[1::2] = np.asarray(list(ids))[:, 1] / meridian.E
+        expected = meridian.material()[:, 1] / meridian.E
+        for w in meridian.inspection(patches, cells, u):
+            if w["ray"] == "wall":
+                np.testing.assert_allclose(
+                    np.array(w["stress"])[[0, 2, 1, 4]], expected, atol=1e-9
+                )
 
     def test_straight_annulus(self):
         self.assertLess(straight_check(), 1.0e-10)

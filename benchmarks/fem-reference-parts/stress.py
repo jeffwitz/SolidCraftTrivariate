@@ -2,6 +2,7 @@
 
 import math
 from pathlib import Path
+import interior
 import numpy as np
 from ledger import read
 from finish_spans import check_direct_knots
@@ -238,12 +239,39 @@ def gather(folder):
             yield p
 
 
-def analyse(raw, body, output):
-    output.mkdir(exist_ok=False, parents=True)
-    ref = axis_reference(raw / "axis", output)
-    peak = principal(tensor(ref["stress"])).max()
-    geom = read(body)
-    base = read(raw / "native-diagnostic/original-5.json")
+def require_coverage(raw):
+    native = {f"original-{i}" for i in range(9)} | {"original-1-q6", "original-1-q12"}
+    rings = {
+        f"{name}-{h}"
+        for name in ("contact", "original_station", "moved")
+        for h in (40.8248, 13.6083, 8.0)
+    }
+    knots = {
+        "original-5-" + name
+        for name in (
+            "interior-2",
+            "tangent-2",
+            "both-2",
+            "interior-2-endpoints",
+            "interior-3-endpoints",
+            "boundary-3-endpoints",
+        )
+    }
+    for folder, expected in (
+        ("native-diagnostic", native),
+        ("ring", rings),
+        ("knots", knots),
+    ):
+        actual = {p.stem for p in gather(raw / folder)}
+        if actual != expected:
+            raise ValueError(f"{folder} coverage mismatch {sorted(expected ^ actual)}")
+    if {p.name for p in (raw / "knots").glob("*.diff.json")} != {
+        n + ".diff.json" for n in knots
+    }:
+        raise ValueError("missing or unexpected knot receipt")
+
+
+def check_transfer(raw, geom, base):
     for path in (raw / "knots").glob("*.diff.json"):
         diff = read(path)
         if any(c["removed"] for c in diff["changes"]):
@@ -252,18 +280,32 @@ def analyse(raw, body, output):
             depth = int(path.name.split("-interior-")[1][0])
             check_direct_knots(geom, base, diff, depth, "endpoints" in path.name)
     boundary = raw / "knots/original-5-boundary-3-endpoints.json"
-    if boundary.exists():
-        a = read(boundary)
-        b = read(raw / "knots/original-5-interior-3-endpoints.json")
-        for key in ["knots", "degrees", "free", "spans", "angles"]:
-            if a[key] != b[key]:
-                raise ValueError("the boundary rule changes the final field space")
-        for k in ("stress", "displacement"):
-            x, y = [np.array([p[k] for p in r["points"]]) for r in (a, b)]
-            if not np.allclose(x, y, rtol=1.0e-7, atol=1.0e-8):
-                raise ValueError("different field under the boundary rule")
-    stats = []
-    pairs = []
+    a = read(boundary)
+    b = read(raw / "knots/original-5-interior-3-endpoints.json")
+    for key in ["knots", "degrees", "free", "spans", "angles"]:
+        if a[key] != b[key]:
+            raise ValueError("the boundary rule changes the final field space")
+    for k in ("stress", "displacement"):
+        x, y = [
+            np.array([p[k] for p in r["points"] + r["inside"] + r["direct"]])
+            for r in (a, b)
+        ]
+        if not np.allclose(x, y, rtol=1.0e-7, atol=1.0e-8):
+            raise ValueError("different field under the boundary rule")
+
+
+def analyse(raw, body, output):
+    require_coverage(raw)
+    output.mkdir(exist_ok=False, parents=True)
+    ref = axis_reference(raw / "axis", output)
+    peak = principal(tensor(ref["stress"])).max()
+    geom = read(body)
+    base = read(raw / "native-diagnostic/original-5.json")
+    check_transfer(raw, geom, base)
+    check = [v for v in read(raw / "axis/axis-128-q6.json") if v["support"] == "clamp"][
+        0
+    ]
+    stats, pairs, extra, sensitivity = [], [], [], []
     for folder in ("native-diagnostic", "ring", "knots"):
         for path in gather(raw / folder):
             label = (
@@ -283,8 +325,12 @@ def analyse(raw, body, output):
                 stats.append(
                     arc_metrics(label, r, ref, angle, r["points"][i * n : (i + 1) * n])
                 )
+            extra.extend(interior.compare(label, r, ref, peak, REACH))
+            sensitivity.extend(interior.compare(label, r, check, peak, REACH))
             if r["direct"]:
                 pairs.extend(junction(label, geom, r, peak))
+    write_csv(output / "interior.csv", extra)
+    write_csv(output / "interior-sensitivity.csv", sensitivity)
     write_csv(output / "profiles.csv", stats)
     write_csv(output / "interfaces.csv", pairs)
     print("profiles", len(stats), "interfaces", len(pairs))

@@ -11,6 +11,7 @@ import math
 from pathlib import Path
 
 import numpy as np
+import interior
 from numpy.polynomial.legendre import leggauss
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import splu
@@ -207,7 +208,7 @@ def system(n, order=6, straight=False):
     )
     if abs(volume / analytic - 1) > 1.0e-10:
         raise ValueError(f"volume {volume} != {analytic}")
-    return xy, K, F, volume, patches[0], cells[0]
+    return xy, K, F, volume, patches, cells
 
 
 def solve(xy, K, F, clamped):
@@ -253,8 +254,17 @@ def profile(patch, cells, U, stations):
     ]
 
 
+def inspection(patches, cells, U):
+    for w in interior.stations(STATION):
+        p, i, j, x, y = interior.coordinates(patches, w)
+        B, _ = kinematics(patches[p], np.array([i]), np.array([j]), x, y)
+        cell = cells[p][i * patches[p][1] + j]
+        rr, zz, hoop, rz = material() @ B[0] @ U[cell]
+        yield dict(**w, stress=[rr, hoop, zz, 0.0, rz, 0.0])
+
+
 def run(n, order):
-    xy, K, F, vol, patch, c = system(n, order)
+    xy, K, F, vol, patches, cells = system(n, order)
     for clamp in (True, False):
         U, d = solve(xy, K, F, clamp)
         yield dict(
@@ -263,7 +273,8 @@ def run(n, order):
             support="clamp" if clamp else "axial",
             volume=vol,
             angles=angles(),
-            stress=profile(patch, c, U, angles()),
+            stress=profile(patches[0], cells[0], U, angles()),
+            inspection=list(inspection(patches, cells, U)),
             **d,
         )
 

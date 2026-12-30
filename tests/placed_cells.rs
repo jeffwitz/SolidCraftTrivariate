@@ -35,7 +35,7 @@ fn finite_segments_and_inactive_vertices() {
 
 #[test]
 fn active_contacts_stay_on_the_circle_and_declare_bent_walls() {
-    for n in 3..=8 {
+    for n in 3..=9 {
         let j = case(n);
         assert!(material_cells(&j, false).is_err());
         let (a, c) = placed_cells(&j).unwrap_or_else(|e| panic!("case {n}: {e}"));
@@ -44,6 +44,7 @@ fn active_contacts_stay_on_the_circle_and_declare_bent_walls() {
         let (x, y, r) = match n {
             7 => (0, 0, 10),
             8 => (60, 25, 9),
+            9 => (40, 25, 7),
             _ => (0, 0, 30),
         };
         for p in c {
@@ -53,7 +54,7 @@ fn active_contacts_stay_on_the_circle_and_declare_bent_walls() {
             );
             assert!(p.bound_mm2 > integer(0));
             assert!(p.bound_mm2 * integer(1_000_000).pow(2) <= p.local_mm2);
-            assert_eq!(p.split_plane, n == 8);
+            assert_eq!(p.split_plane, matches!(n, 8 | 9));
         }
         let restored =
             NurbsBody::from_json(&parse(&a.body.to_json().to_string()).unwrap()).unwrap();
@@ -65,7 +66,18 @@ fn active_contacts_stay_on_the_circle_and_declare_bent_walls() {
 
 #[test]
 fn unsupported_events_refuse_without_mutation() {
-    for (n, reason) in [(9, "Angle"), (10, "irrational event"), (11, "swept circle")] {
+    // A transverse step can now use a different section. Put the same
+    // step close to tangency so the actual material angle rules out
+    // every regular layout, regardless of the proposed diagonals.
+    let before = case(9).to_string();
+    let near = before.replace("[43,-1,6]", "[46.999,-1,6]");
+    assert_ne!(before, near);
+    let j = parse(&near).unwrap();
+    let saved = j.to_string();
+    let err = placed_cells(&j).unwrap_err();
+    assert!(err.contains("acute material corner"), "{err}");
+    assert_eq!(saved, j.to_string());
+    for (n, reason) in [(10, "irrational event"), (11, "swept circle")] {
         let j = case(n);
         let saved = j.to_string();
         let err = placed_cells(&j).unwrap_err();

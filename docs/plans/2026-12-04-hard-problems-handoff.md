@@ -1,5 +1,11 @@
 # General edge path: resumption guide
 
+30 December · Capability. [Cross-section replay](../capabilities/solidcraft-column-timeline.md#reproduction-of-the-section-checks).
+Record the physical host volume, contact record, both OCCT differences,
+and whole-face incidence separately. A smaller parent count need not
+mean fewer propagated cells. Continue the investigation of a closing
+tangent corner only with a proof covering the height transition.
+
 30 December · Capability. [Certified sketch arcs](../capabilities/solidcraft-column-timeline.md#rounded-sketch-radii).
 Use `timeline_with_enclosure` for timeline consumers that disclose the
 profile error. The endpoint and sweep guards must pass before constructing

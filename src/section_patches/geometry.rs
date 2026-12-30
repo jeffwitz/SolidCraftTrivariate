@@ -28,28 +28,37 @@ pub(crate) fn segment(a: &P, b: &P) -> Vec<H> {
     vec![homogeneous(a), homogeneous(b)]
 }
 
-/// Floating evaluation of a homogeneous Bézier piece (selection only).
-pub(crate) fn evaluate(controls: &[H], t: f64) -> [f64; 2] {
-    let mut row: Vec<[f64; 3]> = controls
-        .iter()
-        .map(|h| [float(&h[0]), float(&h[1]), float(&h[2])])
-        .collect();
-    while row.len() > 1 {
-        row = row
-            .windows(2)
-            .map(|w| std::array::from_fn(|k| (1.0 - t) * w[0][k] + t * w[1][k]))
-            .collect();
+fn floating(controls: &[H]) -> Vec<[f64; 3]> {
+    controls.iter().map(|h| h.each_ref().map(float)).collect()
+}
+
+// Advance one row in the same arithmetic order as the scalar evaluation.
+// The caller owns the scratch space, so samples need no per-station allocation.
+fn project(row: &mut [[f64; 3]], t: f64) -> [f64; 2] {
+    for n in (1..row.len()).rev() {
+        for j in 0..n {
+            row[j] = std::array::from_fn(|k| (1.0 - t) * row[j][k] + t * row[j + 1][k]);
+        }
     }
     [row[0][0] / row[0][2], row[0][1] / row[0][2]]
 }
 
-/// Dense floating polyline of a piece (selection only).
+/// Floating evaluation of a homogeneous Bézier piece (selection only).
+pub(crate) fn evaluate(controls: &[H], t: f64) -> [f64; 2] {
+    project(&mut floating(controls), t)
+}
+
+/// Dense floating polyline of a piece (selection only). Convert each
+/// rational control once, even when searching many alternative cuts.
 pub(crate) fn samples(controls: &[H], count: usize) -> Vec<[f64; 2]> {
-    if controls.len() == 2 {
-        return vec![evaluate(controls, 0.0), evaluate(controls, 1.0)];
-    }
+    let count = if controls.len() == 2 { 1 } else { count };
+    let net = floating(controls);
+    let mut row = net.clone();
     (0..=count)
-        .map(|i| evaluate(controls, i as f64 / count as f64))
+        .map(|i| {
+            row.copy_from_slice(&net);
+            project(&mut row, i as f64 / count as f64)
+        })
         .collect()
 }
 

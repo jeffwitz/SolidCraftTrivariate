@@ -91,7 +91,7 @@ fn first_hit(contours: &[Contour], cuts: &[Cut], a: [f64; 2], d: [f64; 2]) -> Op
 }
 
 /// Split piece `k` of a contour at an exact parameter; returns the new node.
-fn split_piece(contour: &mut Contour, k: usize, t: &Q) -> P {
+pub(super) fn split_piece(contour: &mut Contour, k: usize, t: &Q) -> P {
     let piece = contour.pieces[k].clone();
     let (left, right) = split_at(&piece.controls, t);
     let node = affine(&right[0]);

@@ -88,15 +88,28 @@ impl Volumes {
     }
     /// `history` is the result of `timeline.export_script`.
     pub fn build(history: &str) -> Answer<Volumes> {
+        Self::build_traced(history).map(|(volumes, _)| volumes)
+    }
+
+    /// Retain the certified contact enclosures for a host that performs an
+    /// independent boundary comparison. The strict solver still refuses
+    /// displacement, even if the caller drops the records.
+    pub fn build_traced(
+        history: &str,
+    ) -> Answer<(
+        Volumes,
+        Vec<solidcraft_trivariate::section_patches::columns::Contact>,
+    )> {
         let recipe = parse(history).map_err(|e| e.to_string())?;
         let (answer, contacts) =
             solidcraft_trivariate::section_patches::columns::placed_cells_wide(&recipe, None)
                 .map_err(|e| e.to_string())?;
-        Ok(Volumes {
+        let volumes = Volumes {
             body: answer.body,
             displaced: contacts.len(),
             profile_bound_mm: answer.profile_bound_mm.map(|v| v.to_string()),
-        })
+        };
+        Ok((volumes, contacts))
     }
 
     /// Finish seam transfer in the construction frame before restoring

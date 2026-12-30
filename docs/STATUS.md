@@ -1,5 +1,15 @@
 # Project status
 
+**30 December 2026 · Capability · Visible cross-section boundaries.**
+[Continue an erased crossing](capabilities/solidcraft-column-timeline.md#continuation-and-cross-section-partition)
+by its paired support addresses. A regular section can now try common
+normals and a planar triangulation with local pairing. A whole-face view
+uses the existing exact propagation separately from design parents.
+Visible off-support intersections still require an explicit placement
+record. The strict snapshot refuses these. The FieldCraft parent route
+retains the record for host comparison. A zero material angle at a change
+in height needs separate treatment. The older layout operators are retained.
+
 **30 December 2026 · Capability · Independently rounded sketch arcs.**
 [Indexed arcs](capabilities/solidcraft-column-timeline.md#rounded-sketch-radii)
 may retain their two endpoints under a certified full-sweep relative radial

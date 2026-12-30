@@ -336,10 +336,10 @@
 <a href=#333 id=333 data-nosnippet>333</a>    <span class="prelude-val">Ok</span>(out)
 <a href=#334 id=334 data-nosnippet>334</a>}
 <a href=#335 id=335 data-nosnippet>335</a>
-<a href=#336 id=336 data-nosnippet>336</a><span class="kw">fn </span>solve(<span class="kw-2">mut </span>a: Vec&lt;Vec&lt;f64&gt;&gt;, <span class="kw-2">mut </span>b: Vec&lt;f64&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;Vec&lt;f64&gt;&gt; {
+<a href=#336 id=336 data-nosnippet>336</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>solve(<span class="kw-2">mut </span>a: Vec&lt;Vec&lt;f64&gt;&gt;, <span class="kw-2">mut </span>b: Vec&lt;f64&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;Vec&lt;f64&gt;&gt; {
 <a href=#337 id=337 data-nosnippet>337</a>    <span class="kw">let </span>n = b.len();
 <a href=#338 id=338 data-nosnippet>338</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
-<a href=#339 id=339 data-nosnippet>339</a>        <span class="kw">let </span>p = (i..n).max_by(|<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>y| a[x][i].abs().partial_cmp(<span class="kw-2">&amp;</span>a[y][i].abs()).unwrap())<span class="question-mark">?</span>;
+<a href=#339 id=339 data-nosnippet>339</a>        <span class="kw">let </span>p = (i..n).max_by(|<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>y| a[x][i].abs().total_cmp(<span class="kw-2">&amp;</span>a[y][i].abs()))<span class="question-mark">?</span>;
 <a href=#340 id=340 data-nosnippet>340</a>        <span class="kw">if </span>a[p][i].abs() &lt; <span class="number">1e-300 </span>{
 <a href=#341 id=341 data-nosnippet>341</a>            <span class="kw">return </span><span class="prelude-val">None</span>;
 <a href=#342 id=342 data-nosnippet>342</a>        }

@@ -54,79 +54,77 @@
 <a href=#51 id=51 data-nosnippet>51</a>        || (ac * ad &lt; Q::zero() &amp;&amp; ca * cb &lt; Q::zero())
 <a href=#52 id=52 data-nosnippet>52</a>}
 <a href=#53 id=53 data-nosnippet>53</a>
-<a href=#54 id=54 data-nosnippet>54</a><span class="kw">pub fn </span>lerp(a: <span class="kw-2">&amp;</span>Point, b: <span class="kw-2">&amp;</span>Point, t: <span class="kw-2">&amp;</span>Q) -&gt; Point {
-<a href=#55 id=55 data-nosnippet>55</a>    std::array::from_fn(|i| <span class="kw-2">&amp;</span>a[i] + t * (<span class="kw-2">&amp;</span>b[i] - <span class="kw-2">&amp;</span>a[i]))
-<a href=#56 id=56 data-nosnippet>56</a>}
-<a href=#57 id=57 data-nosnippet>57</a>
-<a href=#58 id=58 data-nosnippet>58</a><span class="doccomment">/// Corner Jacobians of the counter-clockwise bilinear quadrilateral map.
-<a href=#59 id=59 data-nosnippet>59</a></span><span class="kw">pub fn </span>quad_determinants(quad: <span class="kw-2">&amp;</span>[Point; <span class="number">4</span>]) -&gt; [Q; <span class="number">4</span>] {
-<a href=#60 id=60 data-nosnippet>60</a>    std::array::from_fn(|i| orient(<span class="kw-2">&amp;</span>quad[i], <span class="kw-2">&amp;</span>quad[(i + <span class="number">1</span>) % <span class="number">4</span>], <span class="kw-2">&amp;</span>quad[(i + <span class="number">3</span>) % <span class="number">4</span>]))
-<a href=#61 id=61 data-nosnippet>61</a>}
-<a href=#62 id=62 data-nosnippet>62</a>
-<a href=#63 id=63 data-nosnippet>63</a><span class="doccomment">/// Intersect a convex subject with every closed left half-plane of the
-<a href=#64 id=64 data-nosnippet>64</a>/// directed clipper. For a simple CCW clipper this computes its visibility
-<a href=#65 id=65 data-nosnippet>65</a>/// kernel within the subject, not a general nonconvex polygon Boolean.
-<a href=#66 id=66 data-nosnippet>66</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>clip(subject: <span class="kw-2">&amp;</span>[Point], clipper: <span class="kw-2">&amp;</span>[Point]) -&gt; Vec&lt;Point&gt; {
-<a href=#67 id=67 data-nosnippet>67</a>    <span class="kw">let </span><span class="kw-2">mut </span>polygon = subject.to_vec();
-<a href=#68 id=68 data-nosnippet>68</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..clipper.len() {
-<a href=#69 id=69 data-nosnippet>69</a>        <span class="kw">let </span>(a, b) = (<span class="kw-2">&amp;</span>clipper[i], <span class="kw-2">&amp;</span>clipper[(i + <span class="number">1</span>) % clipper.len()]);
-<a href=#70 id=70 data-nosnippet>70</a>        <span class="kw">let </span>input = std::mem::take(<span class="kw-2">&amp;mut </span>polygon);
-<a href=#71 id=71 data-nosnippet>71</a>        <span class="kw">if </span>input.is_empty() {
-<a href=#72 id=72 data-nosnippet>72</a>            <span class="kw">break</span>;
-<a href=#73 id=73 data-nosnippet>73</a>        }
-<a href=#74 id=74 data-nosnippet>74</a>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..input.len() {
-<a href=#75 id=75 data-nosnippet>75</a>            <span class="kw">let </span>(p, r) = (<span class="kw-2">&amp;</span>input[j], <span class="kw-2">&amp;</span>input[(j + <span class="number">1</span>) % input.len()]);
-<a href=#76 id=76 data-nosnippet>76</a>            <span class="kw">let </span>dp = orient(a, b, p);
-<a href=#77 id=77 data-nosnippet>77</a>            <span class="kw">let </span>dr = orient(a, b, r);
-<a href=#78 id=78 data-nosnippet>78</a>            <span class="kw">if </span>dp &gt;= Q::zero() {
-<a href=#79 id=79 data-nosnippet>79</a>                polygon.push(p.clone());
-<a href=#80 id=80 data-nosnippet>80</a>            }
-<a href=#81 id=81 data-nosnippet>81</a>            <span class="kw">if </span>(dp &lt; Q::zero() &amp;&amp; dr &gt; Q::zero()) || (dp &gt; Q::zero() &amp;&amp; dr &lt; Q::zero()) {
-<a href=#82 id=82 data-nosnippet>82</a>                <span class="kw">let </span>t = <span class="kw-2">&amp;</span>dp / (<span class="kw-2">&amp;</span>dp - <span class="kw-2">&amp;</span>dr);
-<a href=#83 id=83 data-nosnippet>83</a>                polygon.push(lerp(p, r, <span class="kw-2">&amp;</span>t));
-<a href=#84 id=84 data-nosnippet>84</a>            }
-<a href=#85 id=85 data-nosnippet>85</a>        }
-<a href=#86 id=86 data-nosnippet>86</a>        polygon.dedup();
-<a href=#87 id=87 data-nosnippet>87</a>    }
-<a href=#88 id=88 data-nosnippet>88</a>    polygon
-<a href=#89 id=89 data-nosnippet>89</a>}
-<a href=#90 id=90 data-nosnippet>90</a>
-<a href=#91 id=91 data-nosnippet>91</a><span class="doccomment">/// Exact parity in a simple loop, for a point known not to be on the boundary.
-<a href=#92 id=92 data-nosnippet>92</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>inside(polygon: <span class="kw-2">&amp;</span>[Point], p: <span class="kw-2">&amp;</span>Point) -&gt; bool {
-<a href=#93 id=93 data-nosnippet>93</a>    <span class="kw">let </span><span class="kw-2">mut </span>crossings = <span class="bool-val">false</span>;
-<a href=#94 id=94 data-nosnippet>94</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..polygon.len() {
-<a href=#95 id=95 data-nosnippet>95</a>        <span class="kw">let </span>(a, b) = (<span class="kw-2">&amp;</span>polygon[i], <span class="kw-2">&amp;</span>polygon[(i + <span class="number">1</span>) % polygon.len()]);
-<a href=#96 id=96 data-nosnippet>96</a>        <span class="kw">if </span>(a[<span class="number">1</span>] &gt; p[<span class="number">1</span>]) != (b[<span class="number">1</span>] &gt; p[<span class="number">1</span>]) {
-<a href=#97 id=97 data-nosnippet>97</a>            <span class="kw">let </span>t = (<span class="kw-2">&amp;</span>p[<span class="number">1</span>] - <span class="kw-2">&amp;</span>a[<span class="number">1</span>]) / (<span class="kw-2">&amp;</span>b[<span class="number">1</span>] - <span class="kw-2">&amp;</span>a[<span class="number">1</span>]);
-<a href=#98 id=98 data-nosnippet>98</a>            <span class="kw">let </span>x = <span class="kw-2">&amp;</span>a[<span class="number">0</span>] + t * (<span class="kw-2">&amp;</span>b[<span class="number">0</span>] - <span class="kw-2">&amp;</span>a[<span class="number">0</span>]);
-<a href=#99 id=99 data-nosnippet>99</a>            <span class="kw">if </span>x &gt; p[<span class="number">0</span>] {
-<a href=#100 id=100 data-nosnippet>100</a>                crossings = !crossings;
-<a href=#101 id=101 data-nosnippet>101</a>            }
-<a href=#102 id=102 data-nosnippet>102</a>        }
-<a href=#103 id=103 data-nosnippet>103</a>    }
-<a href=#104 id=104 data-nosnippet>104</a>    crossings
-<a href=#105 id=105 data-nosnippet>105</a>}
-<a href=#106 id=106 data-nosnippet>106</a>
-<a href=#107 id=107 data-nosnippet>107</a><span class="doccomment">/// Minimum squared distance between two closed segments, including ties at
-<a href=#108 id=108 data-nosnippet>108</a>/// a shared endpoint. For disjoint segments at least one foot is an endpoint.
-<a href=#109 id=109 data-nosnippet>109</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>gap_squared(a: <span class="kw-2">&amp;</span>Point, b: <span class="kw-2">&amp;</span>Point, c: <span class="kw-2">&amp;</span>Point, d: <span class="kw-2">&amp;</span>Point) -&gt; Q {
-<a href=#110 id=110 data-nosnippet>110</a>    <span class="kw">if </span>segments_intersect(a, b, c, d) {
-<a href=#111 id=111 data-nosnippet>111</a>        <span class="kw">return </span>Q::zero();
-<a href=#112 id=112 data-nosnippet>112</a>    }
-<a href=#113 id=113 data-nosnippet>113</a>    <span class="kw">let </span>distance = |x: <span class="kw-2">&amp;</span>Point, y: <span class="kw-2">&amp;</span>Point, p: <span class="kw-2">&amp;</span>Point| {
-<a href=#114 id=114 data-nosnippet>114</a>        <span class="kw">let </span>e = sub(y, x);
-<a href=#115 id=115 data-nosnippet>115</a>        <span class="kw">let </span>n = dot(<span class="kw-2">&amp;</span>e, <span class="kw-2">&amp;</span>e);
-<a href=#116 id=116 data-nosnippet>116</a>        <span class="kw">let </span>delta = <span class="kw">if </span>n.is_zero() {
-<a href=#117 id=117 data-nosnippet>117</a>            sub(p, x)
-<a href=#118 id=118 data-nosnippet>118</a>        } <span class="kw">else </span>{
-<a href=#119 id=119 data-nosnippet>119</a>            <span class="kw">let </span>t = dot(<span class="kw-2">&amp;</span>sub(p, x), <span class="kw-2">&amp;</span>e).max(Q::zero()).min(n.clone()) / n;
-<a href=#120 id=120 data-nosnippet>120</a>            sub(p, <span class="kw-2">&amp;</span>lerp(x, y, <span class="kw-2">&amp;</span>t))
-<a href=#121 id=121 data-nosnippet>121</a>        };
-<a href=#122 id=122 data-nosnippet>122</a>        dot(<span class="kw-2">&amp;</span>delta, <span class="kw-2">&amp;</span>delta)
-<a href=#123 id=123 data-nosnippet>123</a>    };
-<a href=#124 id=124 data-nosnippet>124</a>    distance(a, b, c)
-<a href=#125 id=125 data-nosnippet>125</a>        .min(distance(a, b, d))
-<a href=#126 id=126 data-nosnippet>126</a>        .min(distance(c, d, a))
-<a href=#127 id=127 data-nosnippet>127</a>        .min(distance(c, d, b))
-<a href=#128 id=128 data-nosnippet>128</a>}
+<a href=#54 id=54 data-nosnippet>54</a><span class="kw">pub use </span><span class="kw">super</span>::vector::lerp;
+<a href=#55 id=55 data-nosnippet>55</a>
+<a href=#56 id=56 data-nosnippet>56</a><span class="doccomment">/// Corner Jacobians of the counter-clockwise bilinear quadrilateral map.
+<a href=#57 id=57 data-nosnippet>57</a></span><span class="kw">pub fn </span>quad_determinants(quad: <span class="kw-2">&amp;</span>[Point; <span class="number">4</span>]) -&gt; [Q; <span class="number">4</span>] {
+<a href=#58 id=58 data-nosnippet>58</a>    std::array::from_fn(|i| orient(<span class="kw-2">&amp;</span>quad[i], <span class="kw-2">&amp;</span>quad[(i + <span class="number">1</span>) % <span class="number">4</span>], <span class="kw-2">&amp;</span>quad[(i + <span class="number">3</span>) % <span class="number">4</span>]))
+<a href=#59 id=59 data-nosnippet>59</a>}
+<a href=#60 id=60 data-nosnippet>60</a>
+<a href=#61 id=61 data-nosnippet>61</a><span class="doccomment">/// Intersect a convex subject with every closed left half-plane of the
+<a href=#62 id=62 data-nosnippet>62</a>/// directed clipper. For a simple CCW clipper this computes its visibility
+<a href=#63 id=63 data-nosnippet>63</a>/// kernel within the subject, not a general nonconvex polygon Boolean.
+<a href=#64 id=64 data-nosnippet>64</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>clip(subject: <span class="kw-2">&amp;</span>[Point], clipper: <span class="kw-2">&amp;</span>[Point]) -&gt; Vec&lt;Point&gt; {
+<a href=#65 id=65 data-nosnippet>65</a>    <span class="kw">let </span><span class="kw-2">mut </span>polygon = subject.to_vec();
+<a href=#66 id=66 data-nosnippet>66</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..clipper.len() {
+<a href=#67 id=67 data-nosnippet>67</a>        <span class="kw">let </span>(a, b) = (<span class="kw-2">&amp;</span>clipper[i], <span class="kw-2">&amp;</span>clipper[(i + <span class="number">1</span>) % clipper.len()]);
+<a href=#68 id=68 data-nosnippet>68</a>        <span class="kw">let </span>input = std::mem::take(<span class="kw-2">&amp;mut </span>polygon);
+<a href=#69 id=69 data-nosnippet>69</a>        <span class="kw">if </span>input.is_empty() {
+<a href=#70 id=70 data-nosnippet>70</a>            <span class="kw">break</span>;
+<a href=#71 id=71 data-nosnippet>71</a>        }
+<a href=#72 id=72 data-nosnippet>72</a>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..input.len() {
+<a href=#73 id=73 data-nosnippet>73</a>            <span class="kw">let </span>(p, r) = (<span class="kw-2">&amp;</span>input[j], <span class="kw-2">&amp;</span>input[(j + <span class="number">1</span>) % input.len()]);
+<a href=#74 id=74 data-nosnippet>74</a>            <span class="kw">let </span>dp = orient(a, b, p);
+<a href=#75 id=75 data-nosnippet>75</a>            <span class="kw">let </span>dr = orient(a, b, r);
+<a href=#76 id=76 data-nosnippet>76</a>            <span class="kw">if </span>dp &gt;= Q::zero() {
+<a href=#77 id=77 data-nosnippet>77</a>                polygon.push(p.clone());
+<a href=#78 id=78 data-nosnippet>78</a>            }
+<a href=#79 id=79 data-nosnippet>79</a>            <span class="kw">if </span>(dp &lt; Q::zero() &amp;&amp; dr &gt; Q::zero()) || (dp &gt; Q::zero() &amp;&amp; dr &lt; Q::zero()) {
+<a href=#80 id=80 data-nosnippet>80</a>                <span class="kw">let </span>t = <span class="kw-2">&amp;</span>dp / (<span class="kw-2">&amp;</span>dp - <span class="kw-2">&amp;</span>dr);
+<a href=#81 id=81 data-nosnippet>81</a>                polygon.push(lerp(p, r, <span class="kw-2">&amp;</span>t));
+<a href=#82 id=82 data-nosnippet>82</a>            }
+<a href=#83 id=83 data-nosnippet>83</a>        }
+<a href=#84 id=84 data-nosnippet>84</a>        polygon.dedup();
+<a href=#85 id=85 data-nosnippet>85</a>    }
+<a href=#86 id=86 data-nosnippet>86</a>    polygon
+<a href=#87 id=87 data-nosnippet>87</a>}
+<a href=#88 id=88 data-nosnippet>88</a>
+<a href=#89 id=89 data-nosnippet>89</a><span class="doccomment">/// Exact parity in a simple loop, for a point known not to be on the boundary.
+<a href=#90 id=90 data-nosnippet>90</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>inside(polygon: <span class="kw-2">&amp;</span>[Point], p: <span class="kw-2">&amp;</span>Point) -&gt; bool {
+<a href=#91 id=91 data-nosnippet>91</a>    <span class="kw">let </span><span class="kw-2">mut </span>crossings = <span class="bool-val">false</span>;
+<a href=#92 id=92 data-nosnippet>92</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..polygon.len() {
+<a href=#93 id=93 data-nosnippet>93</a>        <span class="kw">let </span>(a, b) = (<span class="kw-2">&amp;</span>polygon[i], <span class="kw-2">&amp;</span>polygon[(i + <span class="number">1</span>) % polygon.len()]);
+<a href=#94 id=94 data-nosnippet>94</a>        <span class="kw">if </span>(a[<span class="number">1</span>] &gt; p[<span class="number">1</span>]) != (b[<span class="number">1</span>] &gt; p[<span class="number">1</span>]) {
+<a href=#95 id=95 data-nosnippet>95</a>            <span class="kw">let </span>t = (<span class="kw-2">&amp;</span>p[<span class="number">1</span>] - <span class="kw-2">&amp;</span>a[<span class="number">1</span>]) / (<span class="kw-2">&amp;</span>b[<span class="number">1</span>] - <span class="kw-2">&amp;</span>a[<span class="number">1</span>]);
+<a href=#96 id=96 data-nosnippet>96</a>            <span class="kw">let </span>x = <span class="kw-2">&amp;</span>a[<span class="number">0</span>] + t * (<span class="kw-2">&amp;</span>b[<span class="number">0</span>] - <span class="kw-2">&amp;</span>a[<span class="number">0</span>]);
+<a href=#97 id=97 data-nosnippet>97</a>            <span class="kw">if </span>x &gt; p[<span class="number">0</span>] {
+<a href=#98 id=98 data-nosnippet>98</a>                crossings = !crossings;
+<a href=#99 id=99 data-nosnippet>99</a>            }
+<a href=#100 id=100 data-nosnippet>100</a>        }
+<a href=#101 id=101 data-nosnippet>101</a>    }
+<a href=#102 id=102 data-nosnippet>102</a>    crossings
+<a href=#103 id=103 data-nosnippet>103</a>}
+<a href=#104 id=104 data-nosnippet>104</a>
+<a href=#105 id=105 data-nosnippet>105</a><span class="doccomment">/// Minimum squared distance between two closed segments, including ties at
+<a href=#106 id=106 data-nosnippet>106</a>/// a shared endpoint. For disjoint segments at least one foot is an endpoint.
+<a href=#107 id=107 data-nosnippet>107</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>gap_squared(a: <span class="kw-2">&amp;</span>Point, b: <span class="kw-2">&amp;</span>Point, c: <span class="kw-2">&amp;</span>Point, d: <span class="kw-2">&amp;</span>Point) -&gt; Q {
+<a href=#108 id=108 data-nosnippet>108</a>    <span class="kw">if </span>segments_intersect(a, b, c, d) {
+<a href=#109 id=109 data-nosnippet>109</a>        <span class="kw">return </span>Q::zero();
+<a href=#110 id=110 data-nosnippet>110</a>    }
+<a href=#111 id=111 data-nosnippet>111</a>    <span class="kw">let </span>distance = |x: <span class="kw-2">&amp;</span>Point, y: <span class="kw-2">&amp;</span>Point, p: <span class="kw-2">&amp;</span>Point| {
+<a href=#112 id=112 data-nosnippet>112</a>        <span class="kw">let </span>e = sub(y, x);
+<a href=#113 id=113 data-nosnippet>113</a>        <span class="kw">let </span>n = dot(<span class="kw-2">&amp;</span>e, <span class="kw-2">&amp;</span>e);
+<a href=#114 id=114 data-nosnippet>114</a>        <span class="kw">let </span>delta = <span class="kw">if </span>n.is_zero() {
+<a href=#115 id=115 data-nosnippet>115</a>            sub(p, x)
+<a href=#116 id=116 data-nosnippet>116</a>        } <span class="kw">else </span>{
+<a href=#117 id=117 data-nosnippet>117</a>            <span class="kw">let </span>t = dot(<span class="kw-2">&amp;</span>sub(p, x), <span class="kw-2">&amp;</span>e).max(Q::zero()).min(n.clone()) / n;
+<a href=#118 id=118 data-nosnippet>118</a>            sub(p, <span class="kw-2">&amp;</span>lerp(x, y, <span class="kw-2">&amp;</span>t))
+<a href=#119 id=119 data-nosnippet>119</a>        };
+<a href=#120 id=120 data-nosnippet>120</a>        dot(<span class="kw-2">&amp;</span>delta, <span class="kw-2">&amp;</span>delta)
+<a href=#121 id=121 data-nosnippet>121</a>    };
+<a href=#122 id=122 data-nosnippet>122</a>    distance(a, b, c)
+<a href=#123 id=123 data-nosnippet>123</a>        .min(distance(a, b, d))
+<a href=#124 id=124 data-nosnippet>124</a>        .min(distance(c, d, a))
+<a href=#125 id=125 data-nosnippet>125</a>        .min(distance(c, d, b))
+<a href=#126 id=126 data-nosnippet>126</a>}
 </code></pre></div></section></main></body></html>

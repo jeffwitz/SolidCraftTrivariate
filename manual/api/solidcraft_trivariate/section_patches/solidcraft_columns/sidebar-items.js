@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["decimal_recipe","timeline_recipe"],"struct":["ColumnFrame"]};
+window.SIDEBAR_ITEMS = {"enum":["Construction","FinishRoute"],"fn":["decimal_recipe","separated","timeline_recipe"],"struct":["ColumnFrame","Placement","Spatial"]};

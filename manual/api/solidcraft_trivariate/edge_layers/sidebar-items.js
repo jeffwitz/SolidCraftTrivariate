@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Finish","Joint","Turn"],"fn":["fit","fit_separated","plan"],"struct":["FinishSet","FittedView","Plan","SharpView","Site"],"type":["Cell","Edge","Face"]};
+window.SIDEBAR_ITEMS = {"enum":["Finish","Joint","Turn"],"fn":["fit","fit_separated","plan"],"struct":["FaceIncidence","FinishSet","FittedView","Plan","SharpView","Site"],"type":["Cell","Edge","Face"]};

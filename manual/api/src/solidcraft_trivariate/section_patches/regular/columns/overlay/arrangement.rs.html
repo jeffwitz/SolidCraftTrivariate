@@ -160,205 +160,212 @@
 <a href=#157 id=157 data-nosnippet>157</a>    <span class="prelude-val">Ok</span>(marks)
 <a href=#158 id=158 data-nosnippet>158</a>}
 <a href=#159 id=159 data-nosnippet>159</a>
-<a href=#160 id=160 data-nosnippet>160</a><span class="comment">// A chord has the same winding about p as the curve when their
-<a href=#161 id=161 data-nosnippet>161</a>// positive-weight control hull avoids p. Subdivide only the proof copy.
-<a href=#162 id=162 data-nosnippet>162</a></span><span class="kw">fn </span>chords(net: <span class="kw-2">&amp;</span>[[Q; <span class="number">3</span>]], p: <span class="kw-2">&amp;</span>P, depth: usize, out: <span class="kw-2">&amp;mut </span>Vec&lt;P&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
-<a href=#163 id=163 data-nosnippet>163</a>    <span class="kw">let </span>a = affine(<span class="kw-2">&amp;</span>net[<span class="number">0</span>]);
-<a href=#164 id=164 data-nosnippet>164</a>    <span class="kw">let </span>b = affine(net.last().unwrap());
-<a href=#165 id=165 data-nosnippet>165</a>    <span class="kw">if </span>net.len() == <span class="number">2 </span>{
-<a href=#166 id=166 data-nosnippet>166</a>        <span class="kw">if </span>planar::on_segment(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, p) {
-<a href=#167 id=167 data-nosnippet>167</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"point on other contour"</span>.into());
-<a href=#168 id=168 data-nosnippet>168</a>        }
-<a href=#169 id=169 data-nosnippet>169</a>    } <span class="kw">else if </span>!(<span class="number">0</span>..<span class="number">2</span>).any(|i| {
-<a href=#170 id=170 data-nosnippet>170</a>        <span class="kw">let </span>cmp = |h: <span class="kw-2">&amp;</span>[Q; <span class="number">3</span>]| (<span class="kw-2">&amp;</span>h[i] - <span class="kw-2">&amp;</span>p[i] * <span class="kw-2">&amp;</span>h[<span class="number">2</span>]).signum();
-<a href=#171 id=171 data-nosnippet>171</a>        !cmp(<span class="kw-2">&amp;</span>net[<span class="number">0</span>]).is_zero() &amp;&amp; net.iter().all(|h| cmp(h) == cmp(<span class="kw-2">&amp;</span>net[<span class="number">0</span>]))
-<a href=#172 id=172 data-nosnippet>172</a>    }) {
-<a href=#173 id=173 data-nosnippet>173</a>        <span class="kw">if </span>depth == <span class="number">0 </span>{
-<a href=#174 id=174 data-nosnippet>174</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"point classification unresolved"</span>.into());
-<a href=#175 id=175 data-nosnippet>175</a>        }
-<a href=#176 id=176 data-nosnippet>176</a>        <span class="kw">let </span>(l, r) = bezier::split(net, <span class="kw-2">&amp;</span>Q::new(<span class="number">1</span>.into(), <span class="number">2</span>.into()));
-<a href=#177 id=177 data-nosnippet>177</a>        chords(<span class="kw-2">&amp;</span>l, p, depth - <span class="number">1</span>, out)<span class="question-mark">?</span>;
-<a href=#178 id=178 data-nosnippet>178</a>        <span class="kw">return </span>chords(<span class="kw-2">&amp;</span>r, p, depth - <span class="number">1</span>, out);
-<a href=#179 id=179 data-nosnippet>179</a>    }
-<a href=#180 id=180 data-nosnippet>180</a>    out.push(a);
-<a href=#181 id=181 data-nosnippet>181</a>    <span class="prelude-val">Ok</span>(())
-<a href=#182 id=182 data-nosnippet>182</a>}
-<a href=#183 id=183 data-nosnippet>183</a>
-<a href=#184 id=184 data-nosnippet>184</a><span class="kw">fn </span>inside(outline: <span class="kw-2">&amp;</span>Loop, p: <span class="kw-2">&amp;</span>P) -&gt; <span class="prelude-ty">Result</span>&lt;bool&gt; {
-<a href=#185 id=185 data-nosnippet>185</a>    <span class="kw">let </span><span class="kw-2">mut </span>poly = <span class="macro">vec!</span>[];
-<a href=#186 id=186 data-nosnippet>186</a>    <span class="kw">for </span>s <span class="kw">in </span><span class="kw-2">&amp;</span>outline.spans {
-<a href=#187 id=187 data-nosnippet>187</a>        chords(<span class="kw-2">&amp;</span>s.controls, p, <span class="number">64</span>, <span class="kw-2">&amp;mut </span>poly)<span class="question-mark">?
-<a href=#188 id=188 data-nosnippet>188</a>    </span>}
-<a href=#189 id=189 data-nosnippet>189</a>    <span class="prelude-val">Ok</span>(planar::inside(<span class="kw-2">&amp;</span>poly, p))
-<a href=#190 id=190 data-nosnippet>190</a>}
-<a href=#191 id=191 data-nosnippet>191</a>
-<a href=#192 id=192 data-nosnippet>192</a><span class="kw">fn </span>atom(s: <span class="kw-2">&amp;</span>Span, a: <span class="kw-2">&amp;</span>Q, b: <span class="kw-2">&amp;</span>Q) -&gt; <span class="prelude-ty">Result</span>&lt;Span&gt; {
-<a href=#193 id=193 data-nosnippet>193</a>    <span class="kw">let </span><span class="kw-2">mut </span>s = s.clone();
-<a href=#194 id=194 data-nosnippet>194</a>    <span class="kw">let </span>src = s.source.as_mut().ok_or(<span class="string">"missing source clock"</span>)<span class="question-mark">?</span>;
-<a href=#195 id=195 data-nosnippet>195</a>    <span class="kw">let </span>[l, r] = <span class="kw-2">&amp;</span>src.interval;
-<a href=#196 id=196 data-nosnippet>196</a>    src.interval = [a, b].map(|t| l + (r - l) * t);
-<a href=#197 id=197 data-nosnippet>197</a>    s.controls = bezier::restrict(<span class="kw-2">&amp;</span>s.controls, a, b)<span class="question-mark">?</span>;
-<a href=#198 id=198 data-nosnippet>198</a>    s.exact_line &amp;= s
-<a href=#199 id=199 data-nosnippet>199</a>        .controls
-<a href=#200 id=200 data-nosnippet>200</a>        .iter()
-<a href=#201 id=201 data-nosnippet>201</a>        .all(|h| affine(h).iter().all(Q::is_integer));
-<a href=#202 id=202 data-nosnippet>202</a>    <span class="prelude-val">Ok</span>(s)
-<a href=#203 id=203 data-nosnippet>203</a>}
-<a href=#204 id=204 data-nosnippet>204</a>
-<a href=#205 id=205 data-nosnippet>205</a><span class="kw">type </span>Groups = BTreeMap&lt;Band, BTreeMap&lt;P, Span&gt;&gt;;
-<a href=#206 id=206 data-nosnippet>206</a><span class="kw">fn </span>label(
-<a href=#207 id=207 data-nosnippet>207</a>    input: <span class="kw-2">&amp;</span>Sketch,
-<a href=#208 id=208 data-nosnippet>208</a>    loops: <span class="kw-2">&amp;</span>[Loop],
-<a href=#209 id=209 data-nosnippet>209</a>    i: usize,
-<a href=#210 id=210 data-nosnippet>210</a>    s: <span class="kw-2">&amp;</span>Span,
-<a href=#211 id=211 data-nosnippet>211</a>    seen: <span class="kw-2">&amp;mut </span>BTreeSet&lt;usize&gt;,
-<a href=#212 id=212 data-nosnippet>212</a>) -&gt; <span class="prelude-ty">Result</span>&lt;[<span class="prelude-ty">Option</span>&lt;Band&gt;; <span class="number">2</span>]&gt; {
-<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">let </span>mid = affine(<span class="kw-2">&amp;</span>bezier::evaluate(<span class="kw-2">&amp;</span>s.controls, <span class="kw-2">&amp;</span>Q::new(<span class="number">1</span>.into(), <span class="number">2</span>.into())));
-<a href=#214 id=214 data-nosnippet>214</a>    <span class="kw">let </span><span class="kw-2">mut </span>mask: Vec&lt;<span class="kw">_</span>&gt; = loops
-<a href=#215 id=215 data-nosnippet>215</a>        .iter()
-<a href=#216 id=216 data-nosnippet>216</a>        .enumerate()
-<a href=#217 id=217 data-nosnippet>217</a>        .map(|(j, l)| <span class="kw">if </span>i == j { <span class="prelude-val">Ok</span>(<span class="bool-val">false</span>) } <span class="kw">else </span>{ inside(l, <span class="kw-2">&amp;</span>mid) })
-<a href=#218 id=218 data-nosnippet>218</a>        .collect::&lt;<span class="prelude-ty">Result</span>&lt;<span class="kw">_</span>&gt;&gt;()<span class="question-mark">?</span>;
-<a href=#219 id=219 data-nosnippet>219</a>    <span class="kw">let </span><span class="kw-2">mut </span>sides = [<span class="prelude-val">None</span>, <span class="prelude-val">None</span>];
-<a href=#220 id=220 data-nosnippet>220</a>    <span class="kw">for </span>(left, side) <span class="kw">in </span>sides.iter_mut().enumerate() {
-<a href=#221 id=221 data-nosnippet>221</a>        mask[i] = left == <span class="number">0</span>;
-<a href=#222 id=222 data-nosnippet>222</a>        <span class="kw">let </span><span class="kw-2">mut </span>ops = <span class="macro">vec!</span>[];
-<a href=#223 id=223 data-nosnippet>223</a>        <span class="kw">for </span>(k, o) <span class="kw">in </span>input.operations.iter().enumerate() {
-<a href=#224 id=224 data-nosnippet>224</a>            <span class="kw">if </span>mask[k + <span class="number">1</span>] {
-<a href=#225 id=225 data-nosnippet>225</a>                <span class="kw">if </span>o.add &amp;&amp; !mask[<span class="number">0</span>] {
-<a href=#226 id=226 data-nosnippet>226</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"addition crosses stock"</span>.into());
-<a href=#227 id=227 data-nosnippet>227</a>                }
-<a href=#228 id=228 data-nosnippet>228</a>                <span class="kw">if </span>mask[<span class="number">0</span>] {
-<a href=#229 id=229 data-nosnippet>229</a>                    seen.insert(k);
-<a href=#230 id=230 data-nosnippet>230</a>                    ops.push(o)
-<a href=#231 id=231 data-nosnippet>231</a>                }
-<a href=#232 id=232 data-nosnippet>232</a>            }
-<a href=#233 id=233 data-nosnippet>233</a>        }
-<a href=#234 id=234 data-nosnippet>234</a>        <span class="kw">if </span>mask[<span class="number">0</span>] {
-<a href=#235 id=235 data-nosnippet>235</a>            <span class="kw-2">*</span>side = band(input, ops)<span class="question-mark">?
-<a href=#236 id=236 data-nosnippet>236</a>        </span>}
-<a href=#237 id=237 data-nosnippet>237</a>    }
-<a href=#238 id=238 data-nosnippet>238</a>    <span class="prelude-val">Ok</span>(sides)
-<a href=#239 id=239 data-nosnippet>239</a>}
-<a href=#240 id=240 data-nosnippet>240</a>
-<a href=#241 id=241 data-nosnippet>241</a><span class="kw">fn </span>boundaries(input: <span class="kw-2">&amp;</span>Sketch, loops: <span class="kw-2">&amp;</span>[Loop], marks: Marks) -&gt; <span class="prelude-ty">Result</span>&lt;(Groups, BTreeSet&lt;String&gt;)&gt; {
-<a href=#242 id=242 data-nosnippet>242</a>    <span class="kw">let </span><span class="kw-2">mut </span>groups = Groups::new();
-<a href=#243 id=243 data-nosnippet>243</a>    <span class="kw">let </span><span class="kw-2">mut </span>shared = BTreeSet::new();
-<a href=#244 id=244 data-nosnippet>244</a>    <span class="kw">let </span><span class="kw-2">mut </span>seen = BTreeSet::new();
-<a href=#245 id=245 data-nosnippet>245</a>    <span class="kw">for </span>(i, outline) <span class="kw">in </span>marks.into_iter().enumerate() {
-<a href=#246 id=246 data-nosnippet>246</a>        <span class="kw">for </span>(j, set) <span class="kw">in </span>outline.into_iter().enumerate() {
-<a href=#247 id=247 data-nosnippet>247</a>            <span class="kw">for </span>w <span class="kw">in </span>set.into_iter().collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;().windows(<span class="number">2</span>) {
-<a href=#248 id=248 data-nosnippet>248</a>                <span class="kw">let </span><span class="kw-2">mut </span>s = atom(<span class="kw-2">&amp;</span>loops[i].spans[j], <span class="kw-2">&amp;</span>w[<span class="number">0</span>], <span class="kw-2">&amp;</span>w[<span class="number">1</span>])<span class="question-mark">?</span>;
-<a href=#249 id=249 data-nosnippet>249</a>                <span class="kw">let </span>[left, right] = label(input, loops, i, <span class="kw-2">&amp;</span>s, <span class="kw-2">&amp;mut </span>seen)<span class="question-mark">?</span>;
-<a href=#250 id=250 data-nosnippet>250</a>                <span class="kw">if </span>left == right {
-<a href=#251 id=251 data-nosnippet>251</a>                    <span class="kw">continue</span>;
-<a href=#252 id=252 data-nosnippet>252</a>                }
-<a href=#253 id=253 data-nosnippet>253</a>                <span class="kw">if </span>left.is_some() &amp;&amp; right.is_some() {
-<a href=#254 id=254 data-nosnippet>254</a>                    shared.insert(s.entity_id.clone());
-<a href=#255 id=255 data-nosnippet>255</a>                }
-<a href=#256 id=256 data-nosnippet>256</a>                <span class="kw">for </span>key <span class="kw">in </span>[left, right] {
-<a href=#257 id=257 data-nosnippet>257</a>                    <span class="kw">if let </span><span class="prelude-val">Some</span>(k) = key {
-<a href=#258 id=258 data-nosnippet>258</a>                        <span class="kw">if </span>groups
-<a href=#259 id=259 data-nosnippet>259</a>                            .entry(k)
-<a href=#260 id=260 data-nosnippet>260</a>                            .or_default()
-<a href=#261 id=261 data-nosnippet>261</a>                            .insert(affine(<span class="kw-2">&amp;</span>s.controls[<span class="number">0</span>]), s.clone())
-<a href=#262 id=262 data-nosnippet>262</a>                            .is_some()
-<a href=#263 id=263 data-nosnippet>263</a>                        {
-<a href=#264 id=264 data-nosnippet>264</a>                            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"ambiguous material continuation"</span>.into());
-<a href=#265 id=265 data-nosnippet>265</a>                        }
-<a href=#266 id=266 data-nosnippet>266</a>                    }
-<a href=#267 id=267 data-nosnippet>267</a>                    reverse(<span class="kw-2">&amp;mut </span>s);
-<a href=#268 id=268 data-nosnippet>268</a>                }
-<a href=#269 id=269 data-nosnippet>269</a>            }
-<a href=#270 id=270 data-nosnippet>270</a>        }
-<a href=#271 id=271 data-nosnippet>271</a>    }
-<a href=#272 id=272 data-nosnippet>272</a>    <span class="kw">if </span>seen.len() != input.operations.len() {
-<a href=#273 id=273 data-nosnippet>273</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"profile misses stock"</span>.into());
-<a href=#274 id=274 data-nosnippet>274</a>    }
-<a href=#275 id=275 data-nosnippet>275</a>    <span class="prelude-val">Ok</span>((groups, shared))
-<a href=#276 id=276 data-nosnippet>276</a>}
-<a href=#277 id=277 data-nosnippet>277</a>
-<a href=#278 id=278 data-nosnippet>278</a><span class="kw">fn </span>cells(input: <span class="kw-2">&amp;</span>Sketch, key: Band, <span class="kw-2">mut </span>edges: BTreeMap&lt;P, Span&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;Column&gt;&gt; {
-<a href=#279 id=279 data-nosnippet>279</a>    <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[];
-<a href=#280 id=280 data-nosnippet>280</a>    <span class="kw">let </span><span class="kw-2">mut </span>holes = <span class="macro">vec!</span>[];
-<a href=#281 id=281 data-nosnippet>281</a>    <span class="kw">let </span><span class="kw-2">mut </span>label = <span class="number">0</span>;
-<a href=#282 id=282 data-nosnippet>282</a>    <span class="kw">while let </span><span class="prelude-val">Some</span>(first) = edges.keys().next().cloned() {
-<a href=#283 id=283 data-nosnippet>283</a>        <span class="kw">let </span><span class="kw-2">mut </span>at = first.clone();
-<a href=#284 id=284 data-nosnippet>284</a>        <span class="kw">let </span><span class="kw-2">mut </span>spans = <span class="macro">vec!</span>[];
-<a href=#285 id=285 data-nosnippet>285</a>        <span class="kw">loop </span>{
-<a href=#286 id=286 data-nosnippet>286</a>            <span class="kw">let </span>s = edges.remove(<span class="kw-2">&amp;</span>at).ok_or(<span class="string">"open material boundary"</span>)<span class="question-mark">?</span>;
-<a href=#287 id=287 data-nosnippet>287</a>            at = affine(s.controls.last().unwrap());
-<a href=#288 id=288 data-nosnippet>288</a>            spans.push(s);
-<a href=#289 id=289 data-nosnippet>289</a>            <span class="kw">if </span>at == first {
-<a href=#290 id=290 data-nosnippet>290</a>                <span class="kw">break</span>;
-<a href=#291 id=291 data-nosnippet>291</a>            }
-<a href=#292 id=292 data-nosnippet>292</a>        }
-<a href=#293 id=293 data-nosnippet>293</a>        <span class="kw">let </span>outline = Loop {
-<a href=#294 id=294 data-nosnippet>294</a>            recipe_id: <span class="macro">format!</span>(<span class="string">"region{label}"</span>),
-<a href=#295 id=295 data-nosnippet>295</a>            spans: curved_skeleton::consistent_gauge(spans)<span class="question-mark">?</span>,
-<a href=#296 id=296 data-nosnippet>296</a>        };
-<a href=#297 id=297 data-nosnippet>297</a>        label += <span class="number">1</span>;
-<a href=#298 id=298 data-nosnippet>298</a>        <span class="kw">if </span>orientation(input, <span class="kw-2">&amp;</span>outline)<span class="question-mark">? </span>{
-<a href=#299 id=299 data-nosnippet>299</a>            result.push(cell(outline, <span class="macro">vec!</span>[], key.clone()));
-<a href=#300 id=300 data-nosnippet>300</a>        } <span class="kw">else </span>{
-<a href=#301 id=301 data-nosnippet>301</a>            holes.push(outline);
-<a href=#302 id=302 data-nosnippet>302</a>        }
-<a href=#303 id=303 data-nosnippet>303</a>    }
-<a href=#304 id=304 data-nosnippet>304</a>    <span class="kw">for </span>hole <span class="kw">in </span>holes {
-<a href=#305 id=305 data-nosnippet>305</a>        <span class="kw">let </span>pt = affine(<span class="kw-2">&amp;</span>hole.spans[<span class="number">0</span>].controls[<span class="number">0</span>]);
-<a href=#306 id=306 data-nosnippet>306</a>        <span class="kw">let </span><span class="kw-2">mut </span>owner: <span class="prelude-ty">Option</span>&lt;usize&gt; = <span class="prelude-val">None</span>;
-<a href=#307 id=307 data-nosnippet>307</a>        <span class="kw">for </span>(i, c) <span class="kw">in </span>result.iter().enumerate() {
-<a href=#308 id=308 data-nosnippet>308</a>            <span class="kw">if </span>inside(<span class="kw-2">&amp;</span>c.sketch.outer, <span class="kw-2">&amp;</span>pt)<span class="question-mark">? </span>{
-<a href=#309 id=309 data-nosnippet>309</a>                <span class="kw">if let </span><span class="prelude-val">Some</span>(k) = owner {
-<a href=#310 id=310 data-nosnippet>310</a>                    <span class="kw">let </span>p = affine(<span class="kw-2">&amp;</span>c.sketch.outer.spans[<span class="number">0</span>].controls[<span class="number">0</span>]);
-<a href=#311 id=311 data-nosnippet>311</a>                    <span class="kw">if </span>!inside(<span class="kw-2">&amp;</span>result[k].sketch.outer, <span class="kw-2">&amp;</span>p)<span class="question-mark">? </span>{
-<a href=#312 id=312 data-nosnippet>312</a>                        <span class="kw">continue</span>;
-<a href=#313 id=313 data-nosnippet>313</a>                    }
-<a href=#314 id=314 data-nosnippet>314</a>                }
-<a href=#315 id=315 data-nosnippet>315</a>                owner = <span class="prelude-val">Some</span>(i);
-<a href=#316 id=316 data-nosnippet>316</a>            }
-<a href=#317 id=317 data-nosnippet>317</a>        }
-<a href=#318 id=318 data-nosnippet>318</a>        <span class="kw">let </span>c = <span class="kw-2">&amp;mut </span>result[owner.ok_or(<span class="string">"unowned cavity"</span>)<span class="question-mark">?</span>];
-<a href=#319 id=319 data-nosnippet>319</a>        c.sketch.operations.push(Operation {
-<a href=#320 id=320 data-nosnippet>320</a>            operation_id: hole.recipe_id.clone(),
-<a href=#321 id=321 data-nosnippet>321</a>            contour: hole,
-<a href=#322 id=322 data-nosnippet>322</a>            add: <span class="bool-val">false</span>,
-<a href=#323 id=323 data-nosnippet>323</a>            z: [Q::zero(), c.sketch.height.clone()],
-<a href=#324 id=324 data-nosnippet>324</a>        });
-<a href=#325 id=325 data-nosnippet>325</a>    }
-<a href=#326 id=326 data-nosnippet>326</a>    <span class="kw">for </span>c <span class="kw">in </span><span class="kw-2">&amp;</span>result {
-<a href=#327 id=327 data-nosnippet>327</a>        curved_skeleton::certify_separation(c.sketch.clone())<span class="question-mark">?</span>;
-<a href=#328 id=328 data-nosnippet>328</a>    }
-<a href=#329 id=329 data-nosnippet>329</a>    <span class="prelude-val">Ok</span>(result)
-<a href=#330 id=330 data-nosnippet>330</a>}
-<a href=#331 id=331 data-nosnippet>331</a>
-<a href=#332 id=332 data-nosnippet>332</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>assemble(input: Sketch) -&gt; <span class="prelude-ty">Result</span>&lt;Plan&gt; {
-<a href=#333 id=333 data-nosnippet>333</a>    <span class="kw">let </span><span class="kw-2">mut </span>loops: Vec&lt;<span class="kw">_</span>&gt; = std::iter::once(input.outer.clone())
-<a href=#334 id=334 data-nosnippet>334</a>        .chain(input.operations.iter().map(|o| o.contour.clone()))
-<a href=#335 id=335 data-nosnippet>335</a>        .collect();
-<a href=#336 id=336 data-nosnippet>336</a>    <span class="kw">for </span>outline <span class="kw">in </span><span class="kw-2">&amp;mut </span>loops {
-<a href=#337 id=337 data-nosnippet>337</a>        <span class="kw">if </span>!orientation(<span class="kw-2">&amp;</span>input, outline)<span class="question-mark">? </span>{
-<a href=#338 id=338 data-nosnippet>338</a>            outline.spans.reverse();
-<a href=#339 id=339 data-nosnippet>339</a>            <span class="kw">for </span>s <span class="kw">in </span><span class="kw-2">&amp;mut </span>outline.spans {
-<a href=#340 id=340 data-nosnippet>340</a>                reverse(s)
-<a href=#341 id=341 data-nosnippet>341</a>            }
-<a href=#342 id=342 data-nosnippet>342</a>        }
-<a href=#343 id=343 data-nosnippet>343</a>        <span class="kw">for </span>s <span class="kw">in </span><span class="kw-2">&amp;mut </span>outline.spans {
-<a href=#344 id=344 data-nosnippet>344</a>            s.controls = bezier::remove_common_factor(<span class="kw-2">&amp;</span>s.controls);
-<a href=#345 id=345 data-nosnippet>345</a>            <span class="kw">if </span>s.controls.len() &lt; <span class="number">2 </span>|| s.controls.iter().any(|h| !h[<span class="number">2</span>].is_positive()) {
-<a href=#346 id=346 data-nosnippet>346</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid primitive"</span>.into());
-<a href=#347 id=347 data-nosnippet>347</a>            }
-<a href=#348 id=348 data-nosnippet>348</a>        }
-<a href=#349 id=349 data-nosnippet>349</a>    }
-<a href=#350 id=350 data-nosnippet>350</a>    <span class="kw">let </span>marks = split_marks(<span class="kw-2">&amp;</span>input, <span class="kw-2">&amp;</span>loops)<span class="question-mark">?</span>;
-<a href=#351 id=351 data-nosnippet>351</a>    <span class="kw">let </span>(groups, shared) = boundaries(<span class="kw-2">&amp;</span>input, <span class="kw-2">&amp;</span>loops, marks)<span class="question-mark">?</span>;
-<a href=#352 id=352 data-nosnippet>352</a>    <span class="kw">let </span><span class="kw-2">mut </span>columns = <span class="macro">vec!</span>[];
-<a href=#353 id=353 data-nosnippet>353</a>    <span class="kw">for </span>(key, edges) <span class="kw">in </span>groups {
-<a href=#354 id=354 data-nosnippet>354</a>        columns.extend(cells(<span class="kw-2">&amp;</span>input, key, edges)<span class="question-mark">?</span>)
-<a href=#355 id=355 data-nosnippet>355</a>    }
-<a href=#356 id=356 data-nosnippet>356</a>    <span class="kw">if </span>columns.is_empty() {
-<a href=#357 id=357 data-nosnippet>357</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"empty solid"</span>.into());
-<a href=#358 id=358 data-nosnippet>358</a>    }
-<a href=#359 id=359 data-nosnippet>359</a>    <span class="prelude-val">Ok</span>((columns, shared))
-<a href=#360 id=360 data-nosnippet>360</a>}
+<a href=#160 id=160 data-nosnippet>160</a><span class="doccomment">/// A strict inequality for the complete homogeneous control hull.
+<a href=#161 id=161 data-nosnippet>161</a></span><span class="kw">fn </span>excludes(net: <span class="kw-2">&amp;</span>[[Q; <span class="number">3</span>]], p: <span class="kw-2">&amp;</span>P) -&gt; bool {
+<a href=#162 id=162 data-nosnippet>162</a>    (<span class="number">0</span>..<span class="number">2</span>).any(|axis| {
+<a href=#163 id=163 data-nosnippet>163</a>        <span class="kw">let </span>side =
+<a href=#164 id=164 data-nosnippet>164</a>            |h: <span class="kw-2">&amp;</span>[Q; <span class="number">3</span>]| <span class="kw">crate</span>::exact::projective::compare_weighted(<span class="kw-2">&amp;</span>h[axis], <span class="kw-2">&amp;</span>p[axis], <span class="kw-2">&amp;</span>h[<span class="number">2</span>]);
+<a href=#165 id=165 data-nosnippet>165</a>        <span class="kw">let </span>first = side(<span class="kw-2">&amp;</span>net[<span class="number">0</span>]);
+<a href=#166 id=166 data-nosnippet>166</a>        !first.is_eq() &amp;&amp; net[<span class="number">1</span>..].iter().all(|h| side(h) == first)
+<a href=#167 id=167 data-nosnippet>167</a>    })
+<a href=#168 id=168 data-nosnippet>168</a>}
+<a href=#169 id=169 data-nosnippet>169</a>
+<a href=#170 id=170 data-nosnippet>170</a><span class="comment">// A chord has the same winding about p as the curve when their
+<a href=#171 id=171 data-nosnippet>171</a>// positive-weight control hull avoids p. Subdivide only the proof copy.
+<a href=#172 id=172 data-nosnippet>172</a></span><span class="kw">fn </span>chords(net: <span class="kw-2">&amp;</span>[[Q; <span class="number">3</span>]], p: <span class="kw-2">&amp;</span>P, depth: usize, out: <span class="kw-2">&amp;mut </span>Vec&lt;P&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
+<a href=#173 id=173 data-nosnippet>173</a>    <span class="kw">let </span>a = affine(<span class="kw-2">&amp;</span>net[<span class="number">0</span>]);
+<a href=#174 id=174 data-nosnippet>174</a>    <span class="kw">if </span>net.len() == <span class="number">2 </span>{
+<a href=#175 id=175 data-nosnippet>175</a>        <span class="kw">let </span>b = affine(<span class="kw-2">&amp;</span>net[<span class="number">1</span>]);
+<a href=#176 id=176 data-nosnippet>176</a>        <span class="kw">if </span>planar::on_segment(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, p) {
+<a href=#177 id=177 data-nosnippet>177</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"point on other contour"</span>.into());
+<a href=#178 id=178 data-nosnippet>178</a>        }
+<a href=#179 id=179 data-nosnippet>179</a>    } <span class="kw">else if </span>!excludes(net, p) {
+<a href=#180 id=180 data-nosnippet>180</a>        <span class="kw">if </span>depth == <span class="number">0 </span>{
+<a href=#181 id=181 data-nosnippet>181</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"point classification unresolved"</span>.into());
+<a href=#182 id=182 data-nosnippet>182</a>        }
+<a href=#183 id=183 data-nosnippet>183</a>        <span class="kw">let </span>(l, r) = bezier::split(net, <span class="kw-2">&amp;</span>Q::new(<span class="number">1</span>.into(), <span class="number">2</span>.into()));
+<a href=#184 id=184 data-nosnippet>184</a>        chords(<span class="kw-2">&amp;</span>l, p, depth - <span class="number">1</span>, out)<span class="question-mark">?</span>;
+<a href=#185 id=185 data-nosnippet>185</a>        <span class="kw">return </span>chords(<span class="kw-2">&amp;</span>r, p, depth - <span class="number">1</span>, out);
+<a href=#186 id=186 data-nosnippet>186</a>    }
+<a href=#187 id=187 data-nosnippet>187</a>    out.push(a);
+<a href=#188 id=188 data-nosnippet>188</a>    <span class="prelude-val">Ok</span>(())
+<a href=#189 id=189 data-nosnippet>189</a>}
+<a href=#190 id=190 data-nosnippet>190</a>
+<a href=#191 id=191 data-nosnippet>191</a><span class="kw">fn </span>inside(outline: <span class="kw-2">&amp;</span>Loop, p: <span class="kw-2">&amp;</span>P) -&gt; <span class="prelude-ty">Result</span>&lt;bool&gt; {
+<a href=#192 id=192 data-nosnippet>192</a>    <span class="kw">let </span><span class="kw-2">mut </span>poly = <span class="macro">vec!</span>[];
+<a href=#193 id=193 data-nosnippet>193</a>    <span class="kw">for </span>s <span class="kw">in </span><span class="kw-2">&amp;</span>outline.spans {
+<a href=#194 id=194 data-nosnippet>194</a>        chords(<span class="kw-2">&amp;</span>s.controls, p, <span class="number">64</span>, <span class="kw-2">&amp;mut </span>poly)<span class="question-mark">?
+<a href=#195 id=195 data-nosnippet>195</a>    </span>}
+<a href=#196 id=196 data-nosnippet>196</a>    <span class="prelude-val">Ok</span>(planar::inside(<span class="kw-2">&amp;</span>poly, p))
+<a href=#197 id=197 data-nosnippet>197</a>}
+<a href=#198 id=198 data-nosnippet>198</a>
+<a href=#199 id=199 data-nosnippet>199</a><span class="kw">fn </span>atom(s: <span class="kw-2">&amp;</span>Span, a: <span class="kw-2">&amp;</span>Q, b: <span class="kw-2">&amp;</span>Q) -&gt; <span class="prelude-ty">Result</span>&lt;Span&gt; {
+<a href=#200 id=200 data-nosnippet>200</a>    <span class="kw">let </span><span class="kw-2">mut </span>s = s.clone();
+<a href=#201 id=201 data-nosnippet>201</a>    <span class="kw">let </span>src = s.source.as_mut().ok_or(<span class="string">"missing source clock"</span>)<span class="question-mark">?</span>;
+<a href=#202 id=202 data-nosnippet>202</a>    <span class="kw">let </span>[l, r] = <span class="kw-2">&amp;</span>src.interval;
+<a href=#203 id=203 data-nosnippet>203</a>    src.interval = [a, b].map(|t| l + (r - l) * t);
+<a href=#204 id=204 data-nosnippet>204</a>    s.controls = bezier::restrict(<span class="kw-2">&amp;</span>s.controls, a, b)<span class="question-mark">?</span>;
+<a href=#205 id=205 data-nosnippet>205</a>    s.exact_line &amp;= s
+<a href=#206 id=206 data-nosnippet>206</a>        .controls
+<a href=#207 id=207 data-nosnippet>207</a>        .iter()
+<a href=#208 id=208 data-nosnippet>208</a>        .all(|h| affine(h).iter().all(Q::is_integer));
+<a href=#209 id=209 data-nosnippet>209</a>    <span class="prelude-val">Ok</span>(s)
+<a href=#210 id=210 data-nosnippet>210</a>}
+<a href=#211 id=211 data-nosnippet>211</a>
+<a href=#212 id=212 data-nosnippet>212</a><span class="kw">type </span>Groups = BTreeMap&lt;Band, BTreeMap&lt;P, Span&gt;&gt;;
+<a href=#213 id=213 data-nosnippet>213</a><span class="kw">fn </span>label(
+<a href=#214 id=214 data-nosnippet>214</a>    input: <span class="kw-2">&amp;</span>Sketch,
+<a href=#215 id=215 data-nosnippet>215</a>    loops: <span class="kw-2">&amp;</span>[Loop],
+<a href=#216 id=216 data-nosnippet>216</a>    i: usize,
+<a href=#217 id=217 data-nosnippet>217</a>    s: <span class="kw-2">&amp;</span>Span,
+<a href=#218 id=218 data-nosnippet>218</a>    seen: <span class="kw-2">&amp;mut </span>BTreeSet&lt;usize&gt;,
+<a href=#219 id=219 data-nosnippet>219</a>) -&gt; <span class="prelude-ty">Result</span>&lt;[<span class="prelude-ty">Option</span>&lt;Band&gt;; <span class="number">2</span>]&gt; {
+<a href=#220 id=220 data-nosnippet>220</a>    <span class="kw">let </span>mid = affine(<span class="kw-2">&amp;</span>bezier::evaluate(<span class="kw-2">&amp;</span>s.controls, <span class="kw-2">&amp;</span>Q::new(<span class="number">1</span>.into(), <span class="number">2</span>.into())));
+<a href=#221 id=221 data-nosnippet>221</a>    <span class="kw">let </span><span class="kw-2">mut </span>mask: Vec&lt;<span class="kw">_</span>&gt; = loops
+<a href=#222 id=222 data-nosnippet>222</a>        .iter()
+<a href=#223 id=223 data-nosnippet>223</a>        .enumerate()
+<a href=#224 id=224 data-nosnippet>224</a>        .map(|(j, l)| <span class="kw">if </span>i == j { <span class="prelude-val">Ok</span>(<span class="bool-val">false</span>) } <span class="kw">else </span>{ inside(l, <span class="kw-2">&amp;</span>mid) })
+<a href=#225 id=225 data-nosnippet>225</a>        .collect::&lt;<span class="prelude-ty">Result</span>&lt;<span class="kw">_</span>&gt;&gt;()<span class="question-mark">?</span>;
+<a href=#226 id=226 data-nosnippet>226</a>    <span class="kw">let </span><span class="kw-2">mut </span>sides = [<span class="prelude-val">None</span>, <span class="prelude-val">None</span>];
+<a href=#227 id=227 data-nosnippet>227</a>    <span class="kw">for </span>(left, side) <span class="kw">in </span>sides.iter_mut().enumerate() {
+<a href=#228 id=228 data-nosnippet>228</a>        mask[i] = left == <span class="number">0</span>;
+<a href=#229 id=229 data-nosnippet>229</a>        <span class="kw">let </span><span class="kw-2">mut </span>ops = <span class="macro">vec!</span>[];
+<a href=#230 id=230 data-nosnippet>230</a>        <span class="kw">for </span>(k, o) <span class="kw">in </span>input.operations.iter().enumerate() {
+<a href=#231 id=231 data-nosnippet>231</a>            <span class="kw">if </span>mask[k + <span class="number">1</span>] {
+<a href=#232 id=232 data-nosnippet>232</a>                <span class="kw">if </span>o.add &amp;&amp; !mask[<span class="number">0</span>] {
+<a href=#233 id=233 data-nosnippet>233</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"addition crosses stock"</span>.into());
+<a href=#234 id=234 data-nosnippet>234</a>                }
+<a href=#235 id=235 data-nosnippet>235</a>                <span class="kw">if </span>mask[<span class="number">0</span>] {
+<a href=#236 id=236 data-nosnippet>236</a>                    seen.insert(k);
+<a href=#237 id=237 data-nosnippet>237</a>                    ops.push(o)
+<a href=#238 id=238 data-nosnippet>238</a>                }
+<a href=#239 id=239 data-nosnippet>239</a>            }
+<a href=#240 id=240 data-nosnippet>240</a>        }
+<a href=#241 id=241 data-nosnippet>241</a>        <span class="kw">if </span>mask[<span class="number">0</span>] {
+<a href=#242 id=242 data-nosnippet>242</a>            <span class="kw-2">*</span>side = band(input, ops)<span class="question-mark">?
+<a href=#243 id=243 data-nosnippet>243</a>        </span>}
+<a href=#244 id=244 data-nosnippet>244</a>    }
+<a href=#245 id=245 data-nosnippet>245</a>    <span class="prelude-val">Ok</span>(sides)
+<a href=#246 id=246 data-nosnippet>246</a>}
+<a href=#247 id=247 data-nosnippet>247</a>
+<a href=#248 id=248 data-nosnippet>248</a><span class="kw">fn </span>boundaries(input: <span class="kw-2">&amp;</span>Sketch, loops: <span class="kw-2">&amp;</span>[Loop], marks: Marks) -&gt; <span class="prelude-ty">Result</span>&lt;(Groups, BTreeSet&lt;String&gt;)&gt; {
+<a href=#249 id=249 data-nosnippet>249</a>    <span class="kw">let </span><span class="kw-2">mut </span>groups = Groups::new();
+<a href=#250 id=250 data-nosnippet>250</a>    <span class="kw">let </span><span class="kw-2">mut </span>shared = BTreeSet::new();
+<a href=#251 id=251 data-nosnippet>251</a>    <span class="kw">let </span><span class="kw-2">mut </span>seen = BTreeSet::new();
+<a href=#252 id=252 data-nosnippet>252</a>    <span class="kw">for </span>(i, outline) <span class="kw">in </span>marks.into_iter().enumerate() {
+<a href=#253 id=253 data-nosnippet>253</a>        <span class="kw">for </span>(j, set) <span class="kw">in </span>outline.into_iter().enumerate() {
+<a href=#254 id=254 data-nosnippet>254</a>            <span class="kw">for </span>w <span class="kw">in </span>set.into_iter().collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;().windows(<span class="number">2</span>) {
+<a href=#255 id=255 data-nosnippet>255</a>                <span class="kw">let </span><span class="kw-2">mut </span>s = atom(<span class="kw-2">&amp;</span>loops[i].spans[j], <span class="kw-2">&amp;</span>w[<span class="number">0</span>], <span class="kw-2">&amp;</span>w[<span class="number">1</span>])<span class="question-mark">?</span>;
+<a href=#256 id=256 data-nosnippet>256</a>                <span class="kw">let </span>[left, right] = label(input, loops, i, <span class="kw-2">&amp;</span>s, <span class="kw-2">&amp;mut </span>seen)<span class="question-mark">?</span>;
+<a href=#257 id=257 data-nosnippet>257</a>                <span class="kw">if </span>left == right {
+<a href=#258 id=258 data-nosnippet>258</a>                    <span class="kw">continue</span>;
+<a href=#259 id=259 data-nosnippet>259</a>                }
+<a href=#260 id=260 data-nosnippet>260</a>                <span class="kw">if </span>left.is_some() &amp;&amp; right.is_some() {
+<a href=#261 id=261 data-nosnippet>261</a>                    shared.insert(s.entity_id.clone());
+<a href=#262 id=262 data-nosnippet>262</a>                }
+<a href=#263 id=263 data-nosnippet>263</a>                <span class="kw">for </span>key <span class="kw">in </span>[left, right] {
+<a href=#264 id=264 data-nosnippet>264</a>                    <span class="kw">if let </span><span class="prelude-val">Some</span>(k) = key {
+<a href=#265 id=265 data-nosnippet>265</a>                        <span class="kw">if </span>groups
+<a href=#266 id=266 data-nosnippet>266</a>                            .entry(k)
+<a href=#267 id=267 data-nosnippet>267</a>                            .or_default()
+<a href=#268 id=268 data-nosnippet>268</a>                            .insert(affine(<span class="kw-2">&amp;</span>s.controls[<span class="number">0</span>]), s.clone())
+<a href=#269 id=269 data-nosnippet>269</a>                            .is_some()
+<a href=#270 id=270 data-nosnippet>270</a>                        {
+<a href=#271 id=271 data-nosnippet>271</a>                            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"ambiguous material continuation"</span>.into());
+<a href=#272 id=272 data-nosnippet>272</a>                        }
+<a href=#273 id=273 data-nosnippet>273</a>                    }
+<a href=#274 id=274 data-nosnippet>274</a>                    reverse(<span class="kw-2">&amp;mut </span>s);
+<a href=#275 id=275 data-nosnippet>275</a>                }
+<a href=#276 id=276 data-nosnippet>276</a>            }
+<a href=#277 id=277 data-nosnippet>277</a>        }
+<a href=#278 id=278 data-nosnippet>278</a>    }
+<a href=#279 id=279 data-nosnippet>279</a>    <span class="kw">if </span>seen.len() != input.operations.len() {
+<a href=#280 id=280 data-nosnippet>280</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"profile misses stock"</span>.into());
+<a href=#281 id=281 data-nosnippet>281</a>    }
+<a href=#282 id=282 data-nosnippet>282</a>    <span class="prelude-val">Ok</span>((groups, shared))
+<a href=#283 id=283 data-nosnippet>283</a>}
+<a href=#284 id=284 data-nosnippet>284</a>
+<a href=#285 id=285 data-nosnippet>285</a><span class="kw">fn </span>cells(input: <span class="kw-2">&amp;</span>Sketch, key: Band, <span class="kw-2">mut </span>edges: BTreeMap&lt;P, Span&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;Column&gt;&gt; {
+<a href=#286 id=286 data-nosnippet>286</a>    <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[];
+<a href=#287 id=287 data-nosnippet>287</a>    <span class="kw">let </span><span class="kw-2">mut </span>holes = <span class="macro">vec!</span>[];
+<a href=#288 id=288 data-nosnippet>288</a>    <span class="kw">let </span><span class="kw-2">mut </span>label = <span class="number">0</span>;
+<a href=#289 id=289 data-nosnippet>289</a>    <span class="kw">while let </span><span class="prelude-val">Some</span>(first) = edges.keys().next().cloned() {
+<a href=#290 id=290 data-nosnippet>290</a>        <span class="kw">let </span><span class="kw-2">mut </span>at = first.clone();
+<a href=#291 id=291 data-nosnippet>291</a>        <span class="kw">let </span><span class="kw-2">mut </span>spans = <span class="macro">vec!</span>[];
+<a href=#292 id=292 data-nosnippet>292</a>        <span class="kw">loop </span>{
+<a href=#293 id=293 data-nosnippet>293</a>            <span class="kw">let </span>s = edges.remove(<span class="kw-2">&amp;</span>at).ok_or(<span class="string">"open material boundary"</span>)<span class="question-mark">?</span>;
+<a href=#294 id=294 data-nosnippet>294</a>            at = affine(s.controls.last().unwrap());
+<a href=#295 id=295 data-nosnippet>295</a>            spans.push(s);
+<a href=#296 id=296 data-nosnippet>296</a>            <span class="kw">if </span>at == first {
+<a href=#297 id=297 data-nosnippet>297</a>                <span class="kw">break</span>;
+<a href=#298 id=298 data-nosnippet>298</a>            }
+<a href=#299 id=299 data-nosnippet>299</a>        }
+<a href=#300 id=300 data-nosnippet>300</a>        <span class="kw">let </span>outline = Loop {
+<a href=#301 id=301 data-nosnippet>301</a>            recipe_id: <span class="macro">format!</span>(<span class="string">"region{label}"</span>),
+<a href=#302 id=302 data-nosnippet>302</a>            spans: curved_skeleton::consistent_gauge(spans)<span class="question-mark">?</span>,
+<a href=#303 id=303 data-nosnippet>303</a>        };
+<a href=#304 id=304 data-nosnippet>304</a>        label += <span class="number">1</span>;
+<a href=#305 id=305 data-nosnippet>305</a>        <span class="kw">if </span>orientation(input, <span class="kw-2">&amp;</span>outline)<span class="question-mark">? </span>{
+<a href=#306 id=306 data-nosnippet>306</a>            result.push(cell(outline, <span class="macro">vec!</span>[], key.clone()));
+<a href=#307 id=307 data-nosnippet>307</a>        } <span class="kw">else </span>{
+<a href=#308 id=308 data-nosnippet>308</a>            holes.push(outline);
+<a href=#309 id=309 data-nosnippet>309</a>        }
+<a href=#310 id=310 data-nosnippet>310</a>    }
+<a href=#311 id=311 data-nosnippet>311</a>    <span class="kw">for </span>hole <span class="kw">in </span>holes {
+<a href=#312 id=312 data-nosnippet>312</a>        <span class="kw">let </span>pt = affine(<span class="kw-2">&amp;</span>hole.spans[<span class="number">0</span>].controls[<span class="number">0</span>]);
+<a href=#313 id=313 data-nosnippet>313</a>        <span class="kw">let </span><span class="kw-2">mut </span>owner: <span class="prelude-ty">Option</span>&lt;usize&gt; = <span class="prelude-val">None</span>;
+<a href=#314 id=314 data-nosnippet>314</a>        <span class="kw">for </span>(i, c) <span class="kw">in </span>result.iter().enumerate() {
+<a href=#315 id=315 data-nosnippet>315</a>            <span class="kw">if </span>inside(<span class="kw-2">&amp;</span>c.sketch.outer, <span class="kw-2">&amp;</span>pt)<span class="question-mark">? </span>{
+<a href=#316 id=316 data-nosnippet>316</a>                <span class="kw">if let </span><span class="prelude-val">Some</span>(k) = owner {
+<a href=#317 id=317 data-nosnippet>317</a>                    <span class="kw">let </span>p = affine(<span class="kw-2">&amp;</span>c.sketch.outer.spans[<span class="number">0</span>].controls[<span class="number">0</span>]);
+<a href=#318 id=318 data-nosnippet>318</a>                    <span class="kw">if </span>!inside(<span class="kw-2">&amp;</span>result[k].sketch.outer, <span class="kw-2">&amp;</span>p)<span class="question-mark">? </span>{
+<a href=#319 id=319 data-nosnippet>319</a>                        <span class="kw">continue</span>;
+<a href=#320 id=320 data-nosnippet>320</a>                    }
+<a href=#321 id=321 data-nosnippet>321</a>                }
+<a href=#322 id=322 data-nosnippet>322</a>                owner = <span class="prelude-val">Some</span>(i);
+<a href=#323 id=323 data-nosnippet>323</a>            }
+<a href=#324 id=324 data-nosnippet>324</a>        }
+<a href=#325 id=325 data-nosnippet>325</a>        <span class="kw">let </span>c = <span class="kw-2">&amp;mut </span>result[owner.ok_or(<span class="string">"unowned cavity"</span>)<span class="question-mark">?</span>];
+<a href=#326 id=326 data-nosnippet>326</a>        c.sketch.operations.push(Operation {
+<a href=#327 id=327 data-nosnippet>327</a>            operation_id: hole.recipe_id.clone(),
+<a href=#328 id=328 data-nosnippet>328</a>            contour: hole,
+<a href=#329 id=329 data-nosnippet>329</a>            add: <span class="bool-val">false</span>,
+<a href=#330 id=330 data-nosnippet>330</a>            z: [Q::zero(), c.sketch.height.clone()],
+<a href=#331 id=331 data-nosnippet>331</a>        });
+<a href=#332 id=332 data-nosnippet>332</a>    }
+<a href=#333 id=333 data-nosnippet>333</a>    <span class="kw">for </span>c <span class="kw">in </span><span class="kw-2">&amp;</span>result {
+<a href=#334 id=334 data-nosnippet>334</a>        curved_skeleton::certify_separation(c.sketch.clone())<span class="question-mark">?</span>;
+<a href=#335 id=335 data-nosnippet>335</a>    }
+<a href=#336 id=336 data-nosnippet>336</a>    <span class="prelude-val">Ok</span>(result)
+<a href=#337 id=337 data-nosnippet>337</a>}
+<a href=#338 id=338 data-nosnippet>338</a>
+<a href=#339 id=339 data-nosnippet>339</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>assemble(input: Sketch) -&gt; <span class="prelude-ty">Result</span>&lt;Plan&gt; {
+<a href=#340 id=340 data-nosnippet>340</a>    <span class="kw">let </span><span class="kw-2">mut </span>loops: Vec&lt;<span class="kw">_</span>&gt; = std::iter::once(input.outer.clone())
+<a href=#341 id=341 data-nosnippet>341</a>        .chain(input.operations.iter().map(|o| o.contour.clone()))
+<a href=#342 id=342 data-nosnippet>342</a>        .collect();
+<a href=#343 id=343 data-nosnippet>343</a>    <span class="kw">for </span>outline <span class="kw">in </span><span class="kw-2">&amp;mut </span>loops {
+<a href=#344 id=344 data-nosnippet>344</a>        <span class="kw">if </span>!orientation(<span class="kw-2">&amp;</span>input, outline)<span class="question-mark">? </span>{
+<a href=#345 id=345 data-nosnippet>345</a>            outline.spans.reverse();
+<a href=#346 id=346 data-nosnippet>346</a>            <span class="kw">for </span>s <span class="kw">in </span><span class="kw-2">&amp;mut </span>outline.spans {
+<a href=#347 id=347 data-nosnippet>347</a>                reverse(s)
+<a href=#348 id=348 data-nosnippet>348</a>            }
+<a href=#349 id=349 data-nosnippet>349</a>        }
+<a href=#350 id=350 data-nosnippet>350</a>        <span class="kw">for </span>s <span class="kw">in </span><span class="kw-2">&amp;mut </span>outline.spans {
+<a href=#351 id=351 data-nosnippet>351</a>            s.controls = bezier::remove_common_factor(<span class="kw-2">&amp;</span>s.controls);
+<a href=#352 id=352 data-nosnippet>352</a>            <span class="kw">if </span>s.controls.len() &lt; <span class="number">2 </span>|| s.controls.iter().any(|h| !h[<span class="number">2</span>].is_positive()) {
+<a href=#353 id=353 data-nosnippet>353</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"invalid primitive"</span>.into());
+<a href=#354 id=354 data-nosnippet>354</a>            }
+<a href=#355 id=355 data-nosnippet>355</a>        }
+<a href=#356 id=356 data-nosnippet>356</a>    }
+<a href=#357 id=357 data-nosnippet>357</a>    <span class="kw">let </span>marks = split_marks(<span class="kw-2">&amp;</span>input, <span class="kw-2">&amp;</span>loops)<span class="question-mark">?</span>;
+<a href=#358 id=358 data-nosnippet>358</a>    <span class="kw">let </span>(groups, shared) = boundaries(<span class="kw-2">&amp;</span>input, <span class="kw-2">&amp;</span>loops, marks)<span class="question-mark">?</span>;
+<a href=#359 id=359 data-nosnippet>359</a>    <span class="kw">let </span><span class="kw-2">mut </span>columns = <span class="macro">vec!</span>[];
+<a href=#360 id=360 data-nosnippet>360</a>    <span class="kw">for </span>(key, edges) <span class="kw">in </span>groups {
+<a href=#361 id=361 data-nosnippet>361</a>        columns.extend(cells(<span class="kw-2">&amp;</span>input, key, edges)<span class="question-mark">?</span>)
+<a href=#362 id=362 data-nosnippet>362</a>    }
+<a href=#363 id=363 data-nosnippet>363</a>    <span class="kw">if </span>columns.is_empty() {
+<a href=#364 id=364 data-nosnippet>364</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"empty solid"</span>.into());
+<a href=#365 id=365 data-nosnippet>365</a>    }
+<a href=#366 id=366 data-nosnippet>366</a>    <span class="prelude-val">Ok</span>((columns, shared))
+<a href=#367 id=367 data-nosnippet>367</a>}
 </code></pre></div></section></main></body></html>

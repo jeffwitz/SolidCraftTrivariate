@@ -1,6 +1,6 @@
 //! SolidCraft caps one file at 1 MiB. Keep plain exports when they fit.
-//! Otherwise encode all three with standard gzip and distinct names, so
-//! a previous uncompressed body can never acquire a new source marker.
+//! Give strict and displaced review bundles distinct paths. Compress the
+//! entire group together. Always finish with the unmodified source marker.
 use super::{GRANT, PluginError, Value, files};
 use flate2::{Compression, write::GzEncoder};
 use std::io::Write;
@@ -12,9 +12,17 @@ const NAMES: [(&str, &str); 3] = [
     ("timeline", "placed.timeline.json"),
 ];
 
+const MOVED: [(&str, &str); 4] = [
+    ("body", "review.body.json"),
+    ("step", "review.step"),
+    ("contacts", "review.contacts.txt"),
+    ("timeline", "review.timeline.json"),
+];
+
 pub(super) struct Bundle {
     pub reply: Value,
-    parts: [Vec<u8>; 3],
+    parts: Vec<Vec<u8>>,
+    names: &'static [(&'static str, &'static str)],
     packed: bool,
 }
 
@@ -26,18 +34,37 @@ fn gzip(bytes: &[u8]) -> Result<Vec<u8>, String> {
 
 impl Bundle {
     pub fn prepare(
-        mut reply: Value,
+        reply: Value,
         body: String,
         step: String,
         timeline: &str,
     ) -> Result<Self, String> {
-        let mut parts = [
-            body.into_bytes(),
-            step.into_bytes(),
-            timeline.as_bytes().to_vec(),
-        ];
+        Self::encode(reply, &NAMES, [body.as_str(), step.as_str(), timeline])
+    }
+
+    pub fn with_contacts(
+        reply: Value,
+        body: &str,
+        step: &str,
+        contacts: &str,
+        timeline: &str,
+    ) -> Result<Self, String> {
+        if contacts.is_empty()
+            || Some(contacts.lines().count() as u64) != reply["displaced_contacts"].as_u64()
+        {
+            return Err("missing or inconsistent intersection evidence".into());
+        }
+        Self::encode(reply, &MOVED, [body, step, contacts, timeline])
+    }
+
+    fn encode<const N: usize>(
+        mut reply: Value,
+        names: &'static [(&'static str, &'static str); N],
+        raw: [&str; N],
+    ) -> Result<Self, String> {
+        let mut parts: Vec<_> = raw.iter().map(|text| text.as_bytes().to_vec()).collect();
         let packed = parts.iter().any(|b| b.len() > HOST_FILE_BYTES);
-        for ((key, name), data) in NAMES.into_iter().zip(&mut parts) {
+        for (&(key, name), data) in names.iter().zip(&mut parts) {
             if packed {
                 *data = gzip(data)?;
                 if data.len() > HOST_FILE_BYTES {
@@ -55,6 +82,7 @@ impl Bundle {
         Ok(Self {
             reply,
             parts,
+            names,
             packed,
         })
     }
@@ -62,7 +90,7 @@ impl Bundle {
     pub fn publish(mut self) -> Result<Value, PluginError> {
         // Prepare every payload before starting the first write. The
         // source, which consumers must check, is always the last write.
-        for ((key, _), bytes) in NAMES.into_iter().zip(self.parts) {
+        for (&(key, _), bytes) in self.names.iter().zip(self.parts) {
             let path = self.reply[key]
                 .as_str()
                 .ok_or_else(|| super::invalid("output", "missing export name"))?;
@@ -111,6 +139,43 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn review_keeps_all_witnesses_before_the_original_source() {
+        let marker = "{\"steps\":1}";
+        for count in 1..=50 {
+            let repeated = if count % 2 == 0 {
+                HOST_FILE_BYTES / count + 1
+            } else {
+                count
+            };
+            let contact = format!("{}\n", "x".repeat(repeated)).repeat(count);
+            let meta = serde_json::json!({"displaced_contacts":count});
+            let b = Bundle::with_contacts(meta.clone(), "net", "step", &contact, marker).unwrap();
+            assert_eq!(b.packed, count % 2 == 0);
+            assert_eq!(b.names, MOVED);
+            assert_eq!(b.names.last(), Some(&("timeline", "review.timeline.json")));
+            let original = ["net", "step", &contact, marker];
+            for ((&(key, name), part), raw) in b.names.iter().zip(b.parts).zip(original) {
+                let mut bytes = Vec::new();
+                if b.packed {
+                    assert_eq!(b.reply[key], format!("{name}.gz"));
+                    flate2::read::GzDecoder::new(part.as_slice())
+                        .read_to_end(&mut bytes)
+                        .unwrap();
+                } else {
+                    assert_eq!(b.reply[key], name);
+                    bytes = part;
+                }
+                assert_eq!(bytes, raw.as_bytes());
+            }
+            assert!(
+                Bundle::with_contacts(meta, "net", "step", &(contact + "extra\n"), marker).is_err()
+            );
+        }
+        let empty = serde_json::json!({"displaced_contacts":0});
+        assert!(Bundle::with_contacts(empty, "net", "step", "", marker).is_err());
     }
 
     #[test]

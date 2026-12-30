@@ -1,5 +1,14 @@
 # Project status
 
+**30 December 2026 · Capability · Recorded companion intersections.**
+[Explicit review](capabilities/solidcraft-column-timeline.md#explicit-review-of-displaced-intersections)
+exports the original contact records and sharp world-frame geometry
+from the same construction. A moved candidate stays separate from the
+normal snapshot. Strict calls retain their refusals. The source remains
+editable. Combining a moved contact with a second enclosure or edge
+finish is outside this review. A host solve still needs its own checks.
+
+
 **30 December 2026 · Capability · Section predicates.**
 [Exact comparisons](capabilities/section-layout-predicates.md) clear
 denominators once along an arc. A ring reuses the angular data of each

@@ -98,9 +98,27 @@ fn validate_timeline_export(export: &Value) -> Result<(), PluginError> {
     Ok(())
 }
 
+struct Candidate {
+    info: Value,
+    net: String,
+    step: String,
+    evidence: Option<String>,
+}
+
+impl Candidate {
+    fn prepare(self, raw: &str) -> Result<bundle::Bundle, String> {
+        match self.evidence {
+            None => bundle::Bundle::prepare(self.info, self.net, self.step, raw),
+            Some(records) => {
+                bundle::Bundle::with_contacts(self.info, &self.net, &self.step, &records, raw)
+            }
+        }
+    }
+}
+
 /// Keep the placed candidate separate from the current host operand.
 /// Do not publish a displaced shape without the full contact record.
-fn placed_candidate(raw: &str) -> Result<(Value, String, String), String> {
+fn placed_candidate(raw: &str, review: bool) -> Result<Candidate, String> {
     use solidcraft_trivariate::{
         json::parse,
         section_patches::solidcraft_columns::{Construction, FinishRoute},
@@ -108,7 +126,15 @@ fn placed_candidate(raw: &str) -> Result<(Value, String, String), String> {
     let export = parse(raw)?;
     let plan = Construction::plan(&export)?;
     let (route, bound) = plan.description();
-    let placed = plan.place()?;
+    let plane = match &plan {
+        Construction::Columns { frame, .. } => Some(frame.local(["X", "Y", "Z"])),
+        Construction::Spatial(_) => None,
+    };
+    let (placed, records) = if review {
+        plan.review_contacts()?
+    } else {
+        (plan.place()?, Vec::new())
+    };
     let candidate = placed.body;
     candidate.validate_interface_orientation()?;
     let step = candidate.export_step_wide()?;
@@ -124,7 +150,7 @@ fn placed_candidate(raw: &str) -> Result<(Value, String, String), String> {
     let vertices = contacts.map(|items| items.iter().map(|v| {
         json!({"parent":v.parent, "point":v.point.map(ratio), "domain":v.domain.map(|r| r.map(ratio))})
     }).collect::<Vec<_>>());
-    let result = json!({
+    let mut result = json!({
         "parents": candidate.parents.len(), "floor_finishes":placed.route != FinishRoute::Sharp,
         "construction":route, "profile_bound_mm":bound,
         "finish_route":placed.route.label(),
@@ -133,13 +159,45 @@ fn placed_candidate(raw: &str) -> Result<(Value, String, String), String> {
         "map_regularity":regularity, "singular_span_vertices":vertices,
         "host_verified": false, "analysis_admitted": false
     });
-    Ok((result, candidate.to_json().to_string(), step))
+    let evidence = if let Some(maximum) = records.iter().map(|r| &r.bound_mm2).max() {
+        let axes = plane.ok_or("missing contact frame")?;
+        result["displaced_contacts"] = json!(records.len());
+        result["contact_bound_mm2"] = json!(maximum.to_string());
+        result["contact_axes"] = json!(axes);
+        result["analysis_copy"] = json!(true);
+        Some(solidcraft_trivariate::section_patches::columns::contact_record(&records))
+    } else {
+        None
+    };
+    Ok(Candidate {
+        info: result,
+        net: candidate.to_json().to_string(),
+        step,
+        evidence,
+    })
+}
+
+fn review_requested(params: &Value) -> Result<bool, PluginError> {
+    let Some(value) = params.get("review_contacts") else {
+        return Ok(false);
+    };
+    let review = value
+        .as_bool()
+        .ok_or_else(|| invalid("timeline", "review_contacts must be a boolean"))?;
+    if review && (params["build_placed"] == true || params["build_columns"] == true) {
+        return Err(invalid(
+            "timeline",
+            "choose either intersection review or a strict export",
+        ));
+    }
+    Ok(review)
 }
 
 /// Never edit the model or install an analysis partition as its operand.
 /// Publish the exact source last. A reader must match it to the active
 /// history before reusing a previous result.
 fn snapshot_timeline(params: &Value) -> Result<String, PluginError> {
+    let review = review_requested(params)?;
     let strict = params["build_placed"] == true;
     if params["build_columns"] == true {
         if strict {
@@ -150,17 +208,15 @@ fn snapshot_timeline(params: &Value) -> Result<String, PluginError> {
     let raw = commands::run("timeline.export_script", "{}")?;
     let export: Value = serde_json::from_str(&raw).map_err(|e| invalid("timeline", e))?;
     validate_timeline_export(&export)?;
-    let mut reply = if strict {
+    let mut reply = if strict || review {
         json!({})
     } else {
         save_snapshot(&export)?
     };
-    if params["build_placed"] == false {
+    if !review && params["build_placed"] == false {
         return Ok(reply.to_string());
     }
-    match placed_candidate(&raw)
-        .and_then(|(data, body, step)| bundle::Bundle::prepare(data, body, step, &raw))
-    {
+    match placed_candidate(&raw, review).and_then(|c| c.prepare(&raw)) {
         Ok(bundle) => {
             let data = bundle.publish()?;
             reply
@@ -168,7 +224,7 @@ fn snapshot_timeline(params: &Value) -> Result<String, PluginError> {
                 .unwrap()
                 .extend(data.as_object().unwrap().clone());
         }
-        Err(e) if strict => return Err(invalid("native construction", e)),
+        Err(e) if strict || review => return Err(invalid("native construction", e)),
         Err(reason) => {
             reply["body_status"] = json!("host only");
             reply["reason"] = json!(reason);
@@ -853,3 +909,7 @@ mod timeline_export_tests {
 #[cfg(test)]
 #[path = "../tests/supports/bevel.rs"]
 mod bevel_export_tests;
+
+#[cfg(test)]
+#[path = "../tests/supports/contacts.rs"]
+mod contact_export_tests;

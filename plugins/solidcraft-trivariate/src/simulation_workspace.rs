@@ -231,12 +231,24 @@ fn geometry_summary(result: &serde_json::Value) -> [(&'static str, String); 6] {
         (Some(_), Some(b)) => format!("≤ {b} mm"),
         (Some(_), None) => label("Non déclarée", "None declared").to_owned(),
     };
+    let (source, files) = if let Some(n) = result["displaced_contacts"].as_u64().filter(|n| *n > 0)
+    {
+        let topic = label("Contacts déplacés", "Moved contacts");
+        let archive = if result["compression"] == "gzip" {
+            " (.gz)"
+        } else {
+            ""
+        };
+        (format!("{topic} · {n}"), format!("review.* + TXT{archive}"))
+    } else {
+        (source.to_owned(), files.to_owned())
+    };
     [
         ("volumes", volumes),
-        ("source", source.to_owned()),
+        ("source", source),
         ("map", map.to_owned()),
         ("bound", bound),
-        ("files", files.to_owned()),
+        ("files", files),
         ("check", check.to_owned()),
     ]
 }
@@ -284,6 +296,12 @@ mod tests {
             assert_eq!(rows[4].1.contains(".gz"), zipped);
             assert!(rows[5].1.contains("FieldCraft"));
         }
+        let review =
+            geometry_summary(&json!({"parents":1,"displaced_contacts":2,"compression":"gzip"}));
+        assert!(review[1].1.contains("2"));
+        assert!(!review[3].1.contains("mm"));
+        assert!(review[4].1.contains("review.") && review[4].1.contains(".gz"));
+        assert!(review[5].1.contains("FieldCraft"));
         let missing = geometry_summary(&json!({"reason":"unsupported design geometry"}));
         assert_eq!(missing[0].1, if english() { "None" } else { "Aucun" });
         assert_eq!(

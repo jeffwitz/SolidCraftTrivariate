@@ -85,7 +85,7 @@ Pass `{"build_placed":true}` for a strict placed export or
 `{"build_placed":false}` for just the ordinary snapshot.
 Combining the two build options refuses. On the active timeline use
 the same checked wide constructor as wide_columns --placed. Require
-an empty contact-displacement record for planar columns, a declared
+an empty contact-displacement record for ordinary planar exports, a declared
 profile bound for bounded spatial sweeps, verified orientation and a successful
 split-edge STEP export before writing placed.body.json, placed.step
 and placed.timeline.json into the companion grant. If any candidate
@@ -117,6 +117,76 @@ before editing. The source-sketch.sc control already contains one solid
 (552 mm³ from solidcraft-cli run). Check the missing-selection diagnostic
 and preserve that body count. This exercises the missing-selection path
 only. It does not validate successful desktop history edits.
+
+## Explicit review of displaced intersections
+
+The normal snapshot, `Construction::place`, `build_placed:true` and the
+unplaced column command keep their existing contracts. A SolidCraft
+user may ask `snapshot-timeline` for `{"review_contacts":true}` to obtain
+a separate candidate and all of the surviving line and circle contact
+records from the same construction. This option is off by default. It
+does not edit the timeline or authorize using a companion as a CAD body.
+Passing either of the other positive build flags at the same time or
+passing a non-Boolean review option refuses before constructing anything.
+
+### Scope and proof
+
+The shared constructor only admits a moved endpoint for a sharp ordered
+column placement. The existing per-intersection root isolation, placement
+and envelope tests run unchanged. The deterministic per-point allowance
+is at most one millionth of the local length, reduced by competing clearances.
+The displacement certificate concerns these contact points. It does not
+enclose the material error of an arbitrary Boolean chain. The existing
+strict positive interval, face trace and STEP checks apply. If the
+intersections have moved, reject an additional profile enclosure, a
+terminal finish or missing evidence. There is no singular height-step
+fallback here. For an empty movement list, keep exactly the ordinary
+candidate and filenames, including the independent regularity verdict
+of the applicable constructor.
+
+An explicit review does not write the ordinary snapshot. A construction
+refusal returns an error before any file is published.
+
+For a moved candidate the reply records `displaced_contacts` and
+`contact_bound_mm2`, the maximum of the rational squared displacement
+bounds in square millimetres. The field `contact_axes` gives the two
+section axes followed by the extrusion axis in a right-handed local
+frame. The record uses these axes in physical millimetres. The exported
+body and STEP are in world coordinates. Use the same evidence formatter
+as the two offline examples. It contains the identifiers of both spans,
+the original segment, an isolating parameter interval, the chosen point,
+the arc parameter, squared bound, squared local scale and split-plane flag.
+The panel displays the number of moved intersections. A profile bound
+cannot stand in for the contact record.
+
+### Reuse and refusals
+
+The plugin prepares all four files under `review.*`, separate from
+`placed.*`. It compresses the whole set when any plain member exceeds
+the existing host file limit. Check the compressed sizes before writing
+the first one. Publish body, STEP and evidence before the unmodified
+timeline marker. On any failure discard the entire attempted set. The
+plugin cannot promise an atomic group of host writes. Only use the file
+names returned by a successful invocation. Require the current source
+and the entire evidence record, including the reported number of rows.
+FieldCraft still rebuilds from the actual design, checks the host and
+resolves the selected surfaces before making an analysis decision.
+
+The seeded Rust tests exercise fifty varied line cuts in three placements,
+including translations, a scale change and cyclic axis permutations.
+Check root locations against circle and line geometry, both incident
+points and world-axis ownership independently. A rational cut retains
+its strict output. Invalid input, a conflicting selection, incomplete
+records, an oversized compressed payload and a strict moved cut exercise
+the refusal paths. A separate host test reads the archived drawings
+and edits and optionally the geometries already built by the regular
+column replay. Run with the wrapped WASM component and a fresh directory.
+
+```sh
+cargo test --locked --offline --release --manifest-path plugins/solidcraft-trivariate/Cargo.toml
+python3 tests/regressions/plane_partition/contact_exports.py "$WASM" "$NEW_DIRECTORY" \
+    --sections "$REGULAR_OUTPUT"
+```
 
 ## Named straight edges and upright corners
 

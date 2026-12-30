@@ -135,6 +135,11 @@
           "description": "Reconstruct the native companion from the active history without editing the design.",
           "x-solidcraft-icon": "icons/simulation-solve.svg",
           "properties": {
+            "review_contacts": {
+              "type": "boolean",
+              "title": "Review bounded intersections",
+              "description": "Allow recorded movements of line and circle intersections in a separate candidate. No design edits or analysis approval."
+            },
             "build_placed": {
               "type": "boolean"
             },

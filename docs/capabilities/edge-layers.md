@@ -721,7 +721,7 @@ Keep the rational trace, plane, weight, structure and closed-span
 orientation checks. In particular a missing land, a folded span or
 a new singularity outside the runout contract cannot be accepted by
 relaxation. Map regularity and analysis admissibility retain their
-separate gates. The active metric case needs additional proof.
+separate gates. The active metric case uses the proof below.
 
 **Engineering checks.** Run `cargo test --release --locked --offline --test
 edge_layers bevel_ends`. Three fresh SolidCraft 0.63 histories cover a
@@ -731,3 +731,75 @@ measures to the same operator. Compare signed material to analytic parallel
 sections using the independent control-net integration. Keep the 0.01 mm
 secondary bevel, touching and overrun contacts, a stale owner and a wrong
 face as regressions.
+
+## Finishes supported by a previous bevel
+
+Capability. On a straight selected rail the common plane and each active
+wall must be perpendicular. The two walls meeting at a mitre may be
+oblique to each other. Split a named edge at the **outer** delimiter.
+A generated support must identify an earlier equal-distance bevel, the
+two original named Cartesian faces in either order and the actual
+changed region. Require both the directed normal and an exact edge
+witness on that region. A sibling with the same direction is ambiguous.
+Apply this dependent operation last. Preserve the single output, the
+original CAD recipe and every unselected design face. Only the analysis
+view may contain extra cells.
+
+**Profile construction on quantized data.** Use an exact rational unit
+vector whenever it exists. For an irrational length use the upper end of
+a rational square-root interval to propose a shorter parallel normal.
+The proposal precision does not determine acceptance. At a mitre let
+u and v be the proposed adjacent wall normals. Solve their Gram system
+for a single transverse vector m in their span satisfying
+`u·m = u·u` and `v·m = v·v`. The two strips then use the same end
+profile. At a terminal plane slide each offset parallel to the selected
+rail as above.
+
+**Independent check of both offsets.** For the common normal, first
+wall and last plane (the second wall, terminal cap or normal to a through
+station), form the matrix A with those three normals as rows. Let k be
+the signed radius or signed setback. In ordinary length units the ideal
+first offset has projections (k,0,0). The second has (0,k,k) at a
+mitre, (0,k,0) elsewhere. A different scaling of any row is harmless.
+For each constructed offset, measured projection x on a raw row g,
+signed target t and corresponding column d of the inverse matrix,
+require
+
+```text
+|x - t sqrt(g·g)|² (d·d) <= (B/3)²
+B = min(COLUMN_RELATIVE |k|, APPROX)
+```
+
+Check zero targets exactly and require matching signs otherwise. Move
+the cross term to the right and square only a positive left side. This
+uses exact rational comparisons. Summing the three column errors bounds
+each offset error by B, including its axial component on the cut. For a
+round the two coefficients multiplying those offsets are
+`2t²/(1+t²)` and `(1-t)²/(1+t²)` on [0,1]. They are nonnegative
+and sum to at most one. A bevel interpolates between the same endpoints.
+The bound therefore holds on the full profile and by linear interpolation
+on the full ruled strip. The common positive denominator, the axial
+Bernstein gaps greater than twice B and the exact cross-product checks
+preserve ordering. Record the method and allowance on the affected
+boundary tiles and expose the allowance in both adapters. No displacement
+or stress error is implied.
+
+**Regularity and refusals.** Apply the unchanged exact trace, support,
+regularity and separation checks. If tangential relaxation exceeds net
+storage, re-encode after regridding only free sites, rebuilding every
+incident parent. A further overflow, uncertain land, singular frame,
+non-perpendicular crease, unsupported nested identity, new non-planar
+offset, unqualified triple corner or compounded approximation is a
+refusal. Analysis still requires an independent host check and an
+admissible map. The companion export does not edit the CAD operand.
+
+**Regression checks.** Run `cargo test --locked --offline --release --test
+edge_layers on_bevel` and the plugin's `bevel_export_tests`. Six
+SolidCraft 0.63 histories cover a single diagonal, a turn and a closed
+perimeter on added and removed material. The seeded generator makes
+54 additional placements with permutations, rational rotations,
+translations, scaling and both treatments. Compare volume to integrals
+of ideal parallel sections. Check reversed names, a wrong owner,
+misleading supports, malformed nesting, degenerate offsets and an
+oversized tool. The paired FieldCraft command test loads the new
+diagonal band separately, including at a mitre.

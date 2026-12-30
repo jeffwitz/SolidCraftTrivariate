@@ -66,7 +66,7 @@ fn original_picks_survive_diagonal_terminals_and_the_continuing_face() {
     }
 }
 
-fn operand(name: &str) -> (WideNurbsBody, Vec<Edge>) {
+pub(super) fn operand(name: &str) -> (WideNurbsBody, Vec<Edge>) {
     let mut h = parse(name).unwrap();
     let (prefix, edits) = FloorRound::split(&h).unwrap().unwrap();
     let stock = Construction::plan(&prefix).unwrap().build().unwrap();

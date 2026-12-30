@@ -71,7 +71,7 @@ pub(super) fn finish(
     layers: usize,
     ancestry: &Map<Edge, Edge>,
 ) -> std::result::Result<FittedView, String> {
-    collect(&s.view.cells, source, parents, layers, |q, region| {
+    let mut placed = collect(&s.view.cells, source, parents, layers, |q, region| {
         let Some(&j) = s.view.regions.get(&key(q)) else {
             return Ok(None);
         };
@@ -80,7 +80,20 @@ pub(super) fn finish(
             .map(|(r, e, c)| (r, e.map(|k| ancestry[&k]), c))
             .collect();
         Ok(Some((j, patches)))
-    })
+    })?;
+    for ((_, rail), patch) in placed.origins.iter().zip(&mut placed.body.boundary_regions) {
+        if let Some(limit) = rail.and_then(|e| p.bounds.get(&e)) {
+            use crate::json::Json;
+            patch.metadata = object([
+                ("profile_bound_mm", Json::String(limit.to_string())),
+                (
+                    "profile_certificate",
+                    Json::String("dual_plane_residual_full_strip".into()),
+                ),
+            ]);
+        }
+    }
+    Ok(placed)
 }
 
 pub(super) type Patch = (BoundaryRegion, Option<Edge>, Option<usize>);

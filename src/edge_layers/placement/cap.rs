@@ -273,6 +273,10 @@ pub(super) fn prepare(
             if s.tube(f).is_some() {
                 return Err("curved support at a triple corner");
             }
+            let n = &s.normals[f];
+            if !dot(n, n).is_one() {
+                return Err("non-unit support at a triple corner");
+            }
             if !normals.contains(&s.normals[f]) {
                 normals.push(s.normals[f].clone());
             }

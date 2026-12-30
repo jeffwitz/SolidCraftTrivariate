@@ -180,7 +180,68 @@ impl FloorRound {
             .min()
     }
 
-    fn seeds(&self, picks: &[Pick]) -> Result<Vec<Seed>> {
+    // A dependent finish is fitted on the already bevelled stock.
+    // The local budget is per radius/distance on this last operation.
+    pub(crate) fn bevel_limit(&self) -> Option<crate::exact::bezier::Q> {
+        self.edits
+            .iter()
+            .filter_map(|(op, picks)| {
+                picks
+                    .iter()
+                    .flat_map(|p| &p.faces)
+                    .any(|(_, r)| r.starts_with("blend("))
+                    .then(|| margin::allowance(&crate::nurbs_volume::rational(op.size)))
+            })
+            .max()
+    }
+
+    fn seed_face(&self, index: usize, side: &incident::Side) -> Result<(String, NamedSupport)> {
+        let (op, role) = side;
+        if !role.starts_with("blend(") {
+            return face(&self.prefix, side);
+        }
+        if index + 1 != self.edits.len() {
+            return Err("unqualified edit after a bounded bevel support");
+        }
+        let pair = incident::sides(role)?;
+        let (_, prior) = self.edits[..index]
+            .iter()
+            .find(|(f, _)| f.bevel && f.operation == *op)
+            .ok_or("missing earlier bevel owner")?;
+        // A witness cannot turn a sibling bevel made by the same
+        // operation into the requested support.
+        let normal = |sides: &[incident::Side]| -> Result<_> {
+            use crate::exact::vector::{add3_q, dot3_q};
+            let [a, b] = sides else {
+                return Err("missing bevel sides");
+            };
+            let (NamedSupport::Plane(u), NamedSupport::Plane(v)) =
+                (face(&self.prefix, a)?.1, face(&self.prefix, b)?.1)
+            else {
+                return Err("bevel needs planar ancestors");
+            };
+            if !dot3_q(&u, &v).is_zero() {
+                return Err("non-orthogonal bevel ancestors");
+            }
+            Ok(add3_q(&u, &v))
+        };
+        let direction = normal(&pair)?;
+        let mut found = false;
+        for pick in prior {
+            if normal(&pick.faces)? == direction {
+                if found || !(pick.faces == pair || pick.faces.iter().eq(pair.iter().rev())) {
+                    return Err("ambiguous or mismatched bevel supports");
+                }
+                found = true;
+            }
+        }
+        if !found {
+            return Err("unknown bevel supports");
+        }
+        Ok((op.clone(), NamedSupport::Bevel(direction)))
+    }
+
+    fn seeds(&self, index: usize, picks: &[Pick]) -> Result<Vec<Seed>> {
         picks
             .iter()
             .map(|p| {
@@ -189,7 +250,7 @@ impl FloorRound {
                 };
                 Ok(Seed {
                     point: p.at.clone().ok_or("missing edge witness")?,
-                    faces: [face(&self.prefix, a)?, face(&self.prefix, b)?],
+                    faces: [self.seed_face(index, a)?, self.seed_face(index, b)?],
                 })
             })
             .collect()
@@ -246,7 +307,8 @@ impl FloorRound {
         let selections = self
             .edits
             .iter()
-            .map(|(_, picks)| self.seeds(picks))
+            .enumerate()
+            .map(|(i, (_, picks))| self.seeds(i, picks))
             .collect::<Result<Vec<_>>>()?;
         let sharp = if margin::applicable(source) {
             match self.on_margin(source, &selections, budget) {

@@ -139,6 +139,7 @@ fn frame(s: &Stock, plan: &Plan) -> [Point3; 3] {
             let c = cross(&a, &b);
             [a, b, c]
         })
+        .filter(|f| f.iter().all(|n| dot(n, n).is_one()))
         .min_by_key(|frame| {
             frame
                 .iter()
@@ -146,7 +147,7 @@ fn frame(s: &Stock, plan: &Plan) -> [Point3; 3] {
                 .map(|x| x.denom().bits())
                 .sum::<u64>()
         })
-        .unwrap()
+        .unwrap_or_else(|| from_fn(|i| from_fn(|j| if i == j { Q::one() } else { Q::zero() })))
 }
 
 type Projector = [[f64; 3]; 3];

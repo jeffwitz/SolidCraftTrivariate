@@ -20,6 +20,7 @@ mod cap;
 mod generators;
 mod inset;
 pub(crate) mod margin;
+mod metric;
 mod prism;
 mod profiles;
 mod relax;
@@ -151,14 +152,6 @@ impl<'a> Prepared<'a> {
                 if !stock.view.turns.contains_key(&key(e)) {
                     return Err("missing crease".into());
                 }
-                for f in &stock.topology.boundary[&key(e)] {
-                    let n = &stock.normals[f];
-                    if !dot(n, n).is_one() {
-                        return Err(
-                            "finish needs a rational unit normal on both active supports".into(),
-                        );
-                    }
-                }
                 if specs.insert(key(e), (r.clone(), set.kind)).is_some() {
                     return Err("duplicate crease".into());
                 }
@@ -178,7 +171,13 @@ impl<'a> Prepared<'a> {
             Err(e) => e,
         };
         let mut reason = first.clone();
-        if sets.len() == 1 && stock.tubes.is_empty() {
+        let ordinary = specs.keys().all(|e| {
+            stock.topology.boundary[e].iter().all(|f| {
+                let n = &stock.normals[f];
+                dot(n, n).is_one()
+            })
+        });
+        if ordinary && sets.len() == 1 && stock.tubes.is_empty() {
             match stations::place(stock, source, &specs, &r, budget) {
                 Ok(v) => return Ok(v),
                 Err(why) => reason = format!("{first}, station closure: {why}"),
@@ -293,16 +292,19 @@ fn compact(
             }
             let mut parents = match tensor::parents(&stock, &profiles) {
                 Err(tensor::OVERFLOW) if profiles.charts.is_empty() => {
-                    relax::regrid(&stock, &plan, &mut profiles, r)?;
-                    profiles.rebalanced = true;
-                    tensor::parents(&stock, &profiles)?
+                    reencode(&stock, &plan, &mut profiles, r)?
                 }
                 result => result?,
             };
             if profiles.charts.is_empty() {
                 if let Some(moved) = relax::improve(&stock, &plan, &mut profiles, &parents, r)? {
                     profiles.check(&stock)?;
-                    tensor::refresh(&stock, &profiles, &mut parents, &moved)?;
+                    match tensor::refresh(&stock, &profiles, &mut parents, &moved) {
+                        Err(tensor::OVERFLOW) => {
+                            parents = reencode(&stock, &plan, &mut profiles, r)?
+                        }
+                        result => result?,
+                    }
                 }
             }
             let allowed = runout::prepare(&stock, &plan, &profiles, &mut parents)?;
@@ -316,4 +318,18 @@ fn compact(
         stock = inset::insert(stock, plan, r, &mut ancestry)?;
         layers += 1;
     }
+}
+
+/// A projected relaxation can exceed storage even if the unrelaxed
+/// control net fitted. Regenerate all stars after moving free vertices.
+/// Contact curves and their prescribed endpoints remain fixed.
+fn reencode(
+    s: &Stock,
+    plan: &Plan,
+    profiles: &mut profiles::Profiles,
+    r: &Q,
+) -> Result<Vec<crate::nurbs_volume::WideNurbsVolume>> {
+    relax::regrid(s, plan, profiles, r)?;
+    profiles.rebalanced = true;
+    tensor::parents(s, profiles)
 }

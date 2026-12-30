@@ -4,7 +4,7 @@ use craft::plugin::{commands, files, types::PluginError};
 use exports::craft::plugin::entry::Guest;
 struct Handoff;
 impl Guest for Handoff {
-    fn execute(entry: String, _params: String) -> Result<String, PluginError> {
+    fn execute(entry: String, params: String) -> Result<String, PluginError> {
         if entry != "snapshot-timeline" {
             return Err(PluginError::Unsupported(entry));
         }
@@ -29,7 +29,18 @@ impl Guest for Handoff {
                 "The part needs a complete constructive history".into(),
             ));
         }
-        files::write_file("companion", "timeline.json", history.as_bytes())?;
+        let options: serde_json::Value =
+            serde_json::from_str(&params).map_err(|e| PluginError::Unsupported(e.to_string()))?;
+        let file = match options.get("new_study") {
+            None | Some(serde_json::Value::Bool(false)) => "timeline.json",
+            Some(serde_json::Value::Bool(true)) => "new.timeline.json",
+            _ => {
+                return Err(PluginError::Unsupported(
+                    "Choose an existing or new study".to_string(),
+                ));
+            }
+        };
+        files::write_file("companion", file, history.as_bytes())?;
         Ok(r#"{"queued":true}"#.into())
     }
 }

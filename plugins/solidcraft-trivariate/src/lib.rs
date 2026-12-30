@@ -3,6 +3,7 @@ wit_bindgen::generate!({ path: "wit", world: "command-plugin" });
 use craft::plugin::files;
 use craft::plugin::types::{FieldFailure, PluginError};
 use solidcraft_trivariate::section_patches::REFERENCE_SCHEMA;
+mod bundle;
 mod commands;
 use exports::craft::plugin::entry::Guest;
 use serde_json::{Value, json};
@@ -16,8 +17,8 @@ const NON_DESIGN_TIMELINE_OMISSIONS: &[&str] = &["the Home view"];
 mod face_extrude;
 mod face_spline;
 mod fieldcraft_bridge;
-mod ribbon;
 mod preview;
+mod ribbon;
 mod simulation_workspace;
 
 struct Plugin;
@@ -27,13 +28,7 @@ impl Guest for Plugin {
         // This read-only change listener has no host command or file authority.
         if entry == "simulation-clear" {
             // SolidCraft permits set-data only for listener panel updates.
-            let empty = ["etat", "moteur", "energie", "rx", "ry", "rz"].map(|key| {
-                craft::plugin::types::Datum {
-                    path: format!("/etude/{key}"),
-                    value: craft::plugin::types::Value::Text(String::new()),
-                }
-            });
-            craft::plugin::ui::set_data("etude", &empty)?;
+            simulation_workspace::clear_study()?;
             return Ok("null".to_owned());
         }
         let params: Value = serde_json::from_str(&params).map_err(|e| invalid("params", e))?;
@@ -46,14 +41,7 @@ impl Guest for Plugin {
         }
         match entry.as_str() {
             "drill" | "boolean" | "chamfer" | "fillet" => ribbon::apply(&entry, &params),
-            "snapshot-timeline" if params["build_placed"] == true => {
-                if params["build_columns"] == true {
-                    return Err(invalid("timeline", "select only one column builder"));
-                }
-                build_placed_timeline()
-            }
-            "snapshot-timeline" if params["build_columns"] == true => build_column_timeline(),
-            "snapshot-timeline" => snapshot_timeline(),
+            "snapshot-timeline" => snapshot_timeline(&params),
             "show-sketch-stage" => set_sketch_stage(&params, true),
             "hide-sketch-stage" => set_sketch_stage(&params, false),
             "insert-result" => insert_result(),
@@ -62,7 +50,9 @@ impl Guest for Plugin {
             "extrude-active-sketch" => extrude_active_sketch(&params),
             "extrude-active-timeline" => extrude_active_timeline(),
             "build-recipe" => build_recipe(&params),
-            "publish-dimensions" | "refresh-dimensions" | "design-tree" => ribbon::simulation_command(&entry, &params),
+            "publish-dimensions" | "refresh-dimensions" | "design-tree" => {
+                ribbon::simulation_command(&entry, &params)
+            }
             entry if entry.starts_with("tree-") => ribbon::simulation_command(entry, &params),
             entry if entry.starts_with("simulation-") => ribbon::simulation_command(entry, &params),
             "fieldcraft-iga-solve-display" => fieldcraft_bridge::queue(&params),
@@ -110,47 +100,86 @@ fn validate_timeline_export(export: &Value) -> Result<(), PluginError> {
 
 /// Keep the placed candidate separate from the current host operand.
 /// Do not publish a displaced shape without the full contact record.
-fn build_placed_timeline() -> Result<String, PluginError> {
+fn placed_candidate(raw: &str) -> Result<(Value, String, String), String> {
     use solidcraft_trivariate::{
         json::parse,
-        section_patches::{columns::placed_cells_wide, floor_history::FloorRound},
+        section_patches::solidcraft_columns::{Construction, FinishRoute},
     };
-    let raw = commands::run("timeline.export_script", "{}")?;
-    validate_timeline_export(&serde_json::from_str(&raw).map_err(|e| invalid("timeline", e))?)?;
-    let export = parse(&raw).map_err(|e| invalid("timeline", e))?;
-    let split = FloorRound::split(&export).map_err(|e| invalid("finish history", e))?;
-    let source = split.as_ref().map_or(&export, |(prefix, _)| prefix);
-    let (answer, contacts) =
-        placed_cells_wide(source, None).map_err(|e| invalid("placed columns", e))?;
-    if !contacts.is_empty() {
-        return Err(invalid(
-            "placed columns",
-            "host review requires undisplaced contacts",
-        ));
-    }
-    let finished = split.is_some();
-    let candidate = match split {
-        Some((_, edit)) => edit
-            .apply(&answer.body)
-            .map_err(|e| invalid("floor finish", e))?,
-        None => answer.body,
+    let export = parse(raw)?;
+    let plan = Construction::plan(&export)?;
+    let (route, bound) = plan.description();
+    let placed = plan.place()?;
+    let candidate = placed.body;
+    candidate.validate_interface_orientation()?;
+    let step = candidate.export_step_wide()?;
+    let contacts = placed.layer_contacts.as_deref();
+    let regularity = match contacts {
+        Some([]) => "strict",
+        Some(_) => "isolated_simple_vertices",
+        None => "constructor_specific",
     };
-    candidate
-        .validate_interface_orientation()
-        .map_err(|e| invalid("orientation", e))?;
-    let step = candidate
-        .export_step_wide()
-        .map_err(|e| invalid("step", e))?;
-    let body = candidate.to_json().to_string();
-    files::write_file(GRANT, "placed.body.json", body.as_bytes())?;
-    files::write_file(GRANT, "placed.step", step.as_bytes())?;
-    files::write_file(GRANT, "placed.timeline.json", raw.as_bytes())?;
-    Ok(json!({
-        "timeline": "placed.timeline.json", "body": "placed.body.json", "step": "placed.step",
-        "parents": candidate.parents.len(), "floor_finishes":finished,
+    let ratio = |a: solidcraft_trivariate::constraint_system::Ratio| {
+        format!("{}/{}", a.numerator(), a.denominator())
+    };
+    let vertices = contacts.map(|items| items.iter().map(|v| {
+        json!({"parent":v.parent, "point":v.point.map(ratio), "domain":v.domain.map(|r| r.map(ratio))})
+    }).collect::<Vec<_>>());
+    let result = json!({
+        "parents": candidate.parents.len(), "floor_finishes":placed.route != FinishRoute::Sharp,
+        "construction":route, "profile_bound_mm":bound,
+        "finish_route":placed.route.label(),
+        "analysis_copy":placed.route == FinishRoute::Layers,
+        "body_status":"native", "scope":"companion", "cad_operand_updated":false,
+        "map_regularity":regularity, "singular_span_vertices":vertices,
         "host_verified": false, "analysis_admitted": false
-    })
-    .to_string())
+    });
+    Ok((result, candidate.to_json().to_string(), step))
+}
+
+/// Never edit the model or install an analysis partition as its operand.
+/// Publish the exact source last. A reader must match it to the active
+/// history before reusing a previous result.
+fn snapshot_timeline(params: &Value) -> Result<String, PluginError> {
+    let strict = params["build_placed"] == true;
+    if params["build_columns"] == true {
+        if strict {
+            return Err(invalid("timeline", "select only one column builder"));
+        }
+        return build_column_timeline();
+    }
+    let raw = commands::run("timeline.export_script", "{}")?;
+    let export: Value = serde_json::from_str(&raw).map_err(|e| invalid("timeline", e))?;
+    validate_timeline_export(&export)?;
+    let mut reply = if strict {
+        json!({})
+    } else {
+        save_snapshot(&export)?
+    };
+    if params["build_placed"] == false {
+        return Ok(reply.to_string());
+    }
+    match placed_candidate(&raw)
+        .and_then(|(data, body, step)| bundle::Bundle::prepare(data, body, step, &raw))
+    {
+        Ok(bundle) => {
+            let data = bundle.publish()?;
+            reply
+                .as_object_mut()
+                .unwrap()
+                .extend(data.as_object().unwrap().clone());
+        }
+        Err(e) if strict => return Err(invalid("native construction", e)),
+        Err(reason) => {
+            reply["body_status"] = json!("host only");
+            reply["reason"] = json!(reason);
+            reply["host_verified"] = json!(false);
+            reply["analysis_admitted"] = json!(false);
+        }
+    }
+    if !strict {
+        simulation_workspace::show_geometry(&reply)?;
+    }
+    Ok(reply.to_string())
 }
 
 /// Export a candidate without editing the host body or the native operand.
@@ -175,11 +204,11 @@ fn build_column_timeline() -> Result<String, PluginError> {
     Ok(json!({
         "recipe": "columns.recipe.json", "body": "columns.body.json", "step": "columns.step",
         "parents": answer.body.parents.len(), "host_verified": false, "analysis_admitted": false
-    }).to_string())
+    })
+    .to_string())
 }
 
-fn snapshot_timeline() -> Result<String, PluginError> {
-    let export = export_timeline()?;
+fn save_snapshot(export: &Value) -> Result<Value, PluginError> {
     let script = export
         .get("script")
         .ok_or_else(|| invalid("timeline", "host export did not return a script"))?;
@@ -192,7 +221,9 @@ fn snapshot_timeline() -> Result<String, PluginError> {
     });
     let bytes = serde_json::to_vec_pretty(&output).map_err(|e| invalid("timeline", e))?;
     files::write_file(GRANT, SNAPSHOT_NAME, &bytes)?;
-    Ok(json!({"path": SNAPSHOT_NAME, "bytes": bytes.len(), "steps": output["steps"], "omitted": output["omitted"]}).to_string())
+    Ok(
+        json!({"path": SNAPSHOT_NAME, "bytes": bytes.len(), "steps": output["steps"], "omitted": output["omitted"]}),
+    )
 }
 
 fn set_sketch_stage(params: &Value, visible: bool) -> Result<String, PluginError> {
@@ -386,11 +417,16 @@ fn insert_result() -> Result<String, PluginError> {
 }
 
 fn next_feature_id(export: &Value) -> Result<u64, PluginError> {
-    export.pointer("/script/commands")
+    export
+        .pointer("/script/commands")
         .and_then(Value::as_array)
         .ok_or_else(|| invalid("timeline", "host export did not return script commands"))?
         .iter()
-        .filter_map(|command| command.pointer("/params/feature/id").and_then(Value::as_u64))
+        .filter_map(|command| {
+            command
+                .pointer("/params/feature/id")
+                .and_then(Value::as_u64)
+        })
         .max()
         .unwrap_or(0)
         .checked_add(1)

@@ -61,6 +61,19 @@ pub(crate) fn mul(a: &Polynomial, b: &Polynomial) -> Polynomial {
     trim(out)
 }
 
+pub(crate) fn cross3(a: &[Polynomial; 3], b: &[Polynomial; 3]) -> [Polynomial; 3] {
+    std::array::from_fn(|i| {
+        let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+        sub(&mul(&a[j], &b[k]), &mul(&a[k], &b[j]))
+    })
+}
+
+pub(crate) fn dot3(a: &[Polynomial; 3], b: &[Polynomial; 3]) -> Polynomial {
+    (0..3).fold(vec![BigRational::zero()], |x, i| {
+        add(&x, &mul(&a[i], &b[i]))
+    })
+}
+
 pub(crate) fn derivative(a: &Polynomial) -> Polynomial {
     if a.len() < 2 {
         return vec![BigRational::zero()];
@@ -159,19 +172,10 @@ pub(crate) fn split_bernstein(
     if controls.is_empty() || parameter < &BigRational::zero() || parameter > &BigRational::one() {
         return Err("invalid Bernstein split parameter");
     }
-    let mut level = controls.to_vec();
-    let mut left = vec![level[0].clone()];
-    let mut right = vec![level[level.len() - 1].clone()];
-    while level.len() > 1 {
-        level = level
-            .windows(2)
-            .map(|pair| &pair[0] * (BigRational::one() - parameter) + &pair[1] * parameter)
-            .collect();
-        left.push(level[0].clone());
-        right.push(level[level.len() - 1].clone());
-    }
-    right.reverse();
-    Ok((left, right))
+    let s = BigRational::one() - parameter;
+    Ok(super::bezier::split_by(controls, |a, b| {
+        a * &s + b * parameter
+    }))
 }
 
 pub(crate) fn split_bernstein_half(

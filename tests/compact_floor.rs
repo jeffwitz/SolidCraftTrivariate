@@ -343,7 +343,30 @@ fn public_floor_history_uses_named_owners() {
         .1
         .apply(&source)
         .is_err());
-    assert!(FloorRound::split(&parse(&doc.replace("1.0 mm", "1 in")).unwrap()).is_err());
+    // The host can re-express an existing dimension in inches. A full
+    // inch must not accidentally be applied as one millimetre.
+    let with_size = |value| FloorRound::split(&parse(&doc.replace("1.0 mm", value)).unwrap());
+    assert_eq!(
+        with_size("0.04 in")
+            .unwrap()
+            .unwrap()
+            .1
+            .apply(&source)
+            .unwrap()
+            .to_json(),
+        round_floor(&source, FLOOR, "feature-83", rat(127, 125))
+            .unwrap()
+            .to_json()
+    );
+    assert!(with_size("1 in")
+        .unwrap()
+        .unwrap()
+        .1
+        .apply(&source)
+        .is_err());
+    for bad in ["1 inch²", "1 rad", "1 in mm", "1e mm", "0.5 + 0.5 mm"] {
+        assert!(with_size(bad).is_err());
+    }
 }
 
 const RECT: &str = include_str!("regressions/rectangular_floor.export.json");
@@ -863,3 +886,144 @@ mod bounded;
 
 #[path = "compact_floor/pose.rs"]
 mod pose;
+
+#[test]
+fn public_named_edge_context() {
+    use solidcraft_trivariate::section_patches::floor_history::FloorRound;
+    let base = parse(RECT).unwrap();
+    let commands = base
+        .field("script")
+        .unwrap()
+        .field("commands")
+        .unwrap()
+        .items()
+        .unwrap();
+    let finish = |count: usize, ops: &[String]| {
+        let mut rows: Vec<_> = commands[..count].iter().map(Json::to_string).collect();
+        rows.extend_from_slice(ops);
+        let history = parse(&format!(
+            r#"{{"omitted":[],"script":{{"commands":[{}]}},"steps":{}}}"#,
+            rows.join(","),
+            rows.len()
+        ))
+        .unwrap();
+        let (prefix, edit) = FloorRound::split(&history).unwrap().unwrap();
+        let original = placed_cells_wide(&prefix, None).unwrap().0.body;
+        let snapshot = original.to_json();
+        let out = edit.apply(&original);
+        assert_eq!(original.to_json(), snapshot);
+        out
+    };
+    let top = finish(1, &[op(7, false, "1", &[("F1:+z|F1:-y", [40, 0, 10])])]).unwrap();
+    top.validate_interface_orientation().unwrap();
+    let picks = [
+        ("F2:-x|F2:-y", [20, 15, 7]),
+        ("F2:+x|F2:-y", [60, 15, 7]),
+        ("F2:-x|F2:+y", [20, 35, 7]),
+        ("F2:+x|F2:+y", [60, 35, 7]),
+    ];
+    let uprights = op(11, false, "4", &picks);
+    let pocket = finish(2, std::slice::from_ref(&uprights)).unwrap();
+    let floor = finish(
+        2,
+        &[
+            uprights,
+            op(12, false, "1", &[("F2:-z|F2:-y", [40, 15, 4])]),
+        ],
+    )
+    .unwrap();
+    assert_eq!(floor.parents.len(), pocket.parents.len());
+    for id in ["feature-11", "feature-12"] {
+        assert!(floor.boundary_regions.iter().any(|w| w
+            .lineage
+            .field("operation_id")
+            .and_then(Json::text)
+            == Ok(id)));
+    }
+    for p in [
+        ("F2:+x|F2:-y", [20, 15, 7]),
+        ("F2:-x|F2:-y", [20, 15, 3]),
+        ("F1:-x|F1:-y", [20, 15, 7]),
+    ] {
+        assert!(finish(2, &[op(7, false, "4", &[p])]).is_err());
+    }
+}
+
+#[test]
+fn public_connected_caps() {
+    use solidcraft_trivariate::section_patches::floor_history::FloorRound;
+    for (s, name, stale) in [
+        (
+            include_str!("regressions/bossage_R1.export.json"),
+            "F1:+z|F2:side",
+            "F1:-z|F2:side",
+        ),
+        (
+            include_str!("regressions/poche_L_R1.export.json"),
+            "F2:-x|F2:-z",
+            "F2:+x|F2:-z",
+        ),
+        (
+            include_str!("regressions/deux_poches_2_profondeurs_R1.export.json"),
+            "F2:-y|F2:-z",
+            "F2:-y|F3:-z",
+        ),
+    ] {
+        let (prefix, edit) = FloorRound::split(&parse(s).unwrap()).unwrap().unwrap();
+        let body = placed_cells_wide(&prefix, None).unwrap().0.body;
+        let before = body.to_json();
+        let out = edit.apply(&body).unwrap();
+        assert_eq!(out.parents.len(), body.parents.len());
+        assert_eq!(out.interfaces, body.interfaces);
+        out.validate_interface_orientation().unwrap();
+        out.validate_structure().unwrap();
+        solidcraft_trivariate::section_patches::certify_vertex_spans(&out).unwrap();
+        assert!(out.boundary_regions.len() > body.boundary_regions.len());
+        assert!(s.contains(name));
+        let (_, bad) = FloorRound::split(&parse(&s.replace(name, stale)).unwrap())
+            .unwrap()
+            .unwrap();
+        assert!(bad.apply(&body).is_err());
+        assert_eq!(before, body.to_json());
+    }
+}
+
+#[test]
+fn generated_connected_caps() {
+    use solidcraft_trivariate::section_patches::floor_history::FloorRound;
+    let input = parse(include_str!(
+        "regressions/deux_poches_2_profondeurs_R1.export.json"
+    ))
+    .unwrap();
+    let (prefix, _) = FloorRound::split(&input).unwrap().unwrap();
+    let body = placed_cells_wide(&prefix, None).unwrap().0.body;
+    let mut state = 0x203bf24au64;
+    let mut next = || {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (state >> 32) as i32
+    };
+    for k in 0..50 {
+        let d = k % 3;
+        let u = 1 + (next() % 9).abs();
+        let shift = [next() % 41, next() % 53, next() % 37];
+        let mut b = body.clone();
+        let pose = |mut x: [i32; 3]| {
+            x.rotate_right(d);
+            [0, 1, 2].map(|i| u * x[i] + shift[i])
+        };
+        for p in &mut b.parents {
+            for h in &mut p.controls {
+                h[..3].rotate_right(d);
+                for i in 0..3 {
+                    h[i] = i128::from(u) * h[i] + i128::from(shift[i]) * h[3]
+                }
+            }
+        }
+        let axis = ["x", "y", "z"];
+        let name = format!("F2:-{}|F2:-{}", axis[(1 + d) % 3], axis[(2 + d) % 3]);
+        let request = suffix(&[op(7, false, &u.to_string(), &[(&name, pose([20, 15, 4]))])]);
+        let out = request.apply(&b).unwrap();
+        assert_eq!(out.interfaces, b.interfaces);
+        assert!(out.boundary_regions.len() > b.boundary_regions.len());
+    }
+}

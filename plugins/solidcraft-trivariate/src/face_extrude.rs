@@ -668,7 +668,12 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
         }
     }
     // Retain the exact existing polygon path when it admits this input.
-    if start == 0. && operation == "new" && plane["name"] == "XY" && depth.fract() == 0. && depth <= 64. {
+    if start == 0.
+        && operation == "new"
+        && plane["name"] == "XY"
+        && depth.fract() == 0.
+        && depth <= 64.
+    {
         let input = solidcraft_trivariate::json::parse(&timeline.to_string())
             .map_err(|e| invalid("timeline", e))?;
         let source = u32::try_from(id).map_err(|_| invalid("sketch", "id overflow"))?;
@@ -773,7 +778,10 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
             ribbon::ensure_host_cut_fallback_allowed(&target)?;
         }
         if params["through_all"] == true {
-            return Err(invalid("through_all", "Sélectionnez une face d’extrémité du corps natif."));
+            return Err(invalid(
+                "through_all",
+                "Sélectionnez une face d’extrémité du corps natif.",
+            ));
         }
     }
     let (mut spans, entity_ids) =
@@ -880,7 +888,10 @@ pub(super) fn run(params: &Value) -> Result<String, PluginError> {
     };
     if let Some(feature) = native_section {
         let (bounds, thickness) = section.ok_or_else(|| {
-            invalid("native extrusion", "A boss requires an unmodified rectangular stock face.")
+            invalid(
+                "native extrusion",
+                "A boss requires an unmodified rectangular stock face.",
+            )
         })?;
         face_profile_extrusion::verify_section_enclosure(&feature, frame, bounds, thickness)
             .map_err(|e| invalid("native extrusion", e))?;

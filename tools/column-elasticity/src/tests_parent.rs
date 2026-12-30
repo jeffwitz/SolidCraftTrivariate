@@ -1,4 +1,7 @@
 //! Independent uniaxial solution on partial, reversed or transposed joins.
+mod body_force;
+mod surface_loads;
+mod whole;
 use super::tests::stepped;
 use super::*;
 use parents::{solve, Problem};
@@ -273,6 +276,7 @@ fn parent_refuses_unrestrained_component() -> Result<()> {
 }
 
 fn check_mixed_degree(
+    degree: usize,
     d: [i128; 3],
     turn: bool,
     offset: i128,
@@ -280,13 +284,14 @@ fn check_mixed_degree(
     axis: usize,
 ) -> Result<()> {
     let mut b = pair(d, turn, offset, swap, true);
-    b.parents[0] = b.parents[0].elevate_degree(axis, 4).unwrap();
+    b.parents[0] = b.parents[0].elevate_degree(axis, degree).unwrap();
     b.parents[1] = b.parents[1].elevate_degree((axis + 1) % 3, 5).unwrap();
     let before = b.to_json();
     let mut p = pressure(&b, swap, 30.);
     p.order = 8;
     let f = solve(&b, &p)?;
-    assert_eq!(f.degrees()[0][axis], 4);
+    assert_eq!(f.quadrature_orders(), &[8.max(degree + 1), 8]);
+    assert_eq!(f.degrees()[0][axis], degree);
     assert_eq!(f.degrees()[1][(axis + 1) % 3], 5);
     let [a, width, c] = d.map(|x| x as f64);
     let vol = 3. * a * c * width;
@@ -307,12 +312,13 @@ fn check_mixed_degree(
 
 #[test]
 fn parent_mixed_degree() -> Result<()> {
-    check_mixed_degree([2, 4, 3], false, 0, false, 2)?;
-    check_mixed_degree([6, 12, 9], true, -17, true, 1)?;
+    check_mixed_degree(4, [2, 4, 3], false, 0, false, 2)?;
+    check_mixed_degree(4, [6, 12, 9], true, -17, true, 1)?;
     let mut b = pair([2, 4, 3], false, 0, false, false);
-    b.parents[0] = b.parents[0].elevate_degree(0, 8).unwrap();
+    b.parents[0] = b.parents[0].elevate_degree(0, 9).unwrap();
     let before = b.to_json();
     assert!(solve(&b, &pressure(&b, false, 8.)).is_err());
+    assert!(parents::Geometry::new(&b, 8).is_err());
     assert_eq!(b.to_json(), before);
     Ok(())
 }
@@ -324,7 +330,149 @@ fn parent_generated_mixed_degree() -> Result<()> {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
             i128::from(seed % 9 + 2)
         });
-        check_mixed_degree(d, i % 2 == 0, i as i128 - 23, i % 3 != 0, i % 3)?;
+        check_mixed_degree(4, d, i % 2 == 0, i as i128 - 23, i % 3 != 0, i % 3)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn parent_degree_eight_with_mixed_traces() -> Result<()> {
+    let mut seed = 0x65fe21_u32;
+    for i in 0..50 {
+        let d = std::array::from_fn(|_| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            i128::from(seed % 9 + 2)
+        });
+        check_mixed_degree(8, d, i % 2 == 0, i as i128 - 23, i % 3 != 0, i % 3)?;
+    }
+    Ok(())
+}
+
+#[test]
+fn parent_seams_in_both_tangents_are_local_and_verified() -> Result<()> {
+    use crate::host::split_windows;
+    let mut state = 0x5ca1ab1eu32;
+    for job in 0..50 {
+        let dims = std::array::from_fn(|_| {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            1 + i128::from(state % 17)
+        });
+        for (s, rotate, offset) in [(1, false, 0), (3, true, -29)] {
+            let d = dims.map(|x| x * s);
+            let mut b = pair(d, rotate, offset, true, false);
+            let face = b
+                .boundary_regions
+                .iter()
+                .position(|f| {
+                    f.region.parent_id == b.parents[0].id && f.region.axis == 2 && f.region.upper
+                })
+                .unwrap();
+            let r = &b.boundary_regions[face].region;
+            let surface = parents::Geometry::new(&b, 4)?;
+            let [x, y, z] = d.map(|w| w as f64);
+            let o = offset as f64;
+            let point = |u: f64, v: f64| {
+                let (x, y) = (x * u, y * v);
+                let (x, y) = if rotate { (-y, x) } else { (x, y) };
+                [x + o, y - o, 2. * z + o]
+            };
+            let station = |p: &[[f64; 3]]| surface.seam_station(0, r, p, 1e-8);
+            let k = 1 + (job % 15) as i128;
+            let t = k as f64 / 16.;
+            let cut = Ratio::new(k, 16)?;
+            let v = [0., 0.25, 0.5, 0.625, 1.];
+            assert_eq!(station(&v.map(|u| point(t, u))), Some((0, cut)));
+            assert_eq!(station(&v.map(|u| point(u, t))), Some((1, cut)));
+            assert_eq!(station(&v.map(|u| point(u, 1. - u))), None);
+            assert_eq!(station(&v.map(|u| point(1., u))), None);
+            assert_eq!(station(&v.map(|_| point(t, t))), None);
+            assert_eq!(
+                station(&v.map(|u| {
+                    let mut p = point(u, t);
+                    p[2] += z;
+                    p
+                })),
+                None
+            );
+
+            let before = b.to_json();
+            if job == 0 {
+                let crowded = (1..514)
+                    .map(|i| Ratio::new(i, 514))
+                    .collect::<std::result::Result<Vec<_>, _>>()?;
+                assert_eq!(
+                    split_windows(
+                        &mut b,
+                        [((face, 0), crowded.clone()), ((face, 1), crowded)].into()
+                    )
+                    .unwrap_err(),
+                    "boundary window budget"
+                );
+                assert_eq!(before, b.to_json());
+            }
+            assert!(split_windows(
+                &mut b,
+                [((face, 0), vec![cut]), ((face, 1), vec![Ratio::one()])].into()
+            )
+            .is_err());
+            assert_eq!(before, b.to_json());
+            split_windows(
+                &mut b,
+                [((face, 0), vec![cut, cut]), ((face, 1), vec![cut])].into(),
+            )?;
+            let divided = parents::Geometry::new(&b, 4)?;
+            for (i, w) in [t * t, t * (1. - t), t * (1. - t), (1. - t) * (1. - t)]
+                .into_iter()
+                .enumerate()
+            {
+                assert!((divided.faces[face + i].area / (x * y) - w).abs() < 1e-12);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn thin_neighbor(length: i128, width: i128, turn: bool, offset: i128) -> Result<()> {
+    // The thin parent meets only the lower half of its neighbor.
+    let mut b = stepped([length, length, length / 2], turn, offset);
+    let axis = usize::from(turn);
+    let origin = if turn { -offset } else { offset };
+    for h in &mut b.parents[1].controls {
+        if h[axis] == (origin + 2 * length) * h[3] {
+            h[axis] = (origin + length + width) * h[3];
+        }
+    }
+    let before = b.to_json();
+    let p = pressure(&b, false, 3. * length as f64);
+    let f = solve(&b, &p)?;
+    // With nu=0, uniform uniaxial compression is exact for every width.
+    let area = ((2 * length + width) * (length / 2)) as f64;
+    let force = area * p.pressure;
+    let energy = force * p.pressure * length as f64 / (2. * p.young);
+    assert!((f.energy / energy - 1.).abs() < 1e-8);
+    assert!(f.residual <= 1e-8);
+    let direction = if turn { [-1., 0., 0.] } else { [0., 1., 0.] };
+    for (d, expected) in direction.into_iter().enumerate() {
+        assert!((f.reaction[d] / force - expected).abs() < 1e-8);
+        assert!((f.applied[d] / force + expected).abs() < 1e-10);
+    }
+    assert_eq!(b.to_json(), before);
+    Ok(())
+}
+
+#[test]
+fn parent_thin_neighbor_keeps_rigid_modes() -> Result<()> {
+    let mut seed = 0x5774_bef0_u32;
+    for _ in 0..50 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let width = i128::from(seed % 19 + 1);
+        let length = width << (10 + (seed >> 8) % 11);
+        thin_neighbor(length, width, false, 0)?;
+        thin_neighbor(3 * length, 3 * width, true, 31 * width)?;
+    }
+    // Previously failed the reaction gate after direct accumulation.
+    for (scale, turn) in [(1, false), (3, true)] {
+        thin_neighbor(scale << 26, scale, turn, 0)?;
     }
     Ok(())
 }

@@ -32,6 +32,18 @@ pub(crate) fn validate_knots(p: usize, knots: &[Q], count: usize) -> Result<()> 
 }
 
 fn validate_with_breaks(p: usize, knots: &[Q], count: usize, allow_breaks: bool) -> Result<()> {
+    validate_sequence(p, knots, count, allow_breaks, Ord::cmp)
+}
+
+/// Use numeric order for both storage and temporary exact knots. The derived
+/// ordering on a stored Ratio is lexicographic and only suitable for map keys.
+pub(crate) fn validate_sequence<T: Eq>(
+    p: usize,
+    knots: &[T],
+    count: usize,
+    allow_breaks: bool,
+    compare: impl Fn(&T, &T) -> std::cmp::Ordering,
+) -> Result<()> {
     if !(1..=MAX_DEGREE).contains(&p) {
         return Err(SplineError::InvalidDegree);
     }
@@ -41,7 +53,9 @@ fn validate_with_breaks(p: usize, knots: &[Q], count: usize, allow_breaks: bool)
     if count > MAX_CONTROLS {
         return Err(SplineError::BudgetExceeded);
     }
-    if knots.windows(2).any(|w| w[0] > w[1]) || knots[p] >= knots[count] {
+    if knots.windows(2).any(|w| compare(&w[0], &w[1]).is_gt())
+        || !compare(&knots[p], &knots[count]).is_lt()
+    {
         return Err(SplineError::InvalidKnots);
     }
     if knots[..=p].iter().any(|u| u != &knots[p])
@@ -49,12 +63,13 @@ fn validate_with_breaks(p: usize, knots: &[Q], count: usize, allow_breaks: bool)
     {
         return Err(SplineError::NotClamped);
     }
-    if knots[p + 1..count]
-        .iter()
-        .any(|u| u <= &knots[p] || u >= &knots[count])
-        || interior_knots(p, knots)
-            .iter()
-            .any(|(_, m)| *m > p + usize::from(allow_breaks))
+    // Sorted, so runs longer than the limit can be found with a
+    // fixed look-ahead. Endpoint repetitions cannot be interior knots.
+    let inside = &knots[p + 1..count];
+    let limit = p + usize::from(allow_breaks);
+    if inside.first() == Some(&knots[p])
+        || inside.last() == Some(&knots[count])
+        || inside.windows(limit + 1).any(|w| w[0] == w[limit])
     {
         return Err(SplineError::ExcessiveMultiplicity);
     }
@@ -247,4 +262,109 @@ pub fn basis(p: usize, knots: &[Q], u: &Q) -> Result<(Vec<Q>, Vec<Q>)> {
         }
     }
     Ok((previous, derivatives))
+}
+
+/// Numerical extraction rows in Bernstein order for an interval inside
+/// one nonempty span. The active controls start at `start`. The inputs
+/// may have repeated knots. This is postprocessing, not exact geometry.
+pub fn span_bernstein_f64(
+    knots: &[f64],
+    degree: usize,
+    start: usize,
+    [lo, hi]: [f64; 2],
+) -> std::result::Result<Vec<Vec<f64>>, &'static str> {
+    if degree > MAX_DEGREE {
+        return Err("unsupported extraction degree");
+    }
+    let k = knots
+        .get(start..)
+        .and_then(|k| k.get(..2 * degree + 2))
+        .ok_or("missing extraction knots")?;
+    if k.iter().any(|t| !t.is_finite())
+        || k.windows(2).any(|p| p[0] > p[1])
+        || !(k[degree] <= lo && lo < hi && hi <= k[degree + 1])
+    {
+        return Err("empty or out-of-span Bernstein interval");
+    }
+    let mut rows = Vec::with_capacity(degree + 1);
+    // Control j is the polar form at degree-j copies of lo and j of hi.
+    // Apply the de Boor recursion to unit vectors. Every step interpolates
+    // inside an interval containing [lo,hi], without a matrix inverse.
+    for j in 0..=degree {
+        let mut work = vec![vec![0.; degree + 1]; degree + 1];
+        for (i, row) in work.iter_mut().enumerate() {
+            row[i] = 1.;
+        }
+        for r in 1..=degree {
+            let t = if r <= degree - j { lo } else { hi };
+            for i in (r..=degree).rev() {
+                let b = k[i + degree + 1 - r];
+                let width = b - k[i];
+                if !width.is_finite() || width <= 0. {
+                    return Err("invalid extraction knot range");
+                }
+                let left = (b - t) / width;
+                let right = (t - k[i]) / width;
+                let (low, high) = work.split_at_mut(i);
+                for (a, y) in low[i - 1].iter().zip(&mut high[0]) {
+                    *y = left * a + right * *y;
+                }
+            }
+        }
+        rows.push(work.swap_remove(degree));
+    }
+    Ok(rows)
+}
+
+#[cfg(test)]
+mod numerical_restriction {
+    use super::*;
+    use num_traits::ToPrimitive;
+
+    #[test]
+    fn clipped_and_bisected_span_matches_exact_basis_at_repeated_knots() {
+        let q = |i: i32| Q::new(i.into(), 16.into());
+        for p in 1..=8 {
+            let count = p + 1;
+            let mut k = vec![q(0); count];
+            k.extend(vec![q(5); p]);
+            k.push(q(12));
+            k.extend(vec![q(16); count]);
+            let times: Vec<_> = k.iter().map(|t| t.to_f64().unwrap()).collect();
+            for (start, a, b) in [(0, 1, 5), (p, 5, 12), (p, 6, 10), (p + 1, 12, 16)] {
+                let rows =
+                    span_bernstein_f64(&times, p, start, [a as f64 / 16., b as f64 / 16.]).unwrap();
+                for r in &rows {
+                    assert!(r.iter().all(|v| *v >= 0.));
+                    assert!((r.iter().sum::<f64>() - 1.).abs() < 4e-15);
+                }
+                let line = rows
+                    .iter()
+                    .map(|r| {
+                        [r.iter()
+                            .enumerate()
+                            .map(|(i, x)| *x * (i + start).pow(2) as f64)
+                            .sum::<f64>()]
+                    })
+                    .collect::<Vec<_>>();
+                let (l, r) = bezier::bisect_tensor_f64([0, p, 0], &line, 1).unwrap();
+                assert_eq!(l.last(), r.first());
+                for (s, actual) in [(2 * a, l[0][0]), (a + b, r[0][0]), (2 * b, r[p][0])] {
+                    let (v, _) = basis(p, &k, &Q::new(s.into(), 32.into())).unwrap();
+                    let expected: Q = v
+                        .iter()
+                        .enumerate()
+                        .map(|(i, u)| u * Q::from_integer(i.pow(2).into()))
+                        .sum();
+                    assert!((actual - expected.to_f64().unwrap()).abs() < 2e-12);
+                }
+            }
+        }
+        let k = [0., 0., 0., 0.5, 0.5, 1., 1., 1.];
+        assert!(span_bernstein_f64(&k, 2, 1, [0.5, 0.5]).is_err());
+        assert!(span_bernstein_f64(&k, 2, 0, [0., 0.75]).is_err());
+        assert!(span_bernstein_f64(&k, 2, usize::MAX, [0., 0.5]).is_err());
+        assert!(span_bernstein_f64(&k, 2, 0, [0., f64::NAN]).is_err());
+        assert!(bezier::bisect_tensor_f64([1, 1, 0], &[[1.; 3]; 3], 1).is_err());
+    }
 }

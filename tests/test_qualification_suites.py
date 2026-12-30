@@ -41,11 +41,14 @@ class QualificationSuites(unittest.TestCase):
             elif name == 't3-python':
                 # This preparation is additive. Keep discovery itself in
                 # the historical signature, after the exact required build.
-                prepare, discover = out.splitlines()
+                prepare, replay, discover = out.splitlines()
                 self.assertEqual(prepare, 'cargo build --locked --offline --release '
                                  '--target-dir target --bins --example compiled_sweep '
                                  '--example physical-grid-cells --example solve_polynomial_native '
-                                 '--example native_mechanics_witness --example fieldcraft_variant')
+                                 '--example native_mechanics_witness --example fieldcraft_variant '
+                                 '--example mixed_moments')
+                self.assertEqual(replay, 'OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 '
+                                 'tests/references/verify_crossing_replay.py target/release/examples/mixed_moments')
                 lines.append(discover)
             elif name == 'check-published-geometry':
                 # Require the additional positive column builder and retain

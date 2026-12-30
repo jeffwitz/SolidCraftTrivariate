@@ -3,10 +3,10 @@ use super::*;
 #[path = "selected_edges.rs"]
 mod selected_edges;
 pub(super) use selected_edges::{
-    preview_contour,
-    authenticated_section_stock, authenticated_native_model, embed_model_in_step, ensure_host_cut_fallback_allowed,
-    existing_blind_pocket_matches_sketch, native_operand_step, native_through_cut,
-    new_feature_step, referenced_step, simulation_command, step_embedded_model,
+    authenticated_native_model, authenticated_section_stock, embed_model_in_step,
+    ensure_host_cut_fallback_allowed, existing_blind_pocket_matches_sketch, native_operand_step,
+    native_through_cut, new_feature_step, preview_contour, referenced_step, simulation_command,
+    step_embedded_model,
 };
 type Model = solidcraft_trivariate::json::Json;
 

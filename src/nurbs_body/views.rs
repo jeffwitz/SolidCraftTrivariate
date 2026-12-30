@@ -4,7 +4,8 @@
 //! here is an export implementation detail, not a persistent body operation.
 //! Closure is not a certificate of global injectivity or material coverage.
 
-use super::{codec, DesignBoundaryRegion, NurbsBody};
+use super::{codec, DesignBoundaryRegion, NurbsBody, TensorBody};
+use crate::exact::vector::Coefficient;
 use crate::{
     boundary_shell::{shell_from_faces, BoundaryShell},
     bracket::BracketBlock,
@@ -61,7 +62,7 @@ fn reversed(orientation: Orientation, axis: usize) -> bool {
 }
 
 /// Input/output indices are local tangent axes, not physical coordinates.
-pub(super) fn transport(
+pub(crate) fn transport(
     link: &VolumeInterface,
     first_to_second: bool,
     input: usize,
@@ -105,7 +106,7 @@ fn cell_count(grid: &Grid, budget: usize) -> Result<usize> {
     Ok(count)
 }
 
-fn close_grid(body: &NurbsBody, budget: usize) -> Result<Grid> {
+fn close_grid<C>(body: &TensorBody<C>, budget: usize) -> Result<Grid> {
     let index: BTreeMap<_, _> = body
         .parents
         .iter()
@@ -208,10 +209,10 @@ impl From<ViewError> for String {
 
 type ViewResult<T> = std::result::Result<T, ViewError>;
 
-fn extract<T>(
-    body: &NurbsBody,
+fn extract<T, C: Coefficient>(
+    body: &TensorBody<C>,
     grid: Grid,
-    mut make: impl FnMut(&BezierCellView, [[Q; 2]; 3], [usize; 3]) -> ViewResult<T>,
+    mut make: impl FnMut(&BezierCellView<C>, [[Q; 2]; 3], [usize; 3]) -> ViewResult<T>,
 ) -> ViewResult<Vec<T>> {
     let mut cells = Vec::new();
     for (source, coordinates) in body.parents.iter().zip(grid) {
@@ -301,9 +302,30 @@ fn restrict_in_frame(
     })
 }
 
+/// Preserve rational controls until the layer planner has classified every turn.
+pub(crate) fn layer_cells<C: Coefficient>(
+    body: &TensorBody<C>,
+    budget: usize,
+) -> Result<Vec<BezierCellView<Q>>> {
+    body.validate_structure()?;
+    body.validate_interface_orientation()?;
+    extract(body, close_grid(body, budget)?, |source, domain, _| {
+        Ok(BezierCellView {
+            parent_id: source.parent_id.clone(),
+            domain: stored_domain(&domain)?,
+            block: crate::bracket::BezierBlock {
+                id: source.block.id.clone(),
+                degrees: source.block.degrees,
+                controls: restricted_controls(source, &domain)?,
+            },
+        })
+    })
+    .map_err(String::from)
+}
+
 /// Exact restriction before choosing any gauge for integer persistence.
-pub(crate) fn restricted_controls(
-    source: &BezierCellView,
+pub(crate) fn restricted_controls<C: Coefficient>(
+    source: &BezierCellView<C>,
     domain: &[[Q; 2]; 3],
 ) -> Result<Vec<[Q; 4]>> {
     let mut shape = source.block.degrees.map(|degree| degree + 1);
@@ -311,7 +333,7 @@ pub(crate) fn restricted_controls(
         .block
         .controls
         .iter()
-        .map(|h| h.map(|n| Q::from_integer(n.into())))
+        .map(|h| h.clone().map(|n| Q::from_integer(n.into())))
         .collect::<Vec<_>>();
 
     for axis in 0..3 {
@@ -1042,7 +1064,8 @@ fn plane_presentation<C: crate::boundary_shell::ShellControl>(
 
 impl super::WideNurbsBody {
     /// Export the unmodified native split shell with cap grouping. Retain
-    /// individual ruled surfaces, without rim fitting or analytic compaction.
+    /// individual trim loops and replace single-span spherical supports only
+    /// after a whole-net identity and an interior chart check.
     pub fn export_step_wide(&self) -> Result<String> {
         self.validate_structure().map_err(str::to_owned)?;
         self.validate_interface_orientation()

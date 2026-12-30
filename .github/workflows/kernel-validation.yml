@@ -6,6 +6,12 @@ on:
     - cron: '17 1 * * *'
   workflow_dispatch:
     inputs:
+      tier:
+        description: Complete kernel or release candidate with FieldCraft
+        type: choice
+        options: [T3, T4]
+        default: T3
+        required: true
       base_ref:
         description: Strict ancestor before the changes under qualification
         type: string
@@ -20,6 +26,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
+  FIELDCRAFT_SHA: 35e32b2981a42bc182d06c0ae0862b14ac2669f1
   OPENBLAS_NUM_THREADS: '1'
   OMP_NUM_THREADS: '1'
   VALIDATION_NO_CACHE: '1'
@@ -41,7 +48,7 @@ jobs:
         env:
           EDGE_GENERALITY_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          python3 -m unittest tests.test_qualification_suites tests.test_qualification_matrix tests.test_qualification_scope
+          python3 -m unittest tests.test_qualification_suites tests.test_qualification_matrix tests.test_qualification_scope tests.test_qualification_pair
           make check-edge-generality
       - name: Check whether only plain project notes changed
         id: scope
@@ -80,6 +87,7 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     outputs:
+      tier: ${{ github.event_name == 'schedule' && 'T4' || inputs.tier }}
       scope: ${{ steps.plan.outputs.scope }}
       groups: ${{ steps.plan.outputs.groups }}
       base: ${{ steps.plan.outputs.base }}
@@ -107,7 +115,7 @@ jobs:
           base=$(git rev-parse --verify --end-of-options "${BASE_REF}^{commit}")
           test "$base" != "$GITHUB_SHA"
           git merge-base --is-ancestor "$base" HEAD
-          python3 -m unittest tests.test_qualification_suites tests.test_qualification_matrix tests.test_qualification_scope
+          python3 -m unittest tests.test_qualification_suites tests.test_qualification_matrix tests.test_qualification_scope tests.test_qualification_pair
           groups=$(python3 scripts/qualification_matrix.py plan)
           echo "groups=$groups" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
@@ -182,7 +190,7 @@ jobs:
         run: |
           rustup toolchain install 1.99.1 --profile minimal
           rustup override set 1.99.1
-      - name: Require 18 successes and complete logs including both Rust shards
+      - name: Require 18 successes and complete logs including all four Rust shards
         env:
           EDGE_GENERALITY_BASE: ${{ needs.plan.outputs.base }}
         run: python3 scripts/qualification_matrix.py collect
@@ -193,8 +201,72 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  fieldcraft:
+    needs: plan
+    if: needs.plan.outputs.scope != 'marked' && needs.plan.outputs.tier == 'T4'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_CI_DEBUG: '0'
+      FIELDCRAFT_GPU: software
+      FIELDCRAFT_REQUIRE_GPU: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: SolidCraftTrivariate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jeffwitz/fieldcraft
+          ref: ${{ env.FIELDCRAFT_SHA }}
+          path: FieldCraft
+          persist-credentials: false
+      - name: Prepare the locked Linux workspace with software Vulkan
+        working-directory: FieldCraft
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1
+          rustup toolchain install 1.99.1 --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
+          cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+      - name: Build both applications and test the workspace against the candidate
+        shell: bash
+        run: |
+          python3 SolidCraftTrivariate/scripts/qualification_pair.py run 2>&1 | tee fieldcraft.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fieldcraft-${{ github.run_attempt }}
+          path: fieldcraft.log
+          if-no-files-found: error
+          retention-days: 14
+
+  paired-verdict:
+    needs: [plan, verify, fieldcraft]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verdict-${{ github.run_attempt }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: fieldcraft-${{ github.run_attempt }}
+      - name: Require both results on the same pair and attempt
+        env:
+          EDGE_GENERALITY_BASE: ${{ needs.plan.outputs.base }}
+        run: python3 scripts/qualification_pair.py collect
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t4-verdict-${{ github.run_attempt }}
+          path: t4.json
+          if-no-files-found: error
+          retention-days: 90
+
   mark:
-    needs: verify
+    needs: paired-verdict
     if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:

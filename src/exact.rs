@@ -4,6 +4,7 @@ pub(crate) mod affine_constraints;
 pub mod bezier;
 pub(crate) mod convex;
 pub(crate) mod enclosure;
+pub(crate) mod finite_decimal;
 pub mod frame;
 pub(crate) mod graph;
 pub(crate) mod integration;
@@ -27,6 +28,42 @@ pub(crate) mod tensor_subdivision;
 pub mod vector;
 
 use std::cmp::Ordering;
+
+/// Widen a canonical knot or subdomain endpoint. Ratio already guarantees a
+/// reduced representation with strictly positive denominator.
+pub(crate) fn expand_ratio(value: crate::constraint_system::Ratio) -> bezier::Q {
+    bezier::Q::new_raw(value.numerator().into(), value.denominator().into())
+}
+
+pub(crate) fn store_ratio(
+    value: &bezier::Q,
+) -> Result<crate::constraint_system::Ratio, &'static str> {
+    use num_traits::ToPrimitive;
+    crate::constraint_system::Ratio::new(
+        value
+            .numer()
+            .to_i128()
+            .ok_or("parameter numerator exceeds i128")?,
+        value
+            .denom()
+            .to_i128()
+            .ok_or("parameter denominator exceeds i128")?,
+    )
+}
+
+/// Incremental rank of exact rows with a fixed number of columns.
+#[derive(Default)]
+pub struct RowBasis<const N: usize>(affine_constraints::System<0>);
+
+impl<const N: usize> RowBasis<N> {
+    pub fn insert(&mut self, row: [bezier::Q; N]) -> Result<(), &'static str> {
+        self.0.impose(row.into_iter().enumerate().collect(), [])
+    }
+
+    pub fn rank(&self) -> usize {
+        self.0.rank()
+    }
+}
 
 /// Greatest common divisor of signed integers, including `i128::MIN`.
 pub fn gcd_i128(a: i128, b: i128) -> u128 {

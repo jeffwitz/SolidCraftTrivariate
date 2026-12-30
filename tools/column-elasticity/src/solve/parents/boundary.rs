@@ -20,16 +20,23 @@ pub struct FaceTrace {
 }
 
 /// A coefficient can depend on several independent vectors at a partial
-/// interface. The first prescribed slots are the zero support translations.
+/// interface. The first prescribed slots are the support translation slots.
+#[cfg_attr(test, derive(Default))]
 pub struct BoundaryMap {
     pub traces: BTreeMap<usize, FaceTrace>,
     pub prescribed: usize,
-    rows: BTreeMap<(usize, usize), Reduction>,
+    rows: BTreeMap<(usize, usize), [Reduction; 3]>,
 }
 
 impl BoundaryMap {
     pub fn reduction(&self, parent: usize, control: usize) -> Option<&[(usize, f64)]> {
-        self.rows.get(&(parent, control)).map(Vec::as_slice)
+        let rows = self.component_rows(parent, control)?;
+        (rows[0] == rows[1] && rows[0] == rows[2]).then_some(rows[0].as_slice())
+    }
+
+    /// Independent X, Y, Z restrictions for a partially prescribed face.
+    pub fn component_rows(&self, parent: usize, control: usize) -> Option<&[Reduction; 3]> {
+        self.rows.get(&(parent, control))
     }
 
     pub(super) fn build(body: &WideNurbsBody, s: &Space, p: &Study) -> Result<Self> {
@@ -63,15 +70,21 @@ impl BoundaryMap {
     pub(super) fn finish(
         &mut self,
         s: &Space,
-        rows: &mut [Reduction],
+        rows: &mut [Map],
         surfaces: BTreeMap<usize, loads::Surface>,
     ) -> Result<()> {
         for t in self.traces.values() {
             let offset = s.patches[t.parent].offset;
             for &id in &t.controls {
-                self.rows
-                    .entry((t.parent, id))
-                    .or_insert_with(|| std::mem::take(&mut rows[offset + id]));
+                self.rows.entry((t.parent, id)).or_insert_with(|| {
+                    let terms = std::mem::take(&mut rows[offset + id]);
+                    std::array::from_fn(|d| {
+                        terms
+                            .iter()
+                            .filter_map(|(i, w)| (w[d] != 0.).then_some((*i, w[d])))
+                            .collect()
+                    })
+                });
             }
         }
         for (region, surface) in surfaces {

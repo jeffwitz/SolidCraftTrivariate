@@ -1,0 +1,26 @@
+{
+  "entry": "snapshot-timeline",
+  "design": "open-upright-chain.sc",
+  "grants": {
+    "folders": [
+      {
+        "name": "companion",
+        "read": true,
+        "write": true,
+        "from": "companion"
+      }
+    ],
+    "command_groups": [
+      "file"
+    ]
+  },
+  "expect": {
+    "files": [
+      "companion/timeline.json",
+      "companion/placed.body.json",
+      "companion/placed.step",
+      "companion/placed.timeline.json"
+    ]
+  },
+  "params": {}
+}

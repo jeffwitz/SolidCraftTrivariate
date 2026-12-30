@@ -1,3 +1,5 @@
+mod edges;
+mod footprint;
 mod weights;
 use super::*;
 use solidcraft_trivariate::nurbs_volume::WideNurbsVolume;
@@ -33,12 +35,17 @@ fn divisions(p: &WideNurbsVolume, axis: usize, h: f64) -> Result<usize> {
 
 type Marks = [BTreeSet<Q>; 3];
 
-// A face selection can comprise several design records. A shared record
-// boundary inside the support is neither a crease nor a refinement target.
-fn perimeter(body: &WideNurbsBody, p: &Study, r: &BoundaryRegion, i: usize, end: usize) -> bool {
+// Ignore a complete, internal record boundary of one selected sheet.
+fn perimeter(
+    body: &WideNurbsBody,
+    sheet: &BTreeSet<usize>,
+    r: &BoundaryRegion,
+    i: usize,
+    end: usize,
+) -> bool {
     let [lo, hi] = r.domain[1 - i].map(q);
     let mut covered = int(0);
-    for &j in p.fixed.iter().flatten() {
+    for &j in sheet {
         let f = &body.boundary_regions[j].region;
         if f.axis == r.axis
             && f.upper == r.upper
@@ -78,46 +85,78 @@ fn shares_edge(r: &BoundaryRegion, here: &BoundaryRegion) -> bool {
         && q(here.domain[v][r.upper as usize]) == int(r.upper as i128)
 }
 
-fn support(body: &WideNurbsBody, p: &Study) -> BTreeMap<String, Marks> {
+fn support(body: &WideNurbsBody, p: &Study, values: &[Prescription]) -> BTreeMap<String, Marks> {
     let mut marks: BTreeMap<String, Marks> = BTreeMap::new();
-    for &i in p.fixed.iter().flatten() {
+    for (i, value) in values.iter().enumerate() {
+        if values[..i].contains(value) {
+            continue;
+        }
+        let sheet = p
+            .fixed
+            .iter()
+            .zip(values)
+            .filter(|(_, other)| *other == value)
+            .flat_map(|(group, _)| group.iter().copied())
+            .collect();
+        mark_sheet(body, &sheet, &mut marks);
+    }
+    marks
+}
+
+// Follow an actual boundary condition through all its records. A
+// continuation inside the same Cartesian sheet is not a physical edge.
+// Across any other edge include the neighbours' inward directions.
+fn mark_sheet(body: &WideNurbsBody, sheet: &BTreeSet<usize>, marks: &mut Lines) {
+    for &i in sheet {
         let r = &body.boundary_regions[i].region;
         let m = marks.entry(r.parent_id.clone()).or_default();
         m[r.axis].insert(int(r.upper as i128));
         for (j, a) in tangent_axes(r.axis).into_iter().enumerate() {
             for end in 0..2 {
-                if perimeter(body, p, r, j, end) {
+                if perimeter(body, sheet, r, j, end) && !edges::internal(body, sheet, r, j, end) {
                     m[a].insert(q(r.domain[j][end]));
                 }
             }
         }
-        // At an edge of the support continue into the adjoining free
+        // At an edge of the sheet continue into the adjoining free
         // parent in its own normal direction, even on a reversed chart.
         for j in &body.interfaces {
             for (here, there) in [(&j.first, &j.second), (&j.second, &j.first)] {
                 if shares_edge(r, here) {
+                    if r.axis != here.axis {
+                        let along = usize::from(tangent_axes(r.axis)[1] == here.axis);
+                        if edges::internal(body, sheet, r, along, here.upper as usize) {
+                            continue;
+                        }
+                    }
                     marks.entry(there.parent_id.clone()).or_default()[there.axis]
                         .insert(int(there.upper as i128));
                 }
             }
         }
     }
-    marks
 }
 
 fn axis_plan(
     v: &WideNurbsVolume,
     a: usize,
     m: &BTreeSet<Q>,
-    p: &Study,
+    loaded: Option<&BTreeSet<Q>>,
+    depth: usize,
+    n: usize,
 ) -> Result<(BTreeMap<Q, usize>, BTreeSet<Q>)> {
-    let n = divisions(v, a, p.spacing)?;
     let mut target: BTreeMap<Q, usize> = stations(&[int(0), int(1)], n)
         .into_iter()
         .map(|t| (t, 1))
         .collect();
-    let mut support = m.clone();
-    for x in m {
+    let mut focus = m.clone();
+    let (grade, ratio) = if let Some(extra) = loaded {
+        focus.extend(extra.iter().cloned());
+        (extra, 2_i128)
+    } else {
+        (m, 4_i128)
+    };
+    for x in &focus {
         target.insert(x.clone(), v.degrees[a].max(MIN_DEGREE));
     }
     let mut breaks: BTreeSet<_> = target.keys().cloned().collect();
@@ -132,10 +171,10 @@ fn axis_plan(
     let xs = Vec::from_iter(breaks);
     for w in xs.windows(2) {
         for j in 0..2 {
-            if m.contains(&w[j]) {
-                for l in 1..=p.depth {
-                    let station = &w[j] + (&w[1 - j] - &w[j]) / int(4_i128.pow(l as u32));
-                    support.insert(station.clone());
+            if grade.contains(&w[j]) {
+                for l in 1..=depth {
+                    let station = &w[j] + (&w[1 - j] - &w[j]) / int(ratio.pow(l as u32));
+                    focus.insert(station.clone());
                     target.insert(station, 1);
                 }
             }
@@ -143,7 +182,7 @@ fn axis_plan(
     }
     target.remove(&int(0));
     target.remove(&int(1));
-    Ok((target, support))
+    Ok((target, focus))
 }
 
 pub(super) fn patch(v: &WideNurbsVolume, plan: &Plan, offset: usize) -> Result<Patch> {
@@ -181,8 +220,29 @@ pub(super) fn patch(v: &WideNurbsVolume, plan: &Plan, offset: usize) -> Result<P
     })
 }
 
-pub(super) fn build(body: &WideNurbsBody, p: &Study) -> Result<Space> {
-    let plans = align(body, p)?;
+pub(super) fn build(
+    body: &WideNurbsBody,
+    p: &Study,
+    values: &[Prescription],
+    target: Grading,
+    automatic: bool,
+) -> Result<(Space, f64)> {
+    let mut spacing = p.spacing;
+    let plans = loop {
+        let (plans, finer) = align(body, p, values, target, spacing)?;
+        let [estimate, interior] = footprint::estimate(body, &plans);
+        if automatic && finer && estimate >= MAX_TRIPLETS as u128 {
+            spacing *= 2.;
+            if !spacing.is_finite() {
+                return Err("invalid automatic spline spacing".into());
+            }
+            continue;
+        }
+        if interior >= MAX_TRIPLETS as u128 {
+            return Err(format!("native spline interior needs at least {interior} stiffness blocks (budget {MAX_TRIPLETS}); increase spacing or reduce grading").into());
+        }
+        break plans;
+    };
     let mut space = Space {
         patches: vec![],
         ids: BTreeMap::new(),
@@ -197,13 +257,13 @@ pub(super) fn build(body: &WideNurbsBody, p: &Study) -> Result<Space> {
         space.ids.insert(v.id.clone(), space.patches.len());
         space.patches.push(a);
     }
-    Ok(space)
+    Ok((space, spacing))
 }
 
 type Plan = [BTreeMap<Q, usize>; 3];
 
 // Each transfer reads an immutable frontier. Every ordinary station
-// travels one interface. Only the support perimeter and its grading
+// travels one interface. Only selected boundaries and their grading
 // travel a second interface, even if a coincident knot already existed.
 type Lines = BTreeMap<String, Marks>;
 fn transfer(body: &WideNurbsBody, seed: &Lines) -> Lines {
@@ -237,18 +297,45 @@ fn transfer(body: &WideNurbsBody, seed: &Lines) -> Lines {
     lines
 }
 
-fn align(body: &WideNurbsBody, p: &Study) -> Result<BTreeMap<String, Plan>> {
-    let marks = support(body, p);
+fn align(
+    body: &WideNurbsBody,
+    p: &Study,
+    values: &[Prescription],
+    target: Grading,
+    spacing: f64,
+) -> Result<(BTreeMap<String, Plan>, bool)> {
+    let mut finer = false;
+    let mut marks = support(body, p, values);
+    let loaded = match target {
+        Grading::Supports { shoulders } => {
+            if shoulders {
+                edges::shoulders(body, &mut marks);
+            }
+            None
+        }
+        Grading::SurfaceLoads => {
+            let mut selected = Lines::new();
+            for (sheet, _) in &p.loads {
+                mark_sheet(body, sheet, &mut selected);
+            }
+            Some(selected)
+        }
+    };
     let mut selected = Lines::new();
     let mut all = Lines::new();
     let mut plans = BTreeMap::new();
     for v in &body.parents {
         let empty = Marks::default();
         let m = marks.get(&v.id).unwrap_or(&empty);
+        let graded = loaded
+            .as_ref()
+            .map(|lines| lines.get(&v.id).unwrap_or(&empty));
         let mut plan = Plan::default();
         let mut focus = Marks::default();
         for a in 0..3 {
-            (plan[a], focus[a]) = axis_plan(v, a, &m[a], p)?;
+            let n = divisions(v, a, spacing)?;
+            finer |= n > 1;
+            (plan[a], focus[a]) = axis_plan(v, a, &m[a], graded.map(|l| &l[a]), p.depth, n)?;
             for x in v.knots[a].iter().copied().map(q) {
                 plan[a].entry(x).or_insert(1);
             }
@@ -279,5 +366,5 @@ fn align(body: &WideNurbsBody, p: &Study) -> Result<BTreeMap<String, Plan>> {
         }
     }
     weights::enrich(body, &mut plans)?;
-    Ok(plans)
+    Ok((plans, finer))
 }

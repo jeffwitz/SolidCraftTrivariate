@@ -1,7 +1,8 @@
+mod gram;
 use super::*;
+use gram::Gram;
 type Matrix = [Vector; 3];
-type Map = Vec<(usize, f64)>;
-type Basis = [[f64; 2]; MAX_DEGREE + 1];
+pub(super) type Basis = [[f64; 2]; MAX_DEGREE + 1];
 type Point = [f64; 4];
 type Rule = Vec<(Basis, f64)>;
 
@@ -55,7 +56,7 @@ impl Span {
         Ok(s)
     }
     // Position and oriented area witnesses do not need an inverse Jacobian.
-    fn map(&self, uv: [Basis; 3]) -> Result<Sample> {
+    pub(super) fn map(&self, uv: [Basis; 3]) -> Result<Sample> {
         let mut values = vec![0.; self.ids.len()];
         let mut grad = vec![[0.; 3]; self.ids.len()];
         let mut total = 0.;
@@ -94,6 +95,7 @@ impl Span {
         Ok(Sample {
             values,
             grad,
+            jac,
             cof,
             det,
             x: std::array::from_fn(|i| self.origin[i] + x[i] / total),
@@ -103,15 +105,19 @@ impl Span {
 pub(super) struct Sample {
     pub values: Vec<f64>,
     pub grad: Vec<Vector>,
+    pub jac: Matrix,
     pub cof: Matrix,
     pub det: f64,
     pub x: Vector,
 }
 
 pub(super) fn basis(k: &[f64], p: usize, start: usize, t: f64) -> Basis {
-    let b = cubic::basis_on_span(p, k.len() - 1, start, t, |j| k[j]);
+    // Only the p+1 active functions and their 2p+2 supporting knots.
+    // The full-vector recursion is identical after shifting by start.
+    let mut work = [[0.; 2]; 2 * MAX_DEGREE + 1];
+    cubic::fill_span(&mut work[..=2 * p], p, 0, t, |j| k[start + j]);
     let mut values = [[0.; 2]; MAX_DEGREE + 1];
-    values[..=p].copy_from_slice(&b[start..=start + p]);
+    values[..=p].copy_from_slice(&work[..=p]);
     values
 }
 fn rule(
@@ -243,33 +249,29 @@ fn stiffness(
 ) -> Result<()> {
     let [mu, lambda] = sys.lame;
     let count = span.ids.len();
-    let mut m = vec![[[0.; 3]; 3]; count * count];
+    let mut m = Gram::new(count);
     let mut volume = vec![0.; count];
     bulk(span, grid, quad, corner, |s, w| {
         let dv = w * s.det;
         sys.volume += dv;
-        for (i, row) in m.chunks_mut(count).enumerate() {
-            if body_force != [0.; 3] {
-                volume[i] += s.values[i] * dv;
-            }
-            let g = s.grad[i].map(|d| d * dv);
-            for (mat, h) in row[..=i].iter_mut().zip(&s.grad) {
-                for k in 0..3 {
-                    for l in 0..3 {
-                        mat[k][l] += g[k] * h[l]
-                    }
-                }
+        if body_force != [0.; 3] {
+            for (v, b) in volume.iter_mut().zip(s.values) {
+                *v += dv * b;
             }
         }
+        m.extend(&s.grad, dv);
     })?;
+    let m = m.finish();
     for (i, &u) in span.ids.iter().enumerate() {
         if body_force != [0.; 3] {
             loads::scatter(sys, &rows[u], body_force.map(|b| b * volume[i]));
         }
         for (j, &v) in span.ids.iter().enumerate() {
-            let t = m[i.max(j) * count + i.min(j)];
-            let lap = mu * (t[0][0] + t[1][1] + t[2][2]);
-            let tensor = |a: usize, b: usize| if i >= j { t[a][b] } else { t[b][a] };
+            let tensor = |a: usize, b: usize| {
+                let (r, c) = (3 * i + a, 3 * j + b);
+                m[(r.max(c), r.min(c))]
+            };
+            let lap = mu * (tensor(0, 0) + tensor(1, 1) + tensor(2, 2));
             for &(a, x) in &rows[u] {
                 for &(b, y) in &rows[v] {
                     if a < b {
@@ -277,7 +279,7 @@ fn stiffness(
                     }
                     let block = std::array::from_fn(|r| {
                         std::array::from_fn(|c| {
-                            x * y
+                            x[r] * y[c]
                                 * (lambda * tensor(r, c)
                                     + mu * tensor(c, r)
                                     + if r == c { lap } else { 0. })
@@ -306,7 +308,7 @@ fn recover(s: &Space, rows: &[Map], displacement: &[f64]) -> Vec<Vec<Vector>> {
                 .iter()
                 .map(|r| {
                     std::array::from_fn(|j| {
-                        r.iter().map(|&(i, w)| w * displacement[3 * i + j]).sum()
+                        r.iter().map(|&(i, w)| w[j] * displacement[3 * i + j]).sum()
                     })
                 })
                 .collect()
@@ -318,18 +320,17 @@ pub(super) fn run(
     body: &WideNurbsBody,
     p: &Study,
     s: &Space,
-    rows: &[Map],
-    n: usize,
+    transform: &Transform,
     corners: &[SimpleVertex],
     boundary: BoundaryMap,
+    orders: Vec<usize>,
 ) -> Result<(Field, BTreeMap<usize, loads::Surface>)> {
     let mu = p.young / (2. * (1. + p.poisson));
     let lame = [mu, 2. * mu * p.poisson / (1. - 2. * p.poisson)];
     let mut sys = System::new(lame);
-    sys.rhs.resize(3 * n, 0.);
-    for d in 0..3 * p.fixed.len() {
-        sys.fixed.insert(d, 0.);
-    }
+    let rows = &transform.rows;
+    sys.rhs.resize(3 * transform.slots, 0.);
+    sys.fixed.clone_from(&transform.fixed);
     let mut surfaces: BTreeMap<_, loads::Surface> = p
         .loads
         .iter()
@@ -342,18 +343,11 @@ pub(super) fn run(
             pending.entry((t.parent, start)).or_default().push(region);
         }
     }
-    let order = s
-        .patches
-        .iter()
-        .flat_map(|a| a.degrees)
-        .max()
-        .unwrap_or(MIN_DEGREE)
-        + 1;
-    let quad = gauss(p.order.max(order))?;
     let mut spans = 0;
     let mut knots = vec![];
     let mut geometry = vec![];
     for (parent, (v, a)) in body.parents.iter().zip(&s.patches).enumerate() {
+        let quad = gauss(orders[parent])?;
         let (net, k) = a.numeric();
         for i in 0..3 {
             if a.knots[i]
@@ -398,7 +392,9 @@ pub(super) fn run(
     let sol = sys.solve_reactions(Audit::default(), Traces::default(), &mut reactions)?;
     Ok((
         Field {
+            skin: extrema::windows(body, s),
             boundary,
+            quadrature_orders: orders,
             degrees: s.patches.iter().map(|a| a.degrees).collect(),
             parents: s.patches.len(),
             singular_vertices: corners
@@ -406,7 +402,7 @@ pub(super) fn run(
                 .map(|z| (s.ids[&z.parent], z.point.map(|t| real(&q(t)))))
                 .collect(),
             spans,
-            free: 3 * (n - p.fixed.len()),
+            free: 3 * transform.slots - transform.fixed.len(),
             reactions,
             resultants,
             volume: sol.volume,
@@ -439,5 +435,29 @@ impl Patch {
             .collect();
         let k: [Vec<f64>; 3] = std::array::from_fn(|i| self.knots[i].iter().map(real).collect());
         (net, k)
+    }
+}
+
+#[test]
+fn active_basis_matches_the_full_recursion_on_repeated_knots() {
+    for p in 1..=MAX_DEGREE {
+        for repeat in 1..=p {
+            let k: Vec<_> = [(0., p + 1), (0.25, repeat), (0.4, 1), (0.9, p), (1., p + 1)]
+                .into_iter()
+                .flat_map(|(x, n)| std::iter::repeat_n(x, n))
+                .collect();
+            for j in p..k.len() - p - 1 {
+                if k[j] == k[j + 1] {
+                    continue;
+                }
+                let s = j - p;
+                for u in [k[j], (k[j] + k[j + 1]) / 2., k[j + 1]] {
+                    let b = cubic::basis_on_span(p, k.len() - 1, s, u, |i| k[i]);
+                    let active = basis(&k, p, s, u);
+                    assert_eq!(active[..=p], b[s..=s + p]);
+                    assert!(active[p + 1..].iter().all(|v| *v == [0.; 2]));
+                }
+            }
+        }
     }
 }

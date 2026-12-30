@@ -1989,13 +1989,30 @@ pub(super) fn apply(entry: &str, params: &Value) -> Result<String, PluginError> 
                 "A face is selected. Pick one vertical edge of the native body.",
             ));
         }
-        let tangent = params.get("tangent_chain")
-            .map(|v| v.as_bool().ok_or_else(|| bad("tangent_chain", "Expected a boolean.")))
-            .transpose()?.unwrap_or(true);
-        return section_edges::apply(import, &body, entry, amount, second, &edge_items, whole_cap_contour, tangent);
+        let tangent = params
+            .get("tangent_chain")
+            .map(|v| {
+                v.as_bool()
+                    .ok_or_else(|| bad("tangent_chain", "Expected a boolean."))
+            })
+            .transpose()?
+            .unwrap_or(true);
+        return section_edges::apply(
+            import,
+            &body,
+            entry,
+            amount,
+            second,
+            &edge_items,
+            whole_cap_contour,
+            tangent,
+        );
     }
     if second.is_some() {
-        return Err(bad("distance2_mm", "Deux distances nécessitent un historique natif."));
+        return Err(bad(
+            "distance2_mm",
+            "Deux distances nécessitent un historique natif.",
+        ));
     }
     if whole_cap_contour {
         return Err(bad(

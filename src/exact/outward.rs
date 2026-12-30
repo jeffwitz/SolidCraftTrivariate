@@ -149,19 +149,35 @@ pub(crate) fn bicubic<const K: usize>(net: &[[B; K]; 16], u: B, v: B) -> [B; K] 
     p
 }
 
-pub(crate) fn bisect_cubic<const K: usize>(p: &[[B; K]; 16], axis: usize) -> [[[B; K]; 16]; 2] {
-    let mut r = [*p; 2];
+/// Restrict each Bernstein line to its left and right halves.
+/// Tensor layouts have the last coordinate varying fastest.
+pub(crate) fn half_lines<const K: usize>(
+    input: &[[B; K]],
+    out: [&mut [[B; K]]; 2],
+    n: usize,
+    stride: usize,
+) {
     let h = B::point(0.5);
-    for j in 0..4 {
-        let at = |i: usize| if axis == 0 { 4 * i + j } else { 4 * j + i };
-        let mut line: [_; 4] = from_fn(|i| p[at(i)]);
-        for d in 1..4 {
-            for i in 0..4 - d {
-                line[i] = from_fn(|k| (line[i][k] + line[i + 1][k]) * h)
+    let mut line = Vec::with_capacity(n);
+    for base in (0..input.len()).step_by(n * stride) {
+        for j in 0..stride {
+            let at = |i: usize| base + j + i * stride;
+            line.clear();
+            line.extend((0..n).map(|i| input[at(i)]));
+            for d in 0..n {
+                out[0][at(d)] = line[0];
+                out[1][at(n - 1 - d)] = line[n - 1 - d];
+                for i in 0..n - 1 - d {
+                    line[i] = from_fn(|k| (line[i][k] + line[i + 1][k]) * h);
+                }
             }
-            r[0][at(d)] = line[0];
-            r[1][at(3 - d)] = line[3 - d];
         }
     }
+}
+
+pub(crate) fn bisect_cubic<const K: usize>(p: &[[B; K]; 16], axis: usize) -> [[[B; K]; 16]; 2] {
+    let mut r = [*p; 2];
+    let [a, b] = &mut r;
+    half_lines(p, [a, b], 4, if axis == 0 { 4 } else { 1 });
     r
 }

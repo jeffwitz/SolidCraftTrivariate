@@ -7,7 +7,7 @@ use super::{
 };
 use crate::{
     constraint_system::Ratio,
-    exact::{bezier::Q, polynomial::rational_sqrt},
+    exact::{bezier::Q, polynomial::rational_sqrt, vector::lerp},
     json::{object, Json},
     nurbs_body::{DesignBoundaryRegion, WideNurbsBody},
     nurbs_volume::{rational, stored_ratio, WideNurbsVolume as Parent},
@@ -24,7 +24,7 @@ mod rolling;
 mod selection;
 pub(crate) use selection::native;
 mod varying;
-pub(super) use selection::{replay, Pick};
+pub(super) use selection::{connected, replay, Pick};
 use varying::Profile;
 pub use varying::{round_floor_eased, round_floor_eased_bounded, round_floor_varying, FloorRadius};
 type Result<T> = std::result::Result<T, &'static str>;
@@ -94,6 +94,9 @@ impl Frame {
 /// Homogeneous unit offset into the pocket. Each span must be an
 /// oriented segment or a certified circular arc. Require a smooth chain.
 fn normals(chain: &[H], degree: usize, r: &Q) -> Result<Vec<[Q; 2]>> {
+    oriented_normals(chain, degree, r, false)
+}
+fn oriented_normals(chain: &[H], degree: usize, r: &Q, exterior: bool) -> Result<Vec<[Q; 2]>> {
     require(
         (1..=2).contains(&degree) && (chain.len() - 1) % degree == 0,
         "unsupported wall degree",
@@ -117,12 +120,14 @@ fn normals(chain: &[H], degree: usize, r: &Q) -> Result<Vec<[Q; 2]>> {
                 .collect()
         } else {
             let (c, rho) = exact_circle(span).ok_or("noncircular wall")?;
+            let turn = &tangent[0] * (&c[1] - &a[1]) - &tangent[1] * (&c[0] - &a[0]);
             require(
-                &rho > r && &tangent[0] * (&c[1] - &a[1]) > &tangent[1] * (&c[0] - &a[0]),
-                "nonconvex arc or exhausted radius",
+                !turn.is_zero()
+                    && ((turn.is_negative() && exterior) || (turn.is_positive() && &rho > r)),
+                "exhausted or degenerate arc",
             )?;
             span.iter()
-                .map(|h| std::array::from_fn(|i| (&c[i] * &h[2] - &h[i]) / &rho))
+                .map(|h| std::array::from_fn(|i| turn.signum() * (&c[i] * &h[2] - &h[i]) / &rho))
                 .collect()
         };
         if start > 0 {
@@ -147,7 +152,7 @@ struct Edit {
     frames: frame::Rails,
 }
 fn blend(a: &Point, b: &Point) -> Point {
-    std::array::from_fn(|i| (&a[i] + &b[i]) / q(2))
+    lerp(a, b, &(q(1) / q(2)))
 }
 fn times(h: &Point, w: i128) -> Point {
     std::array::from_fn(|i| &h[i] * q(w))
@@ -265,7 +270,7 @@ impl Edit {
         } else {
             let face = side.ok_or("no strip")?;
             require(
-                !face.upper && p.shape[face.axis] == 2 && p.shape[2] == 2,
+                !face.upper && p.shape[face.axis] == 2,
                 "unsupported radial floor",
             )?;
             let dir = face.axis;
@@ -284,16 +289,20 @@ impl Edit {
                     boundary
                 };
                 row_edit.floor_rows(
-                    &self.frame.xy(p.controls[2 * i]),
+                    &self.frame.xy(p.controls[p.shape[2] * i]),
                     &n,
-                    &self.frame.xy(p.controls[2 * (i + stride)]),
+                    &self.frame.xy(p.controls[p.shape[2] * (i + stride)]),
                     &mut line,
                 );
                 lines.insert(i, line);
             }
             for [u, v, w] in crate::exact::spline_tensor::coordinates(shape) {
                 let (i, t) = if dir == 0 { (v, u) } else { (u * 2, v) };
-                net.push(lines[&i][t * 2 + w].clone());
+                // Frame::heights proves the original height is affine
+                // with constant weights. Reinsert every pre-existing
+                // height station into the new two-rail homogeneous map.
+                let ends = &lines[&i][2 * t..2 * t + 2];
+                net.push(lerp(&ends[0], &ends[1], &rational(p.knots[2][w + 1])));
             }
         }
         Ok(net)
@@ -684,6 +693,18 @@ fn context(
     op: &str,
     radius: Ratio,
 ) -> Result<(Edit, BTreeMap<String, [Q; 2]>)> {
+    level_context(body, floor, op, radius, None)
+}
+
+// The standard route has two levels. A connected terminal selection can
+// also admit remote caps strictly above the entire treatment band.
+fn level_context(
+    body: &WideNurbsBody,
+    floor: &str,
+    op: &str,
+    radius: Ratio,
+    seed: Option<&str>,
+) -> Result<(Edit, BTreeMap<String, [Q; 2]>)> {
     body.validate_structure()?;
     body.validate_interface_orientation()?;
     require(
@@ -698,7 +719,12 @@ fn context(
     let [base, z] = body
         .boundary_regions
         .iter()
-        .find(|f| f.feature == floor && f.region.axis == 2 && f.region.upper)
+        .find(|f| {
+            f.feature == floor
+                && f.region.axis == 2
+                && f.region.upper
+                && seed.is_none_or(|id| id == f.region.parent_id)
+        })
         .and_then(|f| heights.get(&f.region.parent_id))
         .ok_or("missing floor")?
         .clone();
@@ -710,9 +736,9 @@ fn context(
     let r = rational(radius);
     require(
         &z + &r < top
-            && heights
-                .values()
-                .all(|v| v[0] == base && (v[1] == z || v[1] == top)),
+            && heights.values().all(|v| {
+                v[0] == base && (v[1] == z || v[1] == top || (seed.is_some() && v[1] > &z + &r))
+            }),
         "incompatible levels or depth",
     )?;
     let frac = |t: Q| stored_ratio((t - &base) / (&top - &base)).map_err(|_| "knot overflow");

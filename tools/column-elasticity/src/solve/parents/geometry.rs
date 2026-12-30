@@ -1,6 +1,8 @@
 //! Host checks and inverse probes on the original parametric spans.
 //! Display triangles never contribute to a support or to quadrature.
 use super::*;
+mod inverse;
+mod seams;
 use integrate::{basis, Span};
 
 #[derive(Default)]
@@ -26,6 +28,7 @@ pub struct Geometry {
     pub faces: Vec<Face>,
     pub boundary: Vec<Vector>,
     cells: Vec<Cell>,
+    isolated: Vec<(usize, Vector, Vector)>,
     knots: Vec<[Vec<f64>; 3]>,
 }
 
@@ -33,8 +36,7 @@ impl Geometry {
     pub fn new(body: &WideNurbsBody, order: usize) -> Result<Self> {
         body.validate_structure()?;
         body.validate_interface_orientation()?;
-        certify_vertex_spans(body)?;
-        let quad = gauss(order)?;
+        let (orders, vertices) = integration_rules(body, order)?;
         let mut g = Self {
             volume: 0.,
             faces: body
@@ -44,9 +46,19 @@ impl Geometry {
                 .collect(),
             boundary: vec![],
             cells: vec![],
+            isolated: vec![],
             knots: vec![],
         };
         for (parent, p) in body.parents.iter().enumerate() {
+            for z in vertices.iter().filter(|v| v.parent == p.id) {
+                let x = p
+                    .evaluate(z.point)
+                    .map_err(|e| format!("isolated vertex: {e:?}"))?
+                    .point;
+                g.isolated
+                    .push((parent, z.point.map(|r| real(&q(r))), x.map(|c| real(&c))));
+            }
+            let quad = gauss(orders[parent])?;
             let a = grid::patch(p, &Default::default(), 0)?;
             let (net, k) = a.numeric();
             for ijk in coordinates(std::array::from_fn(|i| a.shape[i] - a.degrees[i])) {
@@ -113,50 +125,5 @@ impl Geometry {
             g.knots.push(k);
         }
         Ok(g)
-    }
-
-    /// Find a preimage on a closed span. Only a physical residual inside
-    /// the caller's envelope can pass. Visit every overlapping hull.
-    pub fn locate(&self, x: Vector, reach: f64) -> Option<(usize, Vector)> {
-        if !(reach.is_finite() && reach >= 0. && x.iter().all(|v| v.is_finite())) {
-            return None;
-        }
-        let mut best = None;
-        let mut limit = reach * reach;
-        for c in &self.cells {
-            if (0..3).any(|i| x[i] < c.bounds[i][0] - reach || x[i] > c.bounds[i][1] + reach) {
-                continue;
-            }
-            let mut u = c.limits.map(|[a, b]| (a + b) * 0.5);
-            let mut prev = f64::INFINITY;
-            for _ in 0..24 {
-                let b = std::array::from_fn(|i| {
-                    basis(
-                        &self.knots[c.parent][i],
-                        c.span.degrees[i],
-                        c.span.start[i],
-                        u[i],
-                    )
-                });
-                let Ok(s) = c.span.sample(b) else { break };
-                let r = std::array::from_fn(|i| x[i] - s.x[i]);
-                let d = dot(r, r);
-                if d >= prev {
-                    break;
-                }
-                prev = d;
-                if d <= limit && (best.is_none() || d < limit) {
-                    limit = d;
-                    best = Some((c.parent, u));
-                    if d == 0. {
-                        return best;
-                    }
-                }
-                u = std::array::from_fn(|i| {
-                    (u[i] + dot(r, s.cof[i]) / s.det).clamp(c.limits[i][0], c.limits[i][1])
-                });
-            }
-        }
-        best
     }
 }

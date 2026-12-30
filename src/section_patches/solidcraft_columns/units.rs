@@ -2,6 +2,51 @@
 use super::*;
 use num_integer::Integer;
 
+/// SolidCraft may preserve a unit suffix, decimal comma or leading plus
+/// after a parameter edit even when the original dimension was a number.
+/// Restrict this grammar to physical lengths. No expression evaluation,
+/// current display unit, host lookup, or floating conversion is involved.
+pub(in crate::section_patches) fn millimetres(value: &Json) -> Result<Q> {
+    let Json::String(text) = value else {
+        return decimal(value);
+    };
+    length(text, None)
+}
+
+pub(in crate::section_patches) fn finish_size(text: &str) -> Result<Q> {
+    // Preserve the history reader's numeric token budget, independently
+    // of which unit the dimension editor chose for the suffix.
+    length(text, Some(64))
+}
+
+fn length(text: &str, max_digits: Option<usize>) -> Result<Q> {
+    let token = text.trim();
+    let (number, n, d) = [
+        ("mm", 1, 1),
+        ("cm", 10, 1),
+        ("um", 1, 1000),
+        ("µm", 1, 1000),
+        ("μm", 1, 1000),
+        ("nm", 1, 1_000_000),
+        ("m", 1000, 1),
+        ("in", 127, 5),
+        ("ft", 1524, 5),
+    ]
+    .iter()
+    .find_map(|&(unit, n, d)| token.strip_suffix(unit).map(|s| (s.trim_end(), n, d)))
+    .unwrap_or((token, 1, 1));
+    if max_digits.is_some_and(|budget| number.len() > budget) {
+        return Err("expected literal finish size");
+    }
+    let digits = match number.strip_prefix('+') {
+        Some(s) if !s.starts_with('-') => s,
+        _ => number,
+    };
+    let x = decimal(&Json::Number(digits.replace(',', ".")))
+        .map_err(|_| "expected a literal length with a supported unit")?;
+    Ok(x * Q::new(n.into(), d.into()))
+}
+
 fn get<'a>(v: &'a mut Json, k: &str) -> Result<&'a mut Json> {
     fields(v)?.get_mut(k).ok_or("missing dimensional field")
 }

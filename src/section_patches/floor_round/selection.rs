@@ -3,6 +3,7 @@
 use super::*;
 use crate::exact::planar::{cross2, dot, orient};
 
+#[derive(Clone)]
 pub(in super::super) struct Pick {
     pub native: Option<(String, usize)>,
     pub owners: BTreeSet<String>,
@@ -43,7 +44,7 @@ struct Span {
 impl Span {
     fn new(ctrl: &[H]) -> Result<Self> {
         let last = ctrl.len() - 1;
-        let n = normals(ctrl, last, &q(0))?;
+        let n = oriented_normals(ctrl, last, &q(0), true)?;
         let ends = [0, last].map(|i| (affine(&ctrl[i]), n[i].clone().map(|v| v / &ctrl[i][2])));
         let circle = if ends[0].1 == ends[1].1 {
             None
@@ -57,8 +58,8 @@ impl Span {
         if let Some((c, r)) = &self.circle {
             let d = [&x[0] - &c[0], &x[1] - &c[1]];
             &d[0] * &d[0] + &d[1] * &d[1] == r * r
-                && orient(c, a, x) >= q(0)
-                && orient(c, x, b) >= q(0)
+                && orient(c, a, b).signum() * orient(c, a, x) >= q(0)
+                && orient(c, a, b).signum() * orient(c, x, b) >= q(0)
         } else {
             orient(a, b, x).is_zero() && (0..2).all(|i| (&x[i] - &a[i]) * (&x[i] - &b[i]) <= q(0))
         }
@@ -74,6 +75,9 @@ impl Span {
         if let Some((_, wall)) = &p.native {
             return id == *wall;
         }
+        self.named(w, e, p)
+    }
+    fn named(&self, w: &DesignBoundaryRegion, e: &Edit, p: &Pick) -> bool {
         p.faces.iter().any(|(op, role)| {
             if !owns(w, op) {
                 return false;
@@ -83,6 +87,9 @@ impl Span {
             match role.as_str() {
                 "bottom" | "top" => false,
                 "side" => self.circle.is_some(),
+                name if name.starts_with("side:") => {
+                    w.sketch_side(op, None, &name["side:".len()..])
+                }
                 s if matches!(s, "+x" | "-x" | "+y" | "-y" | "+z" | "-z") => {
                     let axis = usize::from(s.as_bytes()[1] - b'x');
                     let sign = if s.starts_with('-') { q(1) } else { q(-1) };
@@ -109,6 +116,7 @@ fn chain(
     e: &Edit,
     ids: &BTreeSet<usize>,
     p: &Pick,
+    adjoining: bool,
 ) -> Result<(BTreeSet<usize>, Ends)> {
     let axis = e.frame.axes[2];
     let bottom = format!(
@@ -118,6 +126,7 @@ fn chain(
     );
     require(
         p.native.is_some()
+            || adjoining
             || p.faces
                 .iter()
                 .filter(|(_, r)| r == &bottom || r == "bottom")
@@ -130,6 +139,9 @@ fn chain(
     let mut links = BTreeMap::new();
     let mut straight = BTreeSet::new();
     let mut hit = BTreeSet::new();
+    let mut curved = BTreeSet::new();
+    let mut seeds = BTreeSet::new();
+    let mut candidates = BTreeSet::new();
     for &id in ids {
         let w = &body.boundary_regions[id];
         let r = &w.region;
@@ -145,6 +157,21 @@ fn chain(
                 .map(|i| e.frame.xy(parent.controls[i * parent.shape[2]]))
                 .collect();
             let span = Span::new(&ctrl)?;
+            if span.circle.is_some() {
+                curved.insert(id);
+            }
+            if adjoining && span.circle.is_none() && p.native.is_none() {
+                if span.named(w, e, p) {
+                    seeds.insert(id);
+                }
+                if let Some(x) = &p.at {
+                    if e.floor == &x[e.frame.axes[2]] * q(e.frame.sign)
+                        && span.contains(&[x[e.frame.axes[0]].clone(), x[e.frame.axes[1]].clone()])
+                    {
+                        candidates.insert(id);
+                    }
+                }
+            }
             if span.matches(id, w, e, p) {
                 hit.insert(id);
             }
@@ -163,6 +190,23 @@ fn chain(
                 links.entry(id).or_insert_with(Vec::new).push(key);
             }
         }
+    }
+    // SolidCraft may name the straight merged wall after one of its
+    // generators. Follow only shared endpoints with the same exact
+    // normal, never a disjoint collinear segment or a turning arc.
+    if hit.is_empty() && adjoining {
+        seeds.retain(|i| !curved.contains(i));
+        let mut pending = Vec::from_iter(seeds.iter().copied());
+        while let Some(id) = pending.pop() {
+            for k in &links[&id] {
+                for &j in &at[k] {
+                    if !curved.contains(&j) && seeds.insert(j) {
+                        pending.push(j)
+                    }
+                }
+            }
+        }
+        hit.extend(candidates.intersection(&seeds));
     }
     let seed = *hit
         .first()
@@ -269,7 +313,7 @@ pub(in super::super) fn replay(
             let name = floor(body, pick)?;
             let (e, _) = context(body, name, &finish.operation, finish.size)?;
             let ids = junction::walls(body, &e, name)?;
-            let (group, ends) = chain(body, &e, &ids, pick)?;
+            let (group, ends) = chain(body, &e, &ids, pick, false)?;
             for (x, tip) in ends {
                 if let Some(old) = occupied.get(&x) {
                     incident(&x, old, &tip, finish, pick, &e, name, &mut turn)?;
@@ -363,4 +407,126 @@ pub(crate) fn native(
         edits.push((finish, vec![pick]));
     }
     replay(body, &edits, vertex, previous)
+}
+
+// Connect only exposed caps at the selected physical level. Sharing a
+// vertex or an operation name cannot join two disconnected floors.
+fn connected_cap(
+    body: &WideNurbsBody,
+    frame: Frame,
+    pick: &Pick,
+) -> Result<(String, String, BTreeSet<String>)> {
+    let d = frame.axes[2];
+    let level = &pick.at.as_ref().ok_or("missing cap witness")?[d] * q(frame.sign);
+    let plus = format!(
+        "{}{}",
+        if frame.sign > 0 { "+" } else { "-" },
+        ["x", "y", "z"][d]
+    );
+    let minus = format!(
+        "{}{}",
+        if frame.sign > 0 { "-" } else { "+" },
+        ["x", "y", "z"][d]
+    );
+    require(
+        pick.faces
+            .iter()
+            .filter(|(_, r)| r == &plus || r == &minus)
+            .count()
+            == 1
+            && pick.faces.iter().all(|(_, r)| {
+                matches!(r.as_str(), "side" | "+x" | "-x" | "+y" | "-y" | "+z" | "-z")
+            }),
+        "expected a signed cap and a named wall",
+    )?;
+    let mut caps = BTreeSet::new();
+    let mut seeds = BTreeMap::new();
+    for w in &body.boundary_regions {
+        let r = &w.region;
+        if r.axis != 2 || !r.upper {
+            continue;
+        }
+        let v = body.parent(&r.parent_id)?;
+        if frame.heights(v)?[1] != level {
+            continue;
+        }
+        caps.insert(r.parent_id.clone());
+        let role = w.lineage.field("role").and_then(Json::text)?;
+        if pick.faces.iter().any(|(op, name)| {
+            owns(w, op)
+                && ((name == &plus && role == "cap_end")
+                    || (name == &minus && role == "pocket_floor"))
+        }) {
+            seeds.insert(r.parent_id.clone(), w.feature.clone());
+        }
+    }
+    let (parent, feature) = seeds.first_key_value().ok_or("unresolved named cap")?;
+    let mut group = BTreeSet::from([parent.clone()]);
+    loop {
+        let n = group.len();
+        for j in &body.interfaces {
+            if j.first.axis == 2
+                || j.second.axis == 2
+                || j.first.domain[1][1] != Ratio::one()
+                || j.second.domain[1][1] != Ratio::one()
+            {
+                continue;
+            }
+            let (a, b) = (&j.first.parent_id, &j.second.parent_id);
+            if caps.contains(a) && caps.contains(b) && (group.contains(a) || group.contains(b)) {
+                group.insert(a.clone());
+                group.insert(b.clone());
+            }
+        }
+        if n == group.len() {
+            break;
+        }
+    }
+    require(
+        seeds.keys().all(|id| group.contains(id)),
+        "disconnected cap owners",
+    )?;
+    Ok((parent.clone(), feature.clone(), group))
+}
+
+/// A single finish can bridge coplanar cap owners, or a stock cap
+/// and an additive wall. Resolve both names before reconstructing.
+pub(in super::super) fn connected(
+    body: &WideNurbsBody,
+    finish: &Finish,
+    picks: &[Pick],
+) -> Result<WideNurbsBody> {
+    let frame = Frame::new(body.parents.first().ok_or("empty operand")?)?;
+    let first = picks.first().ok_or("no selected edge")?;
+    let (id, feature, group) = connected_cap(body, frame, first)?;
+    let (e, heights) = level_context(body, &feature, &finish.operation, finish.size, Some(&id))?;
+    let compound = body.boundary_regions.iter().any(|w| {
+        w.region.axis == 2
+            && w.region.upper
+            && group.contains(&w.region.parent_id)
+            && w.feature != feature
+    });
+    let extra_height = heights.values().any(|h| h[1] != e.top && h[1] != e.floor);
+    require(
+        compound || extra_height || picks.iter().any(|p| p.owners.len() > 1),
+        "expected a compound operand",
+    )?;
+    let ids = junction::walls_at(body, &e, &group)?;
+    let mut selected = BTreeMap::new();
+    for pick in picks {
+        require(
+            connected_cap(body, frame, pick)?.2 == group,
+            "different selected cap",
+        )?;
+        let (walls, _) = chain(body, &e, &ids, pick, true)?;
+        for w in walls {
+            let r = &body.boundary_regions[w].region;
+            require(heights[&r.parent_id][1] == e.top, "expected one wall top")?;
+            require(
+                selected.insert(w, finish.clone()).is_none(),
+                "repeated tangent chain",
+            )?;
+        }
+    }
+    junction::assemble(body, &e, &selected, false)
 }

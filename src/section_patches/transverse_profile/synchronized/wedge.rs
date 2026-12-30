@@ -65,18 +65,7 @@ fn tip(
         zero.clone(),
         Q::new(1.into(), 2.into()),
     ])?;
-    let cs = c.product(&s)?;
-    let squares = [c.product(&c)?, cs, s.product(&s)?];
-    let cube = [
-        squares[0].product(&c)?,
-        squares[0].product(&s)?,
-        squares[1].product(&s)?,
-        squares[2].product(&s)?,
-    ];
-    let radial = squares
-        .iter()
-        .map(|v| v.product(&r))
-        .collect::<Result<Vec<_>>>()?;
+    let (cube, radial) = triangle_basis(s, c, r)?;
     let weight = |i: usize| Q::from_integer([1, 3, 3, 1][i].into());
     let floor = &d[0][at(0)];
     let mut net = vec![];
@@ -95,4 +84,22 @@ fn tip(
         }
     }
     parent(out, [3, 3, 1], net)
+}
+
+// Compose a cubic rail with s and its width divided by s with r.
+// The caller supplies the triangle chart and c=1-s.
+pub(super) fn triangle_basis(s: B, c: B, r: B) -> Result<([B; 4], Vec<B>)> {
+    let cs = c.product(&s)?;
+    let squares = [c.product(&c)?, cs, s.product(&s)?];
+    let cube = [
+        squares[0].product(&c)?,
+        squares[0].product(&s)?,
+        squares[1].product(&s)?,
+        squares[2].product(&s)?,
+    ];
+    let radial = squares
+        .iter()
+        .map(|v| v.product(&r))
+        .collect::<Result<Vec<_>>>()?;
+    Ok((cube, radial))
 }

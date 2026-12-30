@@ -14,37 +14,10 @@ fn stock(d: [i64; 3]) -> WideNurbsBody {
     let j=parse(&format!(r#"{{"omitted":[],"path":null,"script":{{"commands":[{{"command":"timeline.add","params":{{"feature":{{"type":"box","corner":[0,0,0],"length":"{a}","width":"{b}","height":"{c}","operation":"new_body","id":1,"suppressed":false,"name":"stock","body_names":["stock"]}}}}}}]}}}}"#)).unwrap();
     placed_cells_wide(&j, None).unwrap().0.body
 }
-fn triple(a: &[Q; 3], b: &[Q; 3], c: &[Q; 3]) -> Q {
-    (0..3)
-        .map(|i| {
-            let (j, k) = ((i + 1) % 3, (i + 2) % 3);
-            &a[i] * (&b[j] * &c[k] - &b[k] * &c[j])
-        })
-        .sum()
-}
-fn volume(b: &WideNurbsBody) -> Q {
-    let mut v = q(0);
-    for f in &b.boundary_regions {
-        let p = b.parent(&f.region.parent_id).unwrap();
-        let k = f.region.axis;
-        let points = [[0, 0], [1, 0], [1, 1], [0, 1]].map(|[a, b]| {
-            let mut x = [0; 3];
-            x[k] = usize::from(f.region.upper);
-            x[(k + 1) % 3] = a;
-            x[(k + 2) % 3] = b;
-            let h = p.controls[4 * x[0] + 2 * x[1] + x[2]];
-            std::array::from_fn(|i| Q::new(h[i].into(), h[3].into()))
-        });
-        let [a, b, c, d] = points;
-        let w = triple(&a, &b, &c) + triple(&a, &c, &d);
-        if f.region.upper {
-            v += w;
-        } else {
-            v -= w;
-        }
-    }
-    v / q(6)
-}
+#[path = "references/planar_volume.rs"]
+mod planar_volume;
+use planar_volume::volume;
+
 fn check(b: &WideNurbsBody, s: [i64; 3], corner: [bool; 3]) -> WideNurbsBody {
     let p = &b.parents[0];
     let lengths: [Q; 3] = std::array::from_fn(|i| {

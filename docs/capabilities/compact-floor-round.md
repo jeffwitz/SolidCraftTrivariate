@@ -61,7 +61,11 @@ the generated test, separate from the named replay.
 
 FloorRound splits the contiguous terminal sequence of active automatic
 fillets and equal-distance chamfers from a private timeline. Use literal
-positive sizes in millimetres. Fillets require automatic turn and keep-edges
+positive lengths converted to rational millimetres by the
+[shared timeline reader](solidcraft-column-timeline.md). Re-expressing a
+size in a supported unit must not change its physical extent. Reject
+unknown suffixes and values beyond the local geometric limits. Fillets
+require automatic turn and keep-edges
 overflow. Rebuild the sharp prefix with the ordinary column operator.
 
 For each named edge require unambiguous ownership of one upward design
@@ -510,3 +514,51 @@ harness accepted it. The distribution build settings remain unchanged.
 Each saved study used native_uniform with 30 mm target spacing.
 These are smoke-test results on the named models only. They are
 independent of the standalone corner-only pressure check.
+
+## Connected terminal selections in the history adapter
+
+A single terminal finish may use a floor split across several named
+operations, a stock cap at the foot of an added wall, or a recess in a
+part with other heights. First try ordinary history replay. For the
+extended class require a signed cap, a named side and a witness on that
+level. Join exposed caps only through a shared side interface reaching
+both tops. All named cap seeds must lie in that same connected component.
+A merged straight wall may continue along identical endpoint positions
+and normals. Neither a turn nor a gap transfers identity. Check the
+witness on the resulting chain. Reject an absent, repeated or ambiguous
+selection, an inconsistent face sign or a different cap component.
+
+Use the orientation of the exact tangent relative to the circle centre
+to choose inward or outward offset. The inner offset needs radius
+clearance. The outer offset at a boss grows away from its axis.
+The selected walls share a top. Additional tops must clear the full
+band above the treatment. Transfer physical heights, then normalize
+knots separately in each chart. All other contact, interface and
+regularity checks still apply. No tolerance or coordinate snapping
+is introduced.
+
+Run `cargo test --test compact_floor -- connected_caps` for the three
+public histories, stale identities and 50 seeded translated, permuted
+and scaled multi-height cases. The paired engine checks the three
+volumes against integrated circular segments and the force balance
+under pressure. These checks do not qualify local stress.
+
+### Prior height stations and rotated cuts
+
+An affine height spline may contain interior knots both below the
+selected floor and in the surrounding wall. The column check proves
+degree one in height, equal homogeneous section controls on the entire
+ruling, and exact heights at its knots. Use the actual height extent
+when indexing one planar row. For each new radial control with
+homogeneous endpoints A and B, reinsert every original station t as
+(1−t)A + tB. Retain all original height knots. The other strips of the
+junction use the same exact interpolation. A nonprismatic ruling still
+refuses this compact construction.
+
+The regression `transforms_compact_faces_picks_and_geometry_in_the_same_frame`
+uses 17 seeded stocks with each of the three right-handed principal-axis
+permutations. It checks full body equality after undoing the permutation,
+including region maps, interfaces and weights, with both profiles and
+translated, rescaled stocks. The previous vertical-only selection lost
+compact placement after rotation. One interior knot was sufficient to expose
+the indexing defect. A reversed support name must refuse.

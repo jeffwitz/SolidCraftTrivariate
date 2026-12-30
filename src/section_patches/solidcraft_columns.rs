@@ -1,13 +1,18 @@
 //! Explicit, lossless intake for the optional layered-section operator.
+mod construct;
 mod frame;
+pub use construct::{Construction, FinishRoute, Placement, Spatial};
+mod separated;
 use super::transverse_profile::decimals;
 use crate::{
     curved_skeleton::decimal,
     exact::{bezier::Q, vector::encode_homogeneous_q},
     json::{object, parse, Json},
 };
+pub(crate) use frame::BoxSection;
 pub use frame::ColumnFrame;
 use num_traits::{One, Signed, Zero};
+pub use separated::separated;
 use std::collections::{BTreeMap, BTreeSet};
 
 type Result<T> = std::result::Result<T, &'static str>;
@@ -200,19 +205,26 @@ pub fn decimal_recipe(input: &Json) -> Result<Json> {
 }
 
 pub(crate) mod units;
-fn raw_literal(v: &Json) -> Result<Q> {
-    let x = match v {
-        Json::String(s) => decimal(&parse(s).map_err(|_| "expected literal millimetres")?)?,
-        _ => decimal(v)?,
+pub(super) use units::millimetres as raw_literal;
+
+fn scalar(v: &Json) -> Result<Q> {
+    match v {
+        Json::String(s) => decimal(&parse(s).map_err(|_| "expected dimensionless number")?),
+        _ => decimal(v),
+    }
+}
+pub(super) fn axis_components(v: &Json) -> Result<[Q; 3]> {
+    let [x, y, z] = v.items()? else {
+        return Err("expected direction");
     };
-    Ok(x)
+    Ok([scalar(x)?, scalar(y)?, scalar(z)?])
 }
 fn literal(v: &Json) -> Result<Q> {
     let x = raw_literal(v)?;
     decimals(&x).map_err(|_| "dimension outside the host quantum")?;
     Ok(x)
 }
-fn xyz(v: &Json) -> Result<[Q; 3]> {
+pub(super) fn xyz(v: &Json) -> Result<[Q; 3]> {
     let [x, y, z] = v.items()? else {
         return Err("expected XYZ");
     };
@@ -425,7 +437,7 @@ fn profile(
         }
         "cylinder" => {
             let [x, y, z] = xyz(f.field("base")?)?;
-            let [a, b, c] = xyz(f.field("axis")?)?;
+            let [a, b, c] = axis_components(f.field("axis")?)?;
             if !a.is_zero() || !b.is_zero() || !c.abs().is_one() {
                 return Err("expected vertical unit axis");
             }

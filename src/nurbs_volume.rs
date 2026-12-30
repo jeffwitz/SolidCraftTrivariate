@@ -9,7 +9,7 @@ use crate::exact::{
     vector::{encode_controls, Coefficient},
 };
 use crate::{bracket::BezierBlock, constraint_system::Ratio};
-use num_traits::{One, ToPrimitive, Zero};
+use num_traits::{One, Zero};
 
 pub use crate::exact::spline::SplineError as NurbsVolumeError;
 type Result<T> = std::result::Result<T, NurbsVolumeError>;
@@ -43,22 +43,27 @@ pub struct ExactVolumeEvaluation {
     pub derivatives: [[Q; 3]; 3],
 }
 
-pub(crate) fn rational(value: Ratio) -> Q {
-    Q::new(value.numerator().into(), value.denominator().into())
+/// Uniform C0 join of complete Bezier spans on the unit interval.
+pub(crate) fn uniform_bezier_knots(
+    count: usize,
+    degree: usize,
+) -> std::result::Result<Vec<Ratio>, &'static str> {
+    if degree == 0 || count <= degree || (count - 1) % degree != 0 {
+        return Err("incomplete Bezier rows");
+    }
+    let n = (count - 1) / degree;
+    let mut knots = Vec::with_capacity(count + degree + 1);
+    for j in 0..=n {
+        let t = Ratio::new(j as i128, n as i128)?;
+        knots.extend(vec![t; degree + usize::from(j == 0 || j == n)]);
+    }
+    Ok(knots)
 }
 
+pub(crate) use crate::exact::expand_ratio as rational;
+
 pub(crate) fn stored_ratio(value: Q) -> Result<Ratio> {
-    Ratio::new(
-        value
-            .numer()
-            .to_i128()
-            .ok_or(NurbsVolumeError::CoefficientOverflow)?,
-        value
-            .denom()
-            .to_i128()
-            .ok_or(NurbsVolumeError::CoefficientOverflow)?,
-    )
-    .map_err(|_| NurbsVolumeError::CoefficientOverflow)
+    crate::exact::store_ratio(&value).map_err(|_| NurbsVolumeError::CoefficientOverflow)
 }
 
 struct ExactNet {
@@ -203,8 +208,13 @@ impl<C: Coefficient> TensorParent<C> {
             if self.shape[axis] + self.degrees[axis] + 1 != self.knots[axis].len() {
                 return Err(NurbsVolumeError::InvalidShape);
             }
-            let knots: Vec<_> = self.knots[axis].iter().copied().map(rational).collect();
-            spline::validate_knots(self.degrees[axis], &knots, self.shape[axis])?;
+            spline::validate_sequence(
+                self.degrees[axis],
+                &self.knots[axis],
+                self.shape[axis],
+                false,
+                Ratio::cmp_value,
+            )?;
         }
         if self.controls.iter().any(|h| h[3] <= C::zero()) {
             return Err(NurbsVolumeError::NonPositiveWeight);
@@ -297,12 +307,14 @@ impl<C: Coefficient> TensorParent<C> {
 
     pub fn extract_bezier(&self) -> Result<Vec<BezierCellView<C>>> {
         self.validate()?;
-        let mut exact = ExactNet::new(self);
-        let intervals: [Vec<[Q; 2]>; 3] = exact.knots.clone().map(|k| {
-            k.windows(2)
-                .filter(|w| w[0] < w[1])
-                .map(|w| [w[0].clone(), w[1].clone()])
-                .collect()
+        // Clamping and interior multiplicity <= degree were checked above.
+        // On a C0 chain no insertion is needed. Use exactly the same cell
+        // domains, controls, gauge, identities and budgets as full extraction.
+        let intervals = self.knots.each_ref().map(|u| {
+            u.windows(2)
+                .filter(|w| w[0] != w[1])
+                .map(|w| [w[0], w[1]])
+                .collect::<Vec<_>>()
         });
         let counts = intervals.each_ref().map(Vec::len);
         if tensor::control_count(counts)? > spline::MAX_EXTRACTED_CELLS {
@@ -310,6 +322,25 @@ impl<C: Coefficient> TensorParent<C> {
         }
         let full_shape = std::array::from_fn(|a| counts[a] * self.degrees[a] + 1);
         tensor::control_count(full_shape)?;
+        if full_shape == self.shape {
+            let shape = self.degrees.map(|x| x + 1);
+            return tensor::coordinates(counts)
+                .map(|cell| {
+                    let net = tensor::coordinates(shape).map(|local| {
+                        let at = std::array::from_fn(|a| cell[a] * self.degrees[a] + local[a]);
+                        self.controls[tensor::index(self.shape, at)].clone()
+                    });
+                    let controls = crate::exact::vector::primitive_lattice(net)
+                        .map_err(|_| NurbsVolumeError::CoefficientOverflow)?;
+                    Ok(self.span(
+                        cell,
+                        std::array::from_fn(|k| intervals[k][cell[k]]),
+                        controls,
+                    ))
+                })
+                .collect();
+        }
+        let mut exact = ExactNet::new(self);
         for axis in 0..3 {
             for (u, _) in spline::interior_knots(self.degrees[axis], &exact.knots[axis]) {
                 exact.multiplicity(axis, &u, self.degrees[axis])?;
@@ -324,25 +355,29 @@ impl<C: Coefficient> TensorParent<C> {
                     exact.controls[tensor::index(exact.shape, at)].clone()
                 })
                 .collect();
-            let domain: [[Result<Ratio>; 2]; 3] =
-                std::array::from_fn(|a| intervals[a][cell[a]].clone().map(stored_ratio));
-            let domain = [
-                [domain[0][0].clone()?, domain[0][1].clone()?],
-                [domain[1][0].clone()?, domain[1][1].clone()?],
-                [domain[2][0].clone()?, domain[2][1].clone()?],
-            ];
-            views.push(BezierCellView {
-                parent_id: self.id.clone(),
-                domain,
-                block: BezierBlock {
-                    id: format!("{}::bezier:{}:{}:{}", self.id, cell[0], cell[1], cell[2]),
-                    degrees: self.degrees,
-                    controls: encode_controls(&controls, [0; 3])
-                        .map_err(|_| NurbsVolumeError::CoefficientOverflow)?,
-                },
-            });
+            let domain = std::array::from_fn(|k| intervals[k][cell[k]]);
+            let controls = encode_controls(&controls, [0; 3])
+                .map_err(|_| NurbsVolumeError::CoefficientOverflow)?;
+            views.push(self.span(cell, domain, controls));
         }
         Ok(views)
+    }
+
+    fn span(
+        &self,
+        cell: [usize; 3],
+        domain: [[Ratio; 2]; 3],
+        controls: Vec<[C; 4]>,
+    ) -> BezierCellView<C> {
+        BezierCellView {
+            parent_id: self.id.clone(),
+            domain,
+            block: BezierBlock {
+                id: format!("{}::bezier:{}:{}:{}", self.id, cell[0], cell[1], cell[2]),
+                degrees: self.degrees,
+                controls,
+            },
+        }
     }
 
     /// Exact values and derivatives in parent coordinates. At a nonsmooth knot

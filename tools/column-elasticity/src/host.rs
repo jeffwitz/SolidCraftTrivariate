@@ -28,6 +28,53 @@ pub struct Exposed {
     pub operations: Vec<String>,
 }
 
+/// Split an analysis copy along either tangent of an exterior parent
+/// region. Keys are (original region index, local tangent). Perform every
+/// check before replacing the cover, and never touch parents or interfaces.
+pub fn split_windows(
+    body: &mut WideNurbsBody,
+    mut cuts: BTreeMap<(usize, usize), Vec<solidcraft_trivariate::constraint_system::Ratio>>,
+) -> Answer<()> {
+    if cuts.is_empty() {
+        return Ok(());
+    }
+    // Bound the *product* of the two knot counts, not only the memory
+    // occupied by the input station lists. Existing windows are free.
+    const MAX_ADDED_WINDOWS: usize = 1 << 18;
+    let mut remaining = MAX_ADDED_WINDOWS;
+    let mut regions = vec![];
+    for (i, w) in body.boundary_regions.iter().enumerate() {
+        let mut lines = w.region.domain.map(|ends| ends.to_vec());
+        for (axis, line) in lines.iter_mut().enumerate() {
+            if let Some(stations) = cuts.remove(&(i, axis)) {
+                let [a, b] = w.region.domain[axis].map(q);
+                if stations.iter().any(|&t| q(t) <= a || q(t) >= b) {
+                    return Err("invalid wall cut".into());
+                }
+                line.extend(stations);
+                line.sort_by_key(|&t| q(t));
+                line.dedup();
+            }
+        }
+        remaining = (lines[0].len() - 1)
+            .checked_mul(lines[1].len() - 1)
+            .and_then(|n| remaining.checked_sub(n - 1))
+            .ok_or("boundary window budget")?;
+        for u in lines[0].windows(2) {
+            for v in lines[1].windows(2) {
+                let mut piece = w.clone();
+                piece.region.domain = [[u[0], u[1]], [v[0], v[1]]];
+                regions.push(piece);
+            }
+        }
+    }
+    if !cuts.is_empty() {
+        return Err("unknown boundary region".into());
+    }
+    body.boundary_regions = regions;
+    Ok(())
+}
+
 impl Volumes {
     /// Rebuild the design before any host seam is applied.
     pub fn with_floor_round(
@@ -59,6 +106,60 @@ impl Volumes {
         self.body
     }
 
+    /// Use the same terminal construction as a SolidCraft companion.
+    /// Sharp seam indices can only survive a compact edit that kept
+    /// the named side and its original trace parameter.
+    pub fn place(
+        self,
+        frame: solidcraft_trivariate::section_patches::solidcraft_columns::ColumnFrame,
+        finish: Option<&solidcraft_trivariate::section_patches::floor_history::FloorRound>,
+        seams: impl FnOnce(
+            &Self,
+        ) -> Answer<
+            BTreeMap<usize, Vec<solidcraft_trivariate::constraint_system::Ratio>>,
+        >,
+    ) -> Answer<solidcraft_trivariate::section_patches::solidcraft_columns::Placement> {
+        use solidcraft_trivariate::section_patches::solidcraft_columns::{FinishRoute, Placement};
+        let Some(edit) = finish else {
+            let cuts = seams(&self)?;
+            return Placement::columns(self.with_wall_cuts(cuts)?.body, frame, None);
+        };
+        let mut placed = Placement::columns(self.body.clone(), frame, Some(edit))?;
+        if placed.route == FinishRoute::Layers {
+            // The new region cover must be bound on the finished body.
+            return Ok(placed);
+        }
+        let cuts = seams(&self)?;
+        for &i in cuts.keys() {
+            let old = self
+                .body
+                .boundary_regions
+                .get(i)
+                .ok_or("missing source seam")?;
+            let new = placed
+                .body
+                .boundary_regions
+                .get(i)
+                .ok_or("missing finished seam")?;
+            let (a, b) = (&old.region, &new.region);
+            if old.lineage != new.lineage
+                || a.parent_id != b.parent_id
+                || a.axis != b.axis
+                || a.upper != b.upper
+                || a.domain[0] != b.domain[0]
+            {
+                return Err("finish changed the identity or domain of a host seam".into());
+            }
+        }
+        placed.body = Self {
+            body: placed.body,
+            displaced: self.displaced,
+        }
+        .with_wall_cuts(cuts)?
+        .body;
+        Ok(placed)
+    }
+
     /// Native geometry for analysis adapters. Never serialize the analysis
     /// windows as a change to the design or its parent volumes.
     pub fn body(&self) -> &WideNurbsBody {
@@ -70,36 +171,20 @@ impl Volumes {
     /// original parent coordinates so both ends use the very same station.
     pub fn with_wall_cuts(
         mut self,
-        mut cuts: BTreeMap<usize, Vec<solidcraft_trivariate::constraint_system::Ratio>>,
+        cuts: BTreeMap<usize, Vec<solidcraft_trivariate::constraint_system::Ratio>>,
     ) -> Answer<Self> {
-        if cuts.is_empty() {
-            return Ok(self);
+        if cuts.keys().any(|&i| {
+            self.body
+                .boundary_regions
+                .get(i)
+                .is_some_and(|r| r.region.axis >= 2)
+        }) {
+            return Err("vertical seams require a side wall".into());
         }
-        let mut regions = vec![];
-        for (i, mut w) in self.body.boundary_regions.into_iter().enumerate() {
-            if let Some(mut stations) = cuts.remove(&i) {
-                if w.region.axis >= 2 {
-                    return Err("vertical seams require a side wall".into());
-                }
-                stations.sort_by_key(|&x| q(x));
-                stations.dedup();
-                for t in stations {
-                    let [a, b] = w.region.domain[0];
-                    if !(q(a) < q(t) && q(t) < q(b)) {
-                        return Err("invalid wall cut".into());
-                    }
-                    let mut piece = w.clone();
-                    piece.region.domain[0][1] = t;
-                    regions.push(piece);
-                    w.region.domain[0][0] = t;
-                }
-            }
-            regions.push(w);
-        }
-        if !cuts.is_empty() {
-            return Err("unknown boundary region".into());
-        }
-        self.body.boundary_regions = regions;
+        split_windows(
+            &mut self.body,
+            cuts.into_iter().map(|(i, x)| ((i, 0), x)).collect(),
+        )?;
         Ok(self)
     }
 

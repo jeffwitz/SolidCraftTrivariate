@@ -1,5 +1,53 @@
 //! Shared vector operations. Use integer or rational predicates for exact geometry.
 
+use super::bezier::Q;
+
+/// Affine interpolation in Euclidean or homogeneous coordinates.
+pub fn lerp<const N: usize>(a: &[Q; N], b: &[Q; N], t: &Q) -> [Q; N] {
+    if t.is_zero() {
+        return a.clone();
+    }
+    if t.is_one() {
+        return b.clone();
+    }
+    std::array::from_fn(|i| {
+        if a[i] == b[i] {
+            a[i].clone()
+        } else {
+            &a[i] + t * (&b[i] - &a[i])
+        }
+    })
+}
+
+/// Accumulate one homogeneous or Euclidean row without reducing products
+/// by zero or one in a sparse tensor stencil.
+pub(crate) fn add_scaled<const N: usize>(to: &mut [Q; N], from: &[Q; N], weight: &Q) {
+    if weight.is_zero() {
+        return;
+    }
+    let unit = weight.is_one();
+    for (x, y) in to.iter_mut().zip(from) {
+        if y.is_zero() {
+            continue;
+        }
+        if unit {
+            *x += y;
+        } else {
+            *x += weight * y;
+        }
+    }
+}
+
+pub(crate) fn add3_q(a: &[Q; 3], b: &[Q; 3]) -> [Q; 3] {
+    std::array::from_fn(|i| &a[i] + &b[i])
+}
+pub(crate) fn scale3_q(p: &[Q; 3], s: &Q) -> [Q; 3] {
+    std::array::from_fn(|i| &p[i] * s)
+}
+pub(crate) fn lift3_q(p: &[Q; 3]) -> [Q; 4] {
+    [p[0].clone(), p[1].clone(), p[2].clone(), Q::one()]
+}
+
 /// Floating-point scalar product for analysis.
 pub fn dot3_f64(a: [f64; 3], b: [f64; 3]) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -31,11 +79,33 @@ pub fn cross3_i128(a: [i128; 3], b: [i128; 3]) -> Result<[i128; 3], &'static str
 }
 
 /// Exact scalar product of rational three-vectors.
-pub(crate) fn dot3_q(
-    a: &[num_rational::BigRational; 3],
-    b: &[num_rational::BigRational; 3],
-) -> num_rational::BigRational {
-    (0..3).map(|axis| &a[axis] * &b[axis]).sum()
+pub(crate) fn dot3_q(a: &[Q; 3], b: &[Q; 3]) -> Q {
+    dot3_borrowed(a.each_ref(), b.each_ref())
+}
+
+/// Support normals and local frames often select just one coordinate.
+/// Keep signed permutation entries in their original reduced gauge.
+/// Dense and non-integral frames still use general rational arithmetic.
+pub(crate) fn dot3_borrowed(a: [&Q; 3], b: [&Q; 3]) -> Q {
+    fn signed(unit: &Q, value: &Q) -> Option<Q> {
+        (unit.denom().is_one() && unit.numer().magnitude().is_one()).then(|| {
+            if unit.numer().sign() == num_bigint::Sign::Minus {
+                -value
+            } else {
+                value.clone()
+            }
+        })
+    }
+    a.into_iter()
+        .zip(b)
+        .filter(|(x, y)| !x.is_zero() && !y.is_zero())
+        .map(|(x, y)| {
+            signed(x, y)
+                .or_else(|| signed(y, x))
+                .unwrap_or_else(|| x * y)
+        })
+        .reduce(|u, v| u + v)
+        .unwrap_or_else(Q::zero)
 }
 
 /// Exact vector product of rational three-vectors.
@@ -87,16 +157,38 @@ fn primitive_net(
             std::array::from_fn(|axis| point[axis].numer() * (&denominator / point[axis].denom()))
         })
         .collect();
-    // Homogeneous scale carries no geometry. An arbitrarily large common
-    // gauge must be removed before applying the unchanged i64 storage limit.
-    let divisor = integers
-        .iter()
-        .flatten()
-        .fold(BigInt::zero(), |g, n| g.gcd(n));
-    Ok(integers
+    Ok(normalize(integers))
+}
+
+fn normalize(integers: Vec<[BigInt; 4]>) -> Vec<[BigInt; 4]> {
+    // All weights are positive. As soon as one gcd is one, no later
+    // coefficient can have any effect on the primitive gauge.
+    let mut word = 0u128;
+    let mut entries = integers.iter().flatten();
+    let divisor = loop {
+        let Some(v) = entries.next() else {
+            break BigInt::from(word);
+        };
+        let Some(n) = v.magnitude().to_u128() else {
+            // Widen once, only for a coefficient outside the storage range.
+            let mut large = v.gcd(&BigInt::from(word));
+            for x in entries {
+                if large.is_one() {
+                    return integers;
+                }
+                large = large.gcd(x);
+            }
+            break large;
+        };
+        word = word.gcd(&n);
+        if word == 1 {
+            return integers;
+        }
+    };
+    integers
         .into_iter()
         .map(|p| p.map(|x| x / &divisor))
-        .collect())
+        .collect()
 }
 
 /// Encode a rational homogeneous net with one common positive integer gauge.
@@ -128,12 +220,30 @@ impl<
 {
 }
 
+/// The same canonical homogeneous gauge as encode_controls for an
+/// already integral sub-net. Avoid the intermediate rational expansion.
+pub(crate) fn primitive_lattice<C: Coefficient>(
+    controls: impl Iterator<Item = [C; 4]>,
+) -> Result<Vec<[C; 4]>, NetError> {
+    let v: Vec<_> = controls.map(|h| h.map(Into::<BigInt>::into)).collect();
+    if v.is_empty() || v.iter().any(|h| h[3] <= BigInt::zero()) {
+        return Err(NetError::InvalidWeights);
+    }
+    narrow(normalize(v), [0; 3])
+}
+
 pub(crate) fn encode_controls<C: Coefficient>(
     controls: &[[num_rational::BigRational; 4]],
     origin: [i64; 3],
 ) -> Result<Vec<[C; 4]>, NetError> {
-    primitive_net(controls)?
-        .into_iter()
+    narrow(primitive_net(controls)?, origin)
+}
+
+fn narrow<C: Coefficient>(
+    data: Vec<[BigInt; 4]>,
+    origin: [i64; 3],
+) -> Result<Vec<[C; 4]>, NetError> {
+    data.into_iter()
         .map(|mut p| {
             if origin != [0; 3] {
                 for i in 0..3 {
@@ -241,5 +351,84 @@ mod storage_tests {
             encode_homogeneous_q(&net),
             Err("rational homogeneous net exceeds i64")
         );
+    }
+}
+
+/// A reusable reference net. Clear each frame's scale only once, then
+/// normalize again after transport. General affine maps need not preserve
+/// primitivity, so narrowing the local gauge before transport is unsafe.
+pub(crate) struct ReferenceNet(Vec<[BigInt; 4]>);
+
+impl ReferenceNet {
+    pub(crate) fn new(controls: &[[super::bezier::Q; 4]]) -> Result<Self, NetError> {
+        primitive_net(controls).map(Self)
+    }
+
+    pub(crate) fn place<C: Coefficient>(
+        &self,
+        origin: &super::frame::Point3,
+        columns: [&super::frame::Point3; 3],
+    ) -> Result<Vec<[C; 4]>, NetError> {
+        let scale = columns
+            .iter()
+            .flat_map(|u| u.iter())
+            .chain(origin)
+            .fold(BigInt::one(), |d, v| d.lcm(v.denom()));
+        let integer = |v: &super::bezier::Q| v.numer() * (&scale / v.denom());
+        let delta = origin.each_ref().map(integer);
+        let linear = columns.map(|u| u.each_ref().map(integer));
+        let controls = self
+            .0
+            .iter()
+            .map(|p| {
+                let mut out = std::array::from_fn(|i| {
+                    if i == 3 {
+                        &scale * &p[3]
+                    } else {
+                        &delta[i] * &p[3]
+                    }
+                });
+                for (v, c) in linear.iter().zip(p) {
+                    for (x, a) in out.iter_mut().zip(v) {
+                        if !a.is_zero() {
+                            *x += a * c;
+                        }
+                    }
+                }
+                out
+            })
+            .collect();
+        narrow(normalize(controls), [0; 3])
+    }
+}
+
+#[cfg(test)]
+mod frame_products {
+    use super::*;
+    use std::array::from_fn;
+
+    #[test]
+    fn signed_sparse_and_dense_axes_preserve_arbitrary_width_coordinates() {
+        let mut seed = 0x7d80_c3c4_u64;
+        let mut q = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let numerator = (BigInt::from(seed as i64) << ((seed >> 57) as usize)) + BigInt::one();
+            Q::new(numerator, BigInt::from(seed | 1))
+        };
+        for _ in 0..50 {
+            let frame: [[Q; 3]; 3] = from_fn(|_| from_fn(|_| q()));
+            let point = from_fn(|_| q());
+            for i in 0..3 {
+                for sign in [-1, 0, 1] {
+                    let axis = from_fn(|k| Q::from_integer((if k == i { sign } else { 0 }).into()));
+                    assert_eq!(dot3_q(&point, &axis), &point[i] * BigInt::from(sign));
+                    assert_eq!(dot3_q(&axis, &point), dot3_q(&point, &axis));
+                }
+                let row = frame.each_ref().map(|v| &v[i]);
+                let expected: Q = (0..3).map(|j| &point[j] * row[j]).sum();
+                assert_eq!(dot3_borrowed(row, point.each_ref()), expected);
+                assert_eq!(dot3_q(&from_fn(|j| row[j].clone()), &point), expected);
+            }
+        }
     }
 }

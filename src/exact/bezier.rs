@@ -37,22 +37,43 @@ pub(crate) fn multiply_polynomial<const N: usize>(
 /// `left` represents `[0, t]` and `right` represents `[t, 1]`, both
 /// reparameterized affinely onto `[0, 1]`.
 pub fn split<const N: usize>(controls: &[[Q; N]], t: &Q) -> (Vec<[Q; N]>, Vec<[Q; N]>) {
+    let s = Q::one() - t;
+    split_by(controls, |a, b| {
+        std::array::from_fn(|k| &a[k] * &s + &b[k] * t)
+    })
+}
+
+pub(super) fn split_by<T: Clone>(controls: &[T], mix: impl Fn(&T, &T) -> T) -> (Vec<T>, Vec<T>) {
     let n = controls.len();
     let mut work = controls.to_vec();
     let mut left = Vec::with_capacity(n);
     let mut right = Vec::with_capacity(n);
-    let s = Q::one() - t;
     left.push(work[0].clone());
     right.push(work[n - 1].clone());
     for level in 1..n {
         for i in 0..n - level {
-            work[i] = std::array::from_fn(|k| &work[i][k] * &s + &work[i + 1][k] * t);
+            work[i] = mix(&work[i], &work[i + 1]);
         }
         left.push(work[0].clone());
         right.push(work[n - 1 - level].clone());
     }
     right.reverse();
     (left, right)
+}
+
+/// Numerical dyadic restriction of a tensor field in homogeneous form.
+/// This shares the tensor order and subdivision triangle used for exact
+/// geometry. It does not provide an outward-rounded certificate.
+pub fn bisect_tensor_f64<const N: usize>(
+    degrees: [usize; 3],
+    controls: &[[f64; N]],
+    axis: usize,
+) -> Result<(Vec<[f64; N]>, Vec<[f64; N]>), &'static str> {
+    super::tensor_subdivision::split(degrees, controls, axis, |row| {
+        Ok(split_by(row, |a, b| {
+            std::array::from_fn(|i| a[i].midpoint(b[i]))
+        }))
+    })
 }
 
 /// Homogeneous value at `t` (de Casteljau).
@@ -139,6 +160,39 @@ pub fn restrict<const N: usize>(
     Ok(split(&upper, &local).1)
 }
 
+/// (i a + (n-i) b) / n. In particular, homogeneous lattice
+/// coefficients have unit denominator. Reduce only once for each
+/// resulting coefficient, with Euclidean reduction before a long gcd.
+fn weighted(a: &Q, b: &Q, i: usize, n: usize) -> Q {
+    use num_integer::Integer;
+    if a == b || i == n {
+        return a.clone();
+    }
+    if i == 0 {
+        return b.clone();
+    }
+    let (p, q) = if a.denom() == b.denom() {
+        (a.numer() * i + b.numer() * (n - i), a.denom() * n)
+    } else {
+        (
+            a.numer() * b.denom() * i + b.numer() * a.denom() * (n - i),
+            a.denom() * b.denom() * n,
+        )
+    };
+    if p.is_zero() {
+        return Q::zero();
+    }
+    if q.is_one() {
+        return Q::from_integer(p);
+    }
+    let g = (&p % &q).gcd(&q);
+    if g.is_one() {
+        Q::new_raw(p, q)
+    } else {
+        Q::new_raw(p / &g, q / g)
+    }
+}
+
 /// Exact degree elevation to `target >= degree`.
 pub fn elevate<const N: usize>(
     controls: &[[Q; N]],
@@ -147,25 +201,22 @@ pub fn elevate<const N: usize>(
     if controls.is_empty() || target + 1 < controls.len() {
         return Err("invalid Bezier degree elevation");
     }
+    if let [a, b] = controls {
+        return Ok((0..=target)
+            .map(|i| std::array::from_fn(|k| weighted(&b[k], &a[k], i, target)))
+            .collect());
+    }
     let mut current = controls.to_vec();
     while current.len() < target + 1 {
-        let n = current.len(); // new degree is n
-        let degree = Q::from_integer(n.into());
+        let n = current.len();
         let mut next = Vec::with_capacity(n + 1);
-        for i in 0..=n {
-            let alpha = Q::from_integer(i.into()) / &degree;
-            let beta = Q::one() - &alpha;
+        next.push(current[0].clone());
+        for i in 1..n {
             next.push(std::array::from_fn(|k| {
-                let mut value = Q::zero();
-                if i > 0 {
-                    value += &current[i - 1][k] * &alpha;
-                }
-                if i < n {
-                    value += &current[i][k] * &beta;
-                }
-                value
+                weighted(&current[i - 1][k], &current[i][k], i, n)
             }));
         }
+        next.push(current[n - 1].clone());
         current = next;
     }
     Ok(current)

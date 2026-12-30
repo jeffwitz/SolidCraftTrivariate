@@ -333,10 +333,10 @@ fn least_squares(degree: usize, ends: [&P; 2], normal: &dyn Fn(f64) -> [f64; 2])
     Ok(out)
 }
 
-fn solve(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>> {
+pub(super) fn solve(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>> {
     let n = b.len();
     for i in 0..n {
-        let p = (i..n).max_by(|&x, &y| a[x][i].abs().partial_cmp(&a[y][i].abs()).unwrap())?;
+        let p = (i..n).max_by(|&x, &y| a[x][i].abs().total_cmp(&a[y][i].abs()))?;
         if a[p][i].abs() < 1e-300 {
             return None;
         }

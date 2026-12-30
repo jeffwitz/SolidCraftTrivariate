@@ -6,13 +6,26 @@ use crate::{
 };
 use std::collections::BTreeSet;
 
+mod anchors;
+mod context;
+pub(crate) use context::FirstPass;
+mod layers;
+mod upright;
 type Result<T> = std::result::Result<T, &'static str>;
 
 pub struct FloorRound {
+    prefix: Json,
     edits: Vec<(Finish, Vec<Pick>)>,
 }
 
-fn pick(name: &Json, point: Option<&Json>) -> Result<Pick> {
+fn point(value: &Json) -> Result<crate::exact::frame::Point3> {
+    let [x, y, z] = value.items()? else {
+        return Err("invalid edge witness");
+    };
+    Ok([decimal(x)?, decimal(y)?, decimal(z)?])
+}
+
+fn pick(name: &Json, witness: Option<&Json>) -> Result<Pick> {
     let (a, b) = name
         .text()?
         .split_once('|')
@@ -35,14 +48,7 @@ fn pick(name: &Json, point: Option<&Json>) -> Result<Pick> {
         owners.insert(op.clone());
         faces.push((op, role.split('#').next().unwrap_or_default().into()));
     }
-    let at = if let Some(seed) = point {
-        let [x, y, z] = seed.items()? else {
-            return Err("invalid edge witness");
-        };
-        Some([decimal(x)?, decimal(y)?, decimal(z)?])
-    } else {
-        None
-    };
+    let at = witness.map(point).transpose()?;
     Ok(Pick {
         owners,
         faces,
@@ -51,7 +57,7 @@ fn pick(name: &Json, point: Option<&Json>) -> Result<Pick> {
     })
 }
 
-fn read(feature: &Json, bevel: bool) -> Result<(Finish, Vec<Pick>)> {
+fn read(history: &Json, feature: &Json, bevel: bool) -> Result<(Finish, Vec<Pick>)> {
     if !bevel
         && (feature.field("turn")?.text()? != "auto"
             || feature.field("overflow")?.text()? != "keep_edges")
@@ -66,21 +72,17 @@ fn read(feature: &Json, bevel: bool) -> Result<(Finish, Vec<Pick>)> {
     if names.is_empty() || points.is_some_and(|p| p.len() != names.len()) {
         return Err("expected matching named edges and picks");
     }
-    let picks = names
+    let mut picks: Vec<_> = names
         .iter()
         .enumerate()
         .map(|(i, f)| pick(f, points.map(|p| &p[i])))
         .collect::<Result<_>>()?;
+    anchors::restore(history, feature, names, &mut picks);
     let token = feature
         .field(if bevel { "distance" } else { "radius" })?
-        .text()?
-        .trim();
-    let mm = token.strip_suffix("mm").unwrap_or(token).trim();
-    if mm.is_empty() || mm.len() > 64 {
-        return Err("expected literal size in mm");
-    }
-    let size =
-        stored_ratio(decimal(&Json::Number(mm.into()))?).map_err(|_| "unrepresentable size")?;
+        .text()?;
+    let size = stored_ratio(super::solidcraft_columns::units::finish_size(token)?)
+        .map_err(|_| "unrepresentable size")?;
     if size.numerator() <= 0 {
         return Err("expected positive finish size");
     }
@@ -123,7 +125,7 @@ impl FloorRound {
                 "chamfer" => true,
                 _ => break,
             };
-            let edit = read(feature, bevel)?;
+            let edit = read(history, feature, bevel)?;
             if !seen.insert(edit.0.operation.clone()) {
                 return Err("reused finish identity");
             }
@@ -132,6 +134,18 @@ impl FloorRound {
         }
         if edits.is_empty() {
             return Ok(None);
+        }
+        for c in &cmds[..count] {
+            if let Ok(id) = c
+                .field("params")
+                .and_then(|v| v.field("feature"))
+                .and_then(|v| v.field("id"))
+                .and_then(|v| v.number::<u64>())
+            {
+                if seen.contains(&format!("feature-{id}")) {
+                    return Err("reused finish identity");
+                }
+            }
         }
         edits.reverse();
         let mut raw = history.clone();
@@ -143,13 +157,76 @@ impl FloorRound {
         };
         script.insert("commands".into(), Json::Array(cmds[..count].to_vec()));
         obj.insert("steps".into(), Json::Number(count.to_string()));
-        Ok(Some((raw, Self { edits })))
+        Ok(Some((raw.clone(), Self { edits, prefix: raw })))
+    }
+    /// Transform the already verified selections with the same right-handed
+    /// permutation as the source.  Box names carry world directions. Cylinder
+    /// ends and side roles, operation IDs and parametric references do not.
+    pub(crate) fn in_frame(&self, frame: super::solidcraft_columns::ColumnFrame) -> Result<Self> {
+        use super::solidcraft_columns::ColumnFrame;
+        let (actual, prefix) = ColumnFrame::align(&self.prefix)?;
+        if frame != actual {
+            return Err("finish and stock have different construction frames");
+        }
+        Ok(self.rotate(frame.local([0, 1, 2]), [false; 3], prefix))
+    }
+
+    /// The original sharp body must match before trying an equivalent
+    /// profile in another frame. Failure leaves the ordinary route intact.
+    pub(crate) fn box_section(
+        &self,
+        body: &WideNurbsBody,
+    ) -> Option<(super::solidcraft_columns::BoxSection, WideNurbsBody, Self)> {
+        use super::{columns::placed_cells_wide, solidcraft_columns::BoxSection};
+        let basis = BoxSection::read(&self.prefix)?;
+        let axis = basis.order[2];
+        if !(self.profile_edges(axis) || self.section_rims(axis)) {
+            return None;
+        }
+        let (original, contacts) = placed_cells_wide(&self.prefix, None).ok()?;
+        if &original.body != body || !contacts.is_empty() {
+            return None;
+        }
+        let prefix = basis.replay(&self.prefix).ok()?;
+        let (local, contacts) = placed_cells_wide(&prefix, None).ok()?;
+        if !contacts.is_empty() {
+            return None;
+        }
+        let edit = self.rotate(basis.order, basis.flip, prefix);
+        Some((basis, local.body, edit))
+    }
+
+    fn rotate(&self, order: [usize; 3], flip: [bool; 3], prefix: Json) -> Self {
+        let mut edits = self.edits.clone();
+        for p in edits.iter_mut().flat_map(|(_, picks)| picks) {
+            p.at = p.at.take().map(|p| {
+                std::array::from_fn(|i| {
+                    let q = &p[order[i]];
+                    if flip[i] {
+                        -q
+                    } else {
+                        q.clone()
+                    }
+                })
+            });
+            for (_, role) in &mut p.faces {
+                if let Some((axis, high)) = context::plane(role) {
+                    let i = order.iter().position(|a| *a == axis).unwrap();
+                    *role = format!(
+                        "{}{}",
+                        if high ^ flip[i] { '+' } else { '-' },
+                        ["x", "y", "z"][i]
+                    );
+                }
+            }
+        }
+        Self { prefix, edits }
     }
     pub fn apply(&self, body: &WideNurbsBody) -> Result<WideNurbsBody> {
         use crate::edge_ops::rolling::{apply, Request};
         Ok(apply(body, Request::History(self))?.body)
     }
     pub(crate) fn evaluate(&self, body: &WideNurbsBody) -> Result<WideNurbsBody> {
-        replay(body, &self.edits, false, None)
+        context::evaluate(self, body)
     }
 }

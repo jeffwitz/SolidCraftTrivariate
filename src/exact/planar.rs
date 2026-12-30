@@ -51,9 +51,7 @@ pub fn segments_intersect(a: &Point, b: &Point, c: &Point, d: &Point) -> bool {
         || (ac * ad < Q::zero() && ca * cb < Q::zero())
 }
 
-pub fn lerp(a: &Point, b: &Point, t: &Q) -> Point {
-    std::array::from_fn(|i| &a[i] + t * (&b[i] - &a[i]))
-}
+pub use super::vector::lerp;
 
 /// Corner Jacobians of the counter-clockwise bilinear quadrilateral map.
 pub fn quad_determinants(quad: &[Point; 4]) -> [Q; 4] {

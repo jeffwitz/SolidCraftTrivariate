@@ -22,10 +22,18 @@ use solidcraft_trivariate::{
     section_patches::{certify_vertex_spans, SimpleVertex},
 };
 use std::collections::{BTreeMap, BTreeSet};
+mod capacity;
+mod components;
+pub use components::Prescription;
+use components::{Map, Transform};
 mod boundary;
 pub use boundary::{BoundaryMap, FaceTrace};
+mod extrema;
+pub use extrema::BoundaryPeak;
 mod geometry;
 mod grid;
+#[cfg(test)]
+mod vertex_tests;
 pub use geometry::{Face, Geometry};
 mod integrate;
 mod join;
@@ -40,13 +48,60 @@ pub struct Problem {
     pub young: f64,
     pub poisson: f64,
     pub spacing: f64,
-    /// Number of additional quarter steps at support edges. Zero disables grading.
+    /// Support grading depth. Zero disables extra grading.
     pub depth: usize,
     pub order: usize,
 }
 
 const MIN_DEGREE: usize = 3;
-const MAX_DEGREE: usize = 7;
+const MAX_DEGREE: usize = 8;
+
+// The element next to a simple vertex zero uses a transformed rule.
+// Increase the order on its parent and on the immediate trace neighbours.
+// The second ring retains the ordinary rule. This adds no field coefficients.
+const VERTEX_ORDER: usize = 12;
+const NEIGHBOUR_ORDER: usize = 10;
+
+/// Keep face verification, pressure transfer and stiffness on the same
+/// parent-wise order. Degree plus one is a floor for rational integration.
+fn integration_rules(
+    body: &WideNurbsBody,
+    requested: usize,
+) -> Result<(Vec<usize>, Vec<SimpleVertex>)> {
+    if requested == 0 {
+        return Err("positive quadrature order required".into());
+    }
+    let mut orders = Vec::with_capacity(body.parents.len());
+    for parent in &body.parents {
+        let degree = parent.degrees.into_iter().max().unwrap().max(MIN_DEGREE);
+        if degree > MAX_DEGREE {
+            return Err(
+                format!("native degree {degree} exceeds the analysis limit {MAX_DEGREE}").into(),
+            );
+        }
+        orders.push(requested.max(degree + 1));
+    }
+    let vertices = certify_vertex_spans(body)?;
+    if !vertices.is_empty() {
+        let singular: BTreeSet<_> = vertices.iter().map(|z| z.parent.as_str()).collect();
+        let mut neighbours = BTreeSet::new();
+        for joint in &body.interfaces {
+            for (here, there) in [(&joint.first, &joint.second), (&joint.second, &joint.first)] {
+                if singular.contains(here.parent_id.as_str()) {
+                    neighbours.insert(there.parent_id.as_str());
+                }
+            }
+        }
+        for (parent, order) in body.parents.iter().zip(&mut orders) {
+            if singular.contains(parent.id.as_str()) {
+                *order = (*order).max(VERTEX_ORDER);
+            } else if neighbours.contains(parent.id.as_str()) {
+                *order = (*order).max(NEIGHBOUR_ORDER);
+            }
+        }
+    }
+    Ok((orders, vertices))
+}
 
 struct Patch {
     degrees: [usize; 3],
@@ -73,10 +128,12 @@ pub struct Field {
     pub resultants: Vec<Resultant>,
     pub residual: f64,
     degrees: Vec<[usize; 3]>,
+    quadrature_orders: Vec<usize>,
     /// Spline displacement control vectors in parent and tensor order.
     coefficients: Vec<Vec<Vector>>,
     knots: Vec<[Vec<f64>; 3]>,
     geometry: Vec<Vec<[f64; 4]>>,
+    skin: Vec<extrema::Window>,
     lame: [f64; 2],
 }
 
@@ -110,6 +167,71 @@ pub fn solve(body: &WideNurbsBody, p: &Problem) -> Result<Field> {
 }
 
 pub fn solve_study(body: &WideNurbsBody, p: &Study) -> Result<Field> {
+    solve_prescribed(body, p, &vec![[Some(0.); 3]; p.fixed.len()])
+}
+
+/// One Cartesian prescription per support in study order, in mm.
+/// None leaves that component free. The same geometry serves every axis.
+pub fn solve_prescribed(body: &WideNurbsBody, p: &Study, values: &[Prescription]) -> Result<Field> {
+    solve_graded(body, p, values, false)
+}
+
+/// In addition to restraints, grade interior shoulders where a contact
+/// ends inside a continuing face. No change to the input spline body.
+pub fn solve_graded(
+    body: &WideNurbsBody,
+    p: &Study,
+    values: &[Prescription],
+    shoulders: bool,
+) -> Result<Field> {
+    solve_targeted(body, p, values, Grading::Supports { shoulders })
+}
+
+/// Region groups are either supports with equal prescriptions or the
+/// records of one surface load. Choosing a target changes the field
+/// grid, never the load integral, the prescribed components or the CAD.
+#[derive(Clone, Copy)]
+pub enum Grading {
+    /// Quarter the adjacent spans at support perimeters, optionally also
+    /// at shoulders where a contact ends on a continuing wall.
+    Supports { shoulders: bool },
+    /// Bisect towards the edges of each surface load. Retain the
+    /// mandatory breaks of the supports without extra support grading.
+    SurfaceLoads,
+}
+
+pub fn solve_targeted(
+    body: &WideNurbsBody,
+    p: &Study,
+    values: &[Prescription],
+    target: Grading,
+) -> Result<Field> {
+    solve_grid(body, p, values, target, false).map(|(field, _)| field)
+}
+
+/// Size a native study from an initial automatic spacing. If the
+/// unconstrained grid estimate reaches the sparse block budget, double
+/// that spacing and plan again. Return the actual spacing in mm. Never
+/// use this entry point for a prescribed mesh size.
+pub fn solve_automatic(
+    body: &WideNurbsBody,
+    p: &Study,
+    values: &[Prescription],
+    target: Grading,
+) -> Result<(Field, f64)> {
+    solve_grid(body, p, values, target, true)
+}
+
+fn solve_grid(
+    body: &WideNurbsBody,
+    p: &Study,
+    values: &[Prescription],
+    target: Grading,
+    automatic: bool,
+) -> Result<(Field, f64)> {
+    if matches!(target, Grading::SurfaceLoads) && (p.loads.is_empty() || p.depth == 0) {
+        return Err("load-edge refinement needs a surface load and positive depth".into());
+    }
     if !(p.young.is_finite()
         && p.young > 0.
         && p.poisson > -1.
@@ -121,44 +243,22 @@ pub fn solve_study(body: &WideNurbsBody, p: &Study) -> Result<Field> {
     {
         return Err("invalid material, load or resolution".into());
     }
-    p.check(body.boundary_regions.len())?;
+    p.check(body.boundary_regions.len(), values)?;
     body.validate_structure()?;
     body.validate_interface_orientation()?;
-    if !body.embedded_edges.is_empty()
-        || body
-            .parents
-            .iter()
-            .any(|a| a.degrees.iter().any(|&d| d > MAX_DEGREE))
-    {
-        return Err("expected regular untrimmed parents of degree at most seven".into());
+    if !body.embedded_edges.is_empty() {
+        return Err("expected untrimmed parents without embedded edges".into());
     }
-    // Every face-connected component needs a support. Do not rely on
-    // a numerical factorization rejecting all six free rigid modes.
-    let mut supported: BTreeSet<_> = p
-        .fixed
-        .iter()
-        .flatten()
-        .map(|&i| &body.boundary_regions[i].region.parent_id)
-        .collect();
-    while supported.len() < body.parents.len() {
-        let n = supported.len();
-        for j in &body.interfaces {
-            let (a, b) = (&j.first.parent_id, &j.second.parent_id);
-            if supported.contains(a) || supported.contains(b) {
-                supported.extend([a, b]);
-            }
-        }
-        if n == supported.len() {
-            return Err("unrestrained parent component".into());
-        }
-    }
-    let corners = certify_vertex_spans(body)?;
-    let space = grid::build(body, p)?;
+    let (orders, corners) = integration_rules(body, p.order)?;
+    let (space, spacing) = grid::build(body, p, values, target, automatic)?;
     let boundary = BoundaryMap::build(body, &space, p)?;
-    let (mut rows, n) = join::connect(body, &space, p, &boundary)?;
-    let (mut field, surfaces) = integrate::run(body, p, &space, &rows, n, &corners, boundary)?;
-    field.boundary.finish(&space, &mut rows, surfaces)?;
-    Ok(field)
+    components::check_rigid(body, &space, &boundary, p, values)?;
+    let mut system = join::connect(body, &space, p, &boundary, values)?;
+    capacity::check(&space, &system, MAX_TRIPLETS)?;
+    let (mut field, surfaces) =
+        integrate::run(body, p, &space, &system, &corners, boundary, orders)?;
+    field.boundary.finish(&space, &mut system.rows, surfaces)?;
+    Ok((field, spacing))
 }
 
 /// Physical sample from one parent, with stress in MPa.
@@ -172,6 +272,10 @@ impl Field {
     pub fn degrees(&self) -> &[[usize; 3]] {
         &self.degrees
     }
+    /// Gauss order on each parent, for bulk and face integration.
+    pub fn quadrature_orders(&self) -> &[usize] {
+        &self.quadrature_orders
+    }
     /// Cartesian control coordinates in mm and their weight, last axis fastest.
     pub fn geometry(&self) -> &[Vec<[f64; 4]>] {
         &self.geometry
@@ -182,11 +286,11 @@ impl Field {
     pub fn knots(&self) -> &[[Vec<f64>; 3]] {
         &self.knots
     }
-    /// Knot values use the right limit except at the upper end.
-    pub fn sample(&self, parent: usize, uvw: Vector) -> Result<Sample> {
-        if self.singular_vertices.contains(&(parent, uvw)) {
-            return Err("stress at an isolated singular vertex is undefined".into());
-        }
+    fn support(
+        &self,
+        parent: usize,
+        uvw: Vector,
+    ) -> Result<(integrate::Span, [integrate::Basis; 3])> {
         let k = self.knots.get(parent).ok_or("unknown parent")?;
         if uvw.iter().any(|u| !(0.0..=1.).contains(u)) {
             return Err("probe outside parent".into());
@@ -197,9 +301,16 @@ impl Field {
             k[a].partition_point(|x| *x <= uvw[a]).min(shape[a]) - d[a] - 1
         });
         let span = integrate::Span::new(shape, d, start, &self.geometry[parent]);
-        let s = span.sample(std::array::from_fn(|a| {
-            integrate::basis(&k[a], d[a], start[a], uvw[a])
-        }))?;
+        let basis = std::array::from_fn(|a| integrate::basis(&k[a], d[a], start[a], uvw[a]));
+        Ok((span, basis))
+    }
+    /// Knot values use the right limit except at the upper end.
+    pub fn sample(&self, parent: usize, uvw: Vector) -> Result<Sample> {
+        if self.singular_vertices.contains(&(parent, uvw)) {
+            return Err("stress at an isolated singular vertex is undefined".into());
+        }
+        let (span, basis) = self.support(parent, uvw)?;
+        let s = span.sample(basis)?;
         let mut displacement = [0.; 3];
         let mut grad = [[0.; 3]; 3];
         for (i, id) in span.ids.into_iter().enumerate() {

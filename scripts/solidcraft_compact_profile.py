@@ -5,9 +5,11 @@ import re
 from pathlib import Path
 
 
-def seed(folder, guest_ceiling_ms=None, max_fuel=None, update_ribbon=False):
+def seed(folder, guest_ceiling_ms=None, max_fuel=None, update_ribbon=False, show_model=False):
     hidden = ["MODEL", "SURFACE", "ASSEMBLE", "INSERT", "INSPECT", "MANAGE",
               "VIEW", "SHEET METAL", "WELDMENTS"]
+    if show_model:
+        hidden.remove("MODEL")
     buttons = {"CREATE": ["sketch.create", "sketch.line", "sketch.rectangle.two_point",
                           "sketch.circle.center", "sketch.spline.fit_point", "sketch.spline.control_point"],
                "MODIFY": ["parameters.change"], "PATTERN": [], "REFERENCE": [], "INSPECT": [], "CONFIGURE": [],

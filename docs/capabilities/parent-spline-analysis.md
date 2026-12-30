@@ -6,7 +6,7 @@ The original column and desktop solvers keep their existing contracts.
 ## Input and refusal boundary
 
 The caller supplies an audited `WideNurbsBody` with valid, injective material
-coverage, positive weights, unit parameter cubes and degrees one to seven.
+coverage, positive weights, unit parameter cubes and degrees one to eight.
 The body carries its own oriented, affine, separable interface maps. Its
 parents may have different degrees, knot vectors and rational weights.
 No extrusion test, global vertical axis, CAD feature family or coordinate
@@ -14,8 +14,8 @@ search establishes connectivity. All selected boundary records belong to
 that exact immutable revision. The caller must renew selections after an edit.
 
 Use millimetres, one isotropic linear elastic material, positive finite
-Young's modulus in MPa, Poisson ratio in (-1, 0.5), complete zero displacement
-on fixed regions and one or more loads as described below.
+Young's modulus in MPa, Poisson ratio in (-1, 0.5), Cartesian translation constraints
+and surface, body or displacement loading as described below.
 Positive pressure acts inward. Rectangular portions of a parent face may
 be selected separately. The single-pressure entry point remains available.
 
@@ -62,9 +62,9 @@ determinant checks alone do not prove global injectivity. No silent fallback.
 4. Eliminate the scalar equations in exact rationals. A zero displacement
    trace on an open knot rectangle fixes every active numerator coefficient
    by local independence. Prescribe each independent support translation
-   to zero and keep its equilibrium row for reaction recovery.
-   Apply the same transformation to all three components, stiffness and
-   loads. The free trace space is the intersection on the two sides. It
+   and keep its equilibrium row for reaction recovery.
+   Use each component’s transformation on both sides of stiffness
+   and its transpose on loads. The free trace space is the intersection on the two sides. It
    contains affine physical fields before clamping, but can be restrictive
    if knots or weights disagree. Shared values give C⁰ across parents.
    Derivatives and tractions may still jump.
@@ -125,6 +125,29 @@ to its projected area and repeats after a rigid motion and rescaling.
 These engineering checks establish neither convergence at a clamp endpoint
 nor a general cost advantage. Spatially varying loads, general singular maps and automatic error
 estimation remain outside this path.
+
+## Prescribed components
+
+`solve_prescribed` adds a list of three optional constant translations in
+mm per group in study order. Free components retain their trace. Cartesian
+symmetry and frictionless axis planes use a single zero normal component.
+Frame validation belongs to the host. A driven support can supply all work.
+Only fully prescribed faces exclude overlapping loads. Prescribed values
+must be finite and compatible on every common trace. Their exact binary64
+values enter the rational dependency equations. No penalty or tolerance
+is used. The rank of the homogeneous control traces of the six rigid
+motions must be six on each face-connected component before assembly.
+
+Reduce one system per distinct component mask. A change of mask or
+prescription across a split side retains its knot. Reactions and strain
+energy include prescribed work. Padding in vector storage is excluded from
+the scalar equation count. `component_rows` exposes three rows per control.
+The original `reduction` is available only for identical rows.
+
+The independent regression uses 50 seeded stepped bars at two scales and
+orientations with imposed extension and free Poisson contraction, plus
+inconsistent, under-restrained and partially loaded controls. Run
+`cargo test --locked --lib tests_load_sets` in tools/column-elasticity.
 
 ## Multiple supports and loads
 
@@ -207,9 +230,22 @@ integrand is O(r), so the energy is finite. Integrate with interior Gauss
 points. This argument assumes a valid body and does not establish a finite
 stress at the vertex. Exclude direct stress queries at the declared point.
 
+The transformed element and all other spans of a parent with a certified
+simple vertex use order 12 or the requested order, whichever is larger.
+Only direct neighbours on its original interfaces receive a floor of
+10. The extra integration has no effect on the knots, field degree,
+constraints or partition. The same per-parent orders govern the geometric
+audit, loads and solve. Singularities outside this profile remain refused.
+
 The isolated_vertex_bulk_rule regression checks resultant, equilibrium,
-volume and energy under an order change on a fixed space. No mesh
-convergence or peak-stress verdict follows.
+volume and energy under an order change on a fixed space. The hydrostatic
+regression uses pressure on the complete free skin with independent
+normal supports on three mutually perpendicular symmetry planes. The
+affine solution has constant stress minus the pressure times the identity.
+Check coefficients and all stress components along seven inward directions
+near each vertex. Sampling the excluded vertex must still fail. Fifty
+seeded changes of frame, scale and requested order check locality.
+Neither test establishes mesh convergence or peak stress under other loads.
 
 ## Host use on sharp and finished parents
 
@@ -224,7 +260,7 @@ iteration in each possible span. The smallest accepted physical residual
 wins. Outside queries return no value. A point on a shared side can have
 different stresses on either side. The host shows one evaluated limit.
 
-The optional FieldCraft adapter resolves every active fully fixed face and
+The optional FieldCraft adapter resolves every active prescribed face and
 each named surface load on the native route. The solver consumes the
 resolved region sets, including split walls. Carry vertical
 seam stations in the original contour parameter from the sharp history to
@@ -233,9 +269,28 @@ algorithm inserts full-multiplicity knots at the ends of the prescription,
 then extra tangential and normal knots when grading is requested. CAD
 parents, face IDs and knot vectors are never overwritten.
 
-Select Native volumes · uniform or Native volumes · clamp edges in
-the fork to opt a sharp part into this solver. Other sharp settings
-keep the column discretization. The adapter replays active terminal
+For other curved seams the paired adapter first attempts to resolve
+whole windows. On a failed face check, use only connected common edges
+of different host tags with the same operation owner. Pull boundary
+witnesses back to each candidate exposed span in the original parent.
+The two-dimensional Gauss–Newton projection is bounded by the local
+parameter box. It proposes a split only for distinct points with one
+constant tangent coordinate, strictly inside the window. Keep the
+station on a 48-bit dyadic grid. This resolution serves analysis
+indexing, never model quantisation. Diagonal, ambiguous or isolated
+point witnesses cannot establish a cut. Form the tensor product of the
+two ordered station lists, refusing more than 2^18 additional windows
+before committing a replacement. Preserve all parents and interfaces.
+Recheck orientation, area, vector area and first moment for every
+selected named face. A failed check after this attempt refuses the solve.
+The support solver inserts the required knots, while pressures integrate
+over the selected patches. There is no kinematic or pressure load on
+the unselected remainder. Exercise `parent_seams_in_both_tangents_are_local_and_verified`
+and the paired engine's curved-face seam test.
+
+In the paired fork, a transverse or spatial construction, a terminal
+edge edit or an explicit native grading preset selects this solver.
+Sharp vertical column settings keep their existing discretization. The adapter replays active terminal
 [fillets and chamfers](compact-floor-round.md) before applying support
 marks. The result gives the volume solver and one-sided singular
 vertices. Rebuild and replay the stored-step regressions in the fork
@@ -246,13 +301,69 @@ scripts/build-iga.sh
 python3 scripts/check-rounded-iga.py target/debug/fieldcraft-cli demo-junctions --junctions --make-from ../SolidCraftTrivariate
 ```
 
+## Refinement at the boundary of surface loads
+
+`solve_targeted` accepts the same body, problem and displacement
+prescriptions as `solve_graded`. `Grading::Supports` preserves the old
+quarter-step policies. `Grading::SurfaceLoads` uses each pressure,
+traction or distributed force selection as a sheet of exterior records.
+It requires a positive depth in the existing range and at least one
+surface load. A body force may accompany those loads.
+
+Use the same incidence test for both targets. Remove complete internal
+record edges and verified continuations on a common Cartesian plane.
+Mark the end parameters, the normal direction of the selected side
+and the participating neighbour directions. Include the last ones
+only when the actual traces share an edge. On curved surfaces an
+unproved continuation keeps the extra knots. Distinct loads may
+overlap. Their marks form a union, their resultants still add.
+
+Keep mandatory prescription breaks even when the target is the load.
+Insert the loaded edges at full multiplicity in the field and halve
+adjacent knot intervals towards those marks. The two-level setting uses
+the midpoint and quarter point. A duplicate target gives one station.
+Transfer these local stations through the existing two-interface
+stencil. Preserve the CAD net and the uniform policy, assembly and
+quadrature. There is no new geometric tolerance. A pressure jump can
+have an unbounded point stress. This option is not a stress error bound.
+
+The paired host offers `native_loads` explicitly. The older upper
+shoulder setting on vertical columns is unchanged. Check 50 seeded
+dimensions and their rotated, translated and scaled copies on reversed
+partial contacts. Compare pressure, traction and total force to
+analytical compression, inspect knot positions, retain a partial
+support and reject gravity alone or zero grading depth without mutation.
+
 ## Mixed-degree regression
 
-Retain native degrees four through seven in the field, CAD probes, contact
+Retain native degrees four through eight in the field, CAD probes, contact
 multiplicities, oriented trace reduction, pressure and bulk integration.
 Never project a high-degree parent into a purely cubic geometry. Query
 `Field::degrees()` in the same order as the coefficient and knot arrays.
-Degree above seven refuses before assembly. The older cubic route is unchanged.
+Only directions below three are elevated to cubic. The native face audit
+and bulk solve use at least one more Gauss point per axis than the highest
+field degree on that parent. `Field::quadrature_orders()` reports these
+orders in parent order. Degree eight therefore uses at least nine without
+raising the rule on any neighbour. This lower bound
+does not establish integration accuracy for rational maps. Degree above
+eight refuses before assembly. The older cubic route is unchanged.
+
+The degree-eight regression uses 50 seeded pairs with different dimensions,
+orientations, interface maps and degree on opposite sides. It checks the
+analytical compression, work and stress, the retained degree and the
+unchanged body. A ninth-degree parent must fail the audit and solve. A
+rational contact surface can have a lower-degree representation than a
+volume extension, so availability of a higher degree is never a request
+to elevate an entire design.
+
+A separate body-force check elevates one, two or three directions to
+degree eight in a single span. The second version also changes the
+rational coordinate in a transverse direction. With a fixed lower
+face, zero Poisson ratio, pressure p and downward volume force density
+b, the axial stress is `-p-b(H-z)`. Integration gives the quadratic
+displacement and the stored energy. Check the resultant, the numerical
+exterior peak and all nine components at each point of a seven-by-seven-
+by-seven lattice, including the boundary.
 
 Run the named tests from tools/column-elasticity.
 
@@ -321,7 +432,7 @@ side restriction. No geometric matching tolerance enters this step.
 
 Use this same table for both operations.
 
-* Full zero supports constrain the coefficients with nonzero restriction.
+* Prescribed components constrain the coefficients with nonzero restriction.
   First insert the perimeter knot with degree multiplicity. After strong
   joining, retain each selected control's sparse change of basis to vector
   slots. Slots before the support count are prescribed translations.
@@ -339,7 +450,7 @@ The table contains active regions only. It lives with the field, uses
 zero-based indices and is rebuilt on every solve. A missing region, empty
 trace, budget overflow, unresolved knot, incomplete integration or absence
 of a required slot prevents a usable result. Existing regularity and
-analysis gates apply unchanged. No STEP inference, nonzero displacement
+analysis gates apply unchanged. No STEP inference, spatially varying displacement
 interpolation, point force or new geometry admission.
 
 From tools/column-elasticity run
@@ -349,3 +460,243 @@ an exhaustive basis-support scan. The public block tests check cubic
 basis integrals on coarse and refined traces, transformed copies, two
 different pressures on a shared span, resultant and moment. Existing
 partial support and orientation checks apply as well.
+
+## Grading at shoulders and supported sheets
+
+In `solve_graded`, the additional option marks the edge between a free
+wall and a partial contact on the same continuing side when a free
+transverse side also terminates on the opposite chart. Map the station
+through the signed interface permutation. Insert the contact break and
+grade both transverse parameters of each incident volume with the same
+quarter-step rule as for clamps. Transfer only the selected lines for
+the extra hop. This handles partial-contact shoulders. It is not a
+general classifier for dihedral angles at arbitrary full patch edges.
+
+A common line between two identical supports inside a single Cartesian
+plane no longer initiates grading. Both control nets must lie in the same
+exact plane. The mapped interval must be fully covered on the opposite
+side with the same Cartesian prescription. Otherwise retain grading.
+The normal restraint direction, strong trace and immutable geometry are
+unchanged. No physical tolerance is used to suppress a mark.
+
+The tests cover 50 seeded poses of a counterbore with a multi-parent
+base, a single isolated support and the two transverse directions at
+the shoulder. The paired engine checks the two distinct cylindrical
+pressures on an 8 mm study. This is an energy regression. Local stress
+at an unrounded re-entrant edge is not qualified.
+
+## Equilibrium on highly unequal spans
+
+Parent joins eliminate dependencies exactly. Before imposing the
+prescribed values the reduced basis, including the virtual translations
+on the supports, reproduces each component of a constant displacement.
+Thus for the stiffness block row i and a common vector c,
+
+    sum_j K_ij u_j = sum_j K_ij (u_j - c).
+
+Set c to the vector of the current row slot. This removes rigid offsets
+from the residual and reaction calculation. Compute reactions on the
+original support variables. Do not distribute any part of a global
+imbalance back to the supports. Check the original assembled matrix
+against all three translations, separately per scalar row and relative
+to its absolute row sum, before taking differences. A missing coupling
+must be rejected. This identity is inapplicable to an elastic foundation.
+The column formulation keeps the unshifted calculation.
+
+At each physical quadrature point form the column of all gradients
+multiplied by the square root of the positive integration weight. Add
+the lower triangle of its Gram matrix in bounded tiles. Compensate
+the additions between tiles and between repeated stiffness blocks.
+Tile boundaries have no geometric meaning. The degree, quadrature,
+exact interface transform, material and loads remain unchanged.
+
+Solve once by sparse Cholesky. A failed native equilibrium can trigger
+up to three corrections with the same factor on the free residual.
+Prescribed values remain fixed. Check the original force vector and
+original prescriptions after every correction. The relative reaction
+gap and free residual must both satisfy the existing `1e-8` gate
+(`EQUILIBRIUM_RELATIVE`). Nonpositive work, nonfinite results, an
+indeterminate solve or exhausted corrections still refuse.
+
+In `tools/column-elasticity` run `cargo test --locked --lib`. The
+regressions cover full and incomplete products with integer oracles,
+a deliberately broken component coupling, and 50 seeded partial joins
+with a thin neighbor under exact uniaxial compression. Rotate, translate
+and rescale each instance. An additional regression uses a width ratio
+of 2²⁶. These tests exercise numerical equilibrium. They do not establish
+a minimum physical wall thickness or local stress convergence.
+
+## Exterior displacement
+
+The colour plot samples the host skin. Its largest displayed displacement
+can change when the same body is rotated because a different set of
+vertices lies near the maximum. For a solved parent field,
+`Field::exterior_displacement` uses every original exterior region, even
+on an unselected face or across a partial interface. The search excludes
+the internal parts of a parent side. Positions and displacements are in
+millimetres in this library.
+
+Clip each nonempty tangential knot span to the region window. Polar
+evaluation gives the Bernstein controls of the homogeneous displacement
+on that rectangle. With positive weights the displacement at any parameter
+is a convex combination of the projected controls. The largest of their
+norms bounds the norm on the patch in real arithmetic. Each of the four
+corners gives an attained value. Subdivide the patch with the largest
+remaining estimate along the parameter of greater variation. Evaluate the
+best witness again on the original analysis spline. This only uses basis
+values. A singular inverse Jacobian at a declared vertex still prevents a
+stress probe there.
+
+Return the witness, its native address, the largest remaining upper
+estimate and the subdivision count. The relative gap is their difference
+in norm divided by the upper estimate, or zero for a zero field.
+`complete` means this gap is at most the square root of binary64 machine
+epsilon. Keep the remaining estimate across the work and queue limits.
+An invalid interval, nonpositive weight, missing exterior or nonfinite
+field is an error. This computation uses ordinary floating point.
+It does not certify roundoff, convergence, stress or a volume maximum.
+It never changes the analysis spaces or their quadrature.
+
+Exercise rational fields with known interior and clipped maxima, signed
+directions, translations, rescaling and degrees three through eight
+(60 seeded instances). Cross-check extraction on repeated knots against
+the rational basis. Check exhausted budgets, a zero field and refusal of
+degenerate input. The paired engine checks corresponding witnesses on
+a rotated and resized study with a pressure on a bevel.
+
+## Whole-face equations and automatic spacing
+
+On complete, distinct parent faces the solver can eliminate one tangent
+direction at a time. In each direction solve the two polynomial trace
+equations at the same exact, oriented stations as the general join.
+Eliminate the second control line first. Its basis is independent on a
+whole domain. The surviving first-line coordinates therefore parametrize
+the common univariate space. Exchange a free coordinate when another
+first-line coefficient exceeds one in absolute value. Each exchange
+strictly increases a minor among a finite set.
+
+Apply the two maps to the first face's free weight coefficients. They
+must reproduce the entire first denominator and the second denominator
+up to a single positive factor, including interior coefficients. Only
+then use their tensor product on weighted displacements. Necessity follows
+by restricting either parameter at a time. Sufficiency follows because
+every product of the common line functions agrees on both faces. This
+works for nonseparable common weights as well. A partial face, a self
+interface or a different denominator retains the original bivariate
+equations. No change to essential conditions or quadrature follows.
+
+Before materializing the grid, count unordered pairs of controls whose
+support intervals overlap in all axes. Strictly interior pairs survive
+every boundary and join equation, so their count gives a lower bound
+on the stored blocks. An explicit mesh request above that bound's budget
+fails before allocating the stiffness or factoring the traces and never
+changes spacing. The existing sparse assembly check remains mandatory.
+
+Only `solve_automatic` may change the initial spacing. While the count on
+all controls before trace elimination reaches the existing sparse block
+budget and some base axis has more than one division, double the spacing
+and recompute the knot plan. This second count is an estimate. Elimination
+can both remove unknowns and add couplings. Preserve the requested grading,
+native knots and degrees. Return the effective spacing with the field.
+Check convergence independently.
+
+Exercise 50 generated pairs with independent gauges, mixed degrees through
+eight, transposition, rotations, scaling and translation against the
+uniaxial solution. Check the support count against 50 enumerated knot
+plans, discard a candidate with a hidden weight discrepancy before
+emitting any row and refuse an infeasible explicit spacing atomically.
+
+### Matrix budget after trace elimination
+
+Capability. On a parent solve, estimate first from the unmodified
+knot grids as described above. Once the exact constraints have produced
+their reduced equations, check the storage required by the actual
+transformation, before bulk quadrature. This check uses indices, including
+the slots retained for prescribed directions and reaction recovery. It
+does not inspect the load magnitude or a floating coefficient threshold.
+
+For each control let m be its number of reduced vector terms. A control
+meets at most D = ∏ (2pᵢ + 1) controls of its own parent, counting itself.
+For each ordered pair with row sizes m and n, use 2mn ≤ m² + n².
+Summing gives at most ∑ Dm² ordered blocks. Adding the number of vector
+slots and dividing by two bounds storage in one triangle. A bound below
+the budget can skip the detailed check. An upper bound alone cannot
+cause a refusal.
+
+Otherwise, list the controls using each reduced slot. Two controls of
+one parent share a positive span exactly when their open knot supports
+overlap in every direction. For each slot, visit these neighbouring
+controls and mark each lower-triangle partner once, across all parent
+copies, constraints and positive spans. This is the structural count
+because assembly retains zero blocks until after compaction. Repeated
+knots introduce no spurious adjacency. The count is independent of
+length units and of axis orientation. A count reaching the existing
+block budget reports both values. An explicit spacing stays unchanged.
+For exceptionally large maps or empty supports, bypass this diagnostic
+and keep the assembler's mandatory checks. A smaller spacing can change
+the grid of several neighbours. The block count need not be monotone.
+
+Check 50 seeded partial interfaces, each with a rotated, translated and
+scaled copy. Compare with the union of pairs from direct enumeration
+of positive elements, with full or component restraints, mixed degrees
+through eight and surface grading. Check both sides of the equality
+cutoff on every case. The responsible module is
+`tools/column-elasticity/src/solve/parents/capacity.rs`. This calculation
+predicts structural assembly size. It does not bound Cholesky fill,
+machine availability or approximation error.
+
+## Physical probes and isolated vertices
+
+`Geometry::locate` starts at the centre of every candidate knot span.
+A poor Newton step from the centre of a skewed cell can miss an entire
+strip of an otherwise regular wall. If the centre searches find no
+preimage, the same search restarts in the eight octants of each candidate
+span. All iterates remain in the closed span. Neither the starts nor the
+control hull constitute evidence of material. The evaluated rational
+point must be inside the requested physical envelope. A miss remains
+unknown. This is a numerical inverse, with no global convergence claim.
+
+When those searches miss, solve the linearized least-squares problem
+on the closed parameter box. In a skewed cell, clamping an unconstrained
+step component by component can leave a large tangential mismatch.
+Try the free optimum if feasible. Otherwise test each face's feasible
+orthogonal projection in physical space. For each of its boundary
+segments use the best one-dimensional coordinate, including both ends
+by clamping. The minimum on the linearized image is attained on one
+of those strata. Accept a trial only after evaluating the actual map
+with positive determinant and checking its physical residual. The
+original envelope still applies. No bound on a display chord is used
+for a probe, a support decision, a load, or a CAD certificate.
+
+Each inverse evaluation uses the active knot window of the existing
+basis recursion. For degree p the window has 2p+2 knots and returns the
+p+1 active values and derivatives. It agrees with the full recursion at
+both limits of each nonempty interval, including repeated knots. The
+quadrature order and the actual approximation space are unchanged.
+
+Before inversion, evaluate the exact positions of declared isolated
+vertices once per geometry. A matching physical request retains the
+singular address, including a round trip through SI within floating point
+roundoff and the requested reach. This prevents a final regular iterate
+from being interpreted as a stress at the singularity. At such a point
+`Field::position_and_displacement` uses only basis values. The stress
+probe remains undefined. Use the same rule for paths and surface display.
+There is no exclusion band sized by the drawing tolerance.
+
+The regression `tests/parent_inverse.rs` generates 50 poses from a
+transverse bore. Query the analytical cylinder and contact torus under
+translation, cyclic axis changes and uniform scaling. Re-evaluate returned
+witnesses with the rational CAD evaluator and include samples in the
+void just beyond the allowed reach. The hydrostatic vertex test checks
+the actual displacement at each zero and the stress in nearby material.
+These checks exercise evaluation of an existing body. They do not
+establish geometry or analysis admission for any additional map class.
+
+A second regression checks chord points just inside the void at a
+cylindrical bore and the rounded transition of a blind cavity.
+For each of 50 seeded poses per input, use an analytical radius to
+compute the distance to the material. Probe once just beyond that
+distance and once just below it, and verify the actual accepted
+position by rational evaluation. Surface display is allowed to find
+a point within its chord envelope. A query in the same void with
+insufficient reach must return no reading.

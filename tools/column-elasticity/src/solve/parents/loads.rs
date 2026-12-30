@@ -27,8 +27,16 @@ pub struct Study {
 }
 
 impl Study {
-    pub(super) fn check(&self, count: usize) -> Result<()> {
+    pub(super) fn check(&self, count: usize, values: &[Prescription]) -> Result<()> {
         let nonzero = |v: Vector| v.iter().all(|x| x.is_finite()) && v != [0.; 3];
+        if values.len() != self.fixed.len()
+            || values.iter().any(|row| {
+                row.iter().all(Option::is_none) || row.iter().flatten().any(|v| !v.is_finite())
+            })
+        {
+            return Err("invalid support components".into());
+        }
+        let driven = values.iter().flatten().flatten().any(|v| *v != 0.);
         let mut held = BTreeSet::new();
         if self.fixed.is_empty()
             || self
@@ -39,10 +47,17 @@ impl Study {
             return Err("missing, overlapping or unknown supports".into());
         }
         if self.body_force.iter().any(|v| !v.is_finite())
-            || (self.loads.is_empty() && !nonzero(self.body_force))
+            || (!driven && self.loads.is_empty() && !nonzero(self.body_force))
         {
             return Err("missing or invalid body or surface loads".into());
         }
+        let blocked: BTreeSet<_> = self
+            .fixed
+            .iter()
+            .zip(values)
+            .filter(|(_, row)| row.iter().all(Option::is_some))
+            .flat_map(|(set, _)| set.iter().copied())
+            .collect();
         for (set, load) in &self.loads {
             let valid = match *load {
                 Load::Pressure(p) => p.is_finite() && p != 0.,
@@ -50,7 +65,7 @@ impl Study {
             };
             if !valid
                 || set.is_empty()
-                || !set.is_disjoint(&held)
+                || !set.is_disjoint(&blocked)
                 || set.last().is_some_and(|&i| i >= count)
             {
                 return Err("invalid surface load or conflicting boundary regions".into());
@@ -98,13 +113,13 @@ impl Surface {
     }
 }
 
-pub(super) fn scatter(sys: &mut System, row: &[(usize, f64)], force: Vector) {
+pub(super) fn scatter(sys: &mut System, row: &Map, force: Vector) {
     for j in 0..3 {
         sys.applied[j] += force[j];
     }
     for &(i, c) in row {
         for j in 0..3 {
-            sys.rhs[3 * i + j] += c * force[j];
+            sys.rhs[3 * i + j] += c[j] * force[j];
         }
     }
 }
@@ -113,7 +128,7 @@ pub(super) fn apply(
     sys: &mut System,
     p: &Study,
     surfaces: &BTreeMap<usize, Surface>,
-    rows: &[Vec<(usize, f64)>],
+    rows: &[Map],
     geometry: &[Vec<[f64; 4]>],
 ) -> Result<Vec<Resultant>> {
     let net: Vec<_> = geometry.iter().flatten().collect();

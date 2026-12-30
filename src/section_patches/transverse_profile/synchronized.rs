@@ -1,5 +1,5 @@
-//! Native difference of a through sweep and a transverse blind sweep.
-//! The back wall is continuous. Only the front has two depth bands.
+//! Native difference of a through sweep and a transverse blind or through sweep.
+//! A blind tool keeps a backing. A through tool removes the entire depth.
 //! T junctions terminate both splits at the projection extrema.
 use super::*;
 use crate::{
@@ -7,13 +7,16 @@ use crate::{
     curved_skeleton::{parse_section, Loop},
     nurbs_body::{assembly::incidence, geometry::pieces},
 };
+mod blind;
 mod graph;
+pub(in crate::section_patches) use blind::blind_pair;
 pub mod mixed;
 mod projection;
 mod wedge;
 use graph::Branch;
 const NO: &str = "lateral_section_no_certified_separator";
 struct Sweep {
+    compact: bool,
     contour: String,
     arcs: Vec<Branch>,
     op: String,
@@ -62,6 +65,7 @@ fn sweep(
         }
     }
     Ok(Sweep {
+        compact: false,
         contour: name,
         arcs,
         op,
@@ -104,7 +108,13 @@ fn strips<'a, const TANGENT: bool, const BALANCED: bool, const SMOOTH: bool>(
         let pole = [0, 1].map(|i| s.iter().any(|a| a.ends[i] == w[i] && a.walls[i].is_none()));
         let d = (&w[1] - &w[0]) / Q::from_integer(3.into());
         let joints = [0, 1].map(|i| TANGENT && s.iter().any(|a| a.ends.contains(&w[i])));
-        let mut r = fit_strip::<BALANCED>(&arcs, w, pole, joints, d)?;
+        let mut r = if s[0].compact {
+            graph::circular::fit(&arcs, w)
+                .map(Ok)
+                .unwrap_or_else(|| fit_strip::<BALANCED>(&arcs, w, pole, joints, d))?
+        } else {
+            fit_strip::<BALANCED>(&arcs, w, pole, joints, d)?
+        };
         if SMOOTH {
             mixed::direct::interpolate(&arcs, &mut r)?;
         }
@@ -252,11 +262,7 @@ fn parent_rows(
     let shape = [net.len() / (rows * 2), rows, 2];
     let mut knots = [vec![], vec![], vec![]];
     for i in 0..3 {
-        let n = (shape[i] - 1) / deg[i];
-        for j in 0..=n {
-            let v = Ratio::new(j as i128, n as i128)?;
-            knots[i].extend(vec![v; deg[i] + usize::from(j == 0 || j == n)]);
-        }
+        knots[i] = crate::nurbs_volume::uniform_bezier_knots(shape[i], deg[i])?;
     }
     let p = NurbsVolume::from_exact(format!("sweep/{}", out.len()), deg, knots, shape, &net)
         .map_err(|_| "crossing_encoding")?;
@@ -321,6 +327,7 @@ fn fill(
     f: &Q,
     band: Option<&Q>,
     wedges: &mut wedge::Tips,
+    hidden_floor: Option<&Q>,
 ) -> Result<()> {
     let last = s.x.len() - 1;
     let [depth, height] = &s.walls;
@@ -342,6 +349,40 @@ fn fill(
         } else {
             vec![(l, &p[0].1), (&p[1].1, h)]
         }
+    }
+    if let Some(z) = hidden_floor {
+        // The entire floor is hidden in the other void. No artificial
+        // internal cut belongs on the far side of the through opening.
+        if depth.is_empty() {
+            if !height.is_empty() {
+                return Err("uncovered blind floor");
+            }
+            return slab(out, s, 0, last, [&low, &high], [&back, &near]);
+        }
+        if !height.is_empty()
+            && (depth[0].1.iter().any(|d| d >= z) || depth[1].1.iter().any(|d| d <= z))
+        {
+            return Err("unproved immersion of the blind end");
+        }
+        slab(out, s, 0, last, [&low, &high], [&back, &depth[0].1])?;
+        for (lo, hi) in intervals(&low, &high, height) {
+            slab(out, s, 0, last, [lo, hi], [&depth[1].1, &near])?;
+        }
+        return Ok(());
+    }
+    // With no backing the remaining material is the Cartesian product
+    // of BOTH interval complements. Nothing tapers into an artificial
+    // zero-thickness floor. Adjacent strips share their exact subfaces.
+    if f == &b[2][0] {
+        if band.is_some() {
+            return Err("a through opening cannot use a blind treatment band");
+        }
+        for (lo, hi) in intervals(&low, &high, height) {
+            for (a, c) in intervals(&back, &near, depth) {
+                slab(out, s, 0, last, [lo, hi], [a, c])?;
+            }
+        }
+        return Ok(());
     }
     let inside = !depth.is_empty() && depth[0].1.iter().all(|v| v <= f);
     if inside {
@@ -411,13 +452,38 @@ fn assemble<const TANGENT: bool, const BALANCED: bool>(
     floor: &Q,
     band: Option<&Q>,
 ) -> Result<NurbsBody> {
+    assemble_with::<TANGENT, BALANCED>(b, s, floor, band, None, |r, k, h| {
+        let old = stock
+            .boundary_regions
+            .iter()
+            .find(|v| on_plane(&stock.parents[0], v, k, h))
+            .ok_or(NO)?;
+        r.feature = old.feature.clone();
+        r.lineage = old.lineage.clone();
+        r.metadata = old.metadata.clone();
+        if let Json::Object(fields) = &mut r.metadata {
+            fields.remove("source_domain");
+            fields.remove("source_parameter_axis");
+        }
+        Ok(())
+    })
+}
+
+fn assemble_with<const TANGENT: bool, const BALANCED: bool>(
+    b: &Bounds,
+    s: &[Sweep; 2],
+    floor: &Q,
+    band: Option<&Q>,
+    hidden_floor: Option<&Q>,
+    stock_face: impl Fn(&mut DesignBoundaryRegion, usize, &Q) -> Result<()>,
+) -> Result<NurbsBody> {
     let mut parents = vec![];
     let mut owners = std::collections::BTreeMap::new();
     let rows = strips::<TANGENT, BALANCED, false>(s, b, floor)?;
     let mut wedges = std::collections::BTreeMap::new();
     for r in &rows {
         let n = parents.len();
-        fill(&mut parents, r, b, floor, band, &mut wedges)?;
+        fill(&mut parents, r, b, floor, band, &mut wedges, hidden_floor)?;
         for p in &parents[n..] {
             owners.insert(p.id.clone(), r);
         }
@@ -454,18 +520,7 @@ fn assemble<const TANGENT: bool, const BALANCED: bool>(
             .enumerate()
             .find_map(|(k, ends)| ends.iter().find(|h| plane(k, h)).map(|h| (k, h)))
         {
-            let old = stock
-                .boundary_regions
-                .iter()
-                .find(|v| on_plane(&stock.parents[0], v, k, h))
-                .ok_or(NO)?;
-            r.feature = old.feature.clone();
-            r.lineage = old.lineage.clone();
-            r.metadata = old.metadata.clone();
-            if let Json::Object(fields) = &mut r.metadata {
-                fields.remove("source_domain");
-                fields.remove("source_parameter_axis");
-            }
+            stock_face(&mut r, k, h)?;
         } else {
             let (owner, role, edge) = if plane(2, floor) {
                 (&s[1], "pocket_floor", None)
@@ -540,7 +595,14 @@ pub(super) fn cut<const TANGENT: bool, const BALANCED: bool>(
     profile: &Json,
     band: Option<&Q>,
 ) -> Result<NurbsBody> {
-    let (stock, bounds, s, floor) = prepare(section.recipe()?, entry, frame, depth, profile)?;
+    let (stock, bounds, s, floor) = prepare_cut(
+        section.recipe()?,
+        entry,
+        frame,
+        depth,
+        profile,
+        band.is_none(),
+    )?;
     let mut body = assemble::<TANGENT, BALANCED>(&stock, &bounds, &s, &floor, band)?;
     world(&mut body, frame)?;
     Ok(body)
@@ -548,12 +610,13 @@ pub(super) fn cut<const TANGENT: bool, const BALANCED: bool>(
 
 // Share only the uncut stock audit and projected sketch events. Neither
 // constructor consumes the other's partition or material volumes.
-fn prepare(
+fn prepare_cut(
     mut recipe: Json,
     entry: &str,
     frame: &PocketFrame,
     depth: &Q,
     profile: &Json,
+    allow_through: bool,
 ) -> Result<(NurbsBody, Bounds, [Sweep; 2], Q)> {
     let mut design = parse_section(&recipe)?;
     if design.operations.len() != 1 || frame.y_axis[2].abs() != Q::one() {
@@ -569,7 +632,7 @@ fn prepare(
     let stock = local(&SectionHistory::new(recipe)?.body()?, frame)?;
     let bounds = box_bounds(&stock, entry)?;
     let floor = -depth;
-    if floor <= bounds[2][0] || floor >= bounds[2][1] {
+    if floor < bounds[2][0] || (!allow_through && floor == bounds[2][0]) || floor >= bounds[2][1] {
         return Err(NO);
     }
     let side = parse_section(&checked_recipe(
@@ -580,12 +643,99 @@ fn prepare(
     )?)?
     .operations
     .remove(0);
-    let s = [
-        sweep(a.contour, a.operation_id, Some(frame), Some(&floor))?,
-        sweep(side.contour, side.operation_id, None, None)?,
-    ];
+    let s = ordered_pair(
+        [
+            (a.contour, a.operation_id),
+            (side.contour, side.operation_id),
+        ],
+        Some(frame),
+        (floor > bounds[2][0]).then_some(&floor),
+    )?;
+    Ok((stock, bounds, s, floor))
+}
+
+fn ordered_pair(
+    profiles: [(Loop, String); 2],
+    frame: Option<&PocketFrame>,
+    floor: Option<&Q>,
+) -> Result<[Sweep; 2]> {
+    let [a, b] = profiles;
+    let s = [sweep(a.0, a.1, frame, floor)?, sweep(b.0, b.1, None, None)?];
     if s[0].ends[1] <= s[1].ends[0] || s[1].ends[1] <= s[0].ends[0] {
         return Err(NO);
     }
-    Ok((stock, bounds, s, floor))
+    // Only the circular tool adapter has established the incidence
+    // of two same-side turns. Keep the free profile contract unchanged.
+    if frame.is_some() && floor.is_none() && s[0].ends.iter().any(|x| s[1].ends.contains(x)) {
+        return Err("through profiles share a projection extremum");
+    }
+    Ok(s)
+}
+
+/// Each input contour is expressed in the shared projection frame:
+/// x/depth for the through tool and x/height for the transverse tool.
+/// Leave the original stock identifiers to the history adapter.
+pub(in crate::section_patches) fn sweep_pair(
+    b: &Bounds,
+    floor: Option<&Q>,
+    hidden: bool,
+    compact: bool,
+    profiles: [(Loop, String); 2],
+    stock_face: impl Fn(&mut DesignBoundaryRegion, usize, bool) -> Result<()>,
+) -> Result<NurbsBody> {
+    let (active, inside) = if hidden { (None, floor) } else { (floor, None) };
+    let mut s = ordered_pair(profiles, None, active)?;
+    s[0].compact = compact;
+    assemble_with::<false, true>(
+        b,
+        &s,
+        active.unwrap_or(&b[2][0]),
+        None,
+        inside,
+        |r, k, h| stock_face(r, k, h == &b[k][1]),
+    )
+}
+
+pub(in crate::section_patches) struct Station {
+    pub x: Vec<Q>,
+    pub walls: [Option<[Vec<Q>; 2]>; 2],
+}
+
+/// Keep the same certified polynomial graphs for skew axes. The caller
+/// embeds the coordinates in planes normal to both axes.
+pub(in crate::section_patches) fn paired_stations(
+    profiles: [(Loop, String); 2],
+) -> Result<Vec<Station>> {
+    let [a, b] = profiles;
+    let s = [sweep(a.0, a.1, None, None)?, sweep(b.0, b.1, None, None)?];
+    let span = limits(
+        s.iter()
+            .flat_map(|t| t.arcs.iter().flat_map(|r| r.range.clone())),
+    )?;
+    let width = &span[1] - &span[0];
+    let guard = &width + Q::one();
+    let bounds = [
+        [&span[0] - &guard, &span[1] + &guard],
+        [-&guard, guard.clone()],
+        [-&guard, guard.clone()],
+    ];
+    let mut rows = strips::<false, true, false>(&s, &bounds, &bounds[2][0])?;
+    if rows.len() < 3 {
+        return Err("empty drill station range");
+    }
+    rows.pop();
+    rows.remove(0);
+    Ok(rows
+        .into_iter()
+        .map(|r| Station {
+            x: r.x,
+            walls: r.walls.map(|w| {
+                if w.is_empty() {
+                    None
+                } else {
+                    Some([w[0].1.clone(), w[1].1.clone()])
+                }
+            }),
+        })
+        .collect())
 }

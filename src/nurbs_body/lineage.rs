@@ -8,6 +8,31 @@ use crate::exact::{
 use crate::incidence::Orientation;
 use num_traits::{Signed, Zero};
 
+impl DesignBoundaryRegion {
+    /// An extrusion side keeps the source sketch and curve identity.
+    /// A circular entity may have a final numeric arc index.
+    pub(crate) fn sketch_side(&self, op: &str, sketch: Option<u64>, curve: &str) -> bool {
+        let Ok(entity) = self.lineage.field("sketch_entity_id").and_then(Json::text) else {
+            return false;
+        };
+        let mut path = entity.split('/');
+        if path.next() != Some(op) || curve.is_empty() {
+            return false;
+        }
+        let Some(id) = path
+            .next()
+            .and_then(|n| n.strip_prefix("sketch-"))
+            .and_then(|n| n.parse::<u64>().ok())
+        else {
+            return false;
+        };
+        sketch.is_none_or(|v| v == id)
+            && path.next() == Some(curve)
+            && path.next().is_none_or(|s| s.parse::<usize>().is_ok())
+            && path.next().is_none()
+    }
+}
+
 pub(crate) fn source_pieces(
     source: &NurbsBody,
 ) -> Result<Vec<(FacePiece, DesignBoundaryRegion)>, &'static str> {

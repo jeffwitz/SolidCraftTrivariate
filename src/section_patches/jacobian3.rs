@@ -414,6 +414,12 @@ pub(crate) fn verdict<C: Copy + Into<i128>>(
     if controls.iter().any(|c| c[3].into() <= 0) {
         return Verdict::Inconclusive;
     }
+    if rails.is_empty()
+        && controls.len() >= 16
+        && crate::exact::regular::hull::strict(degrees, controls)
+    {
+        return Verdict::Certified;
+    }
     use crate::exact::tensor_jacobian::{scaled_jacobian, unscale_bernstein};
     let Ok((d, c)) = scaled_jacobian(degrees, controls) else {
         return Verdict::Inconclusive;

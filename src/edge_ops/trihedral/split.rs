@@ -4,25 +4,7 @@
 //! terminal edge midpoints on adjacent prismatic strips.
 use super::*;
 
-fn simplex(vertices: &[Point], root: usize, bits: usize) -> Point {
-    let mut sum = vertices[root].clone();
-    let mut n = 1;
-    for (i, p) in vertices
-        .iter()
-        .enumerate()
-        .filter(|(i, _)| *i != root)
-        .map(|(_, p)| p)
-        .enumerate()
-    {
-        if bits & (1 << i) != 0 {
-            for k in 0..3 {
-                sum[k] += &p[k];
-            }
-            n += 1;
-        }
-    }
-    sum.map(|x| x / Q::from_integer(n.into()))
-}
+use crate::exact::frame::simplex;
 
 pub(super) fn partition(limit: &Point) -> Vec<Cell> {
     let unit = [Q::one(), Q::one(), Q::one()];

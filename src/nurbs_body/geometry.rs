@@ -5,27 +5,13 @@ use crate::{
     exact::{
         bezier::Q,
         frame::{difference, PlanarFrame, Point3},
-        projective::rational_tensor_equal,
+        projective::bilinear_trace,
     },
     incidence::Orientation,
 };
-use num_traits::{One, ToPrimitive, Zero};
+use num_traits::{One, Zero};
 
-pub(crate) fn stored(value: &Q) -> Result<Ratio, &'static str> {
-    Ratio::new(
-        value
-            .numer()
-            .to_i128()
-            .ok_or("parameter numerator exceeds i128")?,
-        value
-            .denom()
-            .to_i128()
-            .ok_or("parameter denominator exceeds i128")?,
-    )
-}
-pub(crate) fn q(value: Ratio) -> Q {
-    Q::new(value.numerator().into(), value.denominator().into())
-}
+pub(crate) use crate::exact::{expand_ratio as q, store_ratio as stored};
 
 #[derive(Clone)]
 pub(crate) struct FacePiece {
@@ -61,9 +47,7 @@ fn piece(
     });
     let planar = frame
         .filter(|f| f.coordinates(&corners[2]).is_ok())
-        .filter(|_| {
-            rational_tensor_equal([p, r, 0], &controls, [1, 1, 0], &linear).unwrap_or(false)
-        });
+        .filter(|_| bilinear_trace([p, r], &controls, &linear).unwrap_or(false));
     let affine = planar
         .clone()
         .filter(|f| f.point(&[Q::one(), Q::one()]) == corners[2]);
@@ -125,6 +109,10 @@ pub(crate) fn corner_key(face: &FacePiece) -> [Point3; 4] {
 }
 
 pub(crate) fn full_orientation(a: &FacePiece, b: &FacePiece) -> Option<Orientation> {
+    quad_orientation(&a.corners, &b.corners)
+}
+
+pub(crate) fn quad_orientation<T: PartialEq>(a: &[T; 4], b: &[T; 4]) -> Option<Orientation> {
     let indices = [[0, 0], [1, 0], [1, 1], [0, 1]];
     for swap in [false, true] {
         for x in [false, true] {
@@ -141,7 +129,7 @@ pub(crate) fn full_orientation(a: &FacePiece, b: &FacePiece) -> Option<Orientati
                         mapped.swap(0, 1);
                     }
                     let j = indices.iter().position(|v| *v == mapped).unwrap();
-                    a.corners[i] == b.corners[j]
+                    a[i] == b[j]
                 });
                 if valid {
                     return Some(Orientation {

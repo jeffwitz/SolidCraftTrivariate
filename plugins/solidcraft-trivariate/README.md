@@ -70,7 +70,7 @@ mechanical result. The CAD-only ZIP can also be installed through Preferences.
 | --- | --- |
 | `fieldcraft-iga-status` | Read availability and the state of the latest analysis request. |
 | `fieldcraft-iga-solve-display` | Queue snapshots of the selected recipe and job, run native elasticity, and open the sampled result in FieldCraft. |
-| `snapshot-timeline` | Calls `timeline.export_script`, ignores the non-design Home view omission, refuses other omitted design content, and writes `timeline.json` to the approved `companion` folder. |
+| `snapshot-timeline` | Calls `timeline.export_script`, ignores the non-design Home view omission, refuses other omitted design content, writes `timeline.json` to the approved `companion` folder and attempts the checked volume construction. |
 | `revolve` | Select a closed XY sketch (0 uses the latest), an X or Y axis direction, perpendicular offset in whole mm and an angle from 1 to 360 degrees. Produces a fixed native snapshot. Keep the profile on one side. For a solid shaft, place a straight edge on the axis with perpendicular ends. |
 | `extrude-active-sketch` | Builds the selected pre-extrusion sketch as a new native-kernel body using `height_mm` (default 12, allowed 1–64 mm), audits it, and inserts its STEP payload as a native import feature. |
 | `extrude-active-timeline` | Uses the existing sketch-plus-extrusion timeline importer. This is separate from sketch-only extrusion so it cannot duplicate an existing body by default. |
@@ -218,13 +218,33 @@ and dimensions used for qualification.
 
 [Bracket edge treatment by axial knot insertion](../../docs/results/bracket-edge-knot-insertion.md)
 
-### Reviewing ordered floor finishes from a timeline
+### Building volumes with terminal edge treatments
 
-The optional `snapshot-timeline` call with `{"build_placed":true}` exports the
-sharp history and its supported terminal rounds and chamfers as one
-candidate. Inspect `placed.body.json`, `placed.step` and the complete
-`placed.timeline.json` only after success. This separate review path
-does not edit the active body or grant permission to solve it. See the
+Save the design with its construction history. In **Model**, choose
+**Volumes IGA** and grant the plugin a writable companion folder. The
+plugin takes a snapshot, verifies the named edge witnesses, and builds
+the [same terminal operations](../../docs/capabilities/finish-routing.md)
+as the paired FieldCraft engine. On success it writes
+`placed.body.json`, `placed.step` and the complete `placed.timeline.json`.
+If one of these files would exceed SolidCraft's 1 MiB per-file limit,
+all three names end in `.gz` instead. The panel shows that suffix.
+Use the filenames returned by the command and a standard gzip reader.
+Compare the decoded history with the current source before reuse.
+
+The geometry panel reports parent count, construction role, map regularity,
+any profile bound in mm, file format and the pending FieldCraft check.
+A profile bound applies only to the fitted curves. The result panel
+shows mechanical fields once a study is displayed. An edit clears both.
+If the host interrupts an export, rerun the command before using any files.
+
+An `edge_layers` view is for analysis only. The command leaves the active
+CAD operand unchanged. FieldCraft validates the original design again
+at solve time. Open the saved SolidCraft design there. STEP alone has no native history.
+
+With an unsupported history the automatic command reports `host only`
+and a reason. Do not use any placed file from an earlier request.
+`snapshot-timeline` with `{"build_placed":true}` requests strict success.
+Pass `{"build_placed":false}` for just the snapshot. See the
 [history contract](../../docs/capabilities/solidcraft-column-timeline.md).
 
 ### Chamfering the floor of a circular blind pocket
@@ -252,6 +272,13 @@ drilling, or `tests/ribbon-pair.sc` for Boolean combinations (features 1 and 2).
 Reopen the original or use Undo when comparing alternative results.
 
 ### Driving a study from SolidCraft
+
+In the [paired desktop](../../docs/capabilities/fieldcraft-handoff.md)
+choose **FieldCraft** on the Model ribbon to open the first study. Edit
+a dimension, send it again, inspect any stale sets and use Solve in the
+same window. **Ouvrir une nouvelle étude** keeps the previous window
+open and pairs the new study. The independent **Volumes IGA** button
+builds the local volume companion without sending anything.
 
 Use **Publier les cotes** once on a supported extrusion. Edit the resulting
 favorites in **Change Parameters**, choose **Actualiser**, then save the

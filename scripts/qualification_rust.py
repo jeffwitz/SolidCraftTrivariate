@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
+import csv
 import json
 import os
 from pathlib import Path
@@ -10,30 +11,11 @@ import re
 import subprocess
 import sys
 
-SHARDS = ('t3-rust-a', 't3-rust-b')
-# Scheduling hints only. Greedy two-way balance by descending target time on
-# 46cdcaef. Cargo metadata, NOT this list, determines what has to run. The
-# smaller group by target count also builds the ordinary example binaries.
-FIRST = frozenset('''
-adaptive_partition analysis_annulus analysis_rails automatic_convex_rings
-bb_locality_diagnostic boundary_shell box_cylinder_boolean bracket_edge_edit
-bracket_mechanics_session cap_edge_constructor cap_plan_t2 circular_bend_audit cli
-coaxial_session concentric_fronts counterbores_audit countersinks crescent
-crossed_tool_boolean curved_parent_lip curved_skeleton curved_sketch_layers
-edge_request_preflight edge_treatment_curved edge_treatment_curved_repeat embedded_edge_census
-embedded_edge_multilayer embedded_edge_preparation embedded_edge_terminations
-fieldcraft_nurbs_h1 fixed_sections graph_crossings inherited_continuity interval_bores
-local_rim local_thb_job mixed_sweep native_blind_pocket_history nurbs_edge_loops
-nurbs_profile_lineage_v2 nurbs_volume oblique_pockets orthogonal_audit orthogonal_crossings
-pocket_convergence polygon_lofts regular_sections retile row_session ruled_lofts
-ruled_side_stock ruled_sweep_audit s3_stock_rim s43_compact_field s4_cut_fallback
-s4_isolation_witness s4_nonstar_ring section_patches section_refinement section_search
-sketch_blind_pocket_guided sketch_generic_separators sketch_layers_lineage
-sketch_layers_patch_lineage solidcraft_boxes solidcraft_circular_polygon solidcraft_preview
-spline_stock_edge_sweep station_operator station_recipes station_shells steinmetz_audit
-steinmetz_core t_junction thb_strip three_fillet_vertex three_incident_edges
-transverse_circle_contact transverse_curved_rails transverse_profile_history
-'''.split())
+SHARDS = ('t3-rust-a', 't3-rust-b', 't3-rust-c', 't3-rust-d')
+# Hosted run 52372178162, attempt 1. Costs in hundredths of a second.
+# Keep the separate Cargo --examples invocation on one runner.
+EXAMPLES_COST = 4756
+TARGET_OVERHEAD = 100  # spread even the near-zero tests across linkers
 LOCK = ('--locked', '--offline')
 PROFILE = (*LOCK, '--profile', 'checked')
 TEST = ('cargo', 'test', *PROFILE, '--no-fail-fast')
@@ -46,42 +28,83 @@ class Plan:
     examples: tuple
 
 
-def plan(metadata, shard):
-    """Reject unfamiliar Cargo selection rules instead of silently omitting targets."""
-    if shard not in SHARDS or len(metadata['packages']) != 1:
-        raise ValueError('expected one package and a known Rust shard')
-    first = shard == SHARDS[0]
+def timings():
+    with Path(__file__).with_name('qualification_rust_times.csv').open() as f:
+        return {r['target']: int(r['centiseconds']) for r in csv.DictReader(f)}
+
+
+def check_coverage(package, plans):
+    """Independently enumerate the unfiltered Cargo invocation on the collector."""
+    root = Path(package['manifest_path']).parent
+    targets = package['targets']
+    tests = [str(Path(t['src_path']).relative_to(root)) for t in targets if t['test']]
+    tests.extend('Doc-tests ' + t['name'] for t in targets if t['doctest'])
+    examples = [t['name'] for t in targets if t['kind'] == ['example']]
+    if set(plans) != set(SHARDS):
+        raise ValueError('incomplete Rust partition')
+    for expected, actual in (
+        (tests, [test for p in plans.values() for test in p.tests]),
+        (examples, [name for p in plans.values() for name in p.examples]),
+    ):
+        if len(set(actual)) != len(actual) or Counter(actual) != Counter(expected):
+            raise ValueError('missing or repeated Rust target across shards')
+
+
+def plans(metadata):
+    """Only Cargo supplies the workload. History affects ordering and placement."""
+    if len(metadata['packages']) != 1:
+        raise ValueError('expected one package')
     package, = metadata['packages']
     root = Path(package['manifest_path']).parent
-    selectors, tests, docs, examples = [], [], [], []
+    weights = timings()
+    fallback = sum(weights.values()) // len(weights)
+    tasks, docs, examples = [], [], []
     for target in package['targets']:
         kind, = target['kind']
         name = target['name']
         if target.get('required-features') or kind not in ('lib', 'bin', 'test', 'example'):
             raise ValueError(f'review Cargo selection for {kind} {name}')
         if kind == 'example':
-            if first:
-                examples.append(name)
+            examples.append(name)
         if target['doctest']:
             if kind != 'lib':
                 raise ValueError(f'unexpected doctest target {name}')
-            if not first:
-                docs.append('Doc-tests ' + name)
-        if not target['test'] or first != (kind == 'test' and name in FIRST):
-            continue
-        selectors.append('--' + kind)
-        if kind != 'lib':
-            selectors.append(name)
-        tests.append(str(Path(target['src_path']).relative_to(root)))
-    if not selectors:
-        raise ValueError('refuse empty shard: unselected cargo test would repeat all targets')
-    commands = [(*TEST, *selectors)]
-    if docs:
-        commands.append((*TEST, '--doc'))
+            docs.append('Doc-tests ' + name)
+        if target['test']:
+            path = str(Path(target['src_path']).relative_to(root))
+            selector = ('--lib',) if kind == 'lib' else ('--' + kind, name)
+            tasks.append((weights.get(path, fallback), path, selector))
+
+    # Longest first, stable ties across checkouts and Cargo metadata orders.
+    loads = dict.fromkeys(SHARDS, 0)
     if examples:
-        commands.append(('cargo', 'build', *PROFILE, '--examples',
-                         '--message-format=json-render-diagnostics'))
-    return Plan(tuple(commands), tuple(tests + docs), tuple(examples))
+        loads[SHARDS[0]] = EXAMPLES_COST
+    if docs:
+        loads[SHARDS[1]] = weights.get('doctests', fallback)
+    assigned = {s: [] for s in SHARDS}
+    for cost, path, selector in sorted(tasks, key=lambda x: (-x[0], x[1])):
+        shard = min(SHARDS, key=lambda s: (loads[s], len(assigned[s]), s))
+        assigned[shard].append((path, selector))
+        loads[shard] += cost + TARGET_OVERHEAD
+
+    result = {}
+    for shard, targets in assigned.items():
+        if not targets:
+            raise ValueError('refuse empty shard: unselected cargo test would repeat all targets')
+        tests = [path for path, _ in targets]
+        selectors = [arg for _, selector in targets for arg in selector]
+        commands = [(*TEST, *selectors)]
+        builds = ()
+        if shard == SHARDS[1] and docs:
+            commands.append((*TEST, '--doc'))
+            tests.extend(docs)
+        if shard == SHARDS[0] and examples:
+            commands.append(('cargo', 'build', *PROFILE, '--examples',
+                             '--message-format=json-render-diagnostics'))
+            builds = tuple(sorted(examples))
+        result[shard] = Plan(tuple(commands), tuple(tests), builds)
+    check_coverage(package, result)
+    return result
 
 
 def discover():
@@ -90,7 +113,7 @@ def discover():
 
 
 def run(shard):
-    jobs = plan(discover(), shard)
+    jobs = plans(discover())[shard]
     env = dict(os.environ, T3_CHECKED_PROFILE='1', CARGO_TERM_COLOR='never')
     failed = False
     for command in jobs.commands:

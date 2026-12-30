@@ -81,6 +81,13 @@ ENGLISH = {
     "Ouvrez les champs mécaniques du calcul courant.": "Open mechanical fields from the current solution.",
     "Post-traitement": "Post-processing",
     "Étude élastique": "Elastic study",
+    "Volumes IGA": "IGA volumes",
+    "Construction": "Construction",
+    "Fichiers": "Files",
+    "Borne profil": "Profile bound",
+    "Paramétrage": "Parameterization",
+    "Vérification": "Verification",
+    "Reconstruire les volumes depuis l’historique actif sans modifier la pièce.": "Build volumes from the active history without changing the design.",
     "Énergie (N·mm)": "Energy (N·mm)",
     "Propriétés": "Properties",
     "Conditions aux limites": "Boundary conditions"
@@ -126,6 +133,14 @@ def design_ribbon(manifest):
                 prop.pop("enum", None)
                 prop["oneOf"] = [{"const": v, "title": t} for v, t in choices.items()]
         entries.append(entry)
+    companion = by_name["snapshot-timeline"]
+    companion["slots"] = [{"kind": "ribbon", "name": "Model", "label": "Volumes IGA"}]
+    companion["input_schema"] = {
+        "type": "object", "title": "Volumes IGA", "properties": {},
+        "description": "Reconstruire les volumes depuis l’historique actif sans modifier la pièce.",
+        "x-solidcraft-icon": "icons/compute.svg",
+    }
+    entries.append(companion)
     entries.extend(entry for entry in by_name.values()
                    if entry["name"] == "design-tree" or entry["name"].startswith(("simulation-", "tree-")))
     manifest["runtime"]["entries"] = entries
@@ -153,9 +168,12 @@ def fieldcraft_ribbon(manifest):
     entry = next(item for item in rt["entries"] if item["name"] == "snapshot-timeline")
     entry["slots"] = [{"kind": "ribbon", "name": "Model", "label": "FieldCraft"}]
     entry["input_schema"] = {
-        "type": "object", "title": "FieldCraft", "properties": {},
-        "description": "Open a new study from the current design history in the paired FieldCraft desktop.",
-        "x-solidcraft-icon": "icons/simulation-solve.svg",
+        "type": "object", "title": "FieldCraft",
+        "properties": {"new_study": {
+            "type": "boolean", "title": "Ouvrir une nouvelle étude", "default": False,
+        }},
+        "description": "Mettre à jour la dernière étude liée en conservant les appuis et les charges.",
+        "x-solidcraft-icon": "icons/simulation-open.svg",
     }
     manifest["name"] = "SolidCraft to FieldCraft"
     manifest["description"] = "Transfer the design history to the paired FieldCraft desktop."

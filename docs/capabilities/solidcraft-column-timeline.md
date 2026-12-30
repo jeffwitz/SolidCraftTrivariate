@@ -1,7 +1,7 @@
 # Capability · SolidCraft history to material columns
 
 Use `snapshot-timeline` with `{"build_columns":true}` and a dedicated
-companion folder. The default snapshot is unchanged. It reads the live
+companion folder to run only the original column export. It reads the live
 `timeline.export_script` response, runs the exact column builder and
 writes `columns.recipe.json`, `columns.body.json` and `columns.step`.
 A successful rerun replaces these exports. Only use the files from a
@@ -28,8 +28,12 @@ All prior offline modes remain explicit. Use a fresh stem per run.
 - A translated loop retains feature identity. Sketch edges carry their
   source IDs. Quadrants and primitive sides are generated subentities,
   never a claim of host face identity. Suppressed steps are inactive.
-- Read literal numeric tokens and numeric strings exactly, refusing
-  dimensions off the host quantum. Encode each XYW control net with one
+- Read numeric tokens and literal length strings exactly. Accept a decimal
+  comma or point, signed exponents, a leading sign, optional whitespace
+  and a single mm, cm, m, um, µm, μm, nm, in or ft suffix. Unlabelled
+  lengths are in millimetres. Convert to rational millimetres before
+  normalisation. Directions remain dimensionless. Refuse expressions,
+  unknown units and dimensions off the direct recipe reader's quantum. Encode each XYW control net with one
   primitive integer scale. Decimal polygons use degree-one clamped edges.
   Keep integer polygons and integer control nets unchanged in recipe intake.
   Exponents, coefficient sizes and knots retain the existing kernel limits.
@@ -44,13 +48,14 @@ All prior offline modes remain explicit. Use a fresh stem per run.
 
 ## Terminal floor history in the placed export
 
-For the optional placed command check design omissions, preserve the
+For a placed candidate check design omissions, preserve the
 complete raw timeline and replay the ordered active suffix with
-[the floor operator](compact-floor-round.md). The sharp prefix alone
+[the shared finish selection](finish-routing.md). The sharp prefix alone
 must satisfy the undisplaced contact rule. A rejected finish never
 falls back to the sharp prefix. Only an accepted body reaches STEP
-and the file writes. The response flag floor_finishes identifies
-successful replay. The native operand, default snapshot, constant-radius
+and the three placed files. The compatibility flag `floor_finishes`
+identifies any successful edge finish. The `finish_route` distinguishes
+the unmodified sharp path, compact charts and an analysis layer copy. The native operand, snapshot format, constant-radius
 host controls and analysis status are unchanged. Geometric admissibility,
 tolerance and generated pose/refusal tests belong to the same kernel
 used offline. This adapter does not infer a radius law.
@@ -59,15 +64,38 @@ Run `python3 tests/regressions/closed_arc_columns/rolling_plugin.py COMPONENT FR
 for ordered host histories alongside the standard installed cases.
 Use the same installed command for a design without a terminal edit.
 
-## Explicit active placed export
+## Active placed export
 
-On the review branch, pass {"build_placed":true} to snapshot-timeline.
-The existing command still exports the original snapshot by default.
+By default `snapshot-timeline` retains the ordinary snapshot and tries
+the full placed candidate. On a construction refusal it reports
+`body_status = host only` with its reason and does not publish new
+placed files. Do not read an earlier result as the current design.
+Read the full reason from the reply. The Model ribbon action **Volumes
+IGA** reports the number of parents, which regularity check was applied,
+and whether verification in FieldCraft is pending. Its geometry panel
+reports the construction role, files and any declared profile bound in mm.
+This last number concerns the generating curves. It is not a displacement
+bound at a grazing intersection. The absence of a bound is reported as
+such. Do not infer analysis admissibility from the regularity field.
+A mechanical summary and this panel hide each other on activation.
+A model change clears both sets of data. The listener
+never rebuilds the model. The ribbon preview does not grant permission
+to solve on a B-rep alone.
+Pass `{"build_placed":true}` for a strict placed export or
+`{"build_placed":false}` for just the ordinary snapshot.
 Combining the two build options refuses. On the active timeline use
 the same checked wide constructor as wide_columns --placed. Require
-an empty displacement record, verified orientation and a successful
+an empty contact-displacement record for planar columns, a declared
+profile bound for bounded spatial sweeps, verified orientation and a successful
 split-edge STEP export before writing placed.body.json, placed.step
-and placed.timeline.json into the companion grant. Treat this as a
+and placed.timeline.json into the companion grant. If any candidate
+file exceeds the host limit of 1 MiB, prepare three gzip streams before
+writing anything from the bundle. All three names gain the .gz suffix
+and the result reports compression=gzip. Check each resulting length.
+An oversized bundle is refused. The automatic snapshot timeline.json
+still uses the original plain format and has the same host file limit.
+Write the complete source marker last. Never mix variants or trust a
+previous marker without matching the current history. Treat this as a
 candidate. The response explicitly withholds host verification and
 analysis admission. Never reuse any files on command failure. A write
 failure can leave partial files. No design edits, promotion, parameter
@@ -89,3 +117,56 @@ before editing. The source-sketch.sc control already contains one solid
 (552 mm³ from solidcraft-cli run). Check the missing-selection diagnostic
 and preserve that body count. This exercises the missing-selection path
 only. It does not validate successful desktop history edits.
+
+## Named straight edges and upright corners
+
+The terminal history resolver uses two incident owner names, signed
+Cartesian faces and an interior edge point. A full exposed parent edge
+uses the exact Whole route. Three consistent exterior bevel picks at
+one vertex use BevelVertex. Their existing certificates still apply.
+A set of upright picks on the final XY prismatic profile must also hit
+both exposed side traces of the sharp operand. Check exact replay before
+trimming the incident segments. Insert a circular rational quarter or
+a straight setback, rebuild through the shared arrangement and transfer
+the finish owner. Subsequent bottom edits see this new complex.
+Conflicting signs, clipped corners, exhausted spans, stale bodies and
+displaced contacts refuse. A rotated floor remains a floor even if the
+pair of signed names would also describe an XY corner. No distance-only
+matching or tolerance relaxation. The ordinary regularity checks apply
+to the new profile and the separate contact rules to the floor.
+
+The generated rolling and junction suites cover the underlying operators.
+The adapter replay in compact_floor checks the full edge, four upright
+edges, a second floor operation and three invalid witnesses. The paired
+engine tests start with SolidCraft commands and exercise named supports.
+
+## Two separated sweep directions
+
+An additional placement route accepts one rectangular stock followed by
+box edits and signed Cartesian cylinders with two distinct directions.
+There must be a clear principal plane through the interior of the stock
+between the complete tool bounds, including any added material. Choose
+the largest available gap whose midpoint is on the host grid. On each
+side preserve the input order, identities and original frame. Slice
+only the stock and restore each independently built complex to world
+coordinates. Reject suppressed-only or incomplete histories, reused
+identities, an unavailable separator, displaced contacts, unsupported
+edits or a control hull extending into the opposite half-space.
+
+Rectangles on the common plane propose pairwise restrictions and
+signed permutations. Remove both artificial boundaries and check
+exact rational trace equality, complete coverage and orientation.
+No physical surface is inferred from proximity. These checks are
+structural. The regularity of each half is unchanged by the direct
+coordinate permutation. FieldCraft separately checks the host volume,
+boundary, selected areas and analysis admissibility. A trimmed face
+that has no complete native cover refuses. Terminal finishes in this
+separated route are outside the contract. An explicit call to
+`separated` continues to refuse a crossing. Placed host commands use the
+[operation dispatcher](operation-dispatch.md) so an absent separating
+plane can lead to the exact bore or synchronized profile constructor.
+
+Run `cargo test --test separated_sweeps` for two public histories,
+a crossing refusal, STEP serialization and 50 seeded cyclic rotations,
+translations and scales. The paired engine exercises a pressure on
+one end of the stock and a support spanning both halves.

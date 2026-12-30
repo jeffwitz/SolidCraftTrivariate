@@ -1,0 +1,375 @@
+{
+  "omitted": [],
+  "path": null,
+  "script": {
+    "about": {
+      "design": "Untitled",
+      "format": "solidcraft/90",
+      "replay": "solidcraft-cli eval script.json (timeline.add steps need a build that reads this design format)",
+      "version": "0.63.0"
+    },
+    "commands": [
+      {
+        "command": "timeline.add",
+        "params": {
+          "feature": {
+            "body_names": [
+              "Body1"
+            ],
+            "corner": [
+              34.0,
+              74.0,
+              -7.0
+            ],
+            "height": "100",
+            "id": 1,
+            "length": "80",
+            "name": "F1",
+            "operation": "new_body",
+            "param_names": [
+              "d1",
+              "d2",
+              "d3"
+            ],
+            "suppressed": false,
+            "type": "box",
+            "width": "20"
+          }
+        }
+      },
+      {
+        "command": "timeline.add",
+        "params": {
+          "feature": {
+            "axis": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "base": [
+              58.0,
+              94.0,
+              17.0
+            ],
+            "body_names": [
+              "Body1"
+            ],
+            "height": "20",
+            "id": 2,
+            "name": "F2",
+            "operation": "cut",
+            "param_names": [
+              "d4",
+              "d5"
+            ],
+            "radius": "4",
+            "suppressed": false,
+            "type": "cylinder"
+          }
+        }
+      },
+      {
+        "command": "timeline.add",
+        "params": {
+          "feature": {
+            "axis": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "base": [
+              58.0,
+              94.0,
+              17.0
+            ],
+            "body_names": [
+              "Body1"
+            ],
+            "height": "6",
+            "id": 3,
+            "name": "F3",
+            "operation": "cut",
+            "param_names": [
+              "d6",
+              "d7"
+            ],
+            "radius": "9",
+            "suppressed": false,
+            "type": "cylinder"
+          }
+        }
+      },
+      {
+        "command": "timeline.add",
+        "params": {
+          "feature": {
+            "axis": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "base": [
+              90.0,
+              94.0,
+              69.0
+            ],
+            "body_names": [
+              "Body1"
+            ],
+            "height": "7",
+            "id": 4,
+            "name": "F4",
+            "operation": "cut",
+            "param_names": [
+              "d8",
+              "d9"
+            ],
+            "radius": "10",
+            "suppressed": false,
+            "type": "cylinder"
+          }
+        }
+      },
+      {
+        "command": "timeline.add",
+        "params": {
+          "feature": {
+            "axis": [
+              0.0,
+              -1.0,
+              0.0
+            ],
+            "base": [
+              90.0,
+              94.0,
+              69.0
+            ],
+            "body_names": [
+              "Body1"
+            ],
+            "height": "20",
+            "id": 5,
+            "name": "F5",
+            "operation": "cut",
+            "param_names": [
+              "d10",
+              "d11"
+            ],
+            "radius": "5",
+            "suppressed": false,
+            "type": "cylinder"
+          }
+        }
+      },
+      {
+        "command": "timeline.add",
+        "params": {
+          "feature": {
+            "body": "Body1",
+            "edge_names": [
+              "F1:+y|F3:side",
+              "F1:+y|F4:side"
+            ],
+            "edge_refs": [
+              {
+                "dir": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  114.0,
+                  94.0,
+                  93.0
+                ],
+                "min": [
+                  34.0,
+                  74.0,
+                  -7.0
+                ]
+              },
+              {
+                "dir": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  114.0,
+                  94.0,
+                  93.0
+                ],
+                "min": [
+                  34.0,
+                  74.0,
+                  -7.0
+                ]
+              }
+            ],
+            "edges": [
+              [
+                67.0,
+                94.0,
+                17.0
+              ],
+              [
+                100.0,
+                94.0,
+                69.0
+              ]
+            ],
+            "id": 6,
+            "name": "Fillet1",
+            "overflow": "keep_edges",
+            "param_names": [
+              "d12"
+            ],
+            "radius": "0.75 mm",
+            "suppressed": false,
+            "turn": "auto",
+            "type": "fillet"
+          }
+        }
+      },
+      {
+        "command": "timeline.add",
+        "params": {
+          "feature": {
+            "body": "Body1",
+            "distance": "1 mm",
+            "edge_names": [
+              "F2:side|F3:top",
+              "F4:top|F5:side"
+            ],
+            "edge_refs": [
+              {
+                "dir": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  114.0,
+                  94.0,
+                  93.0
+                ],
+                "min": [
+                  34.0,
+                  74.0,
+                  -7.0
+                ]
+              },
+              {
+                "dir": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  114.0,
+                  94.0,
+                  93.0
+                ],
+                "min": [
+                  34.0,
+                  74.0,
+                  -7.0
+                ]
+              }
+            ],
+            "edges": [
+              [
+                62.0,
+                88.0,
+                17.0
+              ],
+              [
+                95.0,
+                87.0,
+                69.0
+              ]
+            ],
+            "id": 7,
+            "name": "Chamfer1",
+            "param_names": [
+              "d13"
+            ],
+            "suppressed": false,
+            "type": "chamfer"
+          }
+        }
+      },
+      {
+        "command": "timeline.add",
+        "params": {
+          "feature": {
+            "body": "Body1",
+            "edge_names": [
+              "F3:side|F3:top",
+              "F4:side|F4:top"
+            ],
+            "edge_refs": [
+              {
+                "dir": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  114.0,
+                  94.0,
+                  93.0
+                ],
+                "min": [
+                  34.0,
+                  74.0,
+                  -7.0
+                ]
+              },
+              {
+                "dir": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  114.0,
+                  94.0,
+                  93.0
+                ],
+                "min": [
+                  34.0,
+                  74.0,
+                  -7.0
+                ]
+              }
+            ],
+            "edges": [
+              [
+                67.0,
+                88.0,
+                17.0
+              ],
+              [
+                100.0,
+                87.0,
+                69.0
+              ]
+            ],
+            "id": 8,
+            "name": "Fillet2",
+            "overflow": "keep_edges",
+            "param_names": [
+              "d14"
+            ],
+            "radius": "0.5 mm",
+            "suppressed": false,
+            "turn": "auto",
+            "type": "fillet"
+          }
+        }
+      }
+    ]
+  },
+  "steps": 8
+}

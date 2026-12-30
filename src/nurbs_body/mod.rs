@@ -9,6 +9,7 @@ pub mod codec;
 pub(crate) mod geometry;
 mod lineage;
 pub mod map_class;
+mod planar_links;
 pub mod retile;
 mod ruled_skin;
 pub(crate) use lineage::transported_metadata as transport_face_metadata;
@@ -17,7 +18,7 @@ mod split_shell;
 pub(crate) mod straight_segment;
 mod validation;
 mod views;
-pub(crate) use views::restricted_controls;
+pub(crate) use views::{layer_cells, restricted_controls, transport};
 
 use crate::{
     constraint_system::Ratio,

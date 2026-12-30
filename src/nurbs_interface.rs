@@ -7,8 +7,9 @@
 
 use std::{cell::OnceCell, collections::BTreeMap};
 
+use crate::exact::{expand_ratio as q, store_ratio};
 use num_rational::BigRational as Q;
-use num_traits::{One, ToPrimitive, Zero};
+use num_traits::{One, Zero};
 
 use crate::{
     constraint_system::Ratio,
@@ -85,22 +86,8 @@ pub enum InterfaceError {
 
 type Result<T> = std::result::Result<T, InterfaceError>;
 
-fn q(value: Ratio) -> Q {
-    Q::new(value.numerator().into(), value.denominator().into())
-}
-
 fn ratio(value: &Q) -> Result<Ratio> {
-    Ratio::new(
-        value
-            .numer()
-            .to_i128()
-            .ok_or(InterfaceError::ArithmeticOverflow)?,
-        value
-            .denom()
-            .to_i128()
-            .ok_or(InterfaceError::ArithmeticOverflow)?,
-    )
-    .map_err(|_| InterfaceError::ArithmeticOverflow)
+    store_ratio(value).map_err(|_| InterfaceError::ArithmeticOverflow)
 }
 
 pub fn tangent_axes(normal: usize) -> [usize; 2] {
@@ -139,7 +126,15 @@ impl BoundaryRegion {
         axis: usize,
         upper: bool,
     ) -> Result<Self> {
-        validate_parent(parent)?;
+        Self::on_parent(&Traces::new(parent)?, axis, upper)
+    }
+
+    pub(crate) fn on_parent<C: Coefficient>(
+        traces: &Traces<'_, C>,
+        axis: usize,
+        upper: bool,
+    ) -> Result<Self> {
+        let parent = traces.parent;
         if axis >= 3 {
             return Err(InterfaceError::InvalidAxis);
         }
@@ -157,7 +152,11 @@ impl BoundaryRegion {
     }
 
     pub fn validate<C: Coefficient>(&self, parent: &TensorParent<C>) -> Result<()> {
-        validate_parent(parent)?;
+        self.validate_on(&Traces::new(parent)?)
+    }
+
+    pub(crate) fn validate_on<C: Coefficient>(&self, traces: &Traces<'_, C>) -> Result<()> {
+        let parent = traces.parent;
         if self.parent_id != parent.id {
             return Err(InterfaceError::ParentIdentityMismatch);
         }
@@ -165,12 +164,16 @@ impl BoundaryRegion {
             return Err(InterfaceError::InvalidAxis);
         }
         for (domain, axis) in self.domain.iter().zip(tangent_axes(self.axis)) {
-            let [lo, hi] = domain.map(q);
-            if lo >= hi {
+            let [lo, hi] = *domain;
+            if !lo.cmp_value(&hi).is_lt() {
                 return Err(InterfaceError::EmptyOrReversedRegion);
             }
-            if lo < q(parent.knots[axis][parent.degrees[axis]])
-                || hi > q(parent.knots[axis][parent.shape[axis]])
+            if lo
+                .cmp_value(&parent.knots[axis][parent.degrees[axis]])
+                .is_lt()
+                || hi
+                    .cmp_value(&parent.knots[axis][parent.shape[axis]])
+                    .is_gt()
             {
                 return Err(InterfaceError::RegionOutsideParent);
             }
@@ -189,6 +192,9 @@ fn validate_parent<C: Coefficient>(parent: &TensorParent<C>) -> Result<()> {
 }
 
 pub(crate) fn normalized(value: &Q, interval: &[Ratio; 2], reverse: bool) -> Q {
+    if !reverse && interval == &[Ratio::zero(), Ratio::one()] {
+        return value.clone();
+    }
     let [lo, hi] = interval.map(q);
     let parameter = (value - &lo) / (hi - lo);
     if reverse {
@@ -215,18 +221,17 @@ fn common_knots<C: Coefficient>(
         for output in 0..2 {
             let source = source_tangent(orientation, output);
             let axis = tangents[source];
-            let mut multiplicities = BTreeMap::new();
-            for value in &parent.knots[axis] {
-                let local = normalized(
-                    &q(*value),
-                    &region.domain[source],
-                    reversed(orientation, output),
-                );
-                if local > Q::zero() && local < Q::one() {
-                    *multiplicities.entry(local).or_insert(0) += 1;
-                }
-            }
-            for (value, multiplicity) in multiplicities {
+            // The affine map (possibly reversed) bijects the open
+            // interval to (0, 1). Do not compute a big rational for
+            // every exterior knot on a short contact. Validated knots
+            // are ordered, with all copies of a value contiguous.
+            let interval = &region.domain[source];
+            let knots = &parent.knots[axis];
+            let start = knots.partition_point(|v| v.cmp_value(&interval[0]).is_le());
+            let stop = knots.partition_point(|v| v.cmp_value(&interval[1]).is_lt());
+            for group in knots[start..stop].chunk_by(|a, b| a == b) {
+                let value = normalized(&q(group[0]), interval, reversed(orientation, output));
+                let multiplicity = group.len();
                 let required = multiplicity + degree[output] - parent.degrees[axis];
                 common[output]
                     .entry(value)
@@ -251,11 +256,12 @@ pub(crate) struct Traces<'a, C> {
     cells: OnceCell<Result<Vec<BezierCellView<C>>>>,
 }
 impl<'a, C: Coefficient> Traces<'a, C> {
-    pub(crate) fn new(parent: &'a TensorParent<C>) -> Self {
-        Self {
+    pub(crate) fn new(parent: &'a TensorParent<C>) -> Result<Self> {
+        validate_parent(parent)?;
+        Ok(Self {
             parent,
             cells: OnceCell::new(),
-        }
+        })
     }
     fn cells(&self) -> Result<&[BezierCellView<C>]> {
         self.cells
@@ -288,6 +294,14 @@ fn face_pieces<C: Coefficient>(
         if view.domain[region.axis][usize::from(region.upper)] != boundary {
             continue;
         }
+        // Clip high-multiplicity faces in parent coordinates first.
+        // An empty open intersection cannot contribute an interface cell.
+        if tangents.iter().zip(region.domain).any(|(&k, [lo, hi])| {
+            let [a, b] = view.domain[k];
+            b.cmp_value(&lo).is_le() || a.cmp_value(&hi).is_ge()
+        }) {
+            continue;
+        }
         let degree =
             std::array::from_fn(|a| view.block.degrees[tangents[source_tangent(orientation, a)]]);
         let domain: [[Q; 2]; 2] = std::array::from_fn(|a| {
@@ -300,9 +314,6 @@ fn face_pieces<C: Coefficient>(
             }
             interval
         });
-        if domain.iter().any(|d| d[0] >= Q::one() || d[1] <= Q::zero()) {
-            continue;
-        }
         let mut controls = Vec::new();
         for i in 0..=degree[0] {
             for j in 0..=degree[1] {
@@ -379,6 +390,9 @@ fn restricted_controls(
     let mut shape = [piece.degree[0] + 1, piece.degree[1] + 1, 1];
     let mut controls = piece.controls.clone();
     for axis in 0..2 {
+        if domain[axis] == piece.domain[axis] && degree[axis] == piece.degree[axis] {
+            continue;
+        }
         let width = &piece.domain[axis][1] - &piece.domain[axis][0];
         let [lo, hi] =
             std::array::from_fn(|end| (&domain[axis][end] - &piece.domain[axis][0]) / &width);
@@ -414,7 +428,7 @@ impl VolumeInterface {
         second: &TensorParent<C>,
         max_cells: usize,
     ) -> Result<InterfaceCertificate> {
-        self.compare_traces(&Traces::new(first), &Traces::new(second), max_cells)
+        self.compare_traces(&Traces::new(first)?, &Traces::new(second)?, max_cells)
     }
 
     pub(crate) fn compare_traces<C: Coefficient>(
@@ -424,8 +438,8 @@ impl VolumeInterface {
         max_cells: usize,
     ) -> Result<InterfaceCertificate> {
         let (first, second) = (a.parent, b.parent);
-        self.first.validate(first)?;
-        self.second.validate(second)?;
+        self.first.validate_on(a)?;
+        self.second.validate_on(b)?;
         let first_axes = tangent_axes(self.first.axis);
         let second_axes = tangent_axes(self.second.axis);
         let degree = std::array::from_fn(|a| {

@@ -3,7 +3,7 @@
 //! Nonnegative basis functions and convexity of the PSD cone carry both
 //! inequalities to every point. Keep the signed mixed term in the net
 //! until after subdivision. No proof split changes the map or its clock.
-use super::super::{columns, metrics, weight_fourth, Net, Result, B};
+use super::super::{nets, Net, Result};
 use super::{Gram, Prism, Q, Z};
 use num_integer::Integer;
 use num_traits::{One, Signed};
@@ -44,7 +44,7 @@ impl Prism {
         });
         let height2 =
             Q::new(Into::<Z>::into(high) - Into::<Z>::into(low), w.into()).pow(2) * axial_ratio;
-        let nets = polynomials([a, b], &h)?;
+        let nets = nets([a, b], &h)?;
         let mut bounds = vec![];
         enclose(nets, &height2, 12, &mut 256, &mut bounds)?;
         let skew = bounds
@@ -58,20 +58,6 @@ impl Prism {
             skew,
         })
     }
-}
-
-fn polynomials<C: crate::exact::vector::Coefficient + Copy>(
-    [a, b]: [usize; 2],
-    h: &[[C; 4]],
-) -> Result<[Net; 5]> {
-    let xy = columns([a, b], h)?;
-    let [f, g, d] = metrics(&xy)?;
-    let [x, y, u, v] = xy;
-    let mut s = x.product(&u)?;
-    s.add_signed(&y.product(&v)?, 1)?;
-    let s = s.product(&B::new([1, 1, 0], vec![Q::one(); 4])?)?;
-    let net = |p: B| Net::from(([4 * a, 4 * b, 0], p.values));
-    Ok([net(f), net(g), net(s), net(d), weight_fourth([a, b], h)?])
 }
 
 // A and B bound the squared lengths, S the dot product, D the

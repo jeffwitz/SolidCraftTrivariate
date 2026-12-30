@@ -1,7 +1,7 @@
 # Mixed spline construction from orthogonal cuts
 
 **Capability · experimental modeler (Rust).** The input is a rectangular
-stock sketch with one through removal and one blind transverse profile
+stock sketch with one through removal and one blind or full-depth transverse profile
 request. The optional last operation is a whole upper perimeter fillet.
 The example consumes the section and typed edits of a native history.
 The saved result body, face numbering and old partition play no part.
@@ -17,8 +17,8 @@ bound of APPROX/2 on quantized inputs. This does not certify the motion of
 an almost tangent intersection. Rational source curves can acquire polynomial
 fits. All subsequent identities are exact on the **fitted** charts.
 
-The lateral floor must lie beyond the entire bore, strictly inside the
-stock. Refuse flat end walls, unproved graph order or speed, bad attachments,
+A blind floor must lie beyond the entire bore, strictly inside the
+stock. For a through tool require distinct projection ends. Refuse flat end walls, unproved graph order or speed, bad attachments,
 missing overlap, unresolved turns, unmatched station coverage, unsupported
 edits, an unproved projection enclosure or basis identity, and insufficient clearance. A round requires the
 local height to point up. Do not ignore a later operation. No B-rep fallback.
@@ -26,7 +26,8 @@ local height to point up. Do not ignore a later operation. No B-rep fallback.
 ## How material is constructed
 
 Work in the right-handed cutting frame (projection, height, normal depth).
-At fixed projection, keep the full height behind the floor. In front, take
+At fixed projection, skip the backing for a through cut. For a blind cut
+keep the full height behind the floor. In front, take
 the product of the height intervals outside the lateral cut and the depth
 intervals outside the through bore. Partition the backing along the two
 height traces. Adjacent sections share rectangles or exact subrectangles.
@@ -122,7 +123,8 @@ contact rails of the upper round still need a separate analysis contract.
 
 Plan the clear top layer of thickness R and the four edge strips before
 solving for the basis. Each strip has width greater than 2R. The back
-strip ends at the floor. The front strip stops short of the through bore.
+strip ends at the blind floor. For a full-depth cut use the rear clear
+skirt on surviving material only. The front strip stops short of the through bore.
 For each horizontal coordinate let l or m be the square of the remaining
 fraction of its edge strip, one on the exterior and zero beyond the strip.
 For normalized top height t set

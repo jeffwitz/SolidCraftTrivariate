@@ -1,0 +1,104 @@
+{
+ "omitted": [],
+ "path": null,
+ "script": {
+  "commands": [
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "new_body",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "cylinder",
+      "base": [
+       0,
+       0,
+       0
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "radius": "50",
+      "height": "100",
+      "id": 1,
+      "suppressed": false,
+      "name": "F1"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "join",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "cylinder",
+      "base": [
+       0,
+       0,
+       100
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "radius": "25",
+      "height": "100",
+      "id": 2,
+      "suppressed": false,
+      "name": "F2"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "cut",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "cylinder",
+      "base": [
+       0,
+       0,
+       0
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "radius": "10",
+      "height": "200",
+      "id": 3,
+      "suppressed": false,
+      "name": "F3"
+     }
+    }
+   },
+   {
+    "command": "solid.fillet",
+    "params": {
+     "body": "Body1",
+     "edges": [
+      [
+       25,
+       0,
+       100
+      ]
+     ],
+     "tangent_chain": true,
+     "radius": "5 mm"
+    }
+   }
+  ]
+ }
+}

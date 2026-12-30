@@ -1,0 +1,139 @@
+{
+ "omitted": [],
+ "path": null,
+ "script": {
+  "commands": [
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "new_body",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "box",
+      "corner": [
+       -60,
+       0,
+       0
+      ],
+      "length": "60",
+      "width": "108",
+      "height": "12",
+      "id": 1,
+      "suppressed": false,
+      "name": "F1"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "join",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "cylinder",
+      "base": [
+       -60,
+       90,
+       0
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "radius": "18",
+      "height": "36",
+      "id": 2,
+      "suppressed": false,
+      "name": "F2"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "join",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "cylinder",
+      "base": [
+       0,
+       90,
+       0
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "radius": "18",
+      "height": "36",
+      "id": 3,
+      "suppressed": false,
+      "name": "F3"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "cut",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "cylinder",
+      "base": [
+       -60,
+       90,
+       0
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "radius": "9",
+      "height": "36",
+      "id": 4,
+      "suppressed": false,
+      "name": "F4"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "cut",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "cylinder",
+      "base": [
+       0,
+       90,
+       0
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "radius": "9",
+      "height": "36",
+      "id": 5,
+      "suppressed": false,
+      "name": "F5"
+     }
+    }
+   }
+  ]
+ }
+}

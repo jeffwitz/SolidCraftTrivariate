@@ -1,0 +1,162 @@
+{
+ "omitted": [],
+ "path": null,
+ "script": {
+  "commands": [
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "type": "sketch",
+      "plane": {
+       "type": "origin",
+       "name": "XY"
+      },
+      "sketch": {
+       "constraints": [],
+       "counters": {},
+       "curves": [
+        {
+         "a": 1,
+         "b": 2,
+         "construction": false,
+         "id": "l1",
+         "type": "line"
+        },
+        {
+         "a": 2,
+         "b": 3,
+         "construction": false,
+         "id": "l2",
+         "type": "arc",
+         "c": 5
+        },
+        {
+         "a": 3,
+         "b": 4,
+         "construction": false,
+         "id": "l3",
+         "type": "line"
+        },
+        {
+         "a": 4,
+         "b": 1,
+         "construction": false,
+         "id": "l4",
+         "type": "line"
+        }
+       ],
+       "points": [
+        {
+         "fixed": true,
+         "id": "origin",
+         "pos": [
+          0.0,
+          0.0
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p0",
+         "pos": [
+          0.0,
+          -25.0
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p1",
+         "pos": [
+          100.0,
+          -25.0
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p2",
+         "pos": [
+          125.0,
+          0.0
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p3",
+         "pos": [
+          0.0,
+          0.0
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "c1",
+         "pos": [
+          100.0,
+          0.0
+         ]
+        }
+       ]
+      },
+      "id": 1,
+      "suppressed": false,
+      "name": "F1"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "type": "extrude",
+      "operation": "new_body",
+      "body_names": [
+       "Body1"
+      ],
+      "param_names": [
+       "d1x"
+      ],
+      "sketch": 1,
+      "profiles": {
+       "type": "all"
+      },
+      "extent": {
+       "convention": "total_distance",
+       "direction": "positive",
+       "distance": "20"
+      },
+      "id": 2,
+      "suppressed": false,
+      "name": "F2"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "cut",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "cylinder",
+      "base": [
+       100,
+       0,
+       0
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "radius": "15",
+      "height": "20",
+      "id": 3,
+      "suppressed": false,
+      "name": "F3"
+     }
+    }
+   }
+  ]
+ }
+}

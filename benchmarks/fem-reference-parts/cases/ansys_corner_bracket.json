@@ -1,0 +1,77 @@
+{
+ "name": "ansys_corner_bracket",
+ "history": "ansys_corner_bracket",
+ "young": 206842.7,
+ "poisson": 0.27,
+ "sets": {
+  "PIN": [
+   "F3:side"
+  ],
+  "HOLE": [
+   "F4:side"
+  ]
+ },
+ "points": [
+  [
+   127,
+   -101.6,
+   0
+  ]
+ ],
+ "steps": [
+  {
+   "name": "LOAD",
+   "supports": [
+    {
+     "set": "PIN",
+     "values": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "loads": [
+    {
+     "set": "HOLE",
+     "force": [
+      0,
+      -598.6931,
+      0
+     ]
+    }
+   ]
+  }
+ ],
+ "iga": [
+  {
+   "spacing": 109.4339,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 36.478,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 54.717,
+   "resolve": "native_clamps"
+  },
+  {
+   "spacing": 54.717,
+   "resolve": "native_edges"
+  },
+  {
+   "spacing": 21.8868,
+   "resolve": "native_edges"
+  },
+  {
+   "spacing": 12.1593,
+   "resolve": "native_edges"
+  }
+ ],
+ "tet": [
+  15.6334,
+  9.9485,
+  6.4373
+ ]
+}

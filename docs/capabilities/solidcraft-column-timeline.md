@@ -194,3 +194,82 @@ names in 54 pairs of signed, scaled and translated timelines through
 axis permutations. A boss with a previous chamfer and a later finish
 must produce the original placed body and refuse ambiguous identities
 without writing to the input.
+
+## Rounded sketch radii
+
+An exported CCW arc can carry a centre and two incident points rounded
+separately by the authoring application. Use the actual indexed points.
+An arc with equal squared radii retains its controls and clock. Otherwise
+let `r` be the smaller endpoint radius and `R` the larger, relative to the
+saved centre O. Use `e = COLUMN_RELATIVE` (one millionth). Require positive
+radii, two distinct endpoints, and `R <= (1 + e) r`. There is no lower
+bound in millimetres. This is a local **input arc** budget. It does not
+certify a Boolean intersection, the intention of an unsolved constraint,
+a propagated offset or a stress result.
+
+### Entire-arc test
+
+The endpoints A and B stay fixed, including their links to other entities.
+Propose centres on the perpendicular bisector. With J the positive quarter turn,
+write `C = (A + B + s J(B - A)) / 2`. Project O to start the search, then
+try simple rational parameters near that projection. The choice of pole or
+its storage cost cannot admit the arc. On the candidate circle of radius
+rho about C require `|C - O| < rho`. A ray from O then meets the circle exactly
+once and increasing polar angle traces the specified CCW interval.
+
+Prove `R - e r <= |X - O| <= (1 + e) r` **for every X on that interval**.
+The endpoints and the two directions parallel and antiparallel to C − O
+that lie in the sweep exhaust the extrema. Oriented cross products select
+the extrema even on a major arc. Bound the radical term in
+`rho² + |C - O|² ± 2 rho |C - O|` by exact sign and squared comparisons.
+The lower limit uses an outward rational enclosure of R/r. Hence projection
+along the same ray differs by at most e r from either saved radius.
+The largest enclosure is returned in physical millimetres. An explicit
+absolute cap is an additional check. A nearly complete turn on a short
+chord can fail the interval test even when the endpoint difference passes.
+
+Use positive quadratic Bézier spans. Where needed, the last span of a repaired
+arc can use a projective clock with weights proportional to
+`1, lambda, lambda² (1 + t²)` for half-angle tangent t and
+`1/2 < lambda <= 1`. Every source interval remains present. In the column
+planner only, two forward tangents on the same loop with sine at most e
+at an arc join may continue along one side. This changes corner selection
+only. No point is welded, no knot is deleted and no C1 claim follows.
+The complete section, interface and closed-span quality checks still apply.
+
+### Reporting and exclusions
+
+`timeline_with_enclosure` returns the recipe and optional bound. The
+existing exact-only `timeline_recipe` refuses a correction. The placed
+and column exports, offline drivers and analysis adapter disclose the
+input limit separately from the contact record. Retain the original
+timeline, including the recorded centre. A terminal bevel already using
+a separate support bound cannot silently replace this one. Separate-axis
+paths still require exact sketch profiles. Missing rays, excessive
+discrepancy, uncertified sweeps, coefficient overflows, and failed
+orientation or cover checks remain refusals. The host review rule for
+displaced contacts is unchanged.
+
+### Reproduction
+
+Run `cargo test --locked --offline --release --test solidcraft_columns`.
+The seeded sector test exercises minor and major arcs and two transformed
+copies of every draw. It checks positions on the returned conics against
+both original radii and checks monotonicity independently. Rejection cases
+retain the input. The placed fixture covers the reopened export and a
+tighter absolute cap. For six design poses and 50 seeded dimensions, angles
+and offsets, use SolidCraft CLI and the independent OCCT utility from the
+[public replay](../../benchmarks/fem-reference-parts/README.md).
+
+```sh
+cargo build --locked --offline --release --example replay_native_history
+python3 tests/regressions/closed_arc_columns/rounded_profiles.py \
+    target/release/examples/replay_native_history /path/to/material
+```
+
+The independent quarter-turn construction uses the saved chords and
+the prescribed turn to construct a reference drawing through SolidCraft.
+Test both directed material differences against it and check the volume
+of the original drawing separately. Near-coincident Booleans on the raw
+STEP alone are inconclusive. The underlying full-interval proof is the
+radial bound above.

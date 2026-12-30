@@ -1,6 +1,7 @@
-//! Explicit, lossless intake for the optional layered-section operator.
+//! Explicit, checked intake for the optional layered-section operator.
 mod construct;
 mod frame;
+mod radii;
 pub use construct::{Construction, FinishRoute, Placement, Spatial};
 mod separated;
 use super::transverse_profile::decimals;
@@ -80,15 +81,22 @@ fn polygon(points: &[Point], ids: &[String]) -> Result<Json> {
 /// SolidCraft traverses a circular arc counterclockwise from a to b.
 /// Split only at quarter turns, preserving a single source entity and
 /// distinct knot intervals. With t = tan(sweep/2) the homogeneous weights
-/// are [1,1,1+t²]. The last weight starts the next span.
-fn arc(id: &str, center: Point, start: Point, end: Point) -> Result<Json> {
-    let delta = |p: &Point| [0, 1].map(|i| &p[i] - &center[i]);
-    let mut u = delta(&start);
-    let v = delta(&end);
-    let norm = |a: &Point| &a[0] * &a[0] + &a[1] * &a[1];
-    let r2 = norm(&u);
-    if u == v || r2.is_zero() || r2 != norm(&v) {
-        return Err("arc needs distinct endpoints at the same positive radius");
+/// are normally [1,1,1+t²]. A final clock λ gives [1,λ,λ²(1+t²)].
+/// The last weight starts the next span.
+fn arc(
+    id: &str,
+    center: Point,
+    start: Point,
+    end: Point,
+    envelope: &mut radii::Envelope,
+) -> Result<Json> {
+    let (center, clock) = envelope.reconcile(center, &start, &end)?;
+    use crate::exact::planar::{cross2, dot, sub};
+    let mut u = sub(&start, &center);
+    let v = sub(&end, &center);
+    let r2 = dot(&u, &u);
+    if r2 != dot(&v, &v) {
+        return Err("uncertified circular arc");
     }
     let mut scale = Q::one();
     let control = |p: &Point, w: &Q| {
@@ -102,13 +110,20 @@ fn arc(id: &str, center: Point, start: Point, end: Point) -> Result<Json> {
     let mut rows = vec![control(&u, &scale)];
     let mut knots = vec![num(0); 3];
     for k in 1..=4 {
-        let dot = &u[0] * &v[0] + &u[1] * &v[1];
-        let cross = &u[0] * &v[1] - &u[1] * &v[0];
+        let dot = dot(&u, &v);
+        let cross = cross2(&u, &v);
         let last = cross.is_positive() && !dot.is_negative();
         let normal = [-&u[1], u[0].clone()];
         let t = if last { cross / (&r2 + dot) } else { Q::one() };
         let pole = [0, 1].map(|i| &u[i] + &t * &normal[i]);
-        rows.push(control(&pole, &scale));
+        // A projective last-span clock is available for a bounded input.
+        // Exact arcs keep the original controls, knots and parameterisation.
+        if last && k % 2 == 0 && !clock.is_one() {
+            rows.push(control(&pole, &(&scale * &clock)));
+            scale *= clock.pow(2);
+        } else {
+            rows.push(control(&pole, &scale));
+        }
         scale *= Q::one() + &t * &t;
         u = if last { v.clone() } else { normal };
         rows.push(control(&u, &scale));
@@ -281,7 +296,12 @@ fn selected(profiles: &Json, sets: &[BTreeSet<String>]) -> Result<Vec<bool>> {
     }
     Ok(mask)
 }
-fn sketch(f: &Json, prefix: &str, profiles: &Json) -> Result<(Vec<Json>, Q, Vec<bool>)> {
+fn sketch(
+    f: &Json,
+    prefix: &str,
+    profiles: &Json,
+    envelope: &mut radii::Envelope,
+) -> Result<(Vec<Json>, Q, Vec<bool>)> {
     let plane = f.field("plane")?;
     let (base, z) = if plane.field("type")?.text()? == "offset" {
         plane.keys(&["type", "base", "distance"])?;
@@ -361,7 +381,7 @@ fn sketch(f: &Json, prefix: &str, profiles: &Json) -> Result<(Vec<Json>, Q, Vec<
                     let a = pts[i].clone();
                     let b = pts[(i + 1) % pts.len()].clone();
                     entities.push(if let Some(center) = arcs.remove(&i) {
-                        arc(key, center, a, b)?
+                        arc(key, center, a, b, envelope)?
                     } else {
                         entity(key, &[a, b], &[1, 1])?
                     });
@@ -382,6 +402,7 @@ fn profile(
     f: &Json,
     id: &str,
     sketches: &BTreeMap<u64, &Json>,
+    envelope: &mut radii::Envelope,
 ) -> Result<(Vec<Json>, Q, Q, Vec<bool>)> {
     let kind = f.field("type")?.text()?;
     let mut keys = vec![
@@ -461,6 +482,7 @@ fn profile(
                 sketches.get(&source).ok_or("missing active sketch")?,
                 &format!("{id}/sketch-{source}"),
                 profiles,
+                envelope,
             )?;
             selection = mask;
             (curves, z, literal(extent.field("distance")?)?)
@@ -486,6 +508,7 @@ pub(crate) struct Feature {
 }
 #[derive(Default)]
 struct Timeline<'a> {
+    envelope: radii::Envelope,
     sketches: BTreeMap<u64, &'a Json>,
     seen: BTreeSet<u64>,
     base: Option<(String, Json, Q)>,
@@ -536,7 +559,7 @@ impl<'a> Timeline<'a> {
             }
         }
         let source = crate::solidcraft_bridge::extrusion_fields(script, f)?;
-        let (curves, lo, hi, selected) = profile(&source, &id, &self.sketches)?;
+        let (curves, lo, hi, selected) = profile(&source, &id, &self.sketches, &mut self.envelope)?;
         if let Some(history) = self.ordered.as_mut() {
             let add = match (history.is_empty(), f.field("operation")?.text()?) {
                 (true, "new_body") | (false, "join") => true,
@@ -598,19 +621,49 @@ impl<'a> Timeline<'a> {
 /// Translate a complete export or its script. Diagnostics are accumulated
 /// before returning, with no partial recipe on refusal.
 pub fn timeline_recipe(input: &Json) -> std::result::Result<Json, String> {
+    let (recipe, bound) = timeline_with_enclosure(input)?;
+    if bound.is_some() {
+        return Err("rounded input needs a profile bound; use timeline_with_enclosure".into());
+    }
+    Ok(recipe)
+}
+
+/// Explicit translation for clients that can disclose the profile bound in mm.
+pub fn timeline_with_enclosure(input: &Json) -> std::result::Result<(Json, Option<Q>), String> {
     let timeline = read(input, false)?;
     let (id, outer, h) = timeline.base.unwrap();
-    Ok(object([
-        ("family", string("sketch_layers_v2")),
-        ("base_operation_id", string(id)),
-        ("height_mm", decimals(&h)?),
-        ("outer", outer),
-        ("operations", Json::Array(timeline.ops)),
-    ]))
+    Ok((
+        object([
+            ("family", string("sketch_layers_v2")),
+            ("base_operation_id", string(id)),
+            ("height_mm", decimals(&h)?),
+            ("outer", outer),
+            ("operations", Json::Array(timeline.ops)),
+        ]),
+        timeline.envelope.maximum,
+    ))
 }
 
 pub(crate) fn ordered(input: &Json) -> std::result::Result<Vec<Feature>, String> {
-    Ok(read(input, true)?.ordered.unwrap())
+    let (features, bound) = ordered_with_enclosure(input)?;
+    if bound.is_some() {
+        return Err("this operand needs an exact source profile".into());
+    }
+    Ok(features)
+}
+
+pub(crate) fn ordered_with_enclosure(
+    input: &Json,
+) -> std::result::Result<(Vec<Feature>, Option<Q>), String> {
+    let timeline = read(input, true)?;
+    Ok((timeline.ordered.unwrap(), timeline.envelope.maximum))
+}
+
+/// Repeat the exact, pre-partition intake for callers displaying a plan
+/// before consuming it. Inactive sketches cannot contribute to this limit.
+fn profile_limit(input: &Json) -> std::result::Result<Option<Q>, String> {
+    let (local, frame) = units::normalize(input)?;
+    Ok(ordered_with_enclosure(&local)?.1.map(|r| r * frame.unit))
 }
 fn read(input: &Json, ordered: bool) -> std::result::Result<Timeline<'_>, String> {
     let mut errors = vec![];

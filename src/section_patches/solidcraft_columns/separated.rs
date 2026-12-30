@@ -209,6 +209,9 @@ fn columns(history: &Json) -> Result<WideNurbsBody> {
     let (frame, local) = ColumnFrame::align(history)?;
     let (mut cell, contacts) =
         placed_cells_wide(&local, None).map_err(|_| "cannot certify separated subhistory")?;
+    if cell.profile_bound_mm.is_some() {
+        return Err("separated sweeps require exact profiles");
+    }
     if !contacts.is_empty() {
         return Err("separated sweeps require undisplaced contacts");
     }

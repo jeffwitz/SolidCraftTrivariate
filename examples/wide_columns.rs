@@ -44,6 +44,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     std::fs::write(format!("{stem}.step"), step)?;
     std::fs::write(format!("{stem}.body.json"), encoded)?;
     println!("generated quadrant clock {clock}");
+    if let Some(bound) = answer.profile_bound_mm {
+        println!("input profile bound {bound} mm");
+    }
     print!("{record}");
     println!(
         "{} parents, {} shared regions",

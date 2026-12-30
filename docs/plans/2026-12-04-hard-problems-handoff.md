@@ -1,5 +1,12 @@
 # General edge path: resumption guide
 
+30 December · Capability. [Certified sketch arcs](../capabilities/solidcraft-column-timeline.md#rounded-sketch-radii).
+Use `timeline_with_enclosure` for timeline consumers that disclose the
+profile error. The endpoint and sweep guards must pass before constructing
+the section. Keep this bound distinct from any later relocation of an
+intersection. The six public drawings for the partition work have no
+such arc endpoint errors. Test the importer on reopened rotated curves.
+
 30 December · Claim. [Public stress replay](../results/public-fem-replay/README.md).
 Run `make check-fem-reference-parts` to reconstruct the ledger from
 both archives. For a seam use both parent addresses, a common normal

@@ -97,3 +97,6 @@ fn seeded_translated_rotated_scaled_exports() {
         assert!((volume(&recipe) - expected).abs() < 1e-8 * expected);
     }
 }
+
+#[path = "solidcraft_columns/radii.rs"]
+mod radii;

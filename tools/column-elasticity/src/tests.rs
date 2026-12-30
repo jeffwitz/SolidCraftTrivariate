@@ -426,7 +426,11 @@ fn host_measures_load_conservation_and_clamp_identity() -> Result<()> {
             let size = dims.map(|x| x * scale);
             let mut body = stepped(size, rot, offset);
             label_caps(&mut body)?;
-            let v = host::Volumes { body, displaced: 0 };
+            let v = host::Volumes {
+                body,
+                displaced: 0,
+                profile_bound_mm: None,
+            };
             let before = v.body.to_json();
             let seat = v
                 .caps()?
@@ -474,7 +478,11 @@ fn host_measures_load_conservation_and_clamp_identity() -> Result<()> {
 fn host_fails_closed_before_solving() -> Result<()> {
     let mut body = stepped([2, 4, 3], false, 0);
     label_caps(&mut body)?;
-    let mut v = host::Volumes { body, displaced: 0 };
+    let mut v = host::Volumes {
+        body,
+        displaced: 0,
+        profile_bound_mm: None,
+    };
     let before = v.body.to_json();
     let load = BTreeSet::from([(1, true)]);
     assert!(v.prepare(4., BTreeSet::from([(2, true)]), false).is_err());
@@ -511,7 +519,11 @@ fn wall_loads_and_symmetries_use_only_exposed_segments() -> Result<()> {
             let mut body = stepped(size, rot, offset);
             label_caps(&mut body)?;
             let before = body.to_json();
-            let v = host::Volumes { body, displaced: 0 };
+            let v = host::Volumes {
+                body,
+                displaced: 0,
+                profile_bound_mm: None,
+            };
             let prep = v.prepare_surfaces(16. * scale as f64, BTreeSet::new(), false)?;
             let [a, b, c] = size.map(|x| x as f64);
             let mut bc = host::Conditions::default();
@@ -576,7 +588,11 @@ fn imposed_wall_motion_and_rigid_mode_refusal() -> Result<()> {
     use host::Surface;
     let mut body = stepped([2, 3, 1], false, 0);
     label_caps(&mut body)?;
-    let v = host::Volumes { body, displaced: 0 };
+    let v = host::Volumes {
+        body,
+        displaced: 0,
+        profile_bound_mm: None,
+    };
     let prep = || v.prepare_surfaces(10., BTreeSet::new(), false);
     let mut bc = host::Conditions::default();
     let m = prep()?;
@@ -644,7 +660,11 @@ fn grade_wall_ends_and_refuse_missing_restraint() -> Result<()> {
     let mut body = stepped([2, 4, 3], false, 0);
     label_caps(&mut body)?;
     let before = body.to_json();
-    let v = host::Volumes { body, displaced: 0 };
+    let v = host::Volumes {
+        body,
+        displaced: 0,
+        profile_bound_mm: None,
+    };
     let prepare = || v.prepare_surfaces(12., BTreeSet::new(), false);
     let p = prepare()?;
     let n = p.measures().walls.len();
@@ -681,6 +701,7 @@ fn wall_cuts_align_traces_without_splitting_a_parent() -> Result<()> {
         let mut v = host::Volumes {
             body: b,
             displaced: 0,
+            profile_bound_mm: None,
         };
         let t = ratio(i128::from(seed % 89 + 4), 97);
         let before = v.body().parents.len();

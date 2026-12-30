@@ -186,11 +186,11 @@ fn snapshot_timeline(params: &Value) -> Result<String, PluginError> {
 fn build_column_timeline() -> Result<String, PluginError> {
     use solidcraft_trivariate::{
         json::parse,
-        section_patches::{columns::layered_section, solidcraft_columns::timeline_recipe},
+        section_patches::{columns::layered_section, solidcraft_columns::timeline_with_enclosure},
     };
     let raw = commands::run("timeline.export_script", "{}")?;
     let export = parse(&raw).map_err(|e| invalid("timeline", e))?;
-    let recipe = timeline_recipe(&export).map_err(|e| invalid("timeline", e))?;
+    let (recipe, bound) = timeline_with_enclosure(&export).map_err(|e| invalid("timeline", e))?;
     let answer = layered_section(&recipe).map_err(|e| invalid("columns", e))?;
     let step = answer
         .body
@@ -203,6 +203,7 @@ fn build_column_timeline() -> Result<String, PluginError> {
     files::write_file(GRANT, "columns.step", step.as_bytes())?;
     Ok(json!({
         "recipe": "columns.recipe.json", "body": "columns.body.json", "step": "columns.step",
+        "profile_bound_mm":bound.map(|v| v.to_string()),
         "parents": answer.body.parents.len(), "host_verified": false, "analysis_admitted": false
     })
     .to_string())

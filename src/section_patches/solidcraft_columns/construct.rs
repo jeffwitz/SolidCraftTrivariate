@@ -168,11 +168,20 @@ impl Construction {
 
     pub fn from_operations(source: Json, finish: Option<FloorRound>) -> Result<Self> {
         match ColumnFrame::align(&source) {
-            Ok((frame, source)) => Ok(Self::Columns {
-                frame,
-                source,
-                finish,
-            }),
+            Ok((frame, source)) => {
+                if finish.as_ref().and_then(FloorRound::bevel_limit).is_some()
+                    && profile_limit(&source)
+                        .map_err(|_| "invalid source profile")?
+                        .is_some()
+                {
+                    return Err("unqualified composition of bounded supports");
+                }
+                Ok(Self::Columns {
+                    frame,
+                    source,
+                    finish,
+                })
+            }
             Err(frame::MIXED) => {
                 let limit = finish.as_ref().and_then(FloorRound::profile_limit);
                 let mut sharp = Self::Spatial(
@@ -213,11 +222,13 @@ impl Construction {
     /// displacement of an almost tangent intersection.
     pub fn description(&self) -> (&'static str, Option<String>) {
         match self {
-            Self::Columns { finish, .. } => (
+            Self::Columns { source, finish, .. } => (
                 "columns",
                 finish
                     .as_ref()
                     .and_then(FloorRound::bevel_limit)
+                    // Invalid intake fails at placement, before publication.
+                    .or_else(|| profile_limit(source).ok().flatten())
                     .map(|v| v.to_string()),
             ),
             Self::Spatial(p) => match &p.method {

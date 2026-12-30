@@ -1,0 +1,229 @@
+{
+  "omitted": [],
+  "path": null,
+  "script": {
+    "about": {
+      "design": "plate_17",
+      "format": "solidcraft/90",
+      "replay": "solidcraft-cli eval script.json (timeline.add steps need a build that reads this design format)",
+      "version": "0.63.0"
+    },
+    "commands": [
+      {
+        "command": "timeline.add",
+        "params": {
+          "feature": {
+            "id": 1,
+            "name": "F1",
+            "plane": {
+              "name": "XY",
+              "type": "origin"
+            },
+            "sketch": {
+              "constraints": [],
+              "counters": {},
+              "curves": [
+                {
+                  "a": 1,
+                  "b": 2,
+                  "construction": false,
+                  "id": "e0",
+                  "type": "line"
+                },
+                {
+                  "a": 2,
+                  "b": 3,
+                  "c": 9,
+                  "construction": false,
+                  "id": "e1",
+                  "type": "arc"
+                },
+                {
+                  "a": 3,
+                  "b": 4,
+                  "construction": false,
+                  "id": "e2",
+                  "type": "line"
+                },
+                {
+                  "a": 4,
+                  "b": 5,
+                  "c": 10,
+                  "construction": false,
+                  "id": "e3",
+                  "type": "arc"
+                },
+                {
+                  "a": 5,
+                  "b": 6,
+                  "construction": false,
+                  "id": "e4",
+                  "type": "line"
+                },
+                {
+                  "a": 6,
+                  "b": 7,
+                  "c": 11,
+                  "construction": false,
+                  "id": "e5",
+                  "type": "arc"
+                },
+                {
+                  "a": 7,
+                  "b": 8,
+                  "construction": false,
+                  "id": "e6",
+                  "type": "line"
+                },
+                {
+                  "a": 8,
+                  "b": 1,
+                  "c": 12,
+                  "construction": false,
+                  "id": "e7",
+                  "type": "arc"
+                }
+              ],
+              "points": [
+                {
+                  "fixed": true,
+                  "id": "origin",
+                  "pos": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                {
+                  "fixed": false,
+                  "id": "p1",
+                  "pos": [
+                    7.625219,
+                    14.044487
+                  ]
+                },
+                {
+                  "fixed": false,
+                  "id": "p2",
+                  "pos": [
+                    70.741333,
+                    33.341019
+                  ]
+                },
+                {
+                  "fixed": false,
+                  "id": "p3",
+                  "pos": [
+                    73.397065,
+                    38.335725
+                  ]
+                },
+                {
+                  "fixed": false,
+                  "id": "p4",
+                  "pos": [
+                    62.28694,
+                    74.675306
+                  ]
+                },
+                {
+                  "fixed": false,
+                  "id": "p5",
+                  "pos": [
+                    57.292235,
+                    77.331038
+                  ]
+                },
+                {
+                  "fixed": false,
+                  "id": "p6",
+                  "pos": [
+                    -5.823879,
+                    58.034506
+                  ]
+                },
+                {
+                  "fixed": false,
+                  "id": "p7",
+                  "pos": [
+                    -8.479612,
+                    53.0398
+                  ]
+                },
+                {
+                  "fixed": false,
+                  "id": "p8",
+                  "pos": [
+                    2.630513,
+                    16.700219
+                  ]
+                },
+                {
+                  "fixed": false,
+                  "id": "p9",
+                  "pos": [
+                    69.571846,
+                    37.166238
+                  ]
+                },
+                {
+                  "fixed": false,
+                  "id": "p10",
+                  "pos": [
+                    58.461721,
+                    73.505819
+                  ]
+                },
+                {
+                  "fixed": false,
+                  "id": "p11",
+                  "pos": [
+                    -4.654393,
+                    54.209287
+                  ]
+                },
+                {
+                  "fixed": false,
+                  "id": "p12",
+                  "pos": [
+                    6.455732,
+                    17.869706
+                  ]
+                }
+              ]
+            },
+            "suppressed": false,
+            "type": "sketch"
+          }
+        }
+      },
+      {
+        "command": "timeline.add",
+        "params": {
+          "feature": {
+            "body_names": [
+              "Body1"
+            ],
+            "extent": {
+              "convention": "total_distance",
+              "direction": "positive",
+              "distance": "9"
+            },
+            "id": 2,
+            "name": "F2",
+            "operation": "new_body",
+            "param_names": [
+              "height"
+            ],
+            "profiles": {
+              "type": "all"
+            },
+            "sketch": 1,
+            "suppressed": false,
+            "type": "extrude"
+          }
+        }
+      }
+    ]
+  },
+  "steps": 2
+}

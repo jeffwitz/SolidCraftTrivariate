@@ -19,6 +19,8 @@ type Result<T> = std::result::Result<T, String>;
 pub struct LayeredSection<C = i64> {
     /// All generated circular quadrants use the reflected half-angle clock.
     pub reflected_clock: bool,
+    /// Full repaired sketch-arc enclosure, independent of Boolean contacts.
+    pub profile_bound_mm: Option<Q>,
     pub body: TensorBody<C>,
     /// One physical-height P1 report per occupied planar cell.
     pub reports: Vec<quality::Report>,
@@ -142,8 +144,12 @@ pub fn material_cells(
     export: &Json,
     relative: bool,
 ) -> Result<(LayeredSection, Vec<TranslationCertificate>)> {
-    let features = crate::section_patches::solidcraft_columns::ordered(export)?;
-    overlay::arrangement::ordered::build(features, relative, false, false, None)
+    let (features, bound) =
+        crate::section_patches::solidcraft_columns::ordered_with_enclosure(export)?;
+    let (mut result, corrections) =
+        overlay::arrangement::ordered::build(features, relative, false, false, None)?;
+    result.profile_bound_mm = bound;
+    Ok((result, corrections))
 }
 
 pub use overlay::arrangement::ordered::Contact;
@@ -191,7 +197,12 @@ pub(crate) fn place_edited<C: Coefficient + Copy>(
     }
     let (input, frame) = crate::section_patches::solidcraft_columns::units::normalize(export)?;
     let mut run = |reverse_clock: bool, coalesce: bool| {
-        let mut features = crate::section_patches::solidcraft_columns::ordered(&input)?;
+        let (mut features, bound) =
+            crate::section_patches::solidcraft_columns::ordered_with_enclosure(&input)?;
+        let profile_bound_mm = bound.map(|x| x * &frame.unit);
+        if matches!((&profile_bound_mm, &cap), (Some(b),Some(c)) if b>c) {
+            return Err("sketch arc enclosure exceeds absolute cap".into());
+        }
         edit(&mut features, &frame)?;
         let limit = cap.as_ref().map(|x| (x / &frame.unit).pow(2));
         let mut contacts = vec![];
@@ -203,6 +214,7 @@ pub(crate) fn place_edited<C: Coefficient + Copy>(
             retry.then_some((limit.as_ref(), &mut contacts)),
         )?;
         body.reflected_clock = reverse_clock;
+        body.profile_bound_mm = profile_bound_mm;
         physical(body, contacts, &frame, cap.clone())
     };
     if !retry {
@@ -287,6 +299,7 @@ fn assemble_columns<C: Coefficient + Copy>(
         reports: vec![],
         shared_regions: 0,
         reflected_clock: false,
+        profile_bound_mm: None,
     };
     let mut walls = BTreeMap::new();
     for (i, column) in columns.into_iter().enumerate() {

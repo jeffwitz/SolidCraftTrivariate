@@ -3,6 +3,8 @@
 import argparse
 import csv
 import gzip
+import subprocess
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -28,6 +30,8 @@ GUIDE = """# Public spline examples
 3. In the IGA-enabled FieldCraft fork, open the .fc, select the desired
    study step and solve. The original source is embedded. The saved studies
    contain the conditions and a uniform IGA setting, without cached results.
+   The paired studies under edits/ use geometry.open in keep mode, with the
+   revised drawing embedded and the same model, loads, supports and grid.
    For another revision reopen the design with the keep option and verify
    named sets and units before solving. The STEP is for the FEM comparison.
 4. abaqus_lug is the full drawing. abaqus_lug_half has the study. Its two
@@ -36,6 +40,18 @@ GUIDE = """# Public spline examples
    were chosen for the benchmark. See the review and the original notes.
    Local stresses on the default grids are not qualified for sizing.
 """
+
+
+def manifest(archive):
+    from hashlib import sha256
+
+    with ZipFile(archive) as files:
+        names = files.namelist()
+        if len(set(names)) != len(names):
+            raise ValueError("duplicate files in archive")
+        lines = [f"{sha256(files.read(n)).hexdigest()}  {n}\n" for n in sorted(names)]
+    with archive.with_suffix(".sha256").open("x", encoding="utf-8") as f:
+        f.writelines(lines)
 
 
 def zipfolder(folder, archive):
@@ -52,6 +68,7 @@ def zipfolder(folder, archive):
     with ZipFile(archive) as z:
         if z.testzip() is not None or len(z.namelist()) != len(set(z.namelist())):
             raise ValueError("damaged archive")
+    manifest(archive)
 
 
 def native(source, kind, folder, audit):
@@ -74,7 +91,33 @@ def native(source, kind, folder, audit):
     )
 
 
-def bundle(drawings, run, root):
+def update(engine, original, edit, source, case):
+    drawing = edit / (source + "-edited.sc")
+    dest = edit / (original.stem + "-edited.fc")
+    result = subprocess.run(
+        [engine, "--update", original, drawing.name, dest.name],
+        text=True,
+        cwd=edit,
+        capture_output=True,
+        timeout=600,
+        check=True,
+    )
+    status = json.loads(result.stdout)
+    if (
+        status["model"] != "kept"
+        or not status["related"]
+        or any(status.get(k) for k in ("mismatched", "renamed", "warnings", "errors"))
+        or any(status["stale"].values())
+    ):
+        raise ValueError(f"{source}: inspect updated study: {status}")
+    study(dest, drawing, case)
+    with ZipFile(original) as a, ZipFile(dest) as b:
+        if json.loads(a.read("model.json")) != json.loads(b.read("model.json")):
+            raise ValueError("the saved study changed during geometry update")
+    dump(edit / "transfer.json", status)
+
+
+def bundle(drawings, run, root, engine):
     cases = {read(p)["history"]: read(p) for p in case_files([])}
     table = []
     for name in read(HERE / "designs.json"):
@@ -100,6 +143,7 @@ def bundle(drawings, run, root):
             fc = folder / (case["name"] + ".fc")
             study(fc, drawing, case)
             paired = fc.name
+            update(engine, fc, edit, name, case)
             for file in (
                 fc,
                 folder / (case["name"] + ".step"),
@@ -133,9 +177,15 @@ if __name__ == "__main__":
     opt.add_argument("drawings", type=Path)
     opt.add_argument("run", type=Path)
     opt.add_argument("archive", type=Path)
+    opt.add_argument("--engine", type=Path, required=True)
     args = opt.parse_args()
     with tempfile.TemporaryDirectory(dir=args.archive.parent) as tmp:
         folder = Path(tmp)
-        rows = bundle(args.drawings, args.run, folder)
+        rows = bundle(
+            args.drawings.resolve(),
+            args.run.resolve(),
+            folder.resolve(),
+            args.engine.resolve(),
+        )
         zipfolder(folder, args.archive)
         print(len(rows), "designs,", sum(bool(r["fc"]) for r in rows), "studies")

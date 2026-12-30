@@ -16,7 +16,7 @@ from records import dump, study
 from summarise import index, write_csv
 
 
-def comparison(case, result, baseline):
+def comparison(case, result, baseline, volume, edited):
     target = min(
         grid["spacing"] for grid in case["iga"] if grid["resolve"] == "native_uniform"
     )
@@ -36,14 +36,34 @@ def comparison(case, result, baseline):
         datum = baseline[case["name"], name, "IGA", "uniform", target]
         work = data["strain_energy"]
         travel = data["max_displacement"]["value"]
+        force = data["applied_total"]
+        reaction = [-x for x in data["reaction_total"]]
+        if (
+            not math.isclose(data["volume"], volume, rel_tol=1e-6)
+            or not (
+                0 < work < math.inf and 0 < travel < math.inf and data["unknowns"] > 0
+            )
+            or math.dist(force, reaction) > 1e-6 * max(1.0, math.hypot(*force))
+        ):
+            raise ValueError(
+                f"{name}: inconsistent volume, work, displacement or force balance"
+            )
         match = (
-            data["unknowns"] == int(datum["unknowns"])
-            and math.isclose(work, float(datum["strain_energy_mJ"]), rel_tol=1e-5)
-            and math.isclose(travel, float(datum["max_displacement_mm"]), rel_tol=1e-5)
+            None
+            if edited
+            else (
+                data["unknowns"] == int(datum["unknowns"])
+                and math.isclose(work, float(datum["strain_energy_mJ"]), rel_tol=1e-5)
+                and math.isclose(
+                    travel, float(datum["max_displacement_mm"]), rel_tol=1e-5
+                )
+            )
         )
         yield dict(
             case=case["name"],
             step=name,
+            edited=edited,
+            volume_mm3=data["volume"],
             size_mm=target,
             unknowns=data["unknowns"],
             strain_energy_mJ=work,
@@ -52,13 +72,18 @@ def comparison(case, result, baseline):
         )
 
 
-def dispatch(tool, case, files, dest):
+def dispatch(tool, case, files, dest, edited):
     stem = case["history"]
-    fc = case["name"] + ".fc"
-    content = files.read(stem + "/" + fc)
+    prefix = ("edits/" if edited else "") + stem + "/"
+    suffix = "-edited" if edited else ""
+    fc = case["name"] + suffix + ".fc"
+    content = files.read(prefix + fc)
+    volume = json.loads(files.read(prefix + "native/verification.json"))["comparison"][
+        "native"
+    ]
     with tempfile.TemporaryDirectory(dir=dest) as tmp:
-        drawing = Path(tmp) / (stem + ".sc")
-        drawing.write_bytes(files.read(stem + "/" + drawing.name))
+        drawing = Path(tmp) / (stem + suffix + ".sc")
+        drawing.write_bytes(files.read(prefix + drawing.name))
         study(BytesIO(content), drawing, case)
     with tempfile.TemporaryDirectory(dir=dest) as tmp:
         path = Path(tmp) / fc
@@ -79,7 +104,12 @@ def dispatch(tool, case, files, dest):
         )
         if result.returncode:
             raise RuntimeError(result.stderr[-1200:])
-        return dict(study=sha(path), tool=sha(tool), reply=json.loads(result.stdout))
+        return dict(
+            volume=volume,
+            study=sha(path),
+            tool=sha(tool),
+            reply=json.loads(result.stdout),
+        )
 
 
 def main():
@@ -99,13 +129,30 @@ def main():
             guard(args.out, args.reserve_gib)
             case = read(path)
             try:
-                raw = dispatch(args.tool.resolve(), case, z, args.out)
-                dump(args.out / (path.stem + ".json"), raw)
-                values = list(comparison(case, raw["reply"], baseline))
-                summary.extend(values)
-                print(path.stem, [r["matches"] for r in values], flush=True)
-                if not all(r["matches"] for r in values):
-                    failed.append(path.stem)
+                volumes = []
+                for edited in (False, True):
+                    guard(args.out, args.reserve_gib)
+                    raw = dispatch(args.tool.resolve(), case, z, args.out, edited)
+                    dump(
+                        args.out
+                        / (path.stem + ("-edited" if edited else "") + ".json"),
+                        raw,
+                    )
+                    values = list(
+                        comparison(case, raw["reply"], baseline, raw["volume"], edited)
+                    )
+                    volumes.append(raw["volume"])
+                    summary.extend(values)
+                    print(
+                        path.stem,
+                        "edited" if edited else "original",
+                        [r["matches"] for r in values],
+                        flush=True,
+                    )
+                    if any(r["matches"] is False for r in values):
+                        failed.append(path.stem)
+                if math.isclose(*volumes, rel_tol=1e-9):
+                    raise ValueError("the revised geometry was not exercised")
             except Exception as e:
                 dump(args.out / (path.stem + ".failure.json"), dict(reason=repr(e)))
                 print(path.stem, repr(e), flush=True)

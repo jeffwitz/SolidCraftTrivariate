@@ -1,0 +1,22 @@
+{
+  "analytic": {
+    "count_above": 18,
+    "limit_MPa": 0.01,
+    "maximum_MPa": 0.20316767119712154,
+    "status": "failed"
+  },
+  "host_selected": {
+    "count": 54,
+    "different_parents": 24,
+    "max_component_MPa": 2.842170943040401e-14,
+    "max_displacement_mm": 1.734723475976807e-18,
+    "max_principal_MPa": 8.526512829121202e-14,
+    "status": "passed"
+  },
+  "stored": {
+    "count_above": 20,
+    "limit_MPa": 0.01,
+    "maximum_MPa": 0.23847636725706423,
+    "status": "failed"
+  }
+}

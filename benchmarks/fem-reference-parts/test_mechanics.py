@@ -20,6 +20,24 @@ class Checks(unittest.TestCase):
         np.testing.assert_allclose(principal(s), [40, 12])
         np.testing.assert_allclose(traction(s, [0, 90]), [40, 12])
 
+    def test_probe_sides(self):
+        from paired import compare_rows
+
+        p = dict(at=[0] * 3, stress=[0] * 6, displacement=[0] * 3, parent=7)
+        q = dict(p, stress=[1] + [0] * 5, parent=8)
+        row = compare_rows([p], [q], require_address=False)
+        self.assertEqual(row["mismatched_stress"], 1)
+        self.assertEqual(row["different_parents"], 1)
+        with self.assertRaises(ValueError):
+            compare_rows([p], [q], require_address=True)
+        for changed in (
+            dict(q, parent=p["parent"]),
+            dict(q, displacement=[1, 0, 0]),
+            dict(q, at=[0, 1, 0]),
+        ):
+            with self.assertRaises(ValueError):
+                compare_rows([p], [changed], require_address=False)
+
     def test_pressure(self):
         t = tensor([[-50, -50, -50, 0, 0, 0]])
         self.assertAlmostEqual(float(vm(t)[0]), 0.0)
@@ -34,6 +52,14 @@ class Checks(unittest.TestCase):
         np.testing.assert_array_equal(pair[0]["displacement"], [0, 0, 1])
         q["at"] = [1, 0, 0]
         self.assertRaises(ValueError, superpose, [a, b])
+
+    def test_host_comparison_does_not_drop_a_component(self):
+        from host_probes import matching
+
+        self.assertAlmostEqual(matching([1.0, 0.0], [1.0, 1.0e-9]), 1.0e-9)
+        for v in ([1.0, 0.001], [1.0, float("nan")], [1.0]):
+            with self.assertRaises(ValueError):
+                matching([1.0, 0.0], v)
 
     def test_one_sided(self):
         angles = [STATION + s * h for h in (0.1, 0.01, 0.001) for s in (-1, 1)]

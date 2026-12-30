@@ -16,6 +16,11 @@ five MAMBO designs are simplified. Loads for those designs and for the
 HexMe bridge are benchmark choices. Only the exact case definitions in
 `cases/` should be used to compare results.
 
+The [measurement report](../../docs/results/public-fem-replay/README.md)
+discusses the stress discontinuity separately from the work comparison.
+Download [drawings and studies](../../docs/results/public-fem-replay/drawings.zip)
+or the [compact observations](../../docs/results/public-fem-replay/observations.zip).
+
 ## Quick check
 
 From the repository root with Python 3.11 or newer, run
@@ -27,7 +32,12 @@ make check-fem-reference-parts
 This regenerates the JSON from the supplied builders in a new directory,
 checks the grid and probe counts, and tests failures including duplicate
 settings, changed labels and artifacts, nonfinite stresses and insufficient
-disk space. The same test is discovered by the repository Python suite.
+disk space. It also opens the two revisions in each delivered pair as
+archives, checks the trivariate hashes and reads each saved model with
+its embedded CAD. It rejects a changed component, surface, sign, force
+or units even if the group counts still agree. The T2 integration target
+and the Python suite both run this check. It rebuilds the summary from
+the archived observations and compares every published ledger entry.
 It cannot validate stress accuracy.
 
 ## Complete replay
@@ -37,7 +47,9 @@ Use Linux with a normal Rust development environment for the
 toolchain and system prerequisites. Use a full checkout of each repo.
 The builder exports two pinned Git trees into private staging folders,
 copies only the benchmark programs, compiles in release mode and discards
-its own build tree. Neither checkout is changed. The host command engine
+its own build tree. It first saves the production driver. It then builds
+a second driver adding only logging for [the host inverse](../../docs/results/public-fem-replay/host-parent.md)
+in that temporary tree. Neither checkout is changed. The host command engine
 runs headless. No window and no installed plugin are required.
 
 The tested local tools were SolidCraft CLI 0.63.0 on PATH and system OCCT
@@ -66,11 +78,41 @@ quota. Rust uses three build jobs. Numerical studies run one at a time.
 Tetrahedral meshes above 700,000 displacement unknowns get a recorded
 skip. The FieldCraft budget is unchanged. No total wall time is assumed.
 
+## Shorter check using the saved studies and Solve
+
+For a candidate revision, build the test tools and run the ten saved steps
+on the original and revised drawings in fresh directories. This is separate from the historical
+two-solver comparison. No Code_Aster, Gmsh or GUI is required here. The
+compiler, OCCT and two full checkouts are still needed to build the tools.
+
+```sh
+cd benchmarks/fem-reference-parts
+FC="$HOME/Code/fieldcraft"
+W="$HOME/fem-candidate-1"
+python3 build_tools.py "$FC" "$W/tools" \
+  --kernel-revision "$(git rev-parse HEAD)" --host-revision "$(git -C "$FC" rev-parse HEAD)"
+python3 saved_studies.py "$W/tools/fieldcraft_case" \
+  ../../docs/results/public-fem-replay/drawings.zip "$W/saved"
+```
+
+After the geometry update, the archive carries a second .fc for each
+study with an identical model and another embedded CAD revision.
+The check sends only `file.open` and `solve.run` to FieldCraft in a folder
+with a single .fc. It checks the stored method and grid, the unknown count
+and the work and maximum displacement against the submitted uniform row
+(relative limit 1e-5 for rounded output). The edited studies have no FEM
+comparison. Instead check the change of volume, positive work and travel,
+the saved method, and balance between applied and reaction resultants. A changed field or solver requires
+review. To check fewer drawings append one or more case stems to the second
+command. The full replay exercises this dispatcher in addition to
+`solve.static.iga` on all grid settings.
+
 ## Outputs and restart
 
 * `drawings.zip` contains ten editable SolidCraft timelines, including
   the full and half lug, one tested edit per drawing, companion files,
-  and nine portable FieldCraft studies with an embedded design. See
+  and nine pairs of portable FieldCraft studies with their own embedded
+  drawings. See
   `dimensions.csv`. The unprobed and probed FEM jobs use a common STEP.
 * `drawings/` contains construction and material checks before and after
   editing. The .sc file is the CAD source. The trivariate analysis model
@@ -93,10 +135,29 @@ skip. The FieldCraft budget is unchanged. No total wall time is assumed.
   the actual field knots, without access to measured stresses. Its output
   is checked against an independent meridian selection. No grading rule
   from this experiment has been enabled in production.
+* `paired` contains both derivative checks under identical parent
+  addressing. Stress comparisons by physical coordinate alone can use
+  opposite sides of an interface. The coordinate-only outcome remains
+  in `stress/address-check.json`.
+* `stored` records the [literal-coordinate check](../../docs/results/public-fem-replay/probe-precision.md).
+  Both coordinate-only checks failed in the archived replay. The full
+  recipe preserves their verdicts and continues to `host`. Standalone
+  `stored_points.py` stops after recording failures. The additional
+  [host-selected check](../../docs/results/public-fem-replay/host-parent.md)
+  uses each logged parent and parameters directly. A changed original
+  response, unknown count, STEP, or mismatched one-sided read stops the
+  full replay. Completing the replay never means the local stress goals
+  passed. See `host/checks.json` and the separate profile tables.
 * `diagnostics` is separate. Seven unloaded histories test the
   constructor, including two material-equivalent histories with different
   hidden endpoints. A refusal is retained. An unexplained failure of an
   oracle is an error.
+* `saved` contains the results on the transported studies and
+  `observations.zip` collects the compact receipts, samples and tables.
+  `sha256.json` inventories its contents. Both zip files have sibling
+  SHA-256 manifests. The lightweight test reconstructs the complete
+  observation ledger from those archives and compares the published tables. Large meshes and the build cache
+  are intentionally absent.
 
 A failed stage is kept in a hidden directory with `failure.json` and its
 log. A published stage is never overwritten. Run the individual commands

@@ -121,6 +121,25 @@ fn prepare(s: &mut Session, case: &Value, path: &Path) -> Result<(), Error> {
 
 fn main() -> Result<(), Error> {
     let mut a: Vec<_> = std::env::args().skip(1).collect();
+    if let [option, from, drawing, to] = a.as_slice() {
+        if option == "--update" {
+            if Path::new(to).exists()
+                || Path::new(from).extension().is_none_or(|s| s != "fc")
+                || Path::new(drawing).extension().is_none_or(|s| s != "sc")
+                || Path::new(to).extension().is_none_or(|s| s != "fc")
+            {
+                return Err("expected --update EXISTING.fc REVISED.sc NEW.fc".into());
+            }
+            let mut s = open(Path::new(from), &Value::Null)?;
+            let info = s.execute("geometry.open", &json!({"path":drawing,"model":"keep"}))?;
+            s.execute(
+                "file.save_as",
+                &json!({"path":to,"geometry":"embed","results":false}),
+            )?;
+            println!("{info}");
+            return Ok(());
+        }
+    }
     if let [option, path] = a.as_slice() {
         if option == "--study" && Path::new(path).extension().is_some_and(|s| s == "fc") {
             // Dispatch exactly as Solve does. No overrides from the external test case.

@@ -91,12 +91,20 @@ def build(work, opts):
     ]
     if opts.offline:
         args.append("--offline")
+    trace_args = args.copy()
     for name in [ENGINE, *EXAMPLES]:
         args.extend(["--example", name])
     subprocess.run(args, cwd=host, env=env, check=True)
     for name in [ENGINE, *EXAMPLES]:
         shutil.copy2(target / "release/examples" / name, opts.out / name)
     occt(opts.cxx, opts.headers, opts.out / "material")
+
+    # Keep the original program unchanged. Only the pinned research pair
+    # requires the separate observation driver, never a current candidate.
+    if (opts.kernel_revision, opts.host_revision) == (KERNEL, HOST):
+        from host_trace import build_trace
+
+        build_trace(host, trace_args, env, opts.out)
 
 
 def main():

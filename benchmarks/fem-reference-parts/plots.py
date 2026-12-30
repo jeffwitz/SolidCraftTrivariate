@@ -430,6 +430,126 @@ def history(stress, out, fr):
     plt.close(fig)
 
 
+def ray_errors(ref, data):
+    from stress import vm, rotate
+
+    samples = ref["inspection"]
+    count = len(samples)
+    target = tensor([s["stress"] for s in samples])
+    delta = []
+    for i, phi in enumerate(data["azimuths"]):
+        pts = data["inside"][i * count : (i + 1) * count]
+        actual = rotate(tensor([r["stress"] for r in pts]), phi)
+        delta.append(abs(vm(actual) - vm(target)))
+    worst = np.max(delta, axis=0) * 100 / principal(tensor(ref["stress"])).max()
+    field = {
+        (w["station"], w["h"], w["ray"]): v for w, v in zip(samples, worst, strict=True)
+    }
+    return np.array(
+        [
+            [field[station, h, ray] for ray in range(-75, 76, 25)]
+            for station in (0, STATION, 90)
+            for h in (5 * 0.01, 5 * 0.001, 5 * 0.0001, 5 * 0.00001)
+        ]
+    )
+
+
+def ray_figure(raw, out, fr):
+    from matplotlib.colors import LinearSegmentedColormap
+
+    ref = read(raw / "axis/axis-64-q6.json")[0]
+    fields = [
+        read(raw / "native-diagnostic/original-5.json"),
+        read(raw / "knots/original-5-boundary-3-endpoints.json"),
+    ]
+    names = (
+        ["Grille initiale", "Nœuds ajoutés"] if fr else ["Original grid", "Extra knots"]
+    )
+    fig, axes = plt.subplots(1, 2, figsize=(14, 9))
+    fig.subplots_adjust(left=0.18, right=0.965, bottom=0.16, top=0.73, wspace=0.12)
+    title(
+        fig,
+        "Dans la matière, au voisinage du congé"
+        if fr
+        else "Just inside the material near the fillet",
+        "Écart absolu de von Mises en % du pic principal de référence. Le maximum des trois azimuts est retenu pour chaque sonde."
+        if fr
+        else "Absolute von Mises error as a percentage of the reference principal peak. Each probe shows the largest error over three azimuths.",
+    )
+    low = LinearSegmentedColormap.from_list("low", ["#ecf6f7", "#9fd7d0"])
+    high = LinearSegmentedColormap.from_list("high", ["#ffe5c4", "#912716"])
+    labels = ["0°", "36,87°" if fr else "36.87°", "90°"]
+    distances = ["50", "5", "0,5" if fr else "0.5", "0,05" if fr else "0.05"]
+    for k, (ax, run) in enumerate(zip(axes, fields, strict=True)):
+        a = ray_errors(ref, run)
+        colors = np.where((a <= 5)[..., None], low(a / 5), high((a - 5) / 25))
+        ax.imshow(colors, aspect="auto", interpolation="nearest")
+        ax.set_xticks(range(7), [f"{i:+d}°" if i else "0°" for i in range(-75, 76, 25)])
+        ax.set_yticks(range(12), distances * 3 if k == 0 else [""] * 12)
+        ax.tick_params(length=0, pad=8, colors=INK, labeltop=True, labelbottom=False)
+        ax.spines[:].set_visible(False)
+        for pos in [3.5, 7.5]:
+            ax.axhline(pos, color="white", linewidth=5)
+        for (i, col), value in np.ndenumerate(a):
+            val = f"{value:.2f}"
+            ax.text(
+                col,
+                i,
+                val.replace(".", ",") if fr else val,
+                fontsize=10,
+                color=("white" if value > 18 else INK),
+                ha="center",
+                va="center",
+            )
+        ax.set_title(
+            names[k]
+            + "   ·   "
+            + (f"{run['free']:,}".replace(",", " ") if fr else f"{run['free']:,}"),
+            pad=42,
+            color=INK,
+            weight="bold",
+            size=14,
+        )
+    for i, t in enumerate(labels):
+        axes[0].text(
+            -1.6,
+            1.5 + 4 * i,
+            t,
+            va="center",
+            ha="right",
+            color=BLUE,
+            weight="bold",
+            size=12,
+        )
+    fig.text(
+        0.05,
+        0.775,
+        "Site      Dist. (µm)",
+        color=GRAY,
+        size=11,
+    )
+    fig.text(
+        0.05,
+        0.093,
+        "Les colonnes indiquent l’angle par rapport à la normale intérieure. Les lignes donnent la distance au départ. La couleur change à 5 %."
+        if fr
+        else "Columns show directions from the inward normal. Rows show distance from the starting point. Colours change at the 5% threshold.",
+        color=GRAY,
+        size=11,
+    )
+    fig.text(
+        0.05,
+        0.048,
+        "Échantillonnage direct des trois secteurs dans le plan méridien. Les parois droites sont contrôlées séparément dans le rapport."
+        if fr
+        else "Direct probes in the three sectors of a meridian. The adjoining straight walls are checked separately in the report.",
+        color=GRAY,
+        size=11,
+    )
+    fig.savefig(out / "interior.png", dpi=154)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     opt = argparse.ArgumentParser(description=__doc__)
     opt.add_argument("raw", type=Path)
@@ -442,3 +562,4 @@ if __name__ == "__main__":
     shoulder_figure(args.raw, args.tables, args.out, args.fr)
     convergence(args.tables, args.out, args.fr)
     history(args.stress, args.out, args.fr)
+    ray_figure(args.raw, args.out, args.fr)

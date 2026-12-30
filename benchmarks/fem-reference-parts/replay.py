@@ -19,7 +19,9 @@ def command(path, *args):
     )
 
 
-def numerical(raw, drawing, binary, reserve):
+def numerical(raw, drawing, tools, reserve, run_dir):
+    binary = tools / "probe_field"
+
     def run(script, *args):
         guard(raw, reserve)
         command(script, *args)
@@ -43,6 +45,16 @@ def numerical(raw, drawing, binary, reserve):
             depth,
             *arguments,
         )
+    run(
+        "stored_points.py",
+        binary,
+        body,
+        raw,
+        run_dir / "calculix_stepped_shaft/iga/records.jsonl",
+        "--record-failures",
+    )
+    run("host_probes.py", tools, body, raw, run_dir / "calculix_stepped_shaft/iga")
+    run("paired.py", binary, raw / "knots", raw / "paired")
     run("stress.py", raw, body, raw / "stress")
 
 
@@ -50,6 +62,12 @@ def tools_ready(tools):
     stamp = read(tools / "tools.json")
     if stamp["kernel"] != KERNEL or stamp["host"] != HOST:
         raise ValueError("tool revisions differ from the frozen pair")
+    trace = read(tools / "trace.json")
+    if (
+        trace["executable"] != sha(tools / "fieldcraft_trace")
+        or trace["reference"] != stamp["binaries"][ENGINE]
+    ):
+        raise ValueError("trace driver does not match the paired tool")
     for name in [ENGINE, *EXAMPLES, "material"]:
         if sha(tools / name) != stamp["binaries"][name]:
             raise ValueError(f"{name} changed")
@@ -144,11 +162,22 @@ def main():
     command(
         "diagnostics.py", tools, root / "diagnostics", "--reserve-gib", args.reserve_gib
     )
-    command("pack.py", drawing, run, root / "drawings.zip")
+    command("pack.py", drawing, run, root / "drawings.zip", "--engine", tools / ENGINE)
+    command(
+        "saved_studies.py",
+        tools / ENGINE,
+        root / "drawings.zip",
+        root / "saved",
+        "--reserve-gib",
+        args.reserve_gib,
+    )
     command("summarise.py", run, output)
     command("observations.py", run, output)
-    numerical(root, drawing, tools / "probe_field", args.reserve_gib)
+    numerical(root, drawing, tools, args.reserve_gib, run)
     command("plots.py", root, output, root / "stress", root / "figures")
+    command("evidence.py", root, "--tools", tools)
+    gates = read(root / "host/checks.json")
+    print("Probe comparison (failures are retained)", gates)
     print("Replay complete", root)
 
 

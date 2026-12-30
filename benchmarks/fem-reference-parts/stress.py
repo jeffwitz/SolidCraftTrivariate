@@ -285,13 +285,11 @@ def check_transfer(raw, geom, base):
     for key in ["knots", "degrees", "free", "spans", "angles"]:
         if a[key] != b[key]:
             raise ValueError("the boundary rule changes the final field space")
-    for k in ("stress", "displacement"):
-        x, y = [
-            np.array([p[k] for p in r["points"] + r["inside"] + r["direct"]])
-            for r in (a, b)
-        ]
-        if not np.allclose(x, y, rtol=1.0e-7, atol=1.0e-8):
-            raise ValueError("different field under the boundary rule")
+    # Different parents can be valid inverses on an interface. Retain the
+    # raw mismatch and query both sides under both fields without averaging.
+    import paired
+
+    return paired.compare(raw / "knots", raw / "paired")
 
 
 def analyse(raw, body, output):
@@ -301,7 +299,9 @@ def analyse(raw, body, output):
     peak = principal(tensor(ref["stress"])).max()
     geom = read(body)
     base = read(raw / "native-diagnostic/original-5.json")
-    check_transfer(raw, geom, base)
+    from records import dump
+
+    dump(output / "address-check.json", check_transfer(raw, geom, base))
     check = [v for v in read(raw / "axis/axis-128-q6.json") if v["support"] == "clamp"][
         0
     ]

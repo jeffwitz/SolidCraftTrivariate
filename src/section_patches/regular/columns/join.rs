@@ -7,7 +7,7 @@ use crate::{
     nurbs_volume::rational,
 };
 
-type Key = (String, usize, [Q; 2]);
+pub(super) type Key = (String, usize, [Q; 2]);
 pub(super) type Domains = BTreeMap<Key, BTreeSet<usize>>;
 
 // A cutter can leave several disconnected pieces of a single source span.
@@ -105,8 +105,8 @@ pub(super) fn domains(
 
 pub(super) type Walls = BTreeMap<Key, BTreeMap<usize, Vec<Wall>>>;
 pub(super) struct Wall {
-    design: DesignBoundaryRegion,
-    z: [Q; 2],
+    pub(super) design: DesignBoundaryRegion,
+    pub(super) z: [Q; 2],
     t: [Q; 2],
 }
 

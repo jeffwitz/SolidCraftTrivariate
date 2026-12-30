@@ -10,7 +10,7 @@ pub(crate) use placement::{margin, NamedSupport, Prepared, Seed};
 mod insert;
 mod native;
 mod turn;
-pub use native::SharpView;
+pub use native::{FaceIncidence, SharpView};
 
 pub type Cell = [usize; 8];
 pub type Edge = [usize; 2];

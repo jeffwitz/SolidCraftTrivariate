@@ -1,5 +1,11 @@
 # General edge path: resumption guide
 
+30 December · Capability. [Height transitions](../capabilities/solidcraft-column-timeline.md#closing-angles-at-an-exposed-height-step).
+Use the same owner record for the two copies of a moved internal arc.
+The whole-face check does not authorize an extra finish at a singular
+point. Keep the experiment outside the production dispatch. Check
+original and adjusted operands separately when a sketch is imprecise.
+
 30 December · Capability. [Cross-section replay](../capabilities/solidcraft-column-timeline.md#reproduction-of-the-section-checks).
 Record the physical host volume, contact record, both OCCT differences,
 and whole-face incidence separately. A smaller parent count need not

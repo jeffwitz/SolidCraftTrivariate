@@ -1,5 +1,13 @@
 # Project status
 
+**30 December 2026 · Capability · Height transition review.**
+[Recover an exposed circular wall](capabilities/solidcraft-column-timeline.md#closing-angles-at-an-exposed-height-step)
+when its internal continuation would close a planar sector. The offline
+operator preserves the original boundary, checks shared traces and
+lists simple point singularities separately. It rejects a true
+zero-angle exterior edge. A material comparison and qualification of
+the basis are still required before any CAD or analysis default changes.
+
 **30 December 2026 · Capability · Visible cross-section boundaries.**
 [Continue an erased crossing](capabilities/solidcraft-column-timeline.md#continuation-and-cross-section-partition)
 by its paired support addresses. A regular section can now try common

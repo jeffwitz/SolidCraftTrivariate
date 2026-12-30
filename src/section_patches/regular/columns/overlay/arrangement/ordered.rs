@@ -414,6 +414,41 @@ pub(in crate::section_patches::regular::columns) fn build<C: Coefficient + Copy>
     coalesce: bool,
     contacts: Option<(Option<&Q>, &mut Vec<Contact>)>,
 ) -> Result<(LayeredSection<C>, Vec<TranslationCertificate>)> {
+    let Prepared {
+        skeleton,
+        loops,
+        ids,
+        sources,
+        certs,
+    } = prepare_loops(&history, bounded_events, reverse_clock)?;
+    let retry = contacts.is_some();
+    let (regions, shared) = boundary(&history, &loops, &ids, coalesce, contacts)?;
+    let mut columns = vec![];
+    for (band, edges) in regions {
+        columns.extend(cells(&skeleton, band, edges)?)
+    }
+    if columns.is_empty() {
+        return Err("empty material".into());
+    }
+    Ok((
+        assemble_columns(columns, shared, sources, false, true, retry)?,
+        certs,
+    ))
+}
+
+struct Prepared {
+    skeleton: Sketch,
+    loops: Vec<Loop>,
+    ids: Vec<usize>,
+    sources: Sources,
+    certs: Vec<TranslationCertificate>,
+}
+
+fn prepare_loops(
+    history: &[Feature],
+    bounded_events: bool,
+    reverse_clock: bool,
+) -> Result<Prepared> {
     let stock = &history[0];
     let mut skeleton = Sketch {
         base_operation_id: stock.id.clone(),
@@ -472,17 +507,14 @@ pub(in crate::section_patches::regular::columns) fn build<C: Coefficient + Copy>
             }
         }
     }
-    let retry = contacts.is_some();
-    let (regions, shared) = boundary(&history, &loops, &ids, coalesce, contacts)?;
-    let mut columns = vec![];
-    for (band, edges) in regions {
-        columns.extend(cells(&skeleton, band, edges)?)
-    }
-    if columns.is_empty() {
-        return Err("empty material".into());
-    }
-    Ok((
-        assemble_columns(columns, shared, sources, false, true, retry)?,
+    Ok(Prepared {
+        skeleton,
+        loops,
+        ids,
+        sources,
         certs,
-    ))
+    })
 }
+
+mod tangent;
+pub use tangent::{tangent_review, TangentReview};

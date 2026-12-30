@@ -295,6 +295,27 @@ pub(super) fn choose(
 ) -> Result<PlannedChart> {
     with_weights::<i64>(face, edge, locked, false, false)
 }
+// Only choose a chart layout here. Keep both controls and the original
+// join. Never identify entities or alter a boundary by this angle test.
+fn shallow(a: &[H], b: &[H]) -> bool {
+    use crate::{
+        exact::planar::{cross2, dot, sub},
+        tolerance::COLUMN_RELATIVE,
+    };
+    let o = affine(&b[0]);
+    let u = sub(&o, &affine(&a[a.len() - 2]));
+    let v = sub(&affine(&b[1]), &o);
+    let uv = dot(&u, &v);
+    if uv <= Q::zero() {
+        return false;
+    }
+    let eps = Q::new(
+        COLUMN_RELATIVE.numerator.into(),
+        COLUMN_RELATIVE.denominator.into(),
+    );
+    cross2(&u, &v).pow(2) <= eps.pow(2) * dot(&u, &u) * dot(&v, &v)
+}
+
 fn continuation(face: &faces::Face, i: usize) -> bool {
     use faces::Origin::Contour;
     let n = face.sides.len();
@@ -320,7 +341,9 @@ fn continuation(face: &faces::Face, i: usize) -> bool {
     else {
         return false;
     };
-    x == y && a.len() == 2 && b.len() == 2 && super::super::common_line((p, s), (q, t))
+    x == y
+        && ((a.len() == 2 && b.len() == 2 && super::super::common_line((p, s), (q, t)))
+            || ((a.len() == 3 || b.len() == 3) && shallow(a, b)))
 }
 
 pub(super) fn with_weights<C: Coefficient + Copy>(

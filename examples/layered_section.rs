@@ -8,7 +8,7 @@ use solidcraft_trivariate::{
         aligned_layered_section, bounded_columns, layered_section, material_cells,
         normalize_clocks, placed_cells_with_cap,
     },
-    section_patches::solidcraft_columns::{decimal_recipe, timeline_recipe},
+    section_patches::solidcraft_columns::{decimal_recipe, timeline_with_enclosure},
 };
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
@@ -35,7 +35,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else if recipe.field("family").is_ok() {
         decimal_recipe(&recipe)?
     } else {
-        timeline_recipe(&recipe)?
+        let (translated, bound) = timeline_with_enclosure(&recipe)?;
+        if let Some(mm) = bound {
+            eprintln!("input profile bound {mm} mm");
+        }
+        translated
     };
     if mode.as_deref() == Some("--translate") {
         std::fs::write(format!("{stem}.recipe.json"), recipe.to_string())?;
@@ -64,6 +68,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let volume = reference::oracle::checked_moments(&answer.body, true, |_| true)?[0];
     println!("{volume}");
+    if let Some(mm) = &answer.profile_bound_mm {
+        eprintln!("input profile bound {mm} mm");
+    }
     for c in cert {
         println!(
             "bounded translation {:?} {} {} events {} bound_mm2 {}",

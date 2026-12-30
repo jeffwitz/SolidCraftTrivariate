@@ -16,6 +16,8 @@ pub struct Volumes {
     pub(crate) body: WideNurbsBody,
     /// Contacts displaced within the declared budget by the construction.
     pub displaced: usize,
+    /// Input profile enclosure in physical mm. Independent of contacts.
+    pub profile_bound_mm: Option<String>,
 }
 
 /// One exposed horizontal cap of one volume.
@@ -93,6 +95,7 @@ impl Volumes {
         Ok(Volumes {
             body: answer.body,
             displaced: contacts.len(),
+            profile_bound_mm: answer.profile_bound_mm.map(|v| v.to_string()),
         })
     }
 
@@ -154,6 +157,7 @@ impl Volumes {
         placed.body = Self {
             body: placed.body,
             displaced: self.displaced,
+            profile_bound_mm: self.profile_bound_mm,
         }
         .with_wall_cuts(cuts)?
         .body;

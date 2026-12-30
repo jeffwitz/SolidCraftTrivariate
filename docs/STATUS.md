@@ -1,5 +1,14 @@
 # Project status
 
+**30 December 2026 · Capability · Independently rounded sketch arcs.**
+[Indexed arcs](capabilities/solidcraft-column-timeline.md#rounded-sketch-radii)
+may retain their two endpoints under a certified full-sweep relative radial
+enclosure. Keep the saved centre in the editable timeline. Report the bound
+in millimetres. Reject an unproved sweep, a tighter cap or a request for an
+exact-only recipe. The open topic is the partition of the remaining
+line and circle profiles, including tangencies across heights.
+The rule for placing displaced Boolean contacts is unchanged.
+
 **30 December 2026 · Claim · Editable public reference parts.**
 The [pinned comparison](results/public-fem-replay/README.md) includes
 the author's nine cases, full and half lug, two editable revisions of

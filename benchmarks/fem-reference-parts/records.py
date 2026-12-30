@@ -64,6 +64,7 @@ def study(path, source, case):
             or hashlib.sha256(z.read(meta["embedded"])).hexdigest() != meta["sha256"]
         ):
             raise ValueError("source drawing not embedded")
+    verify_model(model, case)
     spacing = min(r["spacing"] for r in case["iga"] if r["resolve"] == "native_uniform")
     if len(model["steps"]) != len(case["steps"]):
         raise ValueError("steps missing")
@@ -77,3 +78,54 @@ def study(path, source, case):
             or len(saved["loads"]) != len(step["loads"])
         ):
             raise ValueError(f"lost {step['name']} settings")
+
+
+def verify_model(model, case):
+    """Check the SI study against the mm, N and MPa case, independently of the solve."""
+    [part] = model["sets"]["PART"]["geometry"]
+    body = part["body"]
+    section = model["sections"]["Solid"]
+    mat = model["materials"][section["material"]]["elastic"]
+    if (
+        part != dict(body=body)
+        or section["set"] != "PART"
+        or section["kind"]["type"] != "solid"
+        or mat
+        != dict(type="isotropic", young=case["young"] * 1e6, poisson=case["poisson"])
+    ):
+        raise ValueError("section, material or units changed")
+    for group, faces in case["sets"].items():
+        items = model["sets"][group]["geometry"]
+        if any(s["body"] != body for s in items) or sorted(
+            s["face"] for s in items
+        ) != sorted(faces):
+            raise ValueError(f"{group}: changed geometry selection")
+    for step, saved in zip(case["steps"], model["steps"], strict=True):
+        if saved["procedure"]["type"] != "static":
+            raise ValueError("unexpected analysis type")
+        for key, expected in zip(
+            saved["boundary_conditions"], step["supports"], strict=True
+        ):
+            actual = model["boundary_conditions"][key]
+            values = [None if x is None else x / 1000 for x in expected["values"]]
+            if actual != dict(
+                type="displacement",
+                target={"set": expected["set"]},
+                values=values + [None] * 3,
+            ):
+                raise ValueError(f"{key}: support or component changed")
+        for key, expected in zip(saved["loads"], step["loads"], strict=True):
+            group = expected["set"]
+            if "pressure" in expected:
+                load = dict(
+                    type="pressure", set=group, magnitude=expected["pressure"] * 1e6
+                )
+            else:
+                load = dict(
+                    type="force",
+                    target={"set": group},
+                    vector=expected["force"],
+                    distribution="total",
+                )
+            if model["loads"][key] != load:
+                raise ValueError(f"{key}: wrong load or unit")

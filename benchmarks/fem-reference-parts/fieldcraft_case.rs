@@ -121,6 +121,14 @@ fn prepare(s: &mut Session, case: &Value, path: &Path) -> Result<(), Error> {
 
 fn main() -> Result<(), Error> {
     let mut a: Vec<_> = std::env::args().skip(1).collect();
+    if let [option, path] = a.as_slice() {
+        if option == "--study" && Path::new(path).extension().is_some_and(|s| s == "fc") {
+            // Dispatch exactly as Solve does. No overrides from the external test case.
+            let mut s = open(Path::new(path), &Value::Null)?;
+            println!("{}", s.execute("solve.run", &json!({}))?);
+            return Ok(());
+        }
+    }
     let setup = a.last().is_some_and(|x| x == "--design-only");
     if setup {
         a.pop();

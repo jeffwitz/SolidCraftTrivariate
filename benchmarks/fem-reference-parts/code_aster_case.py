@@ -1,13 +1,22 @@
 """Independent quadratic tetrahedral reference: Gmsh mesh of the exported STEP file, solved by Code_Aster.
 
-usage: python code_aster_case.py CASE.json PART.step WORKDIR   (Python of an environment with code-aster and gmsh)
+usage: python code_aster_case.py CASE.json PART.step WORKDIR --receipt surfaces.json (Python of an environment with code-aster and gmsh)
 """
-import json, re, subprocess, sys, time
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
 from pathlib import Path
 import gmsh
+from ledger import guard, levels, TET, LIMIT, read, sha
+from step_check import agrees, signatures
 
-PROFILE = next(Path(sys.prefix).rglob('share/aster/profile.sh'), None) or next(Path(sys.prefix).rglob('profile.sh'))
-COMM = '''import json
+PROFILE = Path(sys.prefix) / "share/aster/profile.sh"
+COMM = """import json
 from code_aster.Commands import *
 from code_aster import CA
 CA.init()
@@ -31,7 +40,7 @@ for step in case['steps']:
     EN = POST_ELEM(RESULTAT=RE, ENER_POT=_F(TOUT='OUI'))
     pts = []
     for i in range(len(case['points'])):
-        row = {{}}
+        row = {{'at':case['points'][i]}}
         for name, cham, cmp in (('displacement', 'DEPL', ('DX', 'DY', 'DZ')), ('stress', 'SIGM_NOEU', ('SIXX', 'SIYY', 'SIZZ', 'SIXY', 'SIXZ', 'SIYZ'))):
             T = POST_RELEVE_T(ACTION=_F(OPERATION='EXTRACTION', INTITULE='P', RESULTAT=RE, NOM_CHAM=cham, GROUP_NO='P%d' % i, NOM_CMP=cmp)).EXTR_TABLE().values()
             row[name] = [T[c][0] for c in cmp]
@@ -40,78 +49,268 @@ for step in case['steps']:
     out.append(dict(step=step['name'], energy=EN.EXTR_TABLE().values()['TOTALE'][0], umax=float((U[:, :3]**2).sum(axis=1).max()**.5), points=pts))
 json.dump(out, open({out!r}, 'w'))
 CA.close()
-'''
+"""
+
+
 def names(step):
     """Face names in the order of the closed shell."""
-    t = Path(step).read_text(); face = dict(re.findall(r"#(\d+)\s*=\s*ADVANCED_FACE\s*\(\s*'((?:[^']|'')*)'", t))
-    shell = re.search(r"(?:CLOSED|OPEN)_SHELL\s*\(\s*'[^']*'\s*,\s*\(([^)]*)\)", t).group(1)
-    return [face[i] for i in re.findall(r'#(\d+)', shell)]
+    t = Path(step).read_text()
+    face = dict(re.findall(r"#(\d+)\s*=\s*ADVANCED_FACE\s*\(\s*'((?:[^']|'')*)'", t))
+    shell = re.search(
+        r"(?:CLOSED|OPEN)_SHELL\s*\(\s*'[^']*'\s*,\s*\(([^)]*)\)", t
+    ).group(1)
+    return [face[i] for i in re.findall(r"#(\d+)", shell)]
+
+
 def sharp(g, supports, owner):
     """Curves around the supports and concave edges: the places that the spline grids refine as well."""
-    keep = []; vol = g.getEntities(3)[0][1]; box = g.getBoundingBox(-1, -1); eps = 1e-4*max(box[i+3]-box[i] for i in range(3))
+    keep = []
+    vol = g.getEntities(3)[0][1]
+    box = g.getBoundingBox(-1, -1)
+    eps = 1e-4 * max(box[i + 3] - box[i] for i in range(3))
     for _, c in g.getEntities(1):
         near = [int(t) for t in g.getAdjacencies(1, c)[0]]
-        if any(owner[t] in supports for t in near): keep.append(c); continue
-        if len(near) != 2: continue
-        a, b = g.getParametrizationBounds(1, c); x = g.getValue(1, c, [(a[0]+b[0])/2]); n = []
+        if any(owner[t] in supports for t in near):
+            keep.append(c)
+            continue
+        if len(near) != 2:
+            continue
+        a, b = g.getParametrizationBounds(1, c)
+        x = g.getValue(1, c, [(a[0] + b[0]) / 2])
+        n = []
         for t in near:
-            v = g.getNormal(t, g.getParametrization(2, t, x)); n.append(list(v))
-        if abs(sum(n[0][i]*n[1][i] for i in range(3))) > .98: continue
+            v = g.getNormal(t, g.getParametrization(2, t, x))
+            n.append(list(v))
+        if abs(sum(n[0][i] * n[1][i] for i in range(3))) > 0.98:
+            continue
         # material fills three of the four sectors of a concave edge
-        inside = [[g.isInside(3, vol, [x[i]+eps*(p*n[0][i]+r*n[1][i]) for i in range(3)]) for p in (1, -1)] for r in (1, -1)]
-        if sum(map(sum, inside)) == 3: keep.append(c)
+        inside = [
+            [
+                g.isInside(
+                    3, vol, [x[i] + eps * (p * n[0][i] + r * n[1][i]) for i in range(3)]
+                )
+                for p in (1, -1)
+            ]
+            for r in (1, -1)
+        ]
+        if sum(map(sum, inside)) == 3:
+            keep.append(c)
     return keep
-def mesh(case, step, size, mail, graded):
-    gmsh.initialize(); gmsh.option.setNumber('General.Terminal', 0); g = gmsh.model
-    g.occ.importShapes(step); g.occ.synchronize()
-    label = names(step); faces = g.getEntities(2); assert len(faces) == len(label), (len(faces), len(label))
+
+
+def mesh(case, step, size, mail, graded, receipt):
+    gmsh.initialize([], readConfigFiles=False)
+    gmsh.option.setNumber("General.Terminal", 0)
+    gmsh.option.setNumber("General.NumThreads", 1)
+    g = gmsh.model
+    g.occ.importShapes(step)
+    g.occ.synchronize()
+    label = names(step)
+    faces = g.getEntities(2)
+    if (
+        len(g.getEntities(3)) != 1
+        or len(faces) != len(label)
+        or set(case["sets"]) - set(label)
+    ):
+        raise ValueError(
+            f"{len(faces)} surfaces, STEP labels {label}, groups {case['sets']}"
+        )
     owner = {t: label[i] for i, (_, t) in enumerate(faces)}
-    pts = [g.occ.addPoint(*p) for p in case['points']]
+    original = signatures(g)
+    if sha(step) != receipt["sha256"] or len(original) != len(receipt["faces"]):
+        raise ValueError("STEP changed since the OCCT transfer")
+    for item in receipt["faces"]:
+        t = item["tag"]
+        if item["name"] != owner[t] or not agrees(
+            item["signature"], original[t], receipt["span"]
+        ):
+            raise ValueError(f"unverified named surface {t}")
+    pts = [g.occ.addPoint(*p) for p in case["points"]]
     if pts:
-        body = g.getEntities(3); g.occ.fragment(body, [(0, p) for p in pts])
+        body = g.getEntities(3)
+        g.occ.fragment(body, [(0, p) for p in pts])
         g.occ.synchronize()
-        old = {t: owner[t] for t in owner}; new = {}
-        for _, t in g.getEntities(2):
-            if t in old: new[t] = old[t]
-            else: raise SystemExit('face tags changed')
-        owner = new
-    gmsh.option.setNumber('Mesh.MeshSizeMax', size); gmsh.option.setNumber('Mesh.MeshSizeMin', size/12); gmsh.option.setNumber('Mesh.MeshSizeFromCurvature', 16)
-    gmsh.option.setNumber('Mesh.ElementOrder', 2); gmsh.option.setNumber('Mesh.HighOrderOptimize', 1)
+        current = signatures(g)
+        if current.keys() != original.keys() or len(g.getEntities(3)) != 1:
+            raise ValueError("point insertion changed the solid")
+        for t in current:
+            if not agrees(current[t], original[t], receipt["span"]):
+                raise ValueError("point insertion changed the face tags")
+    gmsh.option.setNumber("Mesh.MeshSizeMax", size)
+    gmsh.option.setNumber("Mesh.MeshSizeMin", size / 12)
+    gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 16)
+    gmsh.option.setNumber("Mesh.ElementOrder", 2)
+    gmsh.option.setNumber("Mesh.HighOrderOptimize", 1)
     if graded:
-        sup = {b['set'] for st in case['steps'] for b in st['supports']}
-        f = g.mesh.field; d = f.add('Distance'); f.setNumbers(d, 'CurvesList', sharp(g, sup, owner)); f.setNumber(d, 'Sampling', 60)
-        t = f.add('Threshold'); f.setNumber(t, 'InField', d); f.setNumber(t, 'SizeMin', size/8); f.setNumber(t, 'SizeMax', size); f.setNumber(t, 'DistMin', 0); f.setNumber(t, 'DistMax', size); f.setAsBackgroundMesh(t)
+        sup = {b["set"] for st in case["steps"] for b in st["supports"]}
+        f = g.mesh.field
+        d = f.add("Distance")
+        f.setNumbers(d, "CurvesList", sharp(g, sup, owner))
+        f.setNumber(d, "Sampling", 60)
+        t = f.add("Threshold")
+        f.setNumber(t, "InField", d)
+        f.setNumber(t, "SizeMin", size / 8)
+        f.setNumber(t, "SizeMax", size)
+        f.setNumber(t, "DistMin", 0)
+        f.setNumber(t, "DistMax", size)
+        f.setAsBackgroundMesh(t)
     g.mesh.generate(3)
-    n, x, _ = g.mesh.getNodes(); x = x.reshape(-1, 3); area = {s: 0. for s in case['sets']}
-    with open(mail, 'w') as f:
-        used = set(); T = g.mesh.getElementsByType(11)[1].reshape(-1, 10); used.update(map(int, T.ravel()))
-        f.write('TITRE\nbench\nFINSF\nCOOR_3D\n'); f.writelines(f'N{a} {p[0]:.14e} {p[1]:.14e} {p[2]:.14e}\n' for a, p in zip(n, x) if int(a) in used); f.write('FINSF\nTETRA10\n')
-        for i, e in enumerate(T): f.write(f'V{i} ' + ' '.join(f'N{a}' for a in e[:7]) + '\n ' + ' '.join(f'N{e[k]}' for k in (7, 9, 8)) + '\n')
-        f.write('FINSF\nTRIA6\n'); groups = {}; k = 0
-        for s in case['sets']:
-            for t, l in owner.items():
-                if l != s: continue
+    n, x, _ = g.mesh.getNodes()
+    x = x.reshape(-1, 3)
+    area = {s: 0.0 for s in case["sets"]}
+    with open(mail, "w") as f:
+        used = set()
+        T = g.mesh.getElementsByType(11)[1].reshape(-1, 10)
+        used.update(map(int, T.ravel()))
+        if not len(T) or set(g.mesh.getElementTypes(3)) != {11}:
+            raise ValueError("expected TETRA10 only")
+        f.write("TITRE\nbench\nFINSF\nCOOR_3D\n")
+        f.writelines(
+            f"N{a} {p[0]:.14e} {p[1]:.14e} {p[2]:.14e}\n"
+            for a, p in zip(n, x)
+            if int(a) in used
+        )
+        f.write("FINSF\nTETRA10\n")
+        for i, e in enumerate(T):
+            f.write(
+                f"V{i} "
+                + " ".join(f"N{a}" for a in e[:7])
+                + "\n "
+                + " ".join(f"N{e[k]}" for k in (7, 9, 8))
+                + "\n"
+            )
+        f.write("FINSF\nTRIA6\n")
+        groups = {}
+        k = 0
+        for s in case["sets"]:
+            for t, label_value in owner.items():
+                if label_value != s:
+                    continue
                 area[s] += g.occ.getMass(2, t)
-                for e in g.mesh.getElementsByType(9, t)[1].reshape(-1, 6): f.write(f'S{k} ' + ' '.join(f'N{a}' for a in e) + '\n'); groups.setdefault(s, []).append(f'S{k}'); k += 1
-        f.write('FINSF\n')
-        groups['PART'] = [f'V{i}' for i in range(len(T))]
-        for s, l in groups.items():
-            f.write(f'GROUP_MA\n{s}\n'); f.writelines(' '.join(l[i:i+7]) + '\n' for i in range(0, len(l), 7)); f.write('FINSF\n')
+                for e in g.mesh.getElementsByType(9, t)[1].reshape(-1, 6):
+                    f.write(f"S{k} " + " ".join(f"N{a}" for a in e) + "\n")
+                    groups.setdefault(s, []).append(f"S{k}")
+                    k += 1
+        f.write("FINSF\n")
+        if set(groups) != set(case["sets"]) or not all(a > 0 for a in area.values()):
+            raise ValueError("lost a named boundary")
+        groups["PART"] = [f"V{i}" for i in range(len(T))]
+        for s, labels in groups.items():
+            f.write(f"GROUP_MA\n{s}\n")
+            f.writelines(
+                " ".join(labels[i : i + 7]) + "\n" for i in range(0, len(labels), 7)
+            )
+            f.write("FINSF\n")
         for i, p in enumerate(pts):
-            a = min(zip(((x-case['points'][i])**2).sum(axis=1), n)); assert a[0] < 1e-12, a; f.write(f'GROUP_NO\nP{i}\nN{a[1]}\nFINSF\n')
-        f.write('FIN\n')
-    vol = sum(g.occ.getMass(3, t) for _, t in g.getEntities(3)); gmsh.finalize()
-    return len(used)*3, vol, area
+            a = min(zip(((x - case["points"][i]) ** 2).sum(axis=1), n))
+            if a[0] > 1.0e-12 or int(a[1]) not in used:
+                raise ValueError(f"probe missing from active mesh {i}: {a}")
+            f.write(f"GROUP_NO\nP{i}\nN{a[1]}\nFINSF\n")
+        f.write("FIN\n")
+    vol = sum(g.occ.getMass(3, t) for _, t in g.getEntities(3))
+    gmsh.finalize()
+    return len(used) * 3, vol, area
+
+
+def solve_grid(source, case, step, tmp, graded, size, receipt):
+    dof, vol, area = mesh(case, str(step), size, tmp / "fort.20", graded, receipt)
+    shared = dict(
+        case=case["name"],
+        method=TET,
+        size=size,
+        graded=graded,
+        unknowns=dof,
+        volume=vol,
+        area=area,
+    )
+    if dof > LIMIT:
+        return [dict(**shared, step=s["name"], skipped="memory") for s in case["steps"]]
+    (tmp / "area.json").write_text(json.dumps(area))
+    output = tmp / "out.json"
+    (tmp / "c.comm").write_text(
+        COMM.format(case=str(source), area=str(tmp / "area.json"), out=str(output))
+    )
+    start = time.monotonic()
+    env = dict(
+        os.environ,
+        TMPDIR=str(tmp),
+        OMP_NUM_THREADS="1",
+        OPENBLAS_NUM_THREADS="1",
+        MKL_NUM_THREADS="1",
+    )
+    env.pop("ASTER_PROFILE_LOADED", None)
+    env.pop("RUNASTER_ROOT", None)
+    with (tmp / "solver.log").open("w") as log:
+        proc = subprocess.run(
+            [
+                "bash",
+                "-ec",
+                '. "$1"; exec "$2" c.comm --memory=5500 --tpmax=1500',
+                "-",
+                str(PROFILE),
+                sys.executable,
+            ],
+            cwd=tmp,
+            env=env,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            timeout=2400,
+        )
+    duration = time.monotonic() - start
+    if proc.returncode or not output.is_file():
+        with (tmp / "solver.log").open("rb") as log:
+            log.seek(max(0, (tmp / "solver.log").stat().st_size - 4000))
+            raise RuntimeError(
+                f"Code_Aster exited {proc.returncode}: {log.read().decode(errors='replace')}"
+            )
+    return [
+        dict(**shared, seconds=duration, **row)
+        for row in json.loads(output.read_text())
+    ]
+
+
 def main():
-    case = json.loads(Path(sys.argv[1]).read_text()); work = Path(sys.argv[3]).resolve(); work.mkdir(parents=True, exist_ok=True)
-    # the STEP file carries one name per set: the set name
-    for graded, i, size in [(k, i, round(z*(1.8 if k else 1), 4)) for k in (False, True) for i, z in enumerate(case['tet'])]:
-        w = work/f"{case['name']}_{'g' if graded else 'u'}{i}"; w.mkdir(exist_ok=True); dof, vol, area = mesh(case, sys.argv[2], size, w/'fort.20', graded)
-        if dof > 700000: print(json.dumps(dict(case=case['name'], method='Code_Aster', size=size, graded=graded, unknowns=dof, skipped='memory')), flush=True); continue
-        (w/'area.json').write_text(json.dumps(area)); out = w/'out.json'; out.unlink(missing_ok=True)
-        (w/'c.comm').write_text(COMM.format(case=str(Path(sys.argv[1]).resolve()), area=str(w/'area.json'), out=str(out)))
-        t = time.time(); r = subprocess.run(['bash', '-c', '. "$1"; exec "$2" c.comm --memory=5500 --tpmax=1500', '-', str(PROFILE), sys.executable], cwd=w, capture_output=True, text=True); dt = time.time()-t
-        if not out.exists(): print(json.dumps(dict(case=case['name'], method='Code_Aster', size=size, unknowns=dof, failed=(r.stdout+r.stderr)[-1500:])), flush=True); continue
-        for big in ('fort.20', 'glob.1', 'vola.1', 'pick.code_aster.objects'): (w/big).unlink(missing_ok=True)
-        for row in json.loads(out.read_text()): print(json.dumps(dict(case=case['name'], method='Code_Aster TETRA10', graded=graded, size=size, unknowns=dof, volume=vol, seconds=dt, **row)), flush=True)
-if __name__ == '__main__': main()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("case", type=Path)
+    parser.add_argument("step", type=Path)
+    parser.add_argument("work", type=Path)
+    parser.add_argument("--reserve-gib", type=float, default=100)
+    parser.add_argument("--level", type=int)
+    parser.add_argument("--receipt", type=Path, required=True)
+    args = parser.parse_args()
+    if not PROFILE.is_file():
+        raise FileNotFoundError(
+            f"Run under the Code_Aster environment, missing {PROFILE}"
+        )
+    source = args.case.resolve()
+    case = json.loads(source.read_text())
+    work = args.work.resolve()
+    work.mkdir(parents=True, exist_ok=True)
+    plan = levels(case)
+    if args.level is not None:
+        if not 0 <= args.level < len(plan):
+            raise ValueError("bad grid index")
+        plan = [plan[args.level]]
+    for graded, size in plan:
+        guard(work, args.reserve_gib)
+        with tempfile.TemporaryDirectory(dir=work, prefix="tet-") as private:
+            try:
+                for result in solve_grid(
+                    source,
+                    case,
+                    args.step.resolve(),
+                    Path(private),
+                    graded,
+                    size,
+                    read(args.receipt),
+                ):
+                    print(json.dumps(result, allow_nan=False), flush=True)
+            finally:
+                if gmsh.isInitialized():
+                    gmsh.finalize()
+
+
+if __name__ == "__main__":
+    main()

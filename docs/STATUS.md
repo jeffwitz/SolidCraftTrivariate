@@ -3,7 +3,7 @@
 **30 December 2026 · Capability · Integration freeze.**
 The owner requested full T3 and paired T4 before any merge. The workflow
 checks [FieldCraft PR 6](https://github.com/jeffwitz/fieldcraft/pull/6)
-at `671d532a87deb8e103479d23ed4d8afc05e4a63c` against the exact
+at `35e32b2981a42bc182d06c0ae0862b14ac2669f1` against the exact
 [PR 387](https://github.com/jeffwitz/SolidCraftTrivariate/pull/387)
 candidate. The standalone host pins the production code at
 `2098fd0c94568d614c6f4496de314cdf64f0d7bd`. The integration change
@@ -15,7 +15,14 @@ The [first paired run](https://github.com/jeffwitz/SolidCraftTrivariate/actions/
 passed all 18 T3 suites. T4 stopped at the compilation of an existing
 thermal test. The next FieldCraft revision uses the model's tabulated
 amplitude conversion in that test. Its load and assertions are unchanged.
-Both verdicts must be produced again for the corrected pair.
+The [second run](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52711468520)
+used FieldCraft at `671d532a`. The workspace preflight reproduced five
+further failures. The grid probe regression now checks the full solver
+name in all three refusals. Two existing commands use distinct SolidCraft
+icons. The hover test fits the complete panel in its virtual window.
+The status line joins diagnostic lines while preserving the original in
+the error log. No solver code or numerical threshold changed. Both
+verdicts must be produced again on the current pair.
 
 The [operator audit](capabilities/finish-routing.md) reviewed 267 changes.
 All 37 initial public histories replayed on the default route, including

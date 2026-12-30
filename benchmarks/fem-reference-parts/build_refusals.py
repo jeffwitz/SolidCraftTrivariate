@@ -20,7 +20,7 @@ def flange8(name):
     for i in range(8): p.cyl('cut', round(50*math.cos(i*math.pi/4), 6)+0., round(50*math.sin(i*math.pi/4), 6)+0., 0, 5, 20)
     p.cyl('cut', 0, 0, 0, 12.5, 20); p.cyl('cut', 0, 0, 20, 17.5, 20); p.write()
 def rod3(name):
-    """MAMBO S9 with its three eyes, webs slightly narrower than the tangents."""
+    """MAMBO S9 with its three eyes, webs narrower than in the source."""
     p = Part(name); p.cyl('', 0, 0, 0, 75, 94); p.poly('join', 37, 20, [(0, -60), (200, -45), (200, 45), (0, 60)]); p.cyl('join', 200, 0, 0, 55, 94)
     dx, dy = 142.76, -82.68; l = math.hypot(dx, dy); n = (-dy/l, dx/l); r = lambda v: round(v, 3)
     p.poly('join', 37, 20, [(r(200-45*n[0]), r(-45*n[1])), (r(342.76-30*n[0]), r(dy-30*n[1])), (r(342.76+30*n[0]), r(dy+30*n[1])), (r(200+45*n[0]), r(45*n[1]))])

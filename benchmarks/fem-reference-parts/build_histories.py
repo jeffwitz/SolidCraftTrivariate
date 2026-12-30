@@ -39,7 +39,7 @@ def lever():
     p.cyl('cut', -60, 90, 13, 9, 36); p.cyl('cut', 0, 90, 13, 9, 36)
     p.poly('cut', 13, 12, [(-31, 17), (-22, 17, -22, 25), (-14, 25, -22, 25), (-22, 33), (-31, 33, -31, 25), (-39, 25, -31, 25)]); p.write()
 def rod():
-    """MAMBO S9: two of the three eyes, web edges cross the eyes instead of being tangent to them."""
+    """MAMBO S9: two of the three eyes, narrower tapered web."""
     p = Part('mambo_s9_rod'); p.cyl('', 0, 0, 0, 75, 94); p.poly('join', 37, 20, [(0, -60), (200, -45), (200, 45), (0, 60)]); p.cyl('join', 200, 0, 0, 55, 94)
     p.cyl('cut', 0, 0, 0, 44, 94); p.cyl('cut', 200, 0, 0, 36, 94); p.write()
 def plate():

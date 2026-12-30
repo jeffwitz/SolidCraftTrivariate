@@ -18,7 +18,7 @@ and Code_Aster 18.2.1 (conda-forge).
 | `calculix_stepped_shaft` | `Linear/StressConc`, [CalculiX-Examples](https://github.com/calculix/CalculiX-Examples) | Large end fully fixed. The source fixes it axially |
 | `hexme_bridge` | `s09o_bridge`, [HexMe](https://github.com/cgg-bern/hex-me-if-you-can) | None (volume 200.913 in both) |
 | `mambo_s1_plate` | MAMBO S1 in HexMe | Base plate only, square lower-left corner. No tube, no foot |
-| `mambo_s9_rod` | MAMBO S9 in HexMe | Two eyes out of three. The web crosses the eyes instead of being tangent |
+| `mambo_s9_rod` | MAMBO S9 in HexMe | Two eyes out of three. Narrower, tapered web. The source web edges meet the large and middle eyes at about 6 degrees, not tangentially |
 | `mambo_m1_flange` | MAMBO M1 in HexMe | Four holes out of eight, round boss instead of the slotted one |
 | `mambo_s22_lever` | MAMBO S22 in HexMe | No oblique rib, no 3 mm rounds, partly squared eyes |
 | `mambo_s8_fork` | MAMBO S8 in HexMe | No 5 mm rounds |
@@ -77,10 +77,10 @@ Solve times are left out: the FieldCraft binary was a development build.
 |---|---|
 | `rod_web_from_minus_10` | `unresolved one-sided vertex` |
 | `rod_web_from_0` | Accepted. **Same solid as the previous row**, only the hidden ends of the web box differ |
-| `lever_tangent_top` | `curved_skeleton_span_budget_exceeded`: straight edge tangent to both eyes |
+| `lever_tangent_top` | `curved_skeleton_span_budget_exceeded`: straight edge tangent to both eyes. The contact points are exact integers |
 | `lever_open_top` | Accepted. The same lever without the tangent edge |
 | `tube_on_plate` | `unresolved one-sided vertex`: a plate edge crosses the tube wall |
-| `flange_eight_holes` | `nonpositive planar corner`, after about one minute |
+| `flange_eight_holes` | `nonpositive planar corner`, after about one minute. Integer centres at (±35, ±35) are refused too (`section_patches_holes_not_separable`), centres at (±30, ±40) are accepted: rounding is not the cause |
 | `rod_three_eyes` | `unresolved one-sided vertex` |
 
 They point to causes. Do not add a treatment per part.

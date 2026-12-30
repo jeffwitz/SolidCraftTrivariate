@@ -183,6 +183,13 @@ impl Construction {
                     let Self::Spatial(part) = &mut sharp else {
                         unreachable!()
                     };
+                    let bound = match (bound, edit.bevel_limit()) {
+                        (Some(_), Some(_)) => {
+                            return Err("unqualified composition of bounded supports")
+                        }
+                        (None, Some(limit)) => Some(limit.to_string()),
+                        (value, None) => value,
+                    };
                     let bound = match (&part.method, limit) {
                         (SpatialMethod::Synchronized { .. }, Some(t)) => Some(t.to_string()),
                         _ => bound,
@@ -206,7 +213,13 @@ impl Construction {
     /// displacement of an almost tangent intersection.
     pub fn description(&self) -> (&'static str, Option<String>) {
         match self {
-            Self::Columns { .. } => ("columns", None),
+            Self::Columns { finish, .. } => (
+                "columns",
+                finish
+                    .as_ref()
+                    .and_then(FloorRound::bevel_limit)
+                    .map(|v| v.to_string()),
+            ),
             Self::Spatial(p) => match &p.method {
                 SpatialMethod::Finished { bound, .. } => ("edge_layers", bound.clone()),
                 SpatialMethod::Synchronized { bound } => {

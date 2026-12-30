@@ -848,3 +848,7 @@ mod timeline_export_tests {
         assert!(validate_timeline_export(&export).is_err());
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/supports/bevel.rs"]
+mod bevel_export_tests;

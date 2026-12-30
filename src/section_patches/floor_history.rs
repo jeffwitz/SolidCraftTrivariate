@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 mod anchors;
 mod context;
 pub(crate) use context::FirstPass;
+mod incident;
 mod layers;
 mod upright;
 type Result<T> = std::result::Result<T, &'static str>;
@@ -26,27 +27,18 @@ fn point(value: &Json) -> Result<crate::exact::frame::Point3> {
 }
 
 fn pick(name: &Json, witness: Option<&Json>) -> Result<Pick> {
-    let (a, b) = name
-        .text()?
-        .split_once('|')
-        .ok_or("missing incident face names")?;
     let mut owners = BTreeSet::new();
     let mut faces = Vec::new();
-    for face in [a, b] {
-        let (id, role) = face
-            .strip_prefix('F')
-            .and_then(|s| s.split_once(':'))
-            .ok_or("missing incident operation")?;
-        let op = format!(
-            "feature-{}",
-            id.parse::<u64>()
-                .map_err(|_| "invalid incident operation")?
-        );
-        if role.is_empty() || role.contains('|') {
-            return Err("invalid incident face");
+    for face in incident::split(name.text()?)? {
+        let side = incident::parse(face)?;
+        if side.1.starts_with("blend(") || face.contains('|') {
+            if face.contains('#') {
+                return Err("ambiguous generated support");
+            }
+            incident::sides(&side.1)?;
         }
-        owners.insert(op.clone());
-        faces.push((op, role.split('#').next().unwrap_or_default().into()));
+        owners.insert(side.0.clone());
+        faces.push(side);
     }
     let at = witness.map(point).transpose()?;
     Ok(Pick {
@@ -210,14 +202,7 @@ impl FloorRound {
                 })
             });
             for (_, role) in &mut p.faces {
-                if let Some((axis, high)) = context::plane(role) {
-                    let i = order.iter().position(|a| *a == axis).unwrap();
-                    *role = format!(
-                        "{}{}",
-                        if high ^ flip[i] { '+' } else { '-' },
-                        ["x", "y", "z"][i]
-                    );
-                }
+                incident::rotate(role, order, flip);
             }
         }
         Self { prefix, edits }
@@ -227,6 +212,9 @@ impl FloorRound {
         Ok(apply(body, Request::History(self))?.body)
     }
     pub(crate) fn evaluate(&self, body: &WideNurbsBody) -> Result<WideNurbsBody> {
+        if self.bevel_limit().is_some() {
+            return Err("select generated bevels on the ordered layer view");
+        }
         context::evaluate(self, body)
     }
 }

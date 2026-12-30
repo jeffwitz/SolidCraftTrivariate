@@ -1,5 +1,10 @@
 # General edge path: resumption guide
 
+30 December · Capability. [Generated support](../capabilities/edge-layers.md#finishes-supported-by-a-previous-bevel)
+resolves the selected bevel by history on the changed body. Check
+`cargo test --locked --offline --release --test edge_layers on_bevel`.
+Verify the full strip bound before placing pressure on the labelled band.
+
 30 December · Capability. Start successive finishes from the changed
 operand and retain the actual face pair. [Oblique ends](../capabilities/edge-layers.md#finishes-ending-on-an-oblique-plane)
 use an exact plane covector and a shared tangential displacement.

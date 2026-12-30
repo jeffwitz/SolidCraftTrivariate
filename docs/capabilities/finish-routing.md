@@ -84,7 +84,9 @@ including transition rings, never become editable design features.
    orientation checks, and exhausted budgets refuse. No new spatial
    tolerance is used to match two entities. Numbers are exact on the
    accepted inputs except for a declared profile bound from the sharp
-   construction. An analysis partition does not relax that bound.
+   construction or a [selected bevel](edge-layers.md#finishes-supported-by-a-previous-bevel).
+   An analysis partition does not relax either bound. Refuse an
+   unproved composition of the two.
 
 ## Adapters and checks
 

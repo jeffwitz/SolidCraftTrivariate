@@ -815,3 +815,6 @@ mod annular;
 
 #[path = "edge_layers/bevel_ends.rs"]
 mod bevel_ends;
+
+#[path = "edge_layers/on_bevel.rs"]
+mod on_bevel;

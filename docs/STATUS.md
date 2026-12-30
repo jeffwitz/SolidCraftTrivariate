@@ -1,5 +1,15 @@
 # Project status
 
+**30 December 2026 · Capability · Selecting the bevel itself.**
+[Bounded offsets](capabilities/edge-layers.md#finishes-supported-by-a-previous-bevel)
+extend the exact terminal treatment merged in [391](https://github.com/jeffwitz/SolidCraftTrivariate/pull/391)
+and [FieldCraft 9](https://github.com/jeffwitz/fieldcraft/pull/9).
+Only the selected profile on an irrational length needs an enclosure.
+The host sees its limit and the boundary carries the strip certificate.
+A generated support needs the previous operation and both original
+faces. Keep rejecting a non-perpendicular active crease, a third edit
+over that enclosure and ambiguous ancestry. No owner decision is pending.
+
 **30 December 2026 · Capability · Ends on earlier bevels.**
 [Planar terminations](capabilities/edge-layers.md#finishes-ending-on-an-oblique-plane)
 extend the existing layer operator. An unselected diagonal is an exact
@@ -7,8 +17,8 @@ trimming plane even when its Euclidean unit normal is irrational. A
 shared tangent projector releases the previously frozen stations.
 Both the boss and the blind pocket in the [blocker](blockers/2026-12-30-oblique-end-supports.md)
 now admit a later round or bevel, including the open entry of a pocket.
-No new design volume, schema or tolerance. A separate proof is needed
-for an offset measured on the diagonal itself. Keep both profile and
+No new design volume, schema or tolerance. The selected diagonal now uses the separate
+metric proof above. Keep both profile and
 incidence checks on the active faces. No owner decision is pending.
 
 **30 December 2026 · Capability · Material removal.**
@@ -33,8 +43,8 @@ This does not certify local stress or reproduce the reviewer's stiffness gap.
 Track the command warning in [FieldCraft 7](https://github.com/jeffwitz/fieldcraft/pull/7).
 
 [Oblique end supports](blockers/2026-12-30-oblique-end-supports.md)
-remain refused. Both experimental end treatments failed geometric
-checks. No experimental normal or modified contact is in production.
+were refused at this stage. Both experimental end treatments failed
+geometric checks. The exact terminal treatment above supersedes this blocker.
 No owner action is needed.
 
 **30 December 2026 · Capability · Native edge grading.**
@@ -698,6 +708,7 @@ stress remain open. No owner decision is needed for this isolated work.
 
 | Area | Available | Boundary / next proof |
 |---|---|---|
+| Successive finishes | [Rim and floor profiles on an earlier bevel](capabilities/edge-layers.md#finishes-supported-by-a-previous-bevel) on temporary layers | Perpendicular active planes, certified local offset and named ancestry required. |
 | Rolling edge contexts | [One selection API](capabilities/rolling-edge-context.md) · Exact straight reductions, tangent floor chains, interior three-way rounds and bevel junctions. | Complete isolated edges and exterior edges shared by two prisms. The latter requires a full internal seam, free ends and opposite-rail clearance. |
 | Whole curved edge | [Full rolling strip](capabilities/rolling-original-ends.md) and [native solid](capabilities/full-stock-fillet.md) · Constant radius on two curved walls, both original end surfaces and six source lineages retained. | One isolated polynomial parent, total degree at most two and one owner per face, subject to clearance and chart proofs. General weights, several spans, interacting edges and local stress accuracy remain open. |
 | Shared interior motion | [Offline transfer review](results/native-conforming-hex/motion.md) · 19 conforming meshes, 18 pass the fixed-grid Hex20 determinant check after moving. | Reject the moved flange. Require metric control, separate map and export certificates, smoothness and affine tests. Keep native parents and the shared-trace solver unchanged. No owner decision required. |

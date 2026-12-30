@@ -4,6 +4,7 @@ use super::*;
 
 pub(crate) enum NamedSupport {
     Plane(Point3),
+    Bevel(Point3),
     Cylinder(Option<Box<margin::Cylinder>>),
     Sketch { id: u64, curve: String },
 }
@@ -76,6 +77,13 @@ pub(super) fn resolve(
             owners[&planes[&f]].contains(op.as_str())
                 && match support {
                     NamedSupport::Plane(n) => s.tube(&f).is_none() && s.normals[&f] == *n,
+                    NamedSupport::Bevel(n) => {
+                        let line = &body.boundary_regions[s.view.regions[&f]].lineage;
+                        s.tube(&f).is_none()
+                            && s.normals[&f] == *n
+                            && line.field("operation_id").and_then(|v| v.text()) == Ok(op.as_str())
+                            && line.field("role").and_then(|v| v.text()) == Ok("edge_finish")
+                    }
                     NamedSupport::Cylinder(_) => s.tube(&f).is_some(),
                     NamedSupport::Sketch { id, curve } => {
                         body.boundary_regions[s.view.regions[&f]].sketch_side(op, Some(*id), curve)

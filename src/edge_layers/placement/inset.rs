@@ -67,7 +67,7 @@ fn direction(s: &Stock, p: &Plan, id: usize, v: usize) -> Result<Point3> {
         let c = s.topology.owners[f][0];
         if !p.sheet.contains_key(f) && p.cells[c].contains(&id) {
             let n = &s.outward(f, v);
-            d = difference(&d, &mul(n, &dot(&d, n)));
+            d = difference(&d, &mul(n, &(dot(&d, n) / dot(n, n))));
         }
     }
     if dot(&d, &d).is_zero() {
@@ -148,13 +148,19 @@ pub(super) fn insert(s: Stock, p: Plan, r: &Q, ancestry: &mut Map<Edge, Edge>) -
         let turn = if a == b {
             Turn::Smooth
         } else {
-            if !dot(a, b).is_zero() {
+            if !dot(a, b).is_zero() && pair.iter().any(|f| next.tube(f).is_some()) {
                 return Err("non-orthogonal layer supports");
             }
             let q = next.topology.cycle[&pair[0]];
             let i = rim(q).iter().position(|edge| edge == e).unwrap();
             let t = difference(&next.view.points[q[(i + 1) % 4]], &next.view.points[q[i]]);
-            if dot(&cross(a, b), &t).is_positive() {
+            // The two planes may meet at an oblique, unselected crease.
+            // Their oriented triple product is independent of normal scale.
+            let turn = dot(&cross(a, b), &t);
+            if turn.is_zero() {
+                return Err("degenerate layer turn");
+            }
+            if turn.is_positive() {
                 Turn::Convex
             } else {
                 Turn::Reentrant

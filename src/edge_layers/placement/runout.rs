@@ -14,13 +14,15 @@ pub(super) type Allowed = Set<(String, [Ratio; 3])>;
 /// can overtake a short profile between regular span corners. A common
 /// clock keeps identical restrictions on all neighbouring parents.
 pub(super) fn align(s: &Stock, plan: &Plan, p: &mut Profiles, r: &Q) -> Result<()> {
-    if !plan
+    // A very small finish against a bevel can fold the far side of the
+    // profile even with regular corners. Share a physical contact scale
+    // across these planar cells too. Placement still needs certification.
+    let runout = plan
         .joints
         .values()
-        .any(|j| matches!(j, Joint::Runout { .. }))
-        || !p.charts.is_empty()
-        || !p.angular.is_empty()
-    {
+        .any(|j| matches!(j, Joint::Runout { .. }));
+    let oblique = s.normals.values().any(|n| !dot(n, n).is_one());
+    if !(runout || oblique) || !p.charts.is_empty() || !p.angular.is_empty() {
         return Ok(());
     }
     physical_clock(s, p, r)
@@ -122,7 +124,7 @@ pub(super) fn prepare(
             let n = &s.normals[b];
             let h = profile.last().ok_or("missing far contact")?;
             let offset = difference(&from_fn(|j| &h[j] / &h[3]), &p.vertices[v]);
-            let rise = mul(n, &dot(n, &offset));
+            let rise = mul(n, &(dot(n, &offset) / dot(n, n)));
             separate(&mut parents[parent], i, axis(along)?, axis(across)?, &rise)?;
         }
     }

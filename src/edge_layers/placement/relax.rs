@@ -23,7 +23,7 @@ fn plus(a: V, b: V, k: f64) -> V {
 }
 
 impl Corner {
-    fn adjust(&self, delta: &mut [V], free: &[[bool; 3]]) -> bool {
+    fn adjust(&self, delta: &mut [V], projections: &[Projector]) -> bool {
         let mut cols = self.cols;
         for &(v, d) in &self.deriv {
             for a in 0..3 {
@@ -38,13 +38,8 @@ impl Corner {
         let mut norm = 0.;
         let mut grads = vec![];
         for &(v, d) in &self.deriv {
-            let g: V = from_fn(|a| {
-                if free[v][a] {
-                    dot3_f64(d, from_fn(|i| cof[i][a]))
-                } else {
-                    0.
-                }
-            });
+            let raw: V = from_fn(|a| dot3_f64(d, from_fn(|i| cof[i][a])));
+            let g: V = from_fn(|a| dot3_f64(raw, projections[v][a]));
             norm += dot3_f64(g, g);
             grads.push((v, g));
         }
@@ -135,9 +130,8 @@ fn corners(
 // Work in the narrowest orthonormal frame provided by a selected edge.
 // This also avoids introducing long products of denominators when one of
 // the two supports is a translated rational arc.
-fn motion(s: &Stock, plan: &Plan, p: &Profiles) -> ([Point3; 3], Vec<[bool; 3]>) {
-    let frame = plan
-        .sites
+fn frame(s: &Stock, plan: &Plan) -> [Point3; 3] {
+    plan.sites
         .keys()
         .map(|e| {
             let faces = &s.topology.boundary[e];
@@ -152,26 +146,35 @@ fn motion(s: &Stock, plan: &Plan, p: &Profiles) -> ([Point3; 3], Vec<[bool; 3]>)
                 .map(|x| x.denom().bits())
                 .sum::<u64>()
         })
-        .unwrap();
-    let mut free = vec![[true; 3]; p.vertices.len()];
-    for (&f, n) in &s.normals {
-        for v in f {
-            for i in 0..3 {
-                free[v][i] &= dot(n, &frame[i]).is_zero();
+        .unwrap()
+}
+
+type Projector = [[f64; 3]; 3];
+
+/// Project the three frame axes onto the common tangent space at each
+/// vertex. A per-axis mask loses the diagonal slide along a bevel. For
+/// a new normal n, subtract the rank-one projector onto P n from P.
+/// Redundant constraints have P n = 0, including coplanar split faces.
+fn slides(s: &Stock, plan: &Plan, p: &Profiles, frame: &[Point3; 3]) -> Vec<[Point3; 3]> {
+    let mut axes = vec![frame.clone(); p.vertices.len()];
+    for (f, n) in &s.normals {
+        for &v in f {
+            let d = from_fn(|a| dot(n, &axes[v][a]));
+            let norm = dot(&d, &d);
+            if norm.is_zero() {
+                continue;
+            }
+            let col = from_fn(|a| dot(&d, &from_fn(|b| axes[v][b][a].clone())));
+            for a in 0..3 {
+                axes[v][a] = difference(&axes[v][a], &mul(&col, &(&d[a] / &norm)));
             }
         }
     }
-    for &v in plan.joints.keys() {
-        free[v] = [false; 3];
+    // A profile or a circular edge fixes its endpoints.
+    for &v in plan.joints.keys().chain(p.angular.keys().flatten()) {
+        axes[v] = from_fn(|_| from_fn(|_| Q::zero()));
     }
-    // Bows incorporate the motion of the radial end in both adjacent
-    // faces. Keep the angular endpoints fixed when changing inner edges.
-    for e in p.angular.keys() {
-        for &v in e {
-            free[v] = [false; 3];
-        }
-    }
-    (frame, free)
+    axes
 }
 
 // Opposite partial-face stations may introduce mutually prime denominators
@@ -180,7 +183,8 @@ fn motion(s: &Stock, plan: &Plan, p: &Profiles) -> ([Point3; 3], Vec<[bool; 3]>)
 // each step is tangent to every incident plane, and every neighbouring cell
 // reads the same vertex. The original trace and orientation checks still run.
 pub(super) fn regrid(s: &Stock, plan: &Plan, p: &mut Profiles, r: &Q) -> Result<()> {
-    let (frame, free) = motion(s, plan, p);
+    let frame = frame(s, plan);
+    let free = slides(s, plan, p, &frame);
     let anchor = p
         .angular
         .values()
@@ -191,7 +195,7 @@ pub(super) fn regrid(s: &Stock, plan: &Plan, p: &mut Profiles, r: &Q) -> Result<
     for (pt, axes) in p.vertices.iter_mut().zip(free) {
         let d = difference(pt, &anchor);
         for (u, movable) in frame.iter().zip(axes) {
-            if movable {
+            if *u == movable {
                 let t = dot(u, &d);
                 let shift = (&t / &quantum).round() * &quantum - t;
                 *pt = add(pt, &mul(u, &shift));
@@ -208,7 +212,7 @@ pub(super) fn improve(
     nets: &[WideNurbsVolume],
     r: &Q,
 ) -> Result<Option<Set<usize>>> {
-    let (frame, free) = motion(s, plan, p);
+    let frame = frame(s, plan);
     let mut corners_all = vec![];
     for (&c, net) in s.view.cells.iter().zip(nets) {
         corners(c, p, net, &frame, &mut corners_all)?;
@@ -223,13 +227,18 @@ pub(super) fn improve(
     }) {
         return Ok(None);
     }
+    let tangents = slides(s, plan, p, &frame);
+    let projections: Vec<Projector> = tangents
+        .iter()
+        .map(|vs| from_fn(|a| from_fn(|b| dot(&vs[a], &frame[b]).to_f64().unwrap())))
+        .collect();
     let mut delta = vec![[0.; 3]; p.vertices.len()];
     // Cylindrical edges fix extra vertices, leaving fewer search directions.
     let iterations = if p.angular.is_empty() { 64 } else { 512 };
     for _ in 0..iterations {
         let mut moved = false;
         for k in &corners_all {
-            moved |= k.adjust(&mut delta, &free);
+            moved |= k.adjust(&mut delta, &projections);
         }
         if !moved {
             break;
@@ -245,7 +254,9 @@ pub(super) fn improve(
                 .ok_or("unbounded layer displacement")?;
             if steps != 0 {
                 moved.insert(id);
-                *pt = add(pt, &mul(&frame[a], &(&quantum * fraction(steps, 1))));
+                // Quantisation can break an oblique constraint. Reapply the
+                // exact projection to the rounded increment before assembly.
+                *pt = add(pt, &mul(&tangents[id][a], &(&quantum * fraction(steps, 1))));
             }
         }
     }

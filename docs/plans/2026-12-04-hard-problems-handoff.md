@@ -1,5 +1,11 @@
 # General edge path: resumption guide
 
+30 December · Capability. Start successive finishes from the changed
+operand and retain the actual face pair. [Oblique ends](../capabilities/edge-layers.md#finishes-ending-on-an-oblique-plane)
+use an exact plane covector and a shared tangential displacement.
+Test with `cargo test --locked --offline --release --test edge_layers bevel_ends`.
+Do not select additional adjacent rails to close the contour.
+
 **23 December 2026 · Capability · integrated through #328, opt-in.**
 The 18 suites passed on `46cdcaef` (#324), `b3ad5a50` (#326) and
 `62d7ed3e` (#327). The trees of merge commits `77871e1d`, `c68d5d9d`

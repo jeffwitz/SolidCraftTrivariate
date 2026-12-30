@@ -223,19 +223,90 @@ pub(crate) fn join_uniform_c1<const N: usize>(
 /// Evaluate a multilinear control net with corner bits in xyz order.
 pub(crate) fn trilinear<const N: usize>(corners: &[[Q; N]; 8], t: [&Q; 3]) -> [Q; N] {
     use num_traits::{One, Zero};
+    // A boundary site uses only the corners of its containing face,
+    // edge or vertex. Pair the factors once for each axis.
+    let factors = t.map(|u| [Q::one() - u, u.clone()]);
     let mut point = std::array::from_fn(|_| Q::zero());
     for (i, p) in corners.iter().enumerate() {
-        let w = |a: usize| {
-            if i & (1 << a) == 0 {
-                Q::one() - t[a]
-            } else {
-                t[a].clone()
-            }
-        };
-        let c = w(0) * w(1) * w(2);
-        for j in 0..N {
-            point[j] += &c * &p[j];
+        let w = std::array::from_fn::<_, 3, _>(|a| &factors[a][(i >> a) & 1]);
+        if w.iter().any(|u| u.is_zero()) {
+            continue;
         }
+        let mut active = w.into_iter().filter(|v| !v.is_one());
+        let Some(first) = active.next() else {
+            return p.clone();
+        };
+        let product = active.fold(first.clone(), |x, y| x * y);
+        super::vector::add_scaled(&mut point, p, &product);
     }
     point
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::array::from_fn;
+
+    /// A dense tensor product is an independent reference for sparse
+    /// accumulation and for the optimized endpoint cases. Include weights,
+    /// extrapolation, zero entries and negative control coordinates.
+    #[test]
+    fn rational_sites_match_the_dense_tensor_on_every_stratum() {
+        let q = |x: i64, y: i64| Q::new(x.into(), y.into());
+        let mut seed = 0x7ab5_8ca2_u32;
+        let mut sample = || {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            (seed >> 8) as i64
+        };
+        for trial in 0..50 {
+            let corners: [[Q; 4]; 8] = from_fn(|i| {
+                from_fn(|a| {
+                    let den = 1 + sample() % 13;
+                    if a == 3 {
+                        q(1 + sample() % 7, den)
+                    } else if (trial + i + a) % 4 == 0 {
+                        q(0, 1)
+                    } else {
+                        q(sample() % 101 - 50, den)
+                    }
+                })
+            });
+            let middle = from_fn::<_, 3, _>(|_| {
+                let t = q(1 + sample() % 12, 13);
+                if trial % 2 == 0 {
+                    t
+                } else {
+                    -t
+                }
+            });
+            for at in coordinates([3; 3]) {
+                let t = from_fn::<_, 3, _>(|a| match at[a] {
+                    0 => q(0, 1),
+                    1 => middle[a].clone(),
+                    _ => q(1, 1),
+                });
+                let mut expected = from_fn::<_, 4, _>(|_| q(0, 1));
+                for (i, p) in corners.iter().enumerate() {
+                    let mut coeff = q(1, 1);
+                    for (a, u) in t.iter().enumerate() {
+                        coeff *= if (i >> a) & 1 == 0 {
+                            q(1, 1) - u
+                        } else {
+                            u.clone()
+                        };
+                    }
+                    for (d, v) in expected.iter_mut().zip(p) {
+                        *d += &coeff * v;
+                    }
+                }
+                assert_eq!(trilinear(&corners, t.each_ref()), expected);
+                if at[1] == 0 && at[2] == 0 {
+                    assert_eq!(
+                        super::super::vector::lerp(&corners[0], &corners[1], &t[0]),
+                        expected
+                    );
+                }
+            }
+        }
+    }
 }

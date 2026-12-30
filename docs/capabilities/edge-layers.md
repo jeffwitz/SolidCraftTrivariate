@@ -654,3 +654,30 @@ The comparison uses monomial Horner composition for the curve and the
 original rational Bernstein products for all five section nets. Reject
 invalid dimensions, unresolved signs and degenerate weights. No change
 to the precision, local deviation limit, or admission of a singular map.
+
+### Reuse of exact contact corrections
+
+Build angular rows once per tensor reconstruction. Their identity is the
+ordered pair of vertex identifiers, the degree, the ordered station breaks
+and both full homogeneous ends. The station denominator, angular map and
+clock must be immutable for the duration of a reconstruction. A reversed
+edge, different weights on a matching radial line, or a later change of
+clock cannot reuse the same row. The cache is local to one pass.
+
+The corner repair may move the free sites, without changing any profile,
+station, trim, or angular support. Keep the profile check after a repair
+attempt even when all increments round to zero. Rebuild every cell incident
+to any site that moved, starting with an empty row cache. Only use this
+update when spherical charts are absent. An untouched cell reads the same
+eight coordinates and all the same immutable data. Invalidate the whole
+construction if an update fails. All traces and regularity certificates
+still run on the final parents. A rebalanced grid starts a full new pass.
+
+Zero and unit factors in the shared interpolation utilities are exact
+rational identities. Test the sparse stencil against a dense tensor product
+on every type of boundary site and in the interior, over 50 seeded nets
+with nonconstant weights. Also compare the native bodies and timestamp-free
+STEP data before and after the change, including the cylindrical and
+independent-margin tests, and exercise the SolidCraft component on large
+exports. This optimisation does not alter the host deadline or any model
+or geometric tolerance.

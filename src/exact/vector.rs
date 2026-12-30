@@ -4,7 +4,48 @@ use super::bezier::Q;
 
 /// Affine interpolation in Euclidean or homogeneous coordinates.
 pub fn lerp<const N: usize>(a: &[Q; N], b: &[Q; N], t: &Q) -> [Q; N] {
-    std::array::from_fn(|i| &a[i] + t * (&b[i] - &a[i]))
+    if t.is_zero() {
+        return a.clone();
+    }
+    if t.is_one() {
+        return b.clone();
+    }
+    std::array::from_fn(|i| {
+        if a[i] == b[i] {
+            a[i].clone()
+        } else {
+            &a[i] + t * (&b[i] - &a[i])
+        }
+    })
+}
+
+/// Accumulate one homogeneous or Euclidean row without reducing products
+/// by zero or one in a sparse tensor stencil.
+pub(crate) fn add_scaled<const N: usize>(to: &mut [Q; N], from: &[Q; N], weight: &Q) {
+    if weight.is_zero() {
+        return;
+    }
+    let unit = weight.is_one();
+    for (x, y) in to.iter_mut().zip(from) {
+        if y.is_zero() {
+            continue;
+        }
+        if unit {
+            *x += y;
+        } else {
+            *x += weight * y;
+        }
+    }
+}
+
+pub(crate) fn add3_q(a: &[Q; 3], b: &[Q; 3]) -> [Q; 3] {
+    std::array::from_fn(|i| &a[i] + &b[i])
+}
+pub(crate) fn scale3_q(p: &[Q; 3], s: &Q) -> [Q; 3] {
+    std::array::from_fn(|i| &p[i] * s)
+}
+pub(crate) fn lift3_q(p: &[Q; 3]) -> [Q; 4] {
+    [p[0].clone(), p[1].clone(), p[2].clone(), Q::one()]
 }
 
 /// Floating-point scalar product for analysis.

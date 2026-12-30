@@ -7,6 +7,7 @@ use super::{
     tensor::Axis,
     *,
 };
+use crate::exact::vector::{add_scaled, lerp};
 
 /// Return the cubic homogeneous correction to a straight chord.
 fn bow(t: &Tube, mut a: H, mut b: H, grid: &Axis, balanced: bool) -> Result<Vec<H>> {
@@ -53,11 +54,18 @@ fn bow(t: &Tube, mut a: H, mut b: H, grid: &Axis, balanced: bool) -> Result<Vec<
         )?;
         for h in curve.into_iter().skip(usize::from(!delta.is_empty())) {
             let u = &grid.sites[delta.len()];
-            delta.push(from_fn(|k| &h[k] - (&a[k] + u * (&b[k] - &a[k]))));
+            let chord = lerp(&a, &b, u);
+            delta.push(from_fn(|k| &h[k] - &chord[k]));
         }
     }
     Ok(delta)
 }
+
+/// One tensor build uses a single station denominator, angular map
+/// and clock. The ordered edge selects the tube. Include the full
+/// homogeneous endpoints, since adjacent meridians may have different
+/// radii or weights even on the same pair of angular generators.
+pub(super) type Curves = Map<(Edge, usize, Vec<usize>, [H; 2]), Vec<H>>;
 
 pub(super) struct Bow {
     axis: usize,
@@ -83,13 +91,24 @@ impl Bow {
         i: usize,
         p: &Profiles,
         axes: &[Axis; 3],
+        curves: &mut Curves,
     ) -> Result<Option<Self>> {
         let at = |j| [c[j], c[j | (1 << axis)]];
         let e = at(i);
         let Some(t) = p.angular.get(&key(e)) else {
             return Ok(None);
         };
-        let sweep = |[a, b]: [H; 2]| bow(t, a, b, &axes[axis], p.rebalanced);
+        let mut sweep = |ends: [H; 2]| -> Result<Vec<H>> {
+            let grid = &axes[axis];
+            let key = (e, grid.degree, grid.breaks.clone(), ends);
+            if let Some(row) = curves.get(&key) {
+                return Ok(row.clone());
+            }
+            let [a, b] = &key.3;
+            let row = bow(t, a.clone(), b.clone(), grid, p.rebalanced)?;
+            curves.insert(key, row.clone());
+            Ok(row)
+        };
         let base = sweep(e.map(|v| lift(&p.vertices[v])))?;
         let mut sides = vec![];
         for j in 0..3 {
@@ -166,14 +185,10 @@ impl Bow {
         let s = at[a];
         let f = |j| w(self.vertex, j);
         let k = f((a + 1) % 3) * f((a + 2) % 3);
-        for (x, y) in h.iter_mut().zip(&self.base[s]) {
-            *x += &k * y;
-        }
+        add_scaled(h, &self.base[s], &k);
         for (j, delta) in &self.sides {
             let k = f(3 - a - j);
-            for (x, y) in h.iter_mut().zip(&delta[at[*j]][s]) {
-                *x += &k * y;
-            }
+            add_scaled(h, &delta[at[*j]][s], &k);
         }
     }
 }

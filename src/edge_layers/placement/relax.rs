@@ -207,7 +207,7 @@ pub(super) fn improve(
     p: &mut Profiles,
     nets: &[WideNurbsVolume],
     r: &Q,
-) -> Result<bool> {
+) -> Result<Option<Set<usize>>> {
     let (frame, free) = motion(s, plan, p);
     let mut corners_all = vec![];
     for (&c, net) in s.view.cells.iter().zip(nets) {
@@ -221,7 +221,7 @@ pub(super) fn improve(
         let d = dot3_f64(k.cols[0], cross3_f64(k.cols[1], k.cols[2]));
         d > 0. || (runout && d == 0.)
     }) {
-        return Ok(false);
+        return Ok(None);
     }
     let mut delta = vec![[0.; 3]; p.vertices.len()];
     // Cylindrical edges fix extra vertices, leaving fewer search directions.
@@ -236,14 +236,18 @@ pub(super) fn improve(
         }
     }
     let quantum = r * fraction(1, 1 << 12);
-    for (pt, d) in p.vertices.iter_mut().zip(delta) {
+    let mut moved = Set::new();
+    for (id, (pt, d)) in p.vertices.iter_mut().zip(delta).enumerate() {
         for a in 0..3 {
             let steps = (d[a] / quantum.to_f64().unwrap())
                 .round()
                 .to_i64()
                 .ok_or("unbounded layer displacement")?;
-            *pt = add(pt, &mul(&frame[a], &(&quantum * fraction(steps, 1))));
+            if steps != 0 {
+                moved.insert(id);
+                *pt = add(pt, &mul(&frame[a], &(&quantum * fraction(steps, 1))));
+            }
         }
     }
-    Ok(true)
+    Ok(Some(moved))
 }

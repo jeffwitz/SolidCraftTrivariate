@@ -6,7 +6,9 @@ use crate::{
     exact::{
         bezier::{self, Q},
         frame::{difference, Point3},
-        vector::{cross3_q as cross, dot3_q as dot},
+        vector::{
+            add3_q as add, cross3_q as cross, dot3_q as dot, lift3_q as lift, scale3_q as mul,
+        },
     },
     nurbs_body::{geometry, WideNurbsBody},
     nurbs_volume::rational,
@@ -52,15 +54,6 @@ pub struct FittedView {
 type H = [Q; 4];
 fn fraction(n: i64, d: i64) -> Q {
     Q::new(n.into(), d.into())
-}
-fn add(a: &Point3, b: &Point3) -> Point3 {
-    from_fn(|i| &a[i] + &b[i])
-}
-fn mul(p: &Point3, s: &Q) -> Point3 {
-    from_fn(|i| &p[i] * s)
-}
-fn lift(p: &Point3) -> H {
-    [p[0].clone(), p[1].clone(), p[2].clone(), Q::one()]
 }
 
 pub(super) fn local_view<C: crate::exact::vector::Coefficient>(
@@ -298,11 +291,11 @@ fn compact(
                 }
                 result => result?,
             };
-            if profiles.charts.is_empty()
-                && relax::improve(&stock, &plan, &mut profiles, &parents, r)?
-            {
-                profiles.check(&stock)?;
-                parents = tensor::parents(&stock, &profiles)?;
+            if profiles.charts.is_empty() {
+                if let Some(moved) = relax::improve(&stock, &plan, &mut profiles, &parents, r)? {
+                    profiles.check(&stock)?;
+                    tensor::refresh(&stock, &profiles, &mut parents, &moved)?;
+                }
             }
             let allowed = runout::prepare(&stock, &plan, &profiles, &mut parents)?;
             let view = assemble::finish(&stock, &profiles, source, parents, layers, &ancestry)?;

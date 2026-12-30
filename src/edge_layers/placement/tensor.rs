@@ -3,7 +3,7 @@ use super::*;
 use crate::{
     exact::{
         spline_tensor,
-        vector::{encode_controls, NetError},
+        vector::{add_scaled, encode_controls, lerp, NetError},
     },
     nurbs_volume::WideNurbsVolume,
 };
@@ -19,10 +19,6 @@ pub(super) struct Axis {
 
 fn segment(c: &Cell, a: usize, i: usize) -> Edge {
     [c[i], c[i | (1 << a)]]
-}
-
-fn lerp(x: &H, y: &H, t: &Q) -> H {
-    from_fn(|k| &x[k] + t * (&y[k] - &x[k]))
 }
 
 impl Axis {
@@ -126,7 +122,12 @@ impl Axis {
     }
 }
 
-fn parent(id: usize, c: &Cell, p: &Profiles) -> Result<WideNurbsVolume> {
+fn parent(
+    id: usize,
+    c: &Cell,
+    p: &Profiles,
+    curves: &mut sweep::Curves,
+) -> Result<WideNurbsVolume> {
     let axes = from_fn::<_, 3, _>(|a| Axis::new(c, a, p));
     let shape = axes.each_ref().map(|a| a.sites.len());
     let degrees = axes.each_ref().map(|a| a.degree);
@@ -135,7 +136,7 @@ fn parent(id: usize, c: &Cell, p: &Profiles) -> Result<WideNurbsVolume> {
     for (a, axis) in axes.iter().enumerate() {
         for i in 0..8 {
             if i & (1 << a) == 0 {
-                if let Some(b) = sweep::Bow::new(*c, a, i, p, &axes)? {
+                if let Some(b) = sweep::Bow::new(*c, a, i, p, &axes, curves)? {
                     bows.push(b);
                 }
                 if let Some(delta) = axis.delta(segment(c, a, i), p)? {
@@ -161,9 +162,7 @@ fn parent(id: usize, c: &Cell, p: &Profiles) -> Result<WideNurbsVolume> {
         // restriction and no neighbouring volume is repartitioned.
         for &(a, i, ref delta) in &edits {
             let coeff = w(i, (a + 1) % 3) * w(i, (a + 2) % 3);
-            for k in 0..4 {
-                h[k] += &coeff * &delta[at[a]][k];
-            }
+            add_scaled(&mut h, &delta[at[a]], &coeff);
         }
         for b in &bows {
             b.apply(&mut h, at, &w);
@@ -185,10 +184,33 @@ fn parent(id: usize, c: &Cell, p: &Profiles) -> Result<WideNurbsVolume> {
 }
 
 pub(super) fn parents(s: &Stock, p: &Profiles) -> Result<Vec<WideNurbsVolume>> {
+    let mut curves = sweep::Curves::default();
     s.view
         .cells
         .iter()
         .enumerate()
-        .map(|(i, c)| parent(i, c, p))
+        .map(|(i, c)| parent(i, c, p, &mut curves))
         .collect()
+}
+
+/// Relaxation changes only the coordinates of the returned sites. Profiles,
+/// stations, charts and angular supports are fixed throughout that pass.
+/// One parent consumes only its eight site coordinates. Invalidate the
+/// complete star of every moved site, even on a partial interface.
+pub(super) fn refresh(
+    s: &Stock,
+    p: &Profiles,
+    nets: &mut [WideNurbsVolume],
+    moved: &Set<usize>,
+) -> Result<()> {
+    if !p.charts.is_empty() || nets.len() != s.view.cells.len() {
+        return Err("invalid relaxation refresh");
+    }
+    let mut curves = sweep::Curves::default();
+    for (i, c) in s.view.cells.iter().enumerate() {
+        if c.iter().any(|id| moved.contains(id)) {
+            nets[i] = parent(i, c, p, &mut curves)?;
+        }
+    }
+    Ok(())
 }

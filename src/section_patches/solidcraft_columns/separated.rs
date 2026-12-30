@@ -11,6 +11,7 @@ use crate::{
 };
 use num_traits::Zero;
 mod crossing;
+mod layers;
 pub(super) mod oblique;
 const DIMS: [&str; 3] = ["length", "width", "height"];
 type Bounds = [[Q; 2]; 3];
@@ -179,31 +180,18 @@ fn separator(stock: &Bounds, tools: &[Extent]) -> Result<(usize, Q)> {
         .ok_or("no clear stock plane between tool axes, spatial intersection required")
 }
 
-fn half(
-    input: &Json,
-    cmds: &[&Json],
-    tools: &[Extent],
-    stock: &Bounds,
-    d: usize,
-    at: &Q,
-    right: bool,
-) -> Result<WideNurbsBody> {
+fn subhistory(input: &Json, cmds: &[&Json], d: usize, lo: &Q, hi: &Q) -> Result<Json> {
     let mut history = input.clone();
     let mut block = cmds[0].clone();
     let f = child(child(&mut block, "params")?, "feature")?;
-    let length = if right {
-        array(child(f, "corner")?)?[d] = decimals(at)?;
-        &stock[d][1] - at
-    } else {
-        at - &stock[d][0]
-    };
-    *child(f, DIMS[d])? = decimals(&length)?;
-    let mut steps = vec![block];
-    for (&cmd, tool) in cmds[1..].iter().zip(tools) {
-        if (tool.bounds[d][0] > *at) == right {
-            steps.push(cmd.clone())
-        }
+    // A preserved stock corner need not be representable on the
+    // artificial section grid. Keep its original input spelling.
+    if xyz(f.field("corner")?)?[d] != *lo {
+        array(child(f, "corner")?)?[d] = decimals(lo)?;
     }
+    *child(f, DIMS[d])? = decimals(&(hi - lo))?;
+    let mut steps = vec![block];
+    steps.extend(cmds[1..].iter().copied().cloned());
     let count = steps.len();
     let script = if history.field("script").is_ok() {
         child(&mut history, "script")?
@@ -214,14 +202,43 @@ fn half(
     if history.field("steps").is_ok() {
         *child(&mut history, "steps")? = num(count)
     }
-    let (frame, local) = ColumnFrame::align(&history)?;
+    Ok(history)
+}
+
+fn columns(history: &Json) -> Result<WideNurbsBody> {
+    let (frame, local) = ColumnFrame::align(history)?;
     let (mut cell, contacts) =
         placed_cells_wide(&local, None).map_err(|_| "cannot certify separated subhistory")?;
     if !contacts.is_empty() {
         return Err("separated sweeps require undisplaced contacts");
     }
     frame.restore(&mut cell.body);
-    for v in &cell.body.parents {
+    Ok(cell.body)
+}
+
+fn half(
+    input: &Json,
+    cmds: &[&Json],
+    tools: &[Extent],
+    stock: &Bounds,
+    d: usize,
+    at: &Q,
+    right: bool,
+) -> Result<WideNurbsBody> {
+    let mut selected = vec![cmds[0]];
+    selected.extend(
+        cmds[1..]
+            .iter()
+            .zip(tools)
+            .filter_map(|(&cmd, t)| ((t.bounds[d][0] > *at) == right).then_some(cmd)),
+    );
+    let (lo, hi) = if right {
+        (at, &stock[d][1])
+    } else {
+        (&stock[d][0], at)
+    };
+    let b = columns(&subhistory(input, &selected, d, lo, hi)?)?;
+    for v in &b.parents {
         for h in &v.controls {
             let x = Q::new(h[d].into(), h[3].into());
             if x != *at && (x > *at) != right {
@@ -229,7 +246,7 @@ fn half(
             }
         }
     }
-    Ok(cell.body)
+    Ok(b)
 }
 
 /// None delegates a conventional history to the single-frame builder.
@@ -303,16 +320,36 @@ pub(super) fn mixed(
     let (axis, at) = match separator(&stock.bounds, &tools) {
         Ok(pair) => pair,
         Err(_) if allow_cross => {
-            return crossing::build(&stock.bounds, &commands, &tools, finish_limit).map(Some)
+            return crossing::build(&stock.bounds, &commands, &tools, finish_limit)
+                .or_else(|why| {
+                    if finish_limit.is_some() {
+                        return Err(why);
+                    }
+                    layers::build(input, &stock.bounds, &commands, &tools).unwrap_or(Err(why))
+                })
+                .map(Some)
         }
         Err(e) => return Err(e),
     };
     let build = |side| half(input, &commands, &tools, &stock.bounds, axis, &at, side);
     let mut a = build(false)?;
-    let mut b = build(true)?;
-    let left = extract(&mut a, axis, &at)?;
-    rename(&mut b);
-    let right = extract(&mut b, axis, &at)?;
+    attach(&mut a, build(true)?, axis, &at, "adjacent/")?;
+    Ok(Some(Spatial {
+        body: a,
+        method: SpatialMethod::Separated,
+    }))
+}
+
+fn attach(
+    a: &mut WideNurbsBody,
+    mut b: WideNurbsBody,
+    axis: usize,
+    at: &Q,
+    tag: &str,
+) -> Result<()> {
+    let left = extract(a, axis, at)?;
+    rename(&mut b, tag);
+    let right = extract(&mut b, axis, at)?;
     a.parents.extend(b.parents);
     a.interfaces.extend(b.interfaces);
     a.boundary_regions.extend(b.boundary_regions);
@@ -325,14 +362,11 @@ pub(super) fn mixed(
     }
     a.validate_structure()?;
     a.validate_interface_orientation()?;
-    Ok(Some(Spatial {
-        body: a,
-        method: SpatialMethod::Separated,
-    }))
+    Ok(())
 }
 
-fn rename(b: &mut WideNurbsBody) {
-    let prefix = |s: &mut String| s.insert_str(0, "adjacent/");
+fn rename(b: &mut WideNurbsBody, tag: &str) {
+    let prefix = |s: &mut String| s.insert_str(0, tag);
     for p in &mut b.parents {
         prefix(&mut p.id)
     }

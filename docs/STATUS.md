@@ -30,6 +30,12 @@ still need different analysis sizes. All three edge refinement requests
 exceed the stiffness budget and three tetrahedral grids exceed the
 unknown limit. Local stress convergence is untested here.
 
+**30 December 2026 · Capability · Archive publication.**
+[Routine replay checks](capabilities/benchmark-publication.md) cover the
+public ZIP inventory and every member of the three benchmark archives.
+The published geometry check still covers the entire results directory.
+The turned input archive and numerical observations remain unchanged.
+
 **30 December 2026 · Capability · Rounded tangent endpoints.**
 [Offline profile review](capabilities/solidcraft-column-timeline.md#bounded-endpoints-of-tangent-segments)
 shares a verified endpoint across incident columns and evaluates the step

@@ -15,6 +15,10 @@ compares the independent drawings and the complete named cap loads.
 Keep the coarse spreads and the failed budget settings. Assess
 discretisation error separately from the agreement between rotations.
 
+30 December · Capability. [Check the result archives](../capabilities/benchmark-publication.md)
+at integration and publication. Keep the turned STEP inputs tied to the
+recorded observations when repeating the study.
+
 30 December · Capability. [Bounded profile review](../capabilities/solidcraft-column-timeline.md#whole-drawing-replay).
 Keep the signed volume difference, the recorded endpoint motions and
 the upper bound on the swept operand separate. Retain the failed direct

@@ -158,8 +158,12 @@ def placed_geometry(ops, paths, moved):
         else:
             op = {"join": g.fuse, "cut": g.cut}[f["operation"]]
             current = op(current, tool)[0]
-        if len(current) != 1:
-            raise ValueError("expected one solid per operation")
+        # Positive operands may be separate until a later union. The final
+        # component count and the two material cuts remain mandatory.
+        if not current or any(dimension != 3 for dimension, _ in current):
+            raise ValueError("expected a non-empty solid operand")
+    if len(current) != 1:
+        raise ValueError("expected one final component")
     if moved:
         raise ValueError("unused contact")
     return bound
@@ -181,7 +185,7 @@ def reconstruct(folder):
     lines = {key: (u, v) for _, _, p in paths.values() for key, u, v in p}
     cyl = {f"feature-{k}": f for k, f in features.items() if f["type"] == "cylinder"}
     moved = verify(lines, cyl, folder / "placed.contacts.txt")
-    gmsh.initialize([])
+    gmsh.initialize([], readConfigFiles=False)
     try:
         gmsh.option.setNumber("General.Terminal", 0)
         bound = placed_geometry(ops, paths, moved)

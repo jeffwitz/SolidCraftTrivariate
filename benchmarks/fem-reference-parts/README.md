@@ -1,110 +1,141 @@
-# Reference parts for finite element comparison
+# Public parts from an editable drawing to two elasticity solves
 
-Nine parts from finite element manuals and hexahedral meshing collections, rebuilt
-as native spline volumes and compared with Code_Aster. This is an engineering
-comparison, not a qualification of the solver.
+This is an offline benchmark. The nine cases and their loads are fixed in the
+[protocol](../../docs/results/public-fem-replay-protocol.md). The source is
+[Claude's original contribution](https://github.com/jeffwitz/SolidCraftTrivariate/tree/7d2d441a8bee2323705f7d92e254cf89d331d4ee/benchmarks/fem-reference-parts).
+[His notes](ORIGIN.md), [results](results.csv) and three figures under
+`figures/` are retained as submitted. Their commands and interpretation
+belong to that revision. Use the commands below for the replay.
 
-![Parts](figures/parts.png)
+![Public parts from the original contribution](figures/parts.png)
 
-Measured on 30 December 2026 with kernel `0f953529`, FieldCraft fork `651ab0ce`
-and Code_Aster 18.2.1 (conda-forge).
+Use the original notes for the part sources and simplifications. The lug
+study uses half the drawing. The bracket is three-dimensional and spreads
+the resultant over the pin hole. The shaft has a fully fixed base. The
+five MAMBO designs are simplified. Loads for those designs and for the
+HexMe bridge are benchmark choices. Only the exact case definitions in
+`cases/` should be used to compare results.
 
-## Parts and differences from their source
+## Quick check
 
-| Case | Source | Difference from the source |
-|---|---|---|
-| `abaqus_lug` | Connecting lug, *Getting Started with Abaqus*, section 4.3 | None. Half model, two solutions added (see below) |
-| `ansys_corner_bracket` | Corner bracket, *Ansys Structural Tutorial* | 3D instead of plane stress. The resultant of the tapered pressure is spread over the whole pin hole |
-| `calculix_stepped_shaft` | `Linear/StressConc`, [CalculiX-Examples](https://github.com/calculix/CalculiX-Examples) | Large end fully fixed. The source fixes it axially |
-| `hexme_bridge` | `s09o_bridge`, [HexMe](https://github.com/cgg-bern/hex-me-if-you-can) | None (volume 200.913 in both) |
-| `mambo_s1_plate` | MAMBO S1 in HexMe | Base plate only, square lower-left corner. No tube, no foot |
-| `mambo_s9_rod` | MAMBO S9 in HexMe | Two eyes out of three. Narrower, tapered web. The source web edges meet the large and middle eyes at about 6 degrees, not tangentially |
-| `mambo_m1_flange` | MAMBO M1 in HexMe | Four holes out of eight, round boss instead of the slotted one |
-| `mambo_s22_lever` | MAMBO S22 in HexMe | No oblique rib, no 3 mm rounds, partly squared eyes |
-| `mambo_s8_fork` | MAMBO S8 in HexMe | No 5 mm rounds |
-
-The MAMBO parts and the bridge come without loads. Those in `cases/` are ours.
-
-## Published values
-
-| Quantity | Published | Native splines | Code_Aster here |
-|---|---:|---:|---:|
-| Lug, vertical displacement at the bottom of the hole (mm) | 0.314 to 0.315 | 0.315 | 0.315 |
-| Lug, largest von Mises stress on the lower half of the bore (MPa) | 345 to 346 | 347 | 340 |
-| Shaft, largest principal stress in the fillet (MPa) | 219 | 231 | 218 |
-
-![Local stress](figures/local_stress.png)
-
-**The fillet stress of the shaft is not acceptable yet.** It is 6 % too high and
-drops from 219 to 156 MPa between 35 and 40 degrees along the arc, where
-Code_Aster falls smoothly from 192 to 178 MPa. With 122,000 unknowns the
-drop was still 210 to 164 MPa. It sits near the middle of the arc, where
-the constructor lands a cell corner flattened to 180 degrees. That
-landing is the likely cause and has not been tested separately.
-
-## Strain energy
-
-With fixed supports and applied loads both methods underestimate the energy, so
-the largest value is the most accurate.
-
-![Energy](figures/energy_by_unknowns.png)
-
-| Case | Best Code_Aster (unknowns) | Best splines (unknowns) | Splines / Code_Aster |
-|---|---:|---:|---:|
-| `abaqus_lug`, step ANTI | 2330.26 (28k) | 2333.94 (37k) | +0.16 % |
-| `ansys_corner_bracket` | 6.02117 (28k) | 6.02353 (63k) | +0.04 % |
-| `calculix_stepped_shaft` | 5133.22 (168k) | 5132.69 (49k) | -0.01 % |
-| `hexme_bridge` | 0.099983 (205k) | 0.100050 (37k) | +0.07 % |
-| `mambo_s1_plate` | 2.42698 (108k) | 2.43110 (112k) | +0.17 % |
-| `mambo_s9_rod` | 318.79 (249k) | 321.19 (107k) | +0.75 % |
-| `mambo_m1_flange` | 7.6158 (232k) | 7.6946 (208k) | +1.04 % |
-| `mambo_s22_lever` | 9.3833 (424k) | 9.2854 (28k) | -1.04 % |
-| `mambo_s8_fork` | 12.897 (272k) | 12.680 (34k) | -1.68 % |
-
-On the lever and the fork the splines are more accurate than uniform tetrahedra
-with a similar number of unknowns, but refinement at concave edges is refused by the
-stiffness budget (9.6 million blocks). Code_Aster then goes further. On the
-flange, refining the supports costs many unknowns for little gain.
-All runs are in [`results.csv`](results.csv).
-
-Solve times are left out: the FieldCraft binary was a development build.
-
-## Parts refused today
-
-`refused/` holds small public histories for the constructor.
-
-| History | Answer |
-|---|---|
-| `rod_web_from_minus_10` | `unresolved one-sided vertex` |
-| `rod_web_from_0` | Accepted. **Same solid as the previous row**, only the hidden ends of the web box differ |
-| `lever_tangent_top` | `curved_skeleton_span_budget_exceeded`: straight edge tangent to both eyes. The contact points are exact integers |
-| `lever_open_top` | Accepted. The same lever without the tangent edge |
-| `tube_on_plate` | `unresolved one-sided vertex`: a plate edge crosses the tube wall |
-| `flange_eight_holes` | `nonpositive planar corner`, after about one minute. Integer centres at (±35, ±35) are refused too (`section_patches_holes_not_separable`), centres at (±30, ±40) are accepted: rounding is not the cause |
-| `rod_three_eyes` | `unresolved one-sided vertex` |
-
-They point to causes. Do not add a treatment per part.
-
-## Method
-
-- **Same solid.** FieldCraft exports the STEP file that Gmsh meshes for Code_Aster.
-- **Code_Aster.** Quadratic tetrahedra, three uniform sizes, then up to three sizes refined
-  near supports and concave edges. Meshes above 700,000 unknowns are skipped.
-- **Splines.** Uniform grids, grids refined at supports (`native_clamps`) and at supports
-  and concave edges (`native_edges`).
-- **Lug.** The published load presses on the lower half of the bore only, which is not a
-  separate CAD face. The half part is solved with 25 MPa and symmetric, then
-  antisymmetric conditions on the mid-plane. Their sum is 50 MPa on the lower half and none on the upper half.
-  Its energies come from a run without the bore sampling points, which refine the tetrahedra locally.
-- **Units.** N, mm, MPa, mJ.
-
-## Run again
+From the repository root with Python 3.11 or newer, run
 
 ```sh
-python build_histories.py && python build_cases.py && python build_refusals.py
-# copy fieldcraft_case.rs to crates/engine/examples/ of the FieldCraft fork
-cargo build --release -p fieldcraft-engine --example fieldcraft_case
-# environment with the conda-forge packages code-aster, gmsh and python-gmsh
-python run_all.py path/to/fieldcraft_case out
-python summarise.py out
+make check-fem-reference-parts
 ```
+
+This regenerates the JSON from the supplied builders in a new directory,
+checks the grid and probe counts, and tests failures including duplicate
+settings, changed labels and artifacts, nonfinite stresses and insufficient
+disk space. The same test is discovered by the repository Python suite.
+It cannot validate stress accuracy.
+
+## Complete replay
+
+Use Linux with a normal Rust development environment for the
+[FieldCraft fork](https://github.com/jeffwitz/fieldcraft), including its
+toolchain and system prerequisites. Use a full checkout of each repo.
+The builder exports two pinned Git trees into private staging folders,
+copies only the benchmark programs, compiles in release mode and discards
+its own build tree. Neither checkout is changed. The host command engine
+runs headless. No window and no installed plugin are required.
+
+The tested local tools were SolidCraft CLI 0.63.0 on PATH and system OCCT
+7.6.3 development headers/libraries for STEP, Booleans and mass properties
+with a C++17 compiler. Use a conda-forge environment separate from system
+OCCT. For example, with an existing micromamba installation and a fresh
+working directory outside the checkouts, run
+
+```sh
+micromamba create -y -p "$HOME/fem-env" -c conda-forge \
+  python=3.12 "code-aster=18.2.1=py312_nompi*" "gmsh=4.15.2" \
+  "python-gmsh=4.15.2" numpy scipy matplotlib
+make replay-fem-reference-parts \
+  FIELDCRAFT_REPO="$HOME/Code/fieldcraft" \
+  FEM_PYTHON="$HOME/fem-env/bin/python" \
+  FEM_WORK="$HOME/fem-replay-1"
+```
+
+The Python executable's prefix must contain `share/aster/profile.sh`.
+Use the absolute executable path. The solver sources that profile in a
+child process. The default disk reserve is 100 GiB, with 10 GiB of extra
+space required before the build. Reserve fresh scratch on a volume with
+room for dependencies, compilation and the current solver, and monitor
+available memory. This is a preflight check, not an operating system
+quota. Rust uses three build jobs. Numerical studies run one at a time.
+Tetrahedral meshes above 700,000 displacement unknowns get a recorded
+skip. The FieldCraft budget is unchanged. No total wall time is assumed.
+
+## Outputs and restart
+
+* `drawings.zip` contains ten editable SolidCraft timelines, including
+  the full and half lug, one tested edit per drawing, companion files,
+  and nine portable FieldCraft studies with an embedded design. See
+  `dimensions.csv`. The unprobed and probed FEM jobs use a common STEP.
+* `drawings/` contains construction and material checks before and after
+  editing. The .sc file is the CAD source. The trivariate analysis model
+  is exported next to it. Never reuse a previous placement after an edit.
+* `solves/NAME/design` has the named STEP, .fc and the transfer audit.
+  `iga` stores a second byte-checked STEP export made after reopening the
+  embedded design without an external .sc file. Mesh directories in
+  `tet` and `plain` use the same STEP. The second ladder is for the lug
+  energy comparison without embedded observation nodes.
+* `tables/` holds all records, not just completed solutions. Maximum
+  measured energies are descriptive. A larger value alone does not rank
+  accuracy across different load integration, approximate boundaries,
+  quadrature and non-nested fields. The lug steps remain separate for
+  energy. At identical physical points add displacement vectors and
+  stress tensors before computing magnitudes.
+* `axis`, `native-diagnostic`, `ring`, `knots` and `stress` hold
+  the independent meridian, original parent solves, controlled alternative
+  bands, knot experiments and metrics. The last experiment is exploratory.
+  `finish_spans.py` marks the first spans using the finish footprint and
+  the actual field knots, without access to measured stresses. Its output
+  is checked against an independent meridian selection. No grading rule
+  from this experiment has been enabled in production.
+* `diagnostics` is separate. Seven unloaded histories test the
+  constructor, including two material-equivalent histories with different
+  hidden endpoints. A refusal is retained. An unexplained failure of an
+  oracle is an error.
+
+A failed stage is kept in a hidden directory with `failure.json` and its
+log. A published stage is never overwritten. Run the individual commands
+below to resume the same numerical study or inspect only selected cases.
+Use `--stage design`, `--stage iga` or `--stage aster` to select one phase.
+The last two require the design stage. A `--resume` checks inputs and
+outputs of each completed stage. If the files have changed use a new
+directory. Summaries require every expected row. The original CSV is
+never rewritten.
+
+```sh
+cd benchmarks/fem-reference-parts
+P="$HOME/fem-env/bin/python"
+W="$HOME/fem-replay-1"
+"$P" run_all.py "$W/tools/fieldcraft_case" "$W/solves" \
+  --material "$W/tools/material" --drawings "$W/drawings" --resume
+"$P" summarise.py "$W/solves" "$W/new-tables"
+"$P" observations.py "$W/solves" "$W/new-tables"
+```
+
+## Edit one drawing
+
+Open the .sc and adjust the parameter in `dimensions.csv`. Save a copy.
+The **Volumes IGA** command handles strict placements. The checked rod
+and fork also need bounded contact placement. Their CAD is unchanged.
+For an offline check, an edited drawing can be reloaded and exported to
+an empty directory using the tools above.
+
+```sh
+"$P" refresh.py "$HOME/edited.sc" "$HOME/new-analysis-copy" --tools "$W/tools"
+```
+
+Use `--allow-bounded` only if a displaced contact is acceptable. The
+offline oracle currently reconstructs bounded line/circle contact on
+vertical positive polygon extrusions, boxes and cylinders. It checks
+root enclosures, displacements, swept volume and both material cuts
+against the displaced operand. An inconclusive direct subtraction against
+the original drawing remains visible. This cannot license an unsupported
+operation or an unverified edit. Open .fc with the IGA-enabled fork and
+update the geometry keeping the study, then inspect the named selections
+before recalculating. The studies are starting settings, not converged
+solutions.

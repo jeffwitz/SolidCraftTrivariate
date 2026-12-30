@@ -195,7 +195,23 @@ fn attempt(
     reuse: Option<&mut chart::Cache>,
     retained: Option<&[chart::Factorization]>,
 ) -> Result<RegularSection, String> {
-    plan_charts(sketch, reverse, input, reuse, retained, None, false)
+    plan_charts(
+        sketch,
+        reverse,
+        input,
+        reuse,
+        retained,
+        None,
+        Layout::Regular,
+    )
+}
+
+// Preserve existing witnesses before proposing a different internal net.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Layout {
+    Regular,
+    Column,
+    Alternate,
 }
 
 fn plan_charts<C: Coefficient + Copy>(
@@ -205,7 +221,7 @@ fn plan_charts<C: Coefficient + Copy>(
     mut reuse: Option<&mut chart::Cache>,
     retained: Option<&[chart::Factorization]>,
     anchor: Option<weights::Anchor>,
-    column: bool,
+    layout: Layout,
 ) -> Result<RegularSection<C>, String> {
     let mut arr = faces::arrangement(&input.contours, &input.cuts);
     if let Some(mode) = anchor {
@@ -227,7 +243,7 @@ fn plan_charts<C: Coefficient + Copy>(
                 edge,
                 retained.map(|v| v[i]),
                 anchor.is_some(),
-                column,
+                layout,
             ),
         }
         .map_err(|why| format!("face {i}: {why}"))?;
@@ -309,16 +325,16 @@ fn candidate<C: Coefficient + Copy>(
     reverse: &[bool],
     input: &ArrangementInput,
     align: bool,
-    column: bool,
+    layout: Layout,
 ) -> Result<RegularSection<C>, String> {
     use weights::Anchor::*;
     if !align {
-        return plan_charts(sketch, reverse, input, None, None, None, column);
+        return plan_charts(sketch, reverse, input, None, None, None, layout);
     }
     let mut winner = None;
     let mut failure = String::new();
     for mode in [Mid, Low, High] {
-        match plan_charts(sketch, reverse, input, None, None, Some(mode), column) {
+        match plan_charts(sketch, reverse, input, None, None, Some(mode), layout) {
             Ok(s) => {
                 if winner
                     .as_ref()
@@ -380,6 +396,20 @@ fn weighted_sketch<C: Coefficient + Copy>(
     align: bool,
     column: bool,
 ) -> Result<RegularSection<C>, String> {
+    let layout = if column {
+        Layout::Column
+    } else {
+        Layout::Regular
+    };
+    propose(sketch, align, layout)
+}
+
+fn propose<C: Coefficient + Copy>(
+    sketch: Sketch,
+    align: bool,
+    layout: Layout,
+) -> Result<RegularSection<C>, String> {
+    let column = layout != Layout::Regular;
     let (original, reverse) = sections(&sketch)?;
     let mut seen = vec![];
     let mut refusal = None;
@@ -416,7 +446,7 @@ fn weighted_sketch<C: Coefficient + Copy>(
         if seen.contains(&input) {
             continue;
         }
-        match candidate::<C>(&sketch, &reverse, &input, align, column) {
+        match candidate::<C>(&sketch, &reverse, &input, align, layout) {
             Ok(s) if separator && !quality::planar_angles(s.unit_prism()) => {
                 refusal.get_or_insert("uncertified separator angle".to_string());
             }
@@ -448,7 +478,7 @@ fn weighted_sketch<C: Coefficient + Copy>(
                 cuts,
                 designated: Default::default(),
             };
-            if let Ok(s) = candidate(&sketch, &reverse, &input, align, column) {
+            if let Ok(s) = candidate(&sketch, &reverse, &input, align, layout) {
                 if quality::planar_angles(s.unit_prism())
                     && best.as_ref().is_none_or(|b| s.ratio_bound < b.ratio_bound)
                 {
@@ -470,7 +500,7 @@ fn weighted_sketch<C: Coefficient + Copy>(
             cuts: vec![],
             designated: Default::default(),
         };
-        return candidate(&sketch, &reverse, &intact, align, column);
+        return candidate(&sketch, &reverse, &intact, align, layout);
     }
     best.ok_or_else(|| refusal.unwrap_or_else(|| "no section arrangement".into()))
 }

@@ -143,6 +143,13 @@ impl Plan {
                     return Err("multiple irrational incidence".into());
                 }
             }
+            // Remember both clocks, also for a straight/curved pair.
+            // If either tool disappears *on both sides* of this crossing,
+            // continue_hidden may then restore the other unbroken span.
+            let a = (line, pair[0].clone());
+            let b = (arc, pair[1].clone());
+            self.partners.insert(a.clone(), b.clone());
+            self.partners.insert(b, a);
             self.roots.push(Crossing { line, arc, u, t });
             if flip {
                 pair.reverse()

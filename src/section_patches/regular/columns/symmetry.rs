@@ -137,6 +137,9 @@ pub(super) fn plan<C: Coefficient + Copy>(
         Err(e) => format!("{e:?}"),
     };
     if retry {
+        if let Some(result) = quality::additional_cuts(&sketch, align) {
+            return Ok(result);
+        }
         for negative in [[false, false], [true, false], [false, true], [true, true]] {
             for swap in [true, false] {
                 if !swap && negative == [false, false] {

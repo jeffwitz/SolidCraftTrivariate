@@ -66,7 +66,13 @@ def path(f, features):
     if f["type"] != "extrude" or f["extent"]["direction"] != "positive":
         raise ValueError("expected positive linear extrusion")
     sketch = features[f["sketch"]]
-    if sketch["plane"]["base"] != {"name": "XY", "type": "origin"}:
+    plane = sketch["plane"]
+    origin = {"name": "XY", "type": "origin"}
+    if plane == origin:
+        z = Q(0)
+    elif plane.get("type") == "offset" and plane.get("base") == origin:
+        z = Q(plane["distance"])
+    else:
         raise ValueError("expected an XY offset")
     s = sketch["sketch"]
     pts = [tuple(map(Q, p["pos"])) for p in s["points"]]
@@ -83,7 +89,7 @@ def path(f, features):
         )
     if any(v != u for (_, _, v), (_, u, _) in zip(line, line[1:] + line[:1])):
         raise ValueError("open polygon")
-    return Q(sketch["plane"]["distance"]), Q(f["extent"]["distance"]), line
+    return z, Q(f["extent"]["distance"]), line
 
 
 def make(points, z, h):

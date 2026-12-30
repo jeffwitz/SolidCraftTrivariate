@@ -3,11 +3,25 @@ use super::*;
 
 const BAD: &str = "invalid locked section policy";
 
+// A strict gap between projected control hulls separates the complete
+// curves and both chords. Include every control of a curved wall. A tie
+// must still reach the existing joint and segment predicates.
+fn enclosure(controls: &[H]) -> Option<[crate::exact::enclosure::I; 2]> {
+    if controls.len() < 2 || controls.iter().any(|h| h[2] <= Q::zero()) {
+        return None;
+    }
+    let pts: Vec<_> = controls.iter().map(affine).collect();
+    Some(std::array::from_fn(|i| {
+        crate::exact::enclosure::I::hull(pts.iter().map(|p| &p[i]))
+    }))
+}
+
 // A junction is valid only when explicitly split on both sides. Midpoint
 // parity proves the entire open cut is in material *after* excluding all
 // other boundary contacts. The oriented face walk checks both half-edges.
 pub(super) fn validate(layout: &ArrangementInput) -> Result<(), &'static str> {
     let arr = faces::arrangement(&layout.contours, &layout.cuts);
+    let bounds: Vec<_> = arr.edges.iter().map(|e| enclosure(&e.controls)).collect();
     let mut neighbors = vec![vec![]; arr.nodes.len()];
     let polygons: Vec<Vec<_>> = layout
         .contours
@@ -24,7 +38,12 @@ pub(super) fn validate(layout: &ArrangementInput) -> Result<(), &'static str> {
             continue;
         }
         let (a, b) = (&arr.nodes[e.from], &arr.nodes[e.to]);
-        for prev in &arr.edges[..i] {
+        for (prev, other) in arr.edges[..i].iter().zip(&bounds) {
+            if let (Some(x), Some(y)) = (&bounds[i], other) {
+                if (0..2).any(|k| x[k].1 < y[k].0 || y[k].1 < x[k].0) {
+                    continue;
+                }
+            }
             let (c, d) = (&arr.nodes[prev.from], &arr.nodes[prev.to]);
             if prev.controls.len() > 2 && !curves::clears(a, b, &prev.controls) {
                 return Err("uncertified cut against curved wall");

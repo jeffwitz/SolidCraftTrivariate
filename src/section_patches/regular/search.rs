@@ -5,6 +5,10 @@ mod curves;
 mod frame;
 mod host;
 mod incidence;
+mod normals;
+mod tiles;
+pub(super) use normals::normals;
+pub(super) use tiles::tiled;
 mod mobile;
 mod replay;
 use super::{

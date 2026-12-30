@@ -3,6 +3,7 @@
 use super::*;
 use crate::exact::{bezier, speed, sweep::Result};
 use coons::{Forced, Part};
+use num_traits::Signed;
 
 // Dyadic clocks keep restrictions of opposite sides small. Check *both*
 // one-sided speeds at each joint after selecting these durations.
@@ -85,10 +86,57 @@ fn chart<C: Coefficient + Copy>(parts: &[Part], c: [usize; 4]) -> Result<(Q, Coo
     Ok((bound, patch))
 }
 
+// An affine line between two rational points has an exact midpoint
+// whose denominator can be a product. Use positive integer multiples
+// of their homogeneous denominators as barycentric weights. The join
+// is still on the same line. Its denominator divides the weight sum.
+fn balanced(p: &P, q: &P) -> Q {
+    use num_integer::Integer;
+    let denom = |v: &P| v[0].denom().lcm(v[1].denom());
+    let d = denom(p).max(denom(q));
+    let w = |x: &P| {
+        let v = denom(x);
+        (&d * 4usize).div_ceil(&v) * v
+    };
+    let (a, b) = (w(p), w(q));
+    Q::new(b.clone(), a + b)
+}
+
+// Interior fan positions are free. Select simple fractions near the
+// arithmetic mean, then run all chart and shell checks unchanged.
+fn hub(parts: &[Part], corners: &[usize], mean: P) -> Result<P> {
+    use crate::exact::polynomial::simplest_between;
+    let mut hub = mean;
+    for d in 0..2 {
+        let p: Vec<_> = corners
+            .iter()
+            .map(|&i| affine(&parts[i].0[0])[d].clone())
+            .collect();
+        let delta = (p.iter().max().unwrap() - p.iter().min().unwrap())
+            / Q::from_integer((corners.len() * corners.len()).into());
+        let x = &hub[d];
+        let s = simplest_between((x.abs() - &delta).max(Q::zero()), x.abs() + delta)?;
+        hub[d] = if x < &Q::zero() { -s } else { s };
+    }
+    Ok(hub)
+}
+
 // Split in the side clock, not halfway along the list of pieces.
 fn halves(parts: &[Part]) -> Result<(Vec<Part>, Vec<Part>, P)> {
+    slice(parts, false)
+}
+
+fn slice(parts: &[Part], compact: bool) -> Result<(Vec<Part>, Vec<Part>, P)> {
     let knots = clock(parts)?;
-    let half = Q::new(1.into(), 2.into());
+    let half = if compact
+        && parts.len() == 1
+        && parts[0].0.len() == 2
+        && parts[0].0[0][2] == parts[0].0[1][2]
+    {
+        balanced(&affine(&parts[0].0[0]), &affine(&parts[0].0[1]))
+    } else {
+        Q::new(1.into(), 2.into())
+    };
     let (mut left, mut right) = (vec![], vec![]);
     for (p, w) in parts.iter().zip(knots.windows(2)) {
         if w[1] <= half {
@@ -115,6 +163,16 @@ fn fan<C: Coefficient + Copy>(
     edge: usize,
     align: bool,
 ) -> Result<Choice> {
+    fan_at::<C>(parts, corners, edge, align, false)
+}
+
+fn fan_at<C: Coefficient + Copy>(
+    parts: &[Part],
+    corners: &[usize],
+    edge: usize,
+    align: bool,
+    compact: bool,
+) -> Result<Choice> {
     let n = corners.len();
     let mut sides = vec![];
     for (k, &a) in corners.iter().enumerate() {
@@ -125,7 +183,7 @@ fn fan<C: Coefficient + Copy>(
             chain.push(parts[i].clone());
             i = (i + 1) % parts.len()
         }
-        sides.push(halves(&chain)?);
+        sides.push(slice(&chain, compact)?);
     }
     let centre: [Q; 2] = std::array::from_fn(|d| {
         corners
@@ -134,6 +192,11 @@ fn fan<C: Coefficient + Copy>(
             .sum::<Q>()
             / Q::from_integer(n.into())
     });
+    let centre = if compact {
+        hub(parts, corners, centre)?
+    } else {
+        centre
+    };
     let mut maps = vec![];
     let mut bound = Q::zero();
     for i in 0..n {
@@ -293,7 +356,7 @@ pub(super) fn choose(
     edge: usize,
     locked: Option<Factorization>,
 ) -> Result<PlannedChart> {
-    with_weights::<i64>(face, edge, locked, false, false)
+    with_weights::<i64>(face, edge, locked, false, super::Layout::Regular)
 }
 // Only choose a chart layout here. Keep both controls and the original
 // join. Never identify entities or alter a boundary by this angle test.
@@ -351,8 +414,10 @@ pub(super) fn with_weights<C: Coefficient + Copy>(
     edge: usize,
     locked: Option<Factorization>,
     align: bool,
-    column: bool,
+    layout: super::Layout,
 ) -> Result<PlannedChart> {
+    let column = layout != super::Layout::Regular;
+    let alternate = layout == super::Layout::Alternate;
     use Factorization::*;
     let parts: Vec<Part> = face
         .sides
@@ -384,7 +449,13 @@ pub(super) fn with_weights<C: Coefficient + Copy>(
             {
                 quad(c)?
             }
-            Fan => fan::<C>(&parts, &corners, edge, align)?,
+            Fan => fan::<C>(&parts, &corners, edge, align).or_else(|why| {
+                if alternate {
+                    fan_at::<C>(&parts, &corners, edge, align, true)
+                } else {
+                    Err(why)
+                }
+            })?,
             _ => return Err("invalid retained chart corners"),
         };
         return Ok((q, maps, f));
@@ -419,6 +490,13 @@ pub(super) fn with_weights<C: Coefficient + Copy>(
             .is_none_or(|(q, _, _)| q > &section_bound::limit())
     {
         consider(fan::<C>(&parts, &corners, edge, align), Fan, &mut best);
+    }
+    // A fan with different interior coordinates must go through the
+    // ordinary net proof. Keep all previously representable charts.
+    if alternate && best.is_none() {
+        if let Ok((q, maps)) = fan_at::<C>(&parts, &corners, edge, align, true) {
+            return Ok((q, maps, Fan));
+        }
     }
     best.ok_or(reason)
 }

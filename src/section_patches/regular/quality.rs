@@ -384,7 +384,59 @@ pub(super) fn weighted<C: Coefficient + Copy>(
 ) -> Result<RefinedSection<C>, Failure> {
     let section =
         super::weighted_sketch(sketch.clone(), align, column).map_err(Failure::Section)?;
+    complete(&sketch, section)
+}
+
+fn complete<C: Coefficient + Copy>(
+    sketch: &Sketch,
+    section: super::RegularSection<C>,
+) -> Result<RefinedSection<C>, Failure> {
     let mut body = section.witness;
     lift(&mut body, &sketch.height)?;
-    refine(body, &sketch, &Q::one(), None).map(|(_, certified)| certified)
+    refine(body, sketch, &Q::one(), None).map(|(_, certified)| certified)
+}
+
+// A strict quadrilateral incident to an acute material corner has
+// opening at most that of the corner. Even optimal axial scaling cannot
+// improve its minimum condition number beyond the angular bound in assess.
+// Use the same oriented endpoint tangents. Ignore zero determinants here:
+// collinear control rays alone do not distinguish zero from a full turn.
+pub(super) fn resolvable_corners(sketch: &Sketch) -> bool {
+    authored(sketch).is_ok_and(|corners| corners.values().all(|s| angle_within(s, LIMIT)))
+}
+
+// Fallback proposals for a section rejected by the normal planner.
+// Keep the original refusal if no full certificate can be produced.
+pub(super) fn additional_cuts<C: Coefficient + Copy>(
+    sketch: &Sketch,
+    align: bool,
+) -> Option<RefinedSection<C>> {
+    // A compact fan can restore an otherwise unrepresentable chart.
+    // Retry an intact, simply connected section before tiling it.
+    if sketch.operations.is_empty() {
+        if let Ok(s) = super::propose::<C>(sketch.clone(), align, super::Layout::Alternate) {
+            if let Ok(certificate) = complete(sketch, s) {
+                return Some(certificate);
+            }
+        }
+    }
+    let (cs, rev) = super::sections(sketch).ok()?;
+    let normals = || super::search::normals(&cs);
+    let mesh = [true, false]
+        .into_iter()
+        .map(|rank| super::search::tiled(&cs, &rev, rank));
+    for input in std::iter::once_with(normals).chain(mesh).flatten() {
+        let Ok(section) =
+            super::candidate::<C>(sketch, &rev, &input, align, super::Layout::Alternate)
+        else {
+            continue;
+        };
+        if !planar_angles(section.unit_prism()) {
+            continue;
+        }
+        if let Ok(certificate) = complete(sketch, section) {
+            return Some(certificate);
+        }
+    }
+    None
 }

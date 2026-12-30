@@ -273,3 +273,107 @@ Test both directed material differences against it and check the volume
 of the original drawing separately. Near-coincident Booleans on the raw
 STEP alone are inconclusive. The underlying full-interval proof is the
 radial bound above.
+
+## Continuation and cross-section partition
+
+**Input.** The ordered placement of a one-direction timeline can keep
+different material intervals on the two sides of a line or an arc. The
+vertical extent and two cap owners are part of each interval. Nominal
+planar data use the same normalized frame as the rest of the planner.
+An explicit sketch constraint is neither a proof nor a prerequisite.
+
+### Invisible intersections
+
+The existing arrangement labels both sides of each open piece by playing
+the ordered operations. A line against a circle can yield two irrational
+crossings. Keep both support addresses of *each root separately* while
+ordering them with disjoint intervals. A construction point can be dropped
+when its partner has no remaining endpoint, both sides continue with the
+same occupancy bands and the owners agree. Restrict the original support
+to the joined interval. Do not straighten two bent pieces in physical
+space. Never discard an active contact bound, a change in height or a
+different owner merely because two points are close.
+
+For a **visible** irrational contact the pre-existing local placement
+certificate and optional absolute cap still apply. The limit is a millionth
+of the local length, reduced by competing clearances. The input arc
+enclosure and a Boolean contact movement are separate. Report them
+separately, without claiming their sum is bounded by the larger term.
+The SolidCraft snapshot and the strict column solver keep their refusal
+on nonempty records. The native parent route in the paired FieldCraft
+adapter uses `Volumes::build_traced` to retain the contact records. The
+adapter reports the count and maximum squared bound separately from the
+arc enclosure. It must still match the active design by volume, bounds
+and boundary witnesses. A contact record grants no analysis qualification.
+
+### Regular cuts
+
+1. Use the existing exact incident tangents to check the necessary angle
+   bound before expensive retries. If the opening in the material is acute,
+   at least one incident regular chart has angle at most this opening.
+   Its absolute cotangent is at least the cotangent at the corner. Use
+   the same condition-number test as the final volume certificate. Apply
+   no inference to parallel rays or to a reflex corner.
+2. Keep the existing primary layout. On failure, a common normal of
+   concentric arc supports proposes a connector. Require the exact root on
+   the opposite *span*. A trial cannot move the outline or its source clock.
+3. For a general alternative, split long chords and curved spans at rational
+   parameters. Propose interior straight diagonals in length order, with
+   and without a penalty for poor endpoint angles. Retain all source arcs.
+   Pair adjacent triangles across a removable chord when the four actual
+   one-sided turns are positive. Prefer pairs that improve the worst sine.
+   Unpaired regions use local fans. No global mid-edge pass is required.
+4. Ordinary fan midpoints can multiply two large denominators. If no chart
+   fits, restrict a single affine edge at a nearby barycentric fraction.
+   For denominators a and b choose positive multiples A and B of a and b
+   respectively, both between four and five times max(a,b). In
+   `(A P + B Q)/(A+B)` both numerator terms are then integral.
+   A simple rational near the mean gives a candidate hub. Only these
+   *interior* choices vary. No coefficient or point on a profile is rounded.
+
+Floating-point scores rank finite proposals. They never accept an input.
+The exact incidence test, oriented coverage of all contour spans, parent
+maps with positive weights and strict Jacobian, coefficient-width test,
+grid cost limit and distortion certificate remain mandatory. A folded
+map or an unproved angle is a refusal. A candidate over the vertex budget
+is skipped. The procedure does not promise a layout for every regular
+section or an optimum number of cells.
+
+The canonical CAD may use partial parametric rectangles. On a derived
+view, `audit_column_faces` rechecks the rational trace identities of the
+compact body and builds the existing sharp, conforming analysis complex.
+It counts opposite edge cycles independently on whole faces, and requires
+exactly one owner on each exterior face and two on the interior. An
+over-budget view fails the review independently of CAD placement.
+Keep design parents unchanged. This check is geometric. It grants no
+accuracy or stress qualification.
+
+### Reproduction of the section checks
+
+Run the following from the repository root with the tools and Python
+environment of the [reference replay](../../benchmarks/fem-reference-parts/README.md).
+
+```sh
+cargo test --locked --offline --release --lib section_patches::regular::search::tiles
+cargo build --locked --offline --release --example wide_columns --example audit_column_faces
+python3 tests/regressions/plane_partition/generated.py target/release/examples/wide_columns
+python3 tests/regressions/plane_partition/replay.py /tmp/new-section-audit \
+    target/release/examples /path/to/material --invariance --aliases
+```
+
+The embedded seed changes the aspect and height of 50 convex sections,
+each in three frames. The offline seed changes the height, bore and stock
+of 50 annular bosses, each in three frames. It compares integrated volume
+against the circular segment formula and requires that only the two outer
+contacts survive. The public replay saves each real drawing, reopens it,
+then uses the exported operations. Compare the original volume by independent
+spline integration. For explicit contact displacements, also check both
+directions of the OCCT Boolean against the independently rebuilt displaced
+operand. Keep the direct subtraction and contact limits in the record.
+
+The two new histories in `tests/regressions/plane_partition` are from
+the owner-supplied public sketch review. The other four already occur
+byte-for-byte or as identical parsed JSON in the earlier benchmark.
+No implementation from the external prototype is linked. The cases
+with an angle closing to zero remain diagnostic. The replay lists those
+refusals separately and fails on any other refusal or an invalid result.

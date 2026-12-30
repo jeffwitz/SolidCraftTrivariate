@@ -224,7 +224,13 @@ pub(crate) fn place_edited<C: Coefficient + Copy>(
         run(true, false)
             .or_else(|_| run(false, true))
             .or_else(|_| run(true, true))
-            .map_err(|_| first)
+            .map_err(|last| {
+                if last == first {
+                    first
+                } else {
+                    format!("{first}. After continuation: {last}")
+                }
+            })
     })
 }
 
@@ -301,6 +307,18 @@ fn assemble_columns<C: Coefficient + Copy>(
         reflected_clock: false,
         profile_bound_mm: None,
     };
+    // Preflight every column before potentially expensive layout retries in
+    // adjacent rings. The same hard condition is checked after assembly.
+    if retry {
+        if let Some(i) = columns
+            .iter()
+            .position(|c| !quality::resolvable_corners(&c.sketch))
+        {
+            return Err(format!(
+                "column {i}: acute material corner exceeds the regular section angle limit"
+            ));
+        }
+    }
     let mut walls = BTreeMap::new();
     for (i, column) in columns.into_iter().enumerate() {
         append(

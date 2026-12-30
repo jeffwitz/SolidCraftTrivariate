@@ -933,16 +933,21 @@ pub(crate) fn finish_ring(
         };
         // Four best face corners (largest left turns).
         let n = face.sides.len();
-        let node = |i: usize| affine(&face.sides[i].0[0]);
+        // The same side may participate in O(n^3) different corner sets.
+        // Project each endpoint once. Keep the two chord ends separate, as
+        // well as the original order of candidate comparisons and sums.
+        let nodes: Vec<_> = face.sides.iter().map(|(c, _)| affine(&c[0])).collect();
+        let points: Vec<_> = nodes.iter().map(float_point).collect();
         // Turn between the chords of the two pieces meeting at a node: a
         // rounded corner split at its middle keeps its turn there.
-        let turn = |i: usize| {
-            let prev = &face.sides[(i + n - 1) % n].0;
-            let a = float_point(&affine(&prev[0]));
-            let b = float_point(&node(i));
-            let c = float_point(&affine(face.sides[i].0.last().unwrap()));
-            turning(a, b, c)
-        };
+        let turns: Vec<_> = (0..n)
+            .map(|i| {
+                let a = points[(i + n - 1) % n];
+                let c = float_point(&affine(face.sides[i].0.last().unwrap()));
+                turning(a, points[i], c)
+            })
+            .collect();
+        let turn = |i: usize| turns[i];
         let b = bounds(&contours[hole]);
         let centre = [(b[0][0] + b[0][1]) / 2.0, (b[1][0] + b[1][1]) / 2.0];
         // Four face corners spread around the hole: among the convex
@@ -961,7 +966,7 @@ pub(crate) fn finish_ring(
         // from it towards the hole centre stays in the face.
         let scale = (b[0][1] - b[0][0]).max(b[1][1] - b[1][0]);
         let enters = |i: usize| {
-            let p = float_point(&node(i));
+            let p = points[i];
             let d = [centre[0] - p[0], centre[1] - p[1]];
             let l = d[0].hypot(d[1]);
             let step = 1e-3 * scale;
@@ -980,10 +985,10 @@ pub(crate) fn finish_ring(
         if convex.len() < 4 {
             return Err("section_patches_ring_corners_cannot_see_hole");
         }
-        let angle = |i: usize| {
-            let p = float_point(&node(i));
-            (p[1] - centre[1]).atan2(p[0] - centre[0])
-        };
+        let bearings: Vec<_> = points
+            .iter()
+            .map(|p| (p[1] - centre[1]).atan2(p[0] - centre[0]))
+            .collect();
         let mut best: Option<(f64, f64, [usize; 4])> = None;
         let k = convex.len();
         for a in 0..k {
@@ -991,7 +996,7 @@ pub(crate) fn finish_ring(
                 for c in b + 1..k {
                     for d in c + 1..k {
                         let set = [convex[a], convex[b], convex[c], convex[d]];
-                        let mut angles: Vec<f64> = set.iter().map(|&i| angle(i)).collect();
+                        let mut angles = set.map(|i| bearings[i]);
                         angles.sort_by(|x, y| x.partial_cmp(y).unwrap());
                         let gap = (0..4)
                             .map(|j| {
@@ -1017,7 +1022,10 @@ pub(crate) fn finish_ring(
         corners.sort();
         plans.push((
             hole,
-            corners.into_iter().map(node).collect::<Vec<P>>(),
+            corners
+                .into_iter()
+                .map(|i| nodes[i].clone())
+                .collect::<Vec<P>>(),
             centre,
         ));
     }

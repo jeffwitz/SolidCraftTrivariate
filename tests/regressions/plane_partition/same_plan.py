@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Replay a reviewed section set with another build, without changing its layout."""
+
+from argparse import ArgumentParser
+import json
+from pathlib import Path
+import re
+import subprocess
+from tempfile import TemporaryDirectory
+
+
+def content(path):
+    data = path.read_bytes()
+    if path.suffix == ".step":
+        # Ignore only the STEP file timestamp. All DATA references, full
+        # precision numbers, labels and entity order must be identical.
+        data, n = re.subn(
+            rb"(?m)^(FILE_NAME\('[^']*',')\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ('.*,.*)$",
+            rb"\g<1>\g<2>",
+            data,
+        )
+        if n != 1:
+            raise ValueError(f"{path}: unexpected STEP header")
+    return data
+
+
+def rebuild(folder, info, binaries):
+    with TemporaryDirectory() as work:
+        new = Path(work)
+        source = folder / "source.json"
+        primary = subprocess.run(
+            [binaries / "wide_columns", source, new / "placed", "--oriented"],
+            capture_output=True,
+            text=True,
+            timeout=420,
+        )
+        if info["status"] == "refused":
+            if (
+                primary.returncode != 1
+                or primary.stderr.strip() != info["reason"]
+                or any(new.iterdir())
+            ):
+                raise ValueError(f"{source}: changed refusal or partial write")
+            subprocess.run(
+                [binaries / "audit_tangent_columns", source, new / "review"],
+                capture_output=True,
+                check=True,
+                timeout=420,
+            )
+            old, new = folder / "review", new / "review"
+            required = {
+                "review.body.json",
+                "review.step",
+                "changes.tsv",
+                "vertices.txt",
+            }
+        else:
+            primary.check_returncode()
+            old = folder / "source"
+            required = {"placed.body.json", "placed.step", "placed.clock.txt"}
+            # The host replay removes a zero-length contact log. The
+            # raw example always writes one, even for an exact construction.
+            required.add("placed.contacts.txt")
+        if {p.name for p in new.iterdir()} != required:
+            raise ValueError(f"{source}: changed outputs")
+        for filename in sorted(required):
+            expected = (
+                b""
+                if filename == "placed.contacts.txt" and not info["contacts"]
+                else content(old / filename)
+            )
+            if expected != content(new / filename):
+                raise ValueError(f"{source}: different {filename}")
+
+
+def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("review", type=Path, help="directory produced by review.py")
+    parser.add_argument("bin", type=Path, help="candidate release examples directory")
+    args = parser.parse_args()
+    records = json.loads((args.review / "results.json").read_bytes())
+    summary = json.loads((args.review / "review.json").read_bytes())
+    if not records or set(records) != set(summary):
+        raise ValueError("incomplete reference decision table")
+    aliases = args.review / "aliases.json"
+    if aliases.exists():
+        records.update(json.loads(aliases.read_bytes()))
+    for key, info in sorted(records.items()):
+        rebuild(args.review / key, info, args.bin.resolve())
+        print(key, "unchanged", flush=True)
+
+
+if __name__ == "__main__":
+    main()

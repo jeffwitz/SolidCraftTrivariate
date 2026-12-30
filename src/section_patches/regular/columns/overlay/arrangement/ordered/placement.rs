@@ -258,11 +258,12 @@ impl Crossing {
         // Chord length on the quadrant increases with angular separation.
         let mut interval = unit();
         for (i, x) in interval.iter_mut().enumerate() {
+            let inside = crate::exact::projective::disk_test(&arc.controls, &tip[1 - i], &limit)?;
             let mut good = mid(&self.t);
             let mut bad = x.clone();
             for _ in 0..56 {
                 let m = mid(&[good.clone(), bad.clone()]);
-                if distance(&point(arc, &m), &tip[1 - i]) <= limit {
+                if inside(&m) {
                     good = m
                 } else {
                     bad = m

@@ -1,5 +1,9 @@
 # General edge path: resumption guide
 
+30 December · Capability. [Layout replay](../capabilities/section-layout-predicates.md)
+compares both primary decisions and recovered transition bodies. Use a
+fresh candidate build against the previous review before changing the planner.
+
 30 December · Claim. [One turned section under compression](../results/turned-section-work/README.md)
 compares the independent drawings and the complete named cap loads.
 Keep the coarse spreads and the failed budget settings. Assess

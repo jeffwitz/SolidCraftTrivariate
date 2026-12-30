@@ -183,131 +183,193 @@
 <a href=#180 id=180 data-nosnippet>180</a>            .min()
 <a href=#181 id=181 data-nosnippet>181</a>    }
 <a href=#182 id=182 data-nosnippet>182</a>
-<a href=#183 id=183 data-nosnippet>183</a>    <span class="kw">fn </span>seeds(<span class="kw-2">&amp;</span><span class="self">self</span>, picks: <span class="kw-2">&amp;</span>[Pick]) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;Seed&gt;&gt; {
-<a href=#184 id=184 data-nosnippet>184</a>        picks
-<a href=#185 id=185 data-nosnippet>185</a>            .iter()
-<a href=#186 id=186 data-nosnippet>186</a>            .map(|p| {
-<a href=#187 id=187 data-nosnippet>187</a>                <span class="kw">let </span>[a, b] = p.faces.as_slice() <span class="kw">else </span>{
-<a href=#188 id=188 data-nosnippet>188</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"two incident faces required"</span>);
-<a href=#189 id=189 data-nosnippet>189</a>                };
-<a href=#190 id=190 data-nosnippet>190</a>                <span class="prelude-val">Ok</span>(Seed {
-<a href=#191 id=191 data-nosnippet>191</a>                    point: p.at.clone().ok_or(<span class="string">"missing edge witness"</span>)<span class="question-mark">?</span>,
-<a href=#192 id=192 data-nosnippet>192</a>                    faces: [face(<span class="kw-2">&amp;</span><span class="self">self</span>.prefix, a)<span class="question-mark">?</span>, face(<span class="kw-2">&amp;</span><span class="self">self</span>.prefix, b)<span class="question-mark">?</span>],
-<a href=#193 id=193 data-nosnippet>193</a>                })
+<a href=#183 id=183 data-nosnippet>183</a>    <span class="comment">// A dependent finish is fitted on the already bevelled stock.
+<a href=#184 id=184 data-nosnippet>184</a>    // The local budget is per radius/distance on this last operation.
+<a href=#185 id=185 data-nosnippet>185</a>    </span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>bevel_limit(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw">crate</span>::exact::bezier::Q&gt; {
+<a href=#186 id=186 data-nosnippet>186</a>        <span class="self">self</span>.edits
+<a href=#187 id=187 data-nosnippet>187</a>            .iter()
+<a href=#188 id=188 data-nosnippet>188</a>            .filter_map(|(op, picks)| {
+<a href=#189 id=189 data-nosnippet>189</a>                picks
+<a href=#190 id=190 data-nosnippet>190</a>                    .iter()
+<a href=#191 id=191 data-nosnippet>191</a>                    .flat_map(|p| <span class="kw-2">&amp;</span>p.faces)
+<a href=#192 id=192 data-nosnippet>192</a>                    .any(|(<span class="kw">_</span>, r)| r.starts_with(<span class="string">"blend("</span>))
+<a href=#193 id=193 data-nosnippet>193</a>                    .then(|| margin::allowance(<span class="kw-2">&amp;</span><span class="kw">crate</span>::nurbs_volume::rational(op.size)))
 <a href=#194 id=194 data-nosnippet>194</a>            })
-<a href=#195 id=195 data-nosnippet>195</a>            .collect()
+<a href=#195 id=195 data-nosnippet>195</a>            .max()
 <a href=#196 id=196 data-nosnippet>196</a>    }
 <a href=#197 id=197 data-nosnippet>197</a>
-<a href=#198 id=198 data-nosnippet>198</a>    <span class="doccomment">/// Disjoint collars keep both their physical size and the operation
-<a href=#199 id=199 data-nosnippet>199</a>    /// that selected them. An unresolved or repeated support must go
-<a href=#200 id=200 data-nosnippet>200</a>    /// through the ordinary ordered edit path on the untouched source.
-<a href=#201 id=201 data-nosnippet>201</a>    </span><span class="kw">fn </span>on_margin(
-<a href=#202 id=202 data-nosnippet>202</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
-<a href=#203 id=203 data-nosnippet>203</a>        source: <span class="kw-2">&amp;</span>WideNurbsBody,
-<a href=#204 id=204 data-nosnippet>204</a>        picks: <span class="kw-2">&amp;</span>[Vec&lt;Seed&gt;],
-<a href=#205 id=205 data-nosnippet>205</a>        budget: usize,
-<a href=#206 id=206 data-nosnippet>206</a>    ) -&gt; std::result::Result&lt;FittedView, String&gt; {
-<a href=#207 id=207 data-nosnippet>207</a>        <span class="kw">let </span>selections = picks
+<a href=#198 id=198 data-nosnippet>198</a>    <span class="kw">fn </span>seed_face(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize, side: <span class="kw-2">&amp;</span>incident::Side) -&gt; <span class="prelude-ty">Result</span>&lt;(String, NamedSupport)&gt; {
+<a href=#199 id=199 data-nosnippet>199</a>        <span class="kw">let </span>(op, role) = side;
+<a href=#200 id=200 data-nosnippet>200</a>        <span class="kw">if </span>!role.starts_with(<span class="string">"blend("</span>) {
+<a href=#201 id=201 data-nosnippet>201</a>            <span class="kw">return </span>face(<span class="kw-2">&amp;</span><span class="self">self</span>.prefix, side);
+<a href=#202 id=202 data-nosnippet>202</a>        }
+<a href=#203 id=203 data-nosnippet>203</a>        <span class="kw">if </span>index + <span class="number">1 </span>!= <span class="self">self</span>.edits.len() {
+<a href=#204 id=204 data-nosnippet>204</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"unqualified edit after a bounded bevel support"</span>);
+<a href=#205 id=205 data-nosnippet>205</a>        }
+<a href=#206 id=206 data-nosnippet>206</a>        <span class="kw">let </span>pair = incident::sides(role)<span class="question-mark">?</span>;
+<a href=#207 id=207 data-nosnippet>207</a>        <span class="kw">let </span>(<span class="kw">_</span>, prior) = <span class="self">self</span>.edits[..index]
 <a href=#208 id=208 data-nosnippet>208</a>            .iter()
-<a href=#209 id=209 data-nosnippet>209</a>            .enumerate()
-<a href=#210 id=210 data-nosnippet>210</a>            .flat_map(|(owner, seeds)| {
-<a href=#211 id=211 data-nosnippet>211</a>                <span class="kw">let </span>f = <span class="kw-2">&amp;</span><span class="self">self</span>.edits[owner].<span class="number">0</span>;
-<a href=#212 id=212 data-nosnippet>212</a>                seeds.iter().map(<span class="kw">move </span>|seed| margin::Selection {
-<a href=#213 id=213 data-nosnippet>213</a>                    seed,
-<a href=#214 id=214 data-nosnippet>214</a>                    treatment: margin::Treatment {
-<a href=#215 id=215 data-nosnippet>215</a>                        owner,
-<a href=#216 id=216 data-nosnippet>216</a>                        d: <span class="kw">crate</span>::nurbs_volume::rational(f.size),
-<a href=#217 id=217 data-nosnippet>217</a>                        kind: profile(f),
-<a href=#218 id=218 data-nosnippet>218</a>                    },
-<a href=#219 id=219 data-nosnippet>219</a>                })
-<a href=#220 id=220 data-nosnippet>220</a>            })
-<a href=#221 id=221 data-nosnippet>221</a>            .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
-<a href=#222 id=222 data-nosnippet>222</a>        <span class="kw">let </span>margin::Placement { <span class="kw-2">mut </span>view, owners } = margin::place(source, <span class="kw-2">&amp;</span>selections, budget)<span class="question-mark">?</span>;
-<a href=#223 id=223 data-nosnippet>223</a>        <span class="kw">let </span><span class="kw-2">mut </span>seen = BTreeSet::new();
-<a href=#224 id=224 data-nosnippet>224</a>        <span class="kw">for </span>((<span class="kw">_</span>, rail), region) <span class="kw">in </span>view.origins.iter().zip(<span class="kw-2">&amp;mut </span>view.body.boundary_regions) {
-<a href=#225 id=225 data-nosnippet>225</a>            <span class="kw">if </span>rail.is_some() {
-<a href=#226 id=226 data-nosnippet>226</a>                <span class="kw">let </span>owner = <span class="kw-2">*</span>owners
-<a href=#227 id=227 data-nosnippet>227</a>                    .get(<span class="kw-2">&amp;</span>region.region.parent_id)
-<a href=#228 id=228 data-nosnippet>228</a>                    .ok_or(<span class="string">"missing contact operation"</span>)<span class="question-mark">?</span>;
-<a href=#229 id=229 data-nosnippet>229</a>                mark(region, <span class="kw-2">&amp;</span><span class="self">self</span>.edits[owner].<span class="number">0</span>.operation);
-<a href=#230 id=230 data-nosnippet>230</a>                seen.insert(owner);
-<a href=#231 id=231 data-nosnippet>231</a>            }
-<a href=#232 id=232 data-nosnippet>232</a>        }
-<a href=#233 id=233 data-nosnippet>233</a>        <span class="kw">if </span>seen.len() != <span class="self">self</span>.edits.len() {
-<a href=#234 id=234 data-nosnippet>234</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"incomplete margin edit sequence"</span>.into());
-<a href=#235 id=235 data-nosnippet>235</a>        }
-<a href=#236 id=236 data-nosnippet>236</a>        <span class="prelude-val">Ok</span>(view)
-<a href=#237 id=237 data-nosnippet>237</a>    }
-<a href=#238 id=238 data-nosnippet>238</a>
-<a href=#239 id=239 data-nosnippet>239</a>    <span class="doccomment">/// Temporary trivariates, never an update to a stored CAD operand.
-<a href=#240 id=240 data-nosnippet>240</a>    /// The caller must verify the active host and each selected region.
-<a href=#241 id=241 data-nosnippet>241</a>    </span><span class="kw">pub fn </span>analysis_layers(
-<a href=#242 id=242 data-nosnippet>242</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
-<a href=#243 id=243 data-nosnippet>243</a>        source: <span class="kw-2">&amp;</span>WideNurbsBody,
-<a href=#244 id=244 data-nosnippet>244</a>        budget: usize,
-<a href=#245 id=245 data-nosnippet>245</a>    ) -&gt; std::result::Result&lt;FittedView, String&gt; {
-<a href=#246 id=246 data-nosnippet>246</a>        <span class="kw">let </span>selections = <span class="self">self
-<a href=#247 id=247 data-nosnippet>247</a>            </span>.edits
-<a href=#248 id=248 data-nosnippet>248</a>            .iter()
-<a href=#249 id=249 data-nosnippet>249</a>            .map(|(<span class="kw">_</span>, picks)| <span class="self">self</span>.seeds(picks))
-<a href=#250 id=250 data-nosnippet>250</a>            .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
-<a href=#251 id=251 data-nosnippet>251</a>        <span class="kw">let </span>sharp = <span class="kw">if </span>margin::applicable(source) {
-<a href=#252 id=252 data-nosnippet>252</a>            <span class="kw">match </span><span class="self">self</span>.on_margin(source, <span class="kw-2">&amp;</span>selections, budget) {
-<a href=#253 id=253 data-nosnippet>253</a>                <span class="prelude-val">Ok</span>(placed) =&gt; <span class="kw">return </span><span class="prelude-val">Ok</span>(placed),
-<a href=#254 id=254 data-nosnippet>254</a>                <span class="prelude-val">Err</span>(reason) =&gt; Prepared::new(source, budget)
-<a href=#255 id=255 data-nosnippet>255</a>                    .map_err(|other| <span class="macro">format!</span>(<span class="string">"{reason}, global closure: {other}"</span>))<span class="question-mark">?</span>,
-<a href=#256 id=256 data-nosnippet>256</a>            }
-<a href=#257 id=257 data-nosnippet>257</a>        } <span class="kw">else </span>{
-<a href=#258 id=258 data-nosnippet>258</a>            Prepared::new(source, budget)<span class="question-mark">?
-<a href=#259 id=259 data-nosnippet>259</a>        </span>};
-<a href=#260 id=260 data-nosnippet>260</a>        <span class="comment">// Prove the largest independent prefix once. Each selection must
-<a href=#261 id=261 data-nosnippet>261</a>        // resolve on the untouched operand and place() proves pairwise
-<a href=#262 id=262 data-nosnippet>262</a>        // clearance of distinct edits before fitting their common view.
-<a href=#263 id=263 data-nosnippet>263</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>jobs = <span class="macro">vec!</span>[];
-<a href=#264 id=264 data-nosnippet>264</a>        <span class="kw">for </span>((f, <span class="kw">_</span>), seeds) <span class="kw">in </span><span class="self">self</span>.edits.iter().zip(<span class="kw-2">&amp;</span>selections) {
-<a href=#265 id=265 data-nosnippet>265</a>            <span class="kw">match </span>sharp.resolve(seeds) {
-<a href=#266 id=266 data-nosnippet>266</a>                <span class="prelude-val">Ok</span>(edges) =&gt; jobs.push((f.operation.clone(), edges)),
-<a href=#267 id=267 data-nosnippet>267</a>                <span class="prelude-val">Err</span>(why) <span class="kw">if </span>jobs.is_empty() =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(why),
-<a href=#268 id=268 data-nosnippet>268</a>                <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; <span class="kw">break</span>,
-<a href=#269 id=269 data-nosnippet>269</a>            }
-<a href=#270 id=270 data-nosnippet>270</a>        }
-<a href=#271 id=271 data-nosnippet>271</a>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="kw">loop </span>{
-<a href=#272 id=272 data-nosnippet>272</a>            <span class="kw">if </span>jobs.is_empty() {
-<a href=#273 id=273 data-nosnippet>273</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"empty finish sequence"</span>.into());
-<a href=#274 id=274 data-nosnippet>274</a>            }
-<a href=#275 id=275 data-nosnippet>275</a>            <span class="kw">let </span>sets = jobs
-<a href=#276 id=276 data-nosnippet>276</a>                .iter()
-<a href=#277 id=277 data-nosnippet>277</a>                .zip(<span class="kw-2">&amp;</span><span class="self">self</span>.edits)
-<a href=#278 id=278 data-nosnippet>278</a>                .map(|((<span class="kw">_</span>, e), (op, <span class="kw">_</span>))| FinishSet {
-<a href=#279 id=279 data-nosnippet>279</a>                    edges: e,
-<a href=#280 id=280 data-nosnippet>280</a>                    kind: profile(op),
-<a href=#281 id=281 data-nosnippet>281</a>                    size: op.size,
-<a href=#282 id=282 data-nosnippet>282</a>                })
-<a href=#283 id=283 data-nosnippet>283</a>                .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
-<a href=#284 id=284 data-nosnippet>284</a>            <span class="kw">match </span>sharp.place(<span class="kw-2">&amp;</span>sets) {
-<a href=#285 id=285 data-nosnippet>285</a>                <span class="prelude-val">Ok</span>(<span class="kw-2">mut </span>view) =&gt; {
-<a href=#286 id=286 data-nosnippet>286</a>                    tag(<span class="kw-2">&amp;mut </span>view, <span class="kw-2">&amp;</span>jobs)<span class="question-mark">?</span>;
-<a href=#287 id=287 data-nosnippet>287</a>                    <span class="kw">break </span>view;
-<a href=#288 id=288 data-nosnippet>288</a>                }
-<a href=#289 id=289 data-nosnippet>289</a>                <span class="prelude-val">Err</span>(why) <span class="kw">if </span>jobs.len() == <span class="number">1 </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(why),
-<a href=#290 id=290 data-nosnippet>290</a>                <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; {
-<a href=#291 id=291 data-nosnippet>291</a>                    jobs.pop();
-<a href=#292 id=292 data-nosnippet>292</a>                }
-<a href=#293 id=293 data-nosnippet>293</a>            }
-<a href=#294 id=294 data-nosnippet>294</a>        };
-<a href=#295 id=295 data-nosnippet>295</a>        <span class="comment">// Resolve every dependent edit on the actual changed surface.
-<a href=#296 id=296 data-nosnippet>296</a>        </span><span class="kw">for </span>((f, <span class="kw">_</span>), seeds) <span class="kw">in </span><span class="self">self</span>.edits.iter().zip(<span class="kw-2">&amp;</span>selections).skip(jobs.len()) {
-<a href=#297 id=297 data-nosnippet>297</a>            <span class="kw">let </span>modified = Prepared::new(<span class="kw-2">&amp;</span>result.body, budget)<span class="question-mark">?</span>;
-<a href=#298 id=298 data-nosnippet>298</a>            <span class="kw">let </span>edges = modified.resolve(seeds)<span class="question-mark">?</span>;
-<a href=#299 id=299 data-nosnippet>299</a>            <span class="kw">let </span><span class="kw-2">mut </span>view = modified.place(<span class="kw-2">&amp;</span>[FinishSet {
-<a href=#300 id=300 data-nosnippet>300</a>                edges: <span class="kw-2">&amp;</span>edges,
-<a href=#301 id=301 data-nosnippet>301</a>                kind: profile(f),
-<a href=#302 id=302 data-nosnippet>302</a>                size: f.size,
-<a href=#303 id=303 data-nosnippet>303</a>            }])<span class="question-mark">?</span>;
-<a href=#304 id=304 data-nosnippet>304</a>            tag(<span class="kw-2">&amp;mut </span>view, <span class="kw-2">&amp;</span>[(f.operation.clone(), edges)])<span class="question-mark">?</span>;
-<a href=#305 id=305 data-nosnippet>305</a>            result = view;
-<a href=#306 id=306 data-nosnippet>306</a>        }
-<a href=#307 id=307 data-nosnippet>307</a>        <span class="prelude-val">Ok</span>(result)
-<a href=#308 id=308 data-nosnippet>308</a>    }
-<a href=#309 id=309 data-nosnippet>309</a>}
+<a href=#209 id=209 data-nosnippet>209</a>            .find(|(f, <span class="kw">_</span>)| f.bevel &amp;&amp; f.operation == <span class="kw-2">*</span>op)
+<a href=#210 id=210 data-nosnippet>210</a>            .ok_or(<span class="string">"missing earlier bevel owner"</span>)<span class="question-mark">?</span>;
+<a href=#211 id=211 data-nosnippet>211</a>        <span class="comment">// A witness cannot turn a sibling bevel made by the same
+<a href=#212 id=212 data-nosnippet>212</a>        // operation into the requested support.
+<a href=#213 id=213 data-nosnippet>213</a>        </span><span class="kw">let </span>normal = |sides: <span class="kw-2">&amp;</span>[incident::Side]| -&gt; <span class="prelude-ty">Result</span>&lt;<span class="kw">_</span>&gt; {
+<a href=#214 id=214 data-nosnippet>214</a>            <span class="kw">use </span><span class="kw">crate</span>::exact::vector::{add3_q, dot3_q};
+<a href=#215 id=215 data-nosnippet>215</a>            <span class="kw">let </span>[a, b] = sides <span class="kw">else </span>{
+<a href=#216 id=216 data-nosnippet>216</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"missing bevel sides"</span>);
+<a href=#217 id=217 data-nosnippet>217</a>            };
+<a href=#218 id=218 data-nosnippet>218</a>            <span class="kw">let </span>(NamedSupport::Plane(u), NamedSupport::Plane(v)) =
+<a href=#219 id=219 data-nosnippet>219</a>                (face(<span class="kw-2">&amp;</span><span class="self">self</span>.prefix, a)<span class="question-mark">?</span>.<span class="number">1</span>, face(<span class="kw-2">&amp;</span><span class="self">self</span>.prefix, b)<span class="question-mark">?</span>.<span class="number">1</span>)
+<a href=#220 id=220 data-nosnippet>220</a>            <span class="kw">else </span>{
+<a href=#221 id=221 data-nosnippet>221</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"bevel needs planar ancestors"</span>);
+<a href=#222 id=222 data-nosnippet>222</a>            };
+<a href=#223 id=223 data-nosnippet>223</a>            <span class="kw">if </span>!dot3_q(<span class="kw-2">&amp;</span>u, <span class="kw-2">&amp;</span>v).is_zero() {
+<a href=#224 id=224 data-nosnippet>224</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"non-orthogonal bevel ancestors"</span>);
+<a href=#225 id=225 data-nosnippet>225</a>            }
+<a href=#226 id=226 data-nosnippet>226</a>            <span class="prelude-val">Ok</span>(add3_q(<span class="kw-2">&amp;</span>u, <span class="kw-2">&amp;</span>v))
+<a href=#227 id=227 data-nosnippet>227</a>        };
+<a href=#228 id=228 data-nosnippet>228</a>        <span class="kw">let </span>direction = normal(<span class="kw-2">&amp;</span>pair)<span class="question-mark">?</span>;
+<a href=#229 id=229 data-nosnippet>229</a>        <span class="kw">let </span><span class="kw-2">mut </span>found = <span class="bool-val">false</span>;
+<a href=#230 id=230 data-nosnippet>230</a>        <span class="kw">for </span>pick <span class="kw">in </span>prior {
+<a href=#231 id=231 data-nosnippet>231</a>            <span class="kw">if </span>normal(<span class="kw-2">&amp;</span>pick.faces)<span class="question-mark">? </span>== direction {
+<a href=#232 id=232 data-nosnippet>232</a>                <span class="kw">if </span>found || !(pick.faces == pair || pick.faces.iter().eq(pair.iter().rev())) {
+<a href=#233 id=233 data-nosnippet>233</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"ambiguous or mismatched bevel supports"</span>);
+<a href=#234 id=234 data-nosnippet>234</a>                }
+<a href=#235 id=235 data-nosnippet>235</a>                found = <span class="bool-val">true</span>;
+<a href=#236 id=236 data-nosnippet>236</a>            }
+<a href=#237 id=237 data-nosnippet>237</a>        }
+<a href=#238 id=238 data-nosnippet>238</a>        <span class="kw">if </span>!found {
+<a href=#239 id=239 data-nosnippet>239</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"unknown bevel supports"</span>);
+<a href=#240 id=240 data-nosnippet>240</a>        }
+<a href=#241 id=241 data-nosnippet>241</a>        <span class="prelude-val">Ok</span>((op.clone(), NamedSupport::Bevel(direction)))
+<a href=#242 id=242 data-nosnippet>242</a>    }
+<a href=#243 id=243 data-nosnippet>243</a>
+<a href=#244 id=244 data-nosnippet>244</a>    <span class="kw">fn </span>seeds(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize, picks: <span class="kw-2">&amp;</span>[Pick]) -&gt; <span class="prelude-ty">Result</span>&lt;Vec&lt;Seed&gt;&gt; {
+<a href=#245 id=245 data-nosnippet>245</a>        picks
+<a href=#246 id=246 data-nosnippet>246</a>            .iter()
+<a href=#247 id=247 data-nosnippet>247</a>            .map(|p| {
+<a href=#248 id=248 data-nosnippet>248</a>                <span class="kw">let </span>[a, b] = p.faces.as_slice() <span class="kw">else </span>{
+<a href=#249 id=249 data-nosnippet>249</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"two incident faces required"</span>);
+<a href=#250 id=250 data-nosnippet>250</a>                };
+<a href=#251 id=251 data-nosnippet>251</a>                <span class="prelude-val">Ok</span>(Seed {
+<a href=#252 id=252 data-nosnippet>252</a>                    point: p.at.clone().ok_or(<span class="string">"missing edge witness"</span>)<span class="question-mark">?</span>,
+<a href=#253 id=253 data-nosnippet>253</a>                    faces: [<span class="self">self</span>.seed_face(index, a)<span class="question-mark">?</span>, <span class="self">self</span>.seed_face(index, b)<span class="question-mark">?</span>],
+<a href=#254 id=254 data-nosnippet>254</a>                })
+<a href=#255 id=255 data-nosnippet>255</a>            })
+<a href=#256 id=256 data-nosnippet>256</a>            .collect()
+<a href=#257 id=257 data-nosnippet>257</a>    }
+<a href=#258 id=258 data-nosnippet>258</a>
+<a href=#259 id=259 data-nosnippet>259</a>    <span class="doccomment">/// Disjoint collars keep both their physical size and the operation
+<a href=#260 id=260 data-nosnippet>260</a>    /// that selected them. An unresolved or repeated support must go
+<a href=#261 id=261 data-nosnippet>261</a>    /// through the ordinary ordered edit path on the untouched source.
+<a href=#262 id=262 data-nosnippet>262</a>    </span><span class="kw">fn </span>on_margin(
+<a href=#263 id=263 data-nosnippet>263</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#264 id=264 data-nosnippet>264</a>        source: <span class="kw-2">&amp;</span>WideNurbsBody,
+<a href=#265 id=265 data-nosnippet>265</a>        picks: <span class="kw-2">&amp;</span>[Vec&lt;Seed&gt;],
+<a href=#266 id=266 data-nosnippet>266</a>        budget: usize,
+<a href=#267 id=267 data-nosnippet>267</a>    ) -&gt; std::result::Result&lt;FittedView, String&gt; {
+<a href=#268 id=268 data-nosnippet>268</a>        <span class="kw">let </span>selections = picks
+<a href=#269 id=269 data-nosnippet>269</a>            .iter()
+<a href=#270 id=270 data-nosnippet>270</a>            .enumerate()
+<a href=#271 id=271 data-nosnippet>271</a>            .flat_map(|(owner, seeds)| {
+<a href=#272 id=272 data-nosnippet>272</a>                <span class="kw">let </span>f = <span class="kw-2">&amp;</span><span class="self">self</span>.edits[owner].<span class="number">0</span>;
+<a href=#273 id=273 data-nosnippet>273</a>                seeds.iter().map(<span class="kw">move </span>|seed| margin::Selection {
+<a href=#274 id=274 data-nosnippet>274</a>                    seed,
+<a href=#275 id=275 data-nosnippet>275</a>                    treatment: margin::Treatment {
+<a href=#276 id=276 data-nosnippet>276</a>                        owner,
+<a href=#277 id=277 data-nosnippet>277</a>                        d: <span class="kw">crate</span>::nurbs_volume::rational(f.size),
+<a href=#278 id=278 data-nosnippet>278</a>                        kind: profile(f),
+<a href=#279 id=279 data-nosnippet>279</a>                    },
+<a href=#280 id=280 data-nosnippet>280</a>                })
+<a href=#281 id=281 data-nosnippet>281</a>            })
+<a href=#282 id=282 data-nosnippet>282</a>            .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
+<a href=#283 id=283 data-nosnippet>283</a>        <span class="kw">let </span>margin::Placement { <span class="kw-2">mut </span>view, owners } = margin::place(source, <span class="kw-2">&amp;</span>selections, budget)<span class="question-mark">?</span>;
+<a href=#284 id=284 data-nosnippet>284</a>        <span class="kw">let </span><span class="kw-2">mut </span>seen = BTreeSet::new();
+<a href=#285 id=285 data-nosnippet>285</a>        <span class="kw">for </span>((<span class="kw">_</span>, rail), region) <span class="kw">in </span>view.origins.iter().zip(<span class="kw-2">&amp;mut </span>view.body.boundary_regions) {
+<a href=#286 id=286 data-nosnippet>286</a>            <span class="kw">if </span>rail.is_some() {
+<a href=#287 id=287 data-nosnippet>287</a>                <span class="kw">let </span>owner = <span class="kw-2">*</span>owners
+<a href=#288 id=288 data-nosnippet>288</a>                    .get(<span class="kw-2">&amp;</span>region.region.parent_id)
+<a href=#289 id=289 data-nosnippet>289</a>                    .ok_or(<span class="string">"missing contact operation"</span>)<span class="question-mark">?</span>;
+<a href=#290 id=290 data-nosnippet>290</a>                mark(region, <span class="kw-2">&amp;</span><span class="self">self</span>.edits[owner].<span class="number">0</span>.operation);
+<a href=#291 id=291 data-nosnippet>291</a>                seen.insert(owner);
+<a href=#292 id=292 data-nosnippet>292</a>            }
+<a href=#293 id=293 data-nosnippet>293</a>        }
+<a href=#294 id=294 data-nosnippet>294</a>        <span class="kw">if </span>seen.len() != <span class="self">self</span>.edits.len() {
+<a href=#295 id=295 data-nosnippet>295</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"incomplete margin edit sequence"</span>.into());
+<a href=#296 id=296 data-nosnippet>296</a>        }
+<a href=#297 id=297 data-nosnippet>297</a>        <span class="prelude-val">Ok</span>(view)
+<a href=#298 id=298 data-nosnippet>298</a>    }
+<a href=#299 id=299 data-nosnippet>299</a>
+<a href=#300 id=300 data-nosnippet>300</a>    <span class="doccomment">/// Temporary trivariates, never an update to a stored CAD operand.
+<a href=#301 id=301 data-nosnippet>301</a>    /// The caller must verify the active host and each selected region.
+<a href=#302 id=302 data-nosnippet>302</a>    </span><span class="kw">pub fn </span>analysis_layers(
+<a href=#303 id=303 data-nosnippet>303</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#304 id=304 data-nosnippet>304</a>        source: <span class="kw-2">&amp;</span>WideNurbsBody,
+<a href=#305 id=305 data-nosnippet>305</a>        budget: usize,
+<a href=#306 id=306 data-nosnippet>306</a>    ) -&gt; std::result::Result&lt;FittedView, String&gt; {
+<a href=#307 id=307 data-nosnippet>307</a>        <span class="kw">let </span>selections = <span class="self">self
+<a href=#308 id=308 data-nosnippet>308</a>            </span>.edits
+<a href=#309 id=309 data-nosnippet>309</a>            .iter()
+<a href=#310 id=310 data-nosnippet>310</a>            .enumerate()
+<a href=#311 id=311 data-nosnippet>311</a>            .map(|(i, (<span class="kw">_</span>, picks))| <span class="self">self</span>.seeds(i, picks))
+<a href=#312 id=312 data-nosnippet>312</a>            .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()<span class="question-mark">?</span>;
+<a href=#313 id=313 data-nosnippet>313</a>        <span class="kw">let </span>sharp = <span class="kw">if </span>margin::applicable(source) {
+<a href=#314 id=314 data-nosnippet>314</a>            <span class="kw">match </span><span class="self">self</span>.on_margin(source, <span class="kw-2">&amp;</span>selections, budget) {
+<a href=#315 id=315 data-nosnippet>315</a>                <span class="prelude-val">Ok</span>(placed) =&gt; <span class="kw">return </span><span class="prelude-val">Ok</span>(placed),
+<a href=#316 id=316 data-nosnippet>316</a>                <span class="prelude-val">Err</span>(reason) =&gt; Prepared::new(source, budget)
+<a href=#317 id=317 data-nosnippet>317</a>                    .map_err(|other| <span class="macro">format!</span>(<span class="string">"{reason}, global closure: {other}"</span>))<span class="question-mark">?</span>,
+<a href=#318 id=318 data-nosnippet>318</a>            }
+<a href=#319 id=319 data-nosnippet>319</a>        } <span class="kw">else </span>{
+<a href=#320 id=320 data-nosnippet>320</a>            Prepared::new(source, budget)<span class="question-mark">?
+<a href=#321 id=321 data-nosnippet>321</a>        </span>};
+<a href=#322 id=322 data-nosnippet>322</a>        <span class="comment">// Prove the largest independent prefix once. Each selection must
+<a href=#323 id=323 data-nosnippet>323</a>        // resolve on the untouched operand and place() proves pairwise
+<a href=#324 id=324 data-nosnippet>324</a>        // clearance of distinct edits before fitting their common view.
+<a href=#325 id=325 data-nosnippet>325</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>jobs = <span class="macro">vec!</span>[];
+<a href=#326 id=326 data-nosnippet>326</a>        <span class="kw">for </span>((f, <span class="kw">_</span>), seeds) <span class="kw">in </span><span class="self">self</span>.edits.iter().zip(<span class="kw-2">&amp;</span>selections) {
+<a href=#327 id=327 data-nosnippet>327</a>            <span class="kw">match </span>sharp.resolve(seeds) {
+<a href=#328 id=328 data-nosnippet>328</a>                <span class="prelude-val">Ok</span>(edges) =&gt; jobs.push((f.operation.clone(), edges)),
+<a href=#329 id=329 data-nosnippet>329</a>                <span class="prelude-val">Err</span>(why) <span class="kw">if </span>jobs.is_empty() =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(why),
+<a href=#330 id=330 data-nosnippet>330</a>                <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; <span class="kw">break</span>,
+<a href=#331 id=331 data-nosnippet>331</a>            }
+<a href=#332 id=332 data-nosnippet>332</a>        }
+<a href=#333 id=333 data-nosnippet>333</a>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="kw">loop </span>{
+<a href=#334 id=334 data-nosnippet>334</a>            <span class="kw">if </span>jobs.is_empty() {
+<a href=#335 id=335 data-nosnippet>335</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"empty finish sequence"</span>.into());
+<a href=#336 id=336 data-nosnippet>336</a>            }
+<a href=#337 id=337 data-nosnippet>337</a>            <span class="kw">let </span>sets = jobs
+<a href=#338 id=338 data-nosnippet>338</a>                .iter()
+<a href=#339 id=339 data-nosnippet>339</a>                .zip(<span class="kw-2">&amp;</span><span class="self">self</span>.edits)
+<a href=#340 id=340 data-nosnippet>340</a>                .map(|((<span class="kw">_</span>, e), (op, <span class="kw">_</span>))| FinishSet {
+<a href=#341 id=341 data-nosnippet>341</a>                    edges: e,
+<a href=#342 id=342 data-nosnippet>342</a>                    kind: profile(op),
+<a href=#343 id=343 data-nosnippet>343</a>                    size: op.size,
+<a href=#344 id=344 data-nosnippet>344</a>                })
+<a href=#345 id=345 data-nosnippet>345</a>                .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
+<a href=#346 id=346 data-nosnippet>346</a>            <span class="kw">match </span>sharp.place(<span class="kw-2">&amp;</span>sets) {
+<a href=#347 id=347 data-nosnippet>347</a>                <span class="prelude-val">Ok</span>(<span class="kw-2">mut </span>view) =&gt; {
+<a href=#348 id=348 data-nosnippet>348</a>                    tag(<span class="kw-2">&amp;mut </span>view, <span class="kw-2">&amp;</span>jobs)<span class="question-mark">?</span>;
+<a href=#349 id=349 data-nosnippet>349</a>                    <span class="kw">break </span>view;
+<a href=#350 id=350 data-nosnippet>350</a>                }
+<a href=#351 id=351 data-nosnippet>351</a>                <span class="prelude-val">Err</span>(why) <span class="kw">if </span>jobs.len() == <span class="number">1 </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(why),
+<a href=#352 id=352 data-nosnippet>352</a>                <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; {
+<a href=#353 id=353 data-nosnippet>353</a>                    jobs.pop();
+<a href=#354 id=354 data-nosnippet>354</a>                }
+<a href=#355 id=355 data-nosnippet>355</a>            }
+<a href=#356 id=356 data-nosnippet>356</a>        };
+<a href=#357 id=357 data-nosnippet>357</a>        <span class="comment">// Resolve every dependent edit on the actual changed surface.
+<a href=#358 id=358 data-nosnippet>358</a>        </span><span class="kw">for </span>((f, <span class="kw">_</span>), seeds) <span class="kw">in </span><span class="self">self</span>.edits.iter().zip(<span class="kw-2">&amp;</span>selections).skip(jobs.len()) {
+<a href=#359 id=359 data-nosnippet>359</a>            <span class="kw">let </span>modified = Prepared::new(<span class="kw-2">&amp;</span>result.body, budget)<span class="question-mark">?</span>;
+<a href=#360 id=360 data-nosnippet>360</a>            <span class="kw">let </span>edges = modified.resolve(seeds)<span class="question-mark">?</span>;
+<a href=#361 id=361 data-nosnippet>361</a>            <span class="kw">let </span><span class="kw-2">mut </span>view = modified.place(<span class="kw-2">&amp;</span>[FinishSet {
+<a href=#362 id=362 data-nosnippet>362</a>                edges: <span class="kw-2">&amp;</span>edges,
+<a href=#363 id=363 data-nosnippet>363</a>                kind: profile(f),
+<a href=#364 id=364 data-nosnippet>364</a>                size: f.size,
+<a href=#365 id=365 data-nosnippet>365</a>            }])<span class="question-mark">?</span>;
+<a href=#366 id=366 data-nosnippet>366</a>            tag(<span class="kw-2">&amp;mut </span>view, <span class="kw-2">&amp;</span>[(f.operation.clone(), edges)])<span class="question-mark">?</span>;
+<a href=#367 id=367 data-nosnippet>367</a>            result = view;
+<a href=#368 id=368 data-nosnippet>368</a>        }
+<a href=#369 id=369 data-nosnippet>369</a>        <span class="prelude-val">Ok</span>(result)
+<a href=#370 id=370 data-nosnippet>370</a>    }
+<a href=#371 id=371 data-nosnippet>371</a>}
 </code></pre></div></section></main></body></html>

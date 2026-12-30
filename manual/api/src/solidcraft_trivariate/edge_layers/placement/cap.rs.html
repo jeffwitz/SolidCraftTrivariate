@@ -276,117 +276,121 @@
 <a href=#273 id=273 data-nosnippet>273</a>            <span class="kw">if </span>s.tube(f).is_some() {
 <a href=#274 id=274 data-nosnippet>274</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"curved support at a triple corner"</span>);
 <a href=#275 id=275 data-nosnippet>275</a>            }
-<a href=#276 id=276 data-nosnippet>276</a>            <span class="kw">if </span>!normals.contains(<span class="kw-2">&amp;</span>s.normals[f]) {
-<a href=#277 id=277 data-nosnippet>277</a>                normals.push(s.normals[f].clone());
-<a href=#278 id=278 data-nosnippet>278</a>            }
-<a href=#279 id=279 data-nosnippet>279</a>        }
-<a href=#280 id=280 data-nosnippet>280</a>        <span class="kw">if </span>normals.len() != <span class="number">3 </span>|| s.topology.at[<span class="kw-2">&amp;</span>v].len() != <span class="number">3 </span>{
-<a href=#281 id=281 data-nosnippet>281</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"corner needs three support quads"</span>);
-<a href=#282 id=282 data-nosnippet>282</a>        }
-<a href=#283 id=283 data-nosnippet>283</a>        <span class="kw">if </span>order.is_empty() {
-<a href=#284 id=284 data-nosnippet>284</a>            order = normals.clone();
-<a href=#285 id=285 data-nosnippet>285</a>        }
-<a href=#286 id=286 data-nosnippet>286</a>        <span class="kw">let </span><span class="kw-2">mut </span>axes = <span class="macro">vec!</span>[];
-<a href=#287 id=287 data-nosnippet>287</a>        <span class="kw">for </span>a <span class="kw">in </span><span class="kw-2">&amp;</span>order {
-<a href=#288 id=288 data-nosnippet>288</a>            <span class="kw">let </span>n = normals
-<a href=#289 id=289 data-nosnippet>289</a>                .iter()
-<a href=#290 id=290 data-nosnippet>290</a>                .find(|b| dot(a, b).abs() == Q::one())
-<a href=#291 id=291 data-nosnippet>291</a>                .ok_or(<span class="string">"incompatible corner frames"</span>)<span class="question-mark">?</span>;
-<a href=#292 id=292 data-nosnippet>292</a>            <span class="kw">if </span>axes.iter().any(|w| !dot(n, w).is_zero()) {
-<a href=#293 id=293 data-nosnippet>293</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"nonorthogonal cap"</span>);
-<a href=#294 id=294 data-nosnippet>294</a>            }
-<a href=#295 id=295 data-nosnippet>295</a>            axes.push(mul(
-<a href=#296 id=296 data-nosnippet>296</a>                n,
-<a href=#297 id=297 data-nosnippet>297</a>                <span class="kw-2">&amp;</span><span class="kw">if </span>s.view.turns[<span class="kw-2">&amp;</span>e] == Turn::Convex {
-<a href=#298 id=298 data-nosnippet>298</a>                    r.clone()
-<a href=#299 id=299 data-nosnippet>299</a>                } <span class="kw">else </span>{
-<a href=#300 id=300 data-nosnippet>300</a>                    -r
-<a href=#301 id=301 data-nosnippet>301</a>                },
-<a href=#302 id=302 data-nosnippet>302</a>            ));
-<a href=#303 id=303 data-nosnippet>303</a>        }
-<a href=#304 id=304 data-nosnippet>304</a>        frames.insert(v, from_fn(|i| axes[i].clone()));
-<a href=#305 id=305 data-nosnippet>305</a>        active.extend(rails);
-<a href=#306 id=306 data-nosnippet>306</a>    }
-<a href=#307 id=307 data-nosnippet>307</a>    <span class="kw">let </span>faces: Set&lt;Face&gt; = frames
-<a href=#308 id=308 data-nosnippet>308</a>        .keys()
-<a href=#309 id=309 data-nosnippet>309</a>        .flat_map(|v| s.topology.at[v].iter().copied())
-<a href=#310 id=310 data-nosnippet>310</a>        .collect();
-<a href=#311 id=311 data-nosnippet>311</a>    <span class="kw">for </span>f <span class="kw">in </span>faces {
-<a href=#312 id=312 data-nosnippet>312</a>        <span class="kw">let </span>[a, b, c, d] = s.topology.cycle[<span class="kw-2">&amp;</span>f];
-<a href=#313 id=313 data-nosnippet>313</a>        <span class="kw">let </span>rails: Vec&lt;<span class="kw">_</span>&gt; = rim([a, b, c, d])
-<a href=#314 id=314 data-nosnippet>314</a>            .into_iter()
-<a href=#315 id=315 data-nosnippet>315</a>            .filter(|e| p.sites.contains_key(e))
-<a href=#316 id=316 data-nosnippet>316</a>            .collect();
-<a href=#317 id=317 data-nosnippet>317</a>        <span class="kw">if </span>rails.iter().any(|e| !active.contains(e)) {
-<a href=#318 id=318 data-nosnippet>318</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"unresolved neighbouring spherical corner"</span>);
-<a href=#319 id=319 data-nosnippet>319</a>        }
-<a href=#320 id=320 data-nosnippet>320</a>        <span class="kw">let </span>chart = Chart::new(s, p, [a, b, d, c], <span class="kw-2">&amp;</span>frames)<span class="question-mark">?</span>;
-<a href=#321 id=321 data-nosnippet>321</a>        chart.register(out)<span class="question-mark">?</span>;
-<a href=#322 id=322 data-nosnippet>322</a>        out.strips.insert(f, rails);
-<a href=#323 id=323 data-nosnippet>323</a>        out.charts.insert(f, chart);
-<a href=#324 id=324 data-nosnippet>324</a>    }
-<a href=#325 id=325 data-nosnippet>325</a>    <span class="prelude-val">Ok</span>(active)
-<a href=#326 id=326 data-nosnippet>326</a>}
-<a href=#327 id=327 data-nosnippet>327</a>
-<a href=#328 id=328 data-nosnippet>328</a><span class="doccomment">/// Replace the bilinear extension on the designated face and lift its
-<a href=#329 id=329 data-nosnippet>329</a>/// residual into the parent. The residual must vanish on all four rims.
-<a href=#330 id=330 data-nosnippet>330</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>extend(
-<a href=#331 id=331 data-nosnippet>331</a>    c: Cell,
-<a href=#332 id=332 data-nosnippet>332</a>    axes: <span class="kw-2">&amp;</span>[Axis; <span class="number">3</span>],
-<a href=#333 id=333 data-nosnippet>333</a>    p: <span class="kw-2">&amp;</span>Profiles,
-<a href=#334 id=334 data-nosnippet>334</a>    shape: [usize; <span class="number">3</span>],
-<a href=#335 id=335 data-nosnippet>335</a>    net: <span class="kw-2">&amp;mut </span>[H],
-<a href=#336 id=336 data-nosnippet>336</a>) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
-<a href=#337 id=337 data-nosnippet>337</a>    <span class="kw">for </span>q <span class="kw">in </span>cycles(<span class="kw-2">&amp;</span>c) {
-<a href=#338 id=338 data-nosnippet>338</a>        <span class="kw">let </span><span class="prelude-val">Some</span>(chart) = p.charts.get(<span class="kw-2">&amp;</span>key(q)) <span class="kw">else </span>{
-<a href=#339 id=339 data-nosnippet>339</a>            <span class="kw">continue</span>;
-<a href=#340 id=340 data-nosnippet>340</a>        };
-<a href=#341 id=341 data-nosnippet>341</a>        <span class="kw">let </span>indices = chart.q.map(|v| c.iter().position(|<span class="kw-2">&amp;</span>i| i == v).unwrap());
-<a href=#342 id=342 data-nosnippet>342</a>        <span class="kw">let </span>start = indices[<span class="number">0</span>];
-<a href=#343 id=343 data-nosnippet>343</a>        <span class="kw">let </span>[a, b] = [<span class="number">1</span>, <span class="number">2</span>].map(|i| (start ^ indices[i]).trailing_zeros() <span class="kw">as </span>usize);
-<a href=#344 id=344 data-nosnippet>344</a>        <span class="kw">let </span>d = <span class="number">3 </span>- a - b;
-<a href=#345 id=345 data-nosnippet>345</a>        <span class="kw">let </span>upper = |j: usize| start &amp; (<span class="number">1usize </span>&lt;&lt; j) != <span class="number">0</span>;
-<a href=#346 id=346 data-nosnippet>346</a>        <span class="kw">let </span>knots = |j: usize| {
-<a href=#347 id=347 data-nosnippet>347</a>            axes[j]
-<a href=#348 id=348 data-nosnippet>348</a>                .breaks
-<a href=#349 id=349 data-nosnippet>349</a>                .iter()
-<a href=#350 id=350 data-nosnippet>350</a>                .map(|<span class="kw-2">&amp;</span>i| fraction(i <span class="kw">as </span>i64, <span class="number">3</span>))
-<a href=#351 id=351 data-nosnippet>351</a>                .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;()
-<a href=#352 id=352 data-nosnippet>352</a>        };
-<a href=#353 id=353 data-nosnippet>353</a>        <span class="kw">let </span>grid = [knots(a), knots(b), <span class="macro">vec!</span>[Q::zero(), Q::one()]];
-<a href=#354 id=354 data-nosnippet>354</a>        <span class="kw">let </span>(sh, face) = spline_tensor::interpolate_pieces(
-<a href=#355 id=355 data-nosnippet>355</a>            [axes[a].degree, axes[b].degree, <span class="number">1</span>],
-<a href=#356 id=356 data-nosnippet>356</a>            <span class="kw-2">&amp;</span>grid,
-<a href=#357 id=357 data-nosnippet>357</a>            |[x, y, <span class="kw">_</span>]| {
-<a href=#358 id=358 data-nosnippet>358</a>                <span class="kw">let </span>pos = |j, u: Q| <span class="kw">if </span>upper(j) { Q::one() - u } <span class="kw">else </span>{ u };
-<a href=#359 id=359 data-nosnippet>359</a>                <span class="prelude-val">Ok</span>(chart.value([pos(a, x), pos(b, y)]))
-<a href=#360 id=360 data-nosnippet>360</a>            },
-<a href=#361 id=361 data-nosnippet>361</a>        )<span class="question-mark">?</span>;
-<a href=#362 id=362 data-nosnippet>362</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..shape[a] {
-<a href=#363 id=363 data-nosnippet>363</a>            <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..shape[b] {
-<a href=#364 id=364 data-nosnippet>364</a>                <span class="kw">let </span><span class="kw-2">mut </span>at = [<span class="number">0</span>; <span class="number">3</span>];
-<a href=#365 id=365 data-nosnippet>365</a>                at[a] = i;
-<a href=#366 id=366 data-nosnippet>366</a>                at[b] = j;
-<a href=#367 id=367 data-nosnippet>367</a>                at[d] = <span class="kw">if </span>upper(d) { shape[d] - <span class="number">1 </span>} <span class="kw">else </span>{ <span class="number">0 </span>};
-<a href=#368 id=368 data-nosnippet>368</a>                <span class="kw">let </span>h = <span class="kw-2">&amp;</span>net[spline_tensor::index(shape, at)];
-<a href=#369 id=369 data-nosnippet>369</a>                <span class="kw">let </span>target = <span class="kw-2">&amp;</span>face[spline_tensor::index(sh, [i, j, <span class="number">0</span>])];
-<a href=#370 id=370 data-nosnippet>370</a>                <span class="kw">let </span>delta: H = from_fn(|k| <span class="kw-2">&amp;</span>target[k] - <span class="kw-2">&amp;</span>h[k]);
-<a href=#371 id=371 data-nosnippet>371</a>                <span class="kw">if </span>delta.iter().all(Zero::is_zero) {
-<a href=#372 id=372 data-nosnippet>372</a>                    <span class="kw">continue</span>;
-<a href=#373 id=373 data-nosnippet>373</a>                }
-<a href=#374 id=374 data-nosnippet>374</a>                <span class="kw">if </span>i == <span class="number">0 </span>|| j == <span class="number">0 </span>|| i + <span class="number">1 </span>== shape[a] || j + <span class="number">1 </span>== shape[b] {
-<a href=#375 id=375 data-nosnippet>375</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"spherical trace discrepancy"</span>);
-<a href=#376 id=376 data-nosnippet>376</a>                }
-<a href=#377 id=377 data-nosnippet>377</a>                <span class="kw">for </span>(n, t) <span class="kw">in </span>axes[d].sites.iter().enumerate() {
-<a href=#378 id=378 data-nosnippet>378</a>                    <span class="kw">let </span>w = <span class="kw">if </span>upper(d) { t.clone() } <span class="kw">else </span>{ Q::one() - t };
-<a href=#379 id=379 data-nosnippet>379</a>                    at[d] = n;
-<a href=#380 id=380 data-nosnippet>380</a>                    <span class="kw">for </span>(x, y) <span class="kw">in </span>net[spline_tensor::index(shape, at)].iter_mut().zip(<span class="kw-2">&amp;</span>delta) {
-<a href=#381 id=381 data-nosnippet>381</a>                        <span class="kw-2">*</span>x += <span class="kw-2">&amp;</span>w * y;
-<a href=#382 id=382 data-nosnippet>382</a>                    }
-<a href=#383 id=383 data-nosnippet>383</a>                }
-<a href=#384 id=384 data-nosnippet>384</a>            }
-<a href=#385 id=385 data-nosnippet>385</a>        }
-<a href=#386 id=386 data-nosnippet>386</a>    }
-<a href=#387 id=387 data-nosnippet>387</a>    <span class="prelude-val">Ok</span>(())
-<a href=#388 id=388 data-nosnippet>388</a>}
+<a href=#276 id=276 data-nosnippet>276</a>            <span class="kw">let </span>n = <span class="kw-2">&amp;</span>s.normals[f];
+<a href=#277 id=277 data-nosnippet>277</a>            <span class="kw">if </span>!dot(n, n).is_one() {
+<a href=#278 id=278 data-nosnippet>278</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"non-unit support at a triple corner"</span>);
+<a href=#279 id=279 data-nosnippet>279</a>            }
+<a href=#280 id=280 data-nosnippet>280</a>            <span class="kw">if </span>!normals.contains(<span class="kw-2">&amp;</span>s.normals[f]) {
+<a href=#281 id=281 data-nosnippet>281</a>                normals.push(s.normals[f].clone());
+<a href=#282 id=282 data-nosnippet>282</a>            }
+<a href=#283 id=283 data-nosnippet>283</a>        }
+<a href=#284 id=284 data-nosnippet>284</a>        <span class="kw">if </span>normals.len() != <span class="number">3 </span>|| s.topology.at[<span class="kw-2">&amp;</span>v].len() != <span class="number">3 </span>{
+<a href=#285 id=285 data-nosnippet>285</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"corner needs three support quads"</span>);
+<a href=#286 id=286 data-nosnippet>286</a>        }
+<a href=#287 id=287 data-nosnippet>287</a>        <span class="kw">if </span>order.is_empty() {
+<a href=#288 id=288 data-nosnippet>288</a>            order = normals.clone();
+<a href=#289 id=289 data-nosnippet>289</a>        }
+<a href=#290 id=290 data-nosnippet>290</a>        <span class="kw">let </span><span class="kw-2">mut </span>axes = <span class="macro">vec!</span>[];
+<a href=#291 id=291 data-nosnippet>291</a>        <span class="kw">for </span>a <span class="kw">in </span><span class="kw-2">&amp;</span>order {
+<a href=#292 id=292 data-nosnippet>292</a>            <span class="kw">let </span>n = normals
+<a href=#293 id=293 data-nosnippet>293</a>                .iter()
+<a href=#294 id=294 data-nosnippet>294</a>                .find(|b| dot(a, b).abs() == Q::one())
+<a href=#295 id=295 data-nosnippet>295</a>                .ok_or(<span class="string">"incompatible corner frames"</span>)<span class="question-mark">?</span>;
+<a href=#296 id=296 data-nosnippet>296</a>            <span class="kw">if </span>axes.iter().any(|w| !dot(n, w).is_zero()) {
+<a href=#297 id=297 data-nosnippet>297</a>                <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"nonorthogonal cap"</span>);
+<a href=#298 id=298 data-nosnippet>298</a>            }
+<a href=#299 id=299 data-nosnippet>299</a>            axes.push(mul(
+<a href=#300 id=300 data-nosnippet>300</a>                n,
+<a href=#301 id=301 data-nosnippet>301</a>                <span class="kw-2">&amp;</span><span class="kw">if </span>s.view.turns[<span class="kw-2">&amp;</span>e] == Turn::Convex {
+<a href=#302 id=302 data-nosnippet>302</a>                    r.clone()
+<a href=#303 id=303 data-nosnippet>303</a>                } <span class="kw">else </span>{
+<a href=#304 id=304 data-nosnippet>304</a>                    -r
+<a href=#305 id=305 data-nosnippet>305</a>                },
+<a href=#306 id=306 data-nosnippet>306</a>            ));
+<a href=#307 id=307 data-nosnippet>307</a>        }
+<a href=#308 id=308 data-nosnippet>308</a>        frames.insert(v, from_fn(|i| axes[i].clone()));
+<a href=#309 id=309 data-nosnippet>309</a>        active.extend(rails);
+<a href=#310 id=310 data-nosnippet>310</a>    }
+<a href=#311 id=311 data-nosnippet>311</a>    <span class="kw">let </span>faces: Set&lt;Face&gt; = frames
+<a href=#312 id=312 data-nosnippet>312</a>        .keys()
+<a href=#313 id=313 data-nosnippet>313</a>        .flat_map(|v| s.topology.at[v].iter().copied())
+<a href=#314 id=314 data-nosnippet>314</a>        .collect();
+<a href=#315 id=315 data-nosnippet>315</a>    <span class="kw">for </span>f <span class="kw">in </span>faces {
+<a href=#316 id=316 data-nosnippet>316</a>        <span class="kw">let </span>[a, b, c, d] = s.topology.cycle[<span class="kw-2">&amp;</span>f];
+<a href=#317 id=317 data-nosnippet>317</a>        <span class="kw">let </span>rails: Vec&lt;<span class="kw">_</span>&gt; = rim([a, b, c, d])
+<a href=#318 id=318 data-nosnippet>318</a>            .into_iter()
+<a href=#319 id=319 data-nosnippet>319</a>            .filter(|e| p.sites.contains_key(e))
+<a href=#320 id=320 data-nosnippet>320</a>            .collect();
+<a href=#321 id=321 data-nosnippet>321</a>        <span class="kw">if </span>rails.iter().any(|e| !active.contains(e)) {
+<a href=#322 id=322 data-nosnippet>322</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"unresolved neighbouring spherical corner"</span>);
+<a href=#323 id=323 data-nosnippet>323</a>        }
+<a href=#324 id=324 data-nosnippet>324</a>        <span class="kw">let </span>chart = Chart::new(s, p, [a, b, d, c], <span class="kw-2">&amp;</span>frames)<span class="question-mark">?</span>;
+<a href=#325 id=325 data-nosnippet>325</a>        chart.register(out)<span class="question-mark">?</span>;
+<a href=#326 id=326 data-nosnippet>326</a>        out.strips.insert(f, rails);
+<a href=#327 id=327 data-nosnippet>327</a>        out.charts.insert(f, chart);
+<a href=#328 id=328 data-nosnippet>328</a>    }
+<a href=#329 id=329 data-nosnippet>329</a>    <span class="prelude-val">Ok</span>(active)
+<a href=#330 id=330 data-nosnippet>330</a>}
+<a href=#331 id=331 data-nosnippet>331</a>
+<a href=#332 id=332 data-nosnippet>332</a><span class="doccomment">/// Replace the bilinear extension on the designated face and lift its
+<a href=#333 id=333 data-nosnippet>333</a>/// residual into the parent. The residual must vanish on all four rims.
+<a href=#334 id=334 data-nosnippet>334</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>extend(
+<a href=#335 id=335 data-nosnippet>335</a>    c: Cell,
+<a href=#336 id=336 data-nosnippet>336</a>    axes: <span class="kw-2">&amp;</span>[Axis; <span class="number">3</span>],
+<a href=#337 id=337 data-nosnippet>337</a>    p: <span class="kw-2">&amp;</span>Profiles,
+<a href=#338 id=338 data-nosnippet>338</a>    shape: [usize; <span class="number">3</span>],
+<a href=#339 id=339 data-nosnippet>339</a>    net: <span class="kw-2">&amp;mut </span>[H],
+<a href=#340 id=340 data-nosnippet>340</a>) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
+<a href=#341 id=341 data-nosnippet>341</a>    <span class="kw">for </span>q <span class="kw">in </span>cycles(<span class="kw-2">&amp;</span>c) {
+<a href=#342 id=342 data-nosnippet>342</a>        <span class="kw">let </span><span class="prelude-val">Some</span>(chart) = p.charts.get(<span class="kw-2">&amp;</span>key(q)) <span class="kw">else </span>{
+<a href=#343 id=343 data-nosnippet>343</a>            <span class="kw">continue</span>;
+<a href=#344 id=344 data-nosnippet>344</a>        };
+<a href=#345 id=345 data-nosnippet>345</a>        <span class="kw">let </span>indices = chart.q.map(|v| c.iter().position(|<span class="kw-2">&amp;</span>i| i == v).unwrap());
+<a href=#346 id=346 data-nosnippet>346</a>        <span class="kw">let </span>start = indices[<span class="number">0</span>];
+<a href=#347 id=347 data-nosnippet>347</a>        <span class="kw">let </span>[a, b] = [<span class="number">1</span>, <span class="number">2</span>].map(|i| (start ^ indices[i]).trailing_zeros() <span class="kw">as </span>usize);
+<a href=#348 id=348 data-nosnippet>348</a>        <span class="kw">let </span>d = <span class="number">3 </span>- a - b;
+<a href=#349 id=349 data-nosnippet>349</a>        <span class="kw">let </span>upper = |j: usize| start &amp; (<span class="number">1usize </span>&lt;&lt; j) != <span class="number">0</span>;
+<a href=#350 id=350 data-nosnippet>350</a>        <span class="kw">let </span>knots = |j: usize| {
+<a href=#351 id=351 data-nosnippet>351</a>            axes[j]
+<a href=#352 id=352 data-nosnippet>352</a>                .breaks
+<a href=#353 id=353 data-nosnippet>353</a>                .iter()
+<a href=#354 id=354 data-nosnippet>354</a>                .map(|<span class="kw-2">&amp;</span>i| fraction(i <span class="kw">as </span>i64, <span class="number">3</span>))
+<a href=#355 id=355 data-nosnippet>355</a>                .collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;()
+<a href=#356 id=356 data-nosnippet>356</a>        };
+<a href=#357 id=357 data-nosnippet>357</a>        <span class="kw">let </span>grid = [knots(a), knots(b), <span class="macro">vec!</span>[Q::zero(), Q::one()]];
+<a href=#358 id=358 data-nosnippet>358</a>        <span class="kw">let </span>(sh, face) = spline_tensor::interpolate_pieces(
+<a href=#359 id=359 data-nosnippet>359</a>            [axes[a].degree, axes[b].degree, <span class="number">1</span>],
+<a href=#360 id=360 data-nosnippet>360</a>            <span class="kw-2">&amp;</span>grid,
+<a href=#361 id=361 data-nosnippet>361</a>            |[x, y, <span class="kw">_</span>]| {
+<a href=#362 id=362 data-nosnippet>362</a>                <span class="kw">let </span>pos = |j, u: Q| <span class="kw">if </span>upper(j) { Q::one() - u } <span class="kw">else </span>{ u };
+<a href=#363 id=363 data-nosnippet>363</a>                <span class="prelude-val">Ok</span>(chart.value([pos(a, x), pos(b, y)]))
+<a href=#364 id=364 data-nosnippet>364</a>            },
+<a href=#365 id=365 data-nosnippet>365</a>        )<span class="question-mark">?</span>;
+<a href=#366 id=366 data-nosnippet>366</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..shape[a] {
+<a href=#367 id=367 data-nosnippet>367</a>            <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..shape[b] {
+<a href=#368 id=368 data-nosnippet>368</a>                <span class="kw">let </span><span class="kw-2">mut </span>at = [<span class="number">0</span>; <span class="number">3</span>];
+<a href=#369 id=369 data-nosnippet>369</a>                at[a] = i;
+<a href=#370 id=370 data-nosnippet>370</a>                at[b] = j;
+<a href=#371 id=371 data-nosnippet>371</a>                at[d] = <span class="kw">if </span>upper(d) { shape[d] - <span class="number">1 </span>} <span class="kw">else </span>{ <span class="number">0 </span>};
+<a href=#372 id=372 data-nosnippet>372</a>                <span class="kw">let </span>h = <span class="kw-2">&amp;</span>net[spline_tensor::index(shape, at)];
+<a href=#373 id=373 data-nosnippet>373</a>                <span class="kw">let </span>target = <span class="kw-2">&amp;</span>face[spline_tensor::index(sh, [i, j, <span class="number">0</span>])];
+<a href=#374 id=374 data-nosnippet>374</a>                <span class="kw">let </span>delta: H = from_fn(|k| <span class="kw-2">&amp;</span>target[k] - <span class="kw-2">&amp;</span>h[k]);
+<a href=#375 id=375 data-nosnippet>375</a>                <span class="kw">if </span>delta.iter().all(Zero::is_zero) {
+<a href=#376 id=376 data-nosnippet>376</a>                    <span class="kw">continue</span>;
+<a href=#377 id=377 data-nosnippet>377</a>                }
+<a href=#378 id=378 data-nosnippet>378</a>                <span class="kw">if </span>i == <span class="number">0 </span>|| j == <span class="number">0 </span>|| i + <span class="number">1 </span>== shape[a] || j + <span class="number">1 </span>== shape[b] {
+<a href=#379 id=379 data-nosnippet>379</a>                    <span class="kw">return </span><span class="prelude-val">Err</span>(<span class="string">"spherical trace discrepancy"</span>);
+<a href=#380 id=380 data-nosnippet>380</a>                }
+<a href=#381 id=381 data-nosnippet>381</a>                <span class="kw">for </span>(n, t) <span class="kw">in </span>axes[d].sites.iter().enumerate() {
+<a href=#382 id=382 data-nosnippet>382</a>                    <span class="kw">let </span>w = <span class="kw">if </span>upper(d) { t.clone() } <span class="kw">else </span>{ Q::one() - t };
+<a href=#383 id=383 data-nosnippet>383</a>                    at[d] = n;
+<a href=#384 id=384 data-nosnippet>384</a>                    <span class="kw">for </span>(x, y) <span class="kw">in </span>net[spline_tensor::index(shape, at)].iter_mut().zip(<span class="kw-2">&amp;</span>delta) {
+<a href=#385 id=385 data-nosnippet>385</a>                        <span class="kw-2">*</span>x += <span class="kw-2">&amp;</span>w * y;
+<a href=#386 id=386 data-nosnippet>386</a>                    }
+<a href=#387 id=387 data-nosnippet>387</a>                }
+<a href=#388 id=388 data-nosnippet>388</a>            }
+<a href=#389 id=389 data-nosnippet>389</a>        }
+<a href=#390 id=390 data-nosnippet>390</a>    }
+<a href=#391 id=391 data-nosnippet>391</a>    <span class="prelude-val">Ok</span>(())
+<a href=#392 id=392 data-nosnippet>392</a>}
 </code></pre></div></section></main></body></html>

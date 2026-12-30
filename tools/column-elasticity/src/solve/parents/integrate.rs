@@ -112,9 +112,12 @@ pub(super) struct Sample {
 }
 
 pub(super) fn basis(k: &[f64], p: usize, start: usize, t: f64) -> Basis {
-    let b = cubic::basis_on_span(p, k.len() - 1, start, t, |j| k[j]);
+    // Only the p+1 active functions and their 2p+2 supporting knots.
+    // The full-vector recursion is identical after shifting by start.
+    let mut work = [[0.; 2]; 2 * MAX_DEGREE + 1];
+    cubic::fill_span(&mut work[..=2 * p], p, 0, t, |j| k[start + j]);
     let mut values = [[0.; 2]; MAX_DEGREE + 1];
-    values[..=p].copy_from_slice(&b[start..=start + p]);
+    values[..=p].copy_from_slice(&work[..=p]);
     values
 }
 fn rule(
@@ -432,5 +435,29 @@ impl Patch {
             .collect();
         let k: [Vec<f64>; 3] = std::array::from_fn(|i| self.knots[i].iter().map(real).collect());
         (net, k)
+    }
+}
+
+#[test]
+fn active_basis_matches_the_full_recursion_on_repeated_knots() {
+    for p in 1..=MAX_DEGREE {
+        for repeat in 1..=p {
+            let k: Vec<_> = [(0., p + 1), (0.25, repeat), (0.4, 1), (0.9, p), (1., p + 1)]
+                .into_iter()
+                .flat_map(|(x, n)| std::iter::repeat_n(x, n))
+                .collect();
+            for j in p..k.len() - p - 1 {
+                if k[j] == k[j + 1] {
+                    continue;
+                }
+                let s = j - p;
+                for u in [k[j], (k[j] + k[j + 1]) / 2., k[j + 1]] {
+                    let b = cubic::basis_on_span(p, k.len() - 1, s, u, |i| k[i]);
+                    let active = basis(&k, p, s, u);
+                    assert_eq!(active[..=p], b[s..=s + p]);
+                    assert!(active[p + 1..].iter().all(|v| *v == [0.; 2]));
+                }
+            }
+        }
     }
 }

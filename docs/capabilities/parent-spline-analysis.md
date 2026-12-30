@@ -605,3 +605,38 @@ eight, transposition, rotations, scaling and translation against the
 uniaxial solution. Check the support count against 50 enumerated knot
 plans, discard a candidate with a hidden weight discrepancy before
 emitting any row and refuse an infeasible explicit spacing atomically.
+
+## Physical probes and isolated vertices
+
+`Geometry::locate` starts at the centre of every candidate knot span.
+A poor Newton step from the centre of a skewed cell can miss an entire
+strip of an otherwise regular wall. If the centre searches find no
+preimage, the same search restarts in the eight octants of each candidate
+span. All iterates remain in the closed span. Neither the starts nor the
+control hull constitute evidence of material. The evaluated rational
+point must be inside the requested physical envelope. A miss remains
+unknown. This is a numerical inverse, with no global convergence claim.
+
+Each inverse evaluation uses the active knot window of the existing
+basis recursion. For degree p the window has 2p+2 knots and returns the
+p+1 active values and derivatives. It agrees with the full recursion at
+both limits of each nonempty interval, including repeated knots. The
+quadrature order and the actual approximation space are unchanged.
+
+Before inversion, evaluate the exact positions of declared isolated
+vertices once per geometry. A matching physical request retains the
+singular address, including a round trip through SI within floating point
+roundoff and the requested reach. This prevents a final regular iterate
+from being interpreted as a stress at the singularity. At such a point
+`Field::position_and_displacement` uses only basis values. The stress
+probe remains undefined. Use the same rule for paths and surface display.
+There is no exclusion band sized by the drawing tolerance.
+
+The regression `tests/parent_inverse.rs` generates 50 poses from a
+transverse bore. Query the analytical cylinder and contact torus under
+translation, cyclic axis changes and uniform scaling. Re-evaluate returned
+witnesses with the rational CAD evaluator and include samples in the
+void just beyond the allowed reach. The hydrostatic vertex test checks
+the actual displacement at each zero and the stress in nearby material.
+These checks exercise evaluation of an existing body. They do not
+establish geometry or analysis admission for any additional map class.

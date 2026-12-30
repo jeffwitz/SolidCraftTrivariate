@@ -31,6 +31,21 @@ pub(super) fn basis_on_span(
     at: impl Fn(usize) -> f64,
 ) -> Vec<[f64; 2]> {
     let mut b = vec![[0.; 2]; count];
+    fill_span(&mut b, p, span, x, at);
+    b.truncate(count - p);
+    b
+}
+
+/// Run the recurrence in a zeroed slice. An interval needs only its
+/// supporting knots when the caller uses local indices.
+pub(super) fn fill_span(
+    b: &mut [[f64; 2]],
+    p: usize,
+    span: usize,
+    x: f64,
+    at: impl Fn(usize) -> f64,
+) {
+    let count = b.len();
     b[p + span][0] = 1.;
     for d in 1..=p {
         for i in 0..count - d {
@@ -47,8 +62,6 @@ pub(super) fn basis_on_span(
             b[i] = a;
         }
     }
-    b.truncate(count - p);
-    b
 }
 
 // Blossom of the cubic Lagrange polynomials sampled at 0,1/3,2/3,1.

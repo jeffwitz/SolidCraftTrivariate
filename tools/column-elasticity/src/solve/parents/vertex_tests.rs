@@ -69,8 +69,20 @@ fn parent_vertex_quadrature_recovers_hydrostatic_stress() -> Result<()> {
         }
         assert!(err / max_u < 1e-7, "{err}/{max_u}");
         assert!(!f.singular_vertices.is_empty());
+        let geo = Geometry::new(&body, p.order)?;
         for &(parent, corner) in &f.singular_vertices {
             assert!(f.sample(parent, corner).is_err());
+            let (x, u) = f.position_and_displacement(parent, corner)?;
+            for d in 0..3 {
+                assert!((u[d] - strain * x[d]).abs() < 1e-7 * max_u);
+            }
+            // A host reads metres and converts back to millimetres. It must
+            // not acquire a stress by taking the last regular Newton iterate.
+            for probe in [x, x.map(|a| (a * 0.001) / 0.001)] {
+                let (id, uv) = geo.locate(probe, 1e-7).expect("physical vertex");
+                assert!(f.singular_vertices.contains(&(id, uv)));
+                assert!(f.sample(id, uv).is_err());
+            }
             for mask in 1..8 {
                 for h in [0.125, 0.015625] {
                     let uvw = std::array::from_fn(|j| {
@@ -81,6 +93,7 @@ fn parent_vertex_quadrature_recovers_hydrostatic_stress() -> Result<()> {
                         }
                     });
                     let s = f.sample(parent, uvw)?;
+                    assert_eq!(geo.singular_address(s.position, 1.), None);
                     for (i, row) in s.stress.iter().enumerate() {
                         for (j, &x) in row.iter().enumerate() {
                             let e = if i == j { x + 1. } else { x };

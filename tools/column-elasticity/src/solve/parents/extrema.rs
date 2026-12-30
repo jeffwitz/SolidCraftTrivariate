@@ -277,6 +277,28 @@ impl Search {
 }
 
 impl Field {
+    /// Evaluate only the value. At a declared isolated map zero the
+    /// displacement is continuous but the stress has no point value.
+    pub fn position_and_displacement(
+        &self,
+        parent: usize,
+        uvw: Vector,
+    ) -> Result<(Vector, Vector)> {
+        let (span, basis) = self.support(parent, uvw)?;
+        let mapped = span.map(basis)?;
+        let mut displacement = [0.; 3];
+        for (&id, x) in span.ids.iter().zip(mapped.values) {
+            for (v, c) in displacement.iter_mut().zip(self.coefficients[parent][id]) {
+                *v += c * x;
+            }
+        }
+        let value = norm(displacement);
+        if !value.is_finite() || mapped.x.iter().any(|x| !x.is_finite()) {
+            return Err("nonfinite displacement witness".into());
+        }
+        Ok((mapped.x, displacement))
+    }
+
     /// Restrict every exterior face window, including unloaded regions,
     /// to its actual knot spans. Interior portions of parent sides do not
     /// take part. Search the rational displacement norm on the resulting
@@ -300,21 +322,11 @@ impl Field {
         }
         search.refine(MAX_SPLITS)?;
         let (best, w, uvw) = search.best.ok_or("no exterior displacement witness")?;
-        let (span, basis) = self.support(w.parent, uvw)?;
-        let mapped = span.map(basis)?;
-        let mut displacement = [0.; 3];
-        for (&id, x) in span.ids.iter().zip(mapped.values) {
-            for (v, c) in displacement.iter_mut().zip(self.coefficients[w.parent][id]) {
-                *v += c * x;
-            }
-        }
+        let (position, displacement) = self.position_and_displacement(w.parent, uvw)?;
         let value = norm(displacement);
-        if !value.is_finite() || mapped.x.iter().any(|x| !x.is_finite()) {
-            return Err("nonfinite exterior displacement witness".into());
-        }
         Ok(BoundaryPeak {
             value,
-            position: mapped.x,
+            position,
             displacement,
             parent: w.parent,
             region: w.region,

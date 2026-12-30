@@ -16,6 +16,34 @@ from check_gallery_geometry import step_content
 
 ROOT = Path(__file__).resolve().parents[1]
 
+RESULTS = ROOT / "docs/results"
+# These archives have dedicated checks in the complete publication replay.
+SPECIAL = {
+    "compact": RESULTS / "fieldcraft-replay/fieldcraft-compact.zip",
+    "crossed": RESULTS / "crossed-localization/inputs.zip",
+    "atlas": RESULTS / "atlas-global-fem/replay.zip",
+    "bevel": RESULTS / "opening-bevel-fit/inputs.zip",
+    "traces": RESULTS / "physical-trace-budget/maps.zip",
+    "cavities": RESULTS / "general-sweeps/cavities.zip",
+    "shells": RESULTS / "station-shells/evidence.zip",
+}
+PUBLIC_REPLAYS = {
+    RESULTS / "public-fem-replay/drawings.zip": "9b7f6a4a8042f2bc640bc354f19307e92df3854153888adcab10e6234dfe2faf",
+    RESULTS / "public-fem-replay/observations.zip": "e16e55f902d3eda8dd73900ceaa44fd1bf89ae878e4ddd1b5c434871157daccc",
+    RESULTS / "turned-section-work/inputs.zip": "73d52ee75647cedd7caca56ad10ec6b5d1f8199fe57939858a60cd309c35a4ae",
+}
+
+
+def check_public_replays() -> set[Path]:
+    """Fail on a missing archive or an unassigned ZIP before any rebuild."""
+    expected = set(SPECIAL.values()) | set(PUBLIC_REPLAYS)
+    present = {p for p in RESULTS.rglob("*.zip") if p.is_file()}
+    if expected != present:
+        raise RuntimeError(f"Uncovered or missing archives in results: {expected ^ present}")
+    for path, digest in PUBLIC_REPLAYS.items():
+        check_frozen_archive(path, digest)
+    return set(PUBLIC_REPLAYS)
+
 
 def run(command: list[str], *, cwd: Path = ROOT) -> bytes:
     result = subprocess.run(command, cwd=cwd, check=True, stdout=subprocess.PIPE)
@@ -62,6 +90,8 @@ def check_frozen_archive(path: Path, manifest_hash: str, external: tuple[str, ..
     expected = {}
     for line in manifest.decode().splitlines():
         digest, member = line.split(maxsplit=1)
+        if member in expected:
+            raise RuntimeError(f"Duplicate manifest entry in {path}: {member}")
         expected[member] = digest
     for name in external:
         del expected[name]
@@ -136,6 +166,7 @@ def main() -> None:
     if not cli.is_file():
         raise SystemExit(f"CLI binary not found: {cli}")
 
+    replays = check_public_replays()
     checks = 0
     with tempfile.TemporaryDirectory(prefix="solidcraft-reference-geometry-") as temp:
         work = Path(temp)
@@ -184,7 +215,7 @@ def main() -> None:
         checks += 1
 
         # Rebuild all five compact FieldCraft variants from gallery source recipes.
-        compact_path = ROOT / "docs/results/fieldcraft-replay/fieldcraft-compact.zip"
+        compact_path = SPECIAL["compact"]
         cases = {
             "x40-y80": "fieldcraft_x40_y80",
             "x50-y74": "fieldcraft_x50_y74",
@@ -193,7 +224,7 @@ def main() -> None:
             "x80-y40": "fieldcraft_x80_y40",
         }
         # Every downloadable solid in results must have a replay above or below.
-        results = ROOT / "docs/results"
+        results = RESULTS
         covered = {p for _, _, model, step in direct_cases for p in (model, step)}
         covered.update((compact_path, open_model, reference_step))
         rim_sources = [
@@ -209,7 +240,7 @@ def main() -> None:
                 compare_step(filename, saved.read_bytes(), regenerated.read_bytes())
                 covered.add(saved)
                 checks += 1
-        crossed = results / "crossed-localization/inputs.zip"
+        crossed = SPECIAL["crossed"]
         expected = {
             "feature.json": "64a38bb01fa67c2da6517b81360361959d0a5316b2637506dc2607e2a2af6e81",
             "job.json": "e9de39e88acfbf60987008463b3a9d47f82814e4629ec7d3d9c24bf985954f3f",
@@ -228,34 +259,27 @@ def main() -> None:
         covered.add(crossed)
         checks += 1
         # Frozen analysis data and the two-cut design inputs are not gallery solids.
-        atlas = results / "atlas-global-fem/replay.zip"
+        atlas = SPECIAL["atlas"]
         check_frozen_archive(atlas, "ecb5c08421aabda81aef695530911befd39932e192241db22f5a77d6eb4196d0")
-        bevel = results / "opening-bevel-fit/inputs.zip"
+        bevel = SPECIAL["bevel"]
         check_bevel_replay(cli, bevel, work, feature)
         covered.update((atlas, bevel))
         checks += 2
         # Frozen physical trace diagnostics, not editable solids. Verify both
         # ParaView surfaces against the same bytes as the independent replay.
-        traces = results / "physical-trace-budget/maps.zip"
+        traces = SPECIAL["traces"]
         check_frozen_archive(traces, "8ae7bbd5cd3b08055110d3372a29871855da0a7ca2790592b2484701be831f3f")
         covered.add(traces)
         checks += 1
         # These are retained observations, not inputs to a new reserved draw.
-        cavities = results / "general-sweeps" / "cavities.zip"
+        cavities = SPECIAL["cavities"]
         check_frozen_archive(cavities, "5ccc34c9252cf112475b62158764564188c6aeda1219fb8b19e056581405ebbd")
-        shells = results / "station-shells" / "evidence.zip"
+        shells = SPECIAL["shells"]
         check_station_evidence(shells)
         covered.update((cavities, shells))
         checks += 2
-        # Authenticate all members of both public replay archives.
-        for filename, digest in [
-            ("drawings.zip", "9b7f6a4a8042f2bc640bc354f19307e92df3854153888adcab10e6234dfe2faf"),
-            ("observations.zip", "e16e55f902d3eda8dd73900ceaa44fd1bf89ae878e4ddd1b5c434871157daccc"),
-        ]:
-            public = results / "public-fem-replay" / filename
-            check_frozen_archive(public, digest)
-            covered.add(public)
-            checks += 1
+        covered.update(replays)
+        checks += len(replays)
         station_outputs = check_station_outputs(cli, results / "general-sweeps", work)
         covered.update(station_outputs)
         checks += len(station_outputs)

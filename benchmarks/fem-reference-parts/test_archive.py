@@ -264,5 +264,87 @@ class Packaged(unittest.TestCase):
             self.assertRaises(ValueError, verify_model, changed, case)
 
 
+class Publication(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from unittest.mock import patch
+
+        with patch.object(sys, "path", [str(HERE.parents[1] / "scripts"), *sys.path]):
+            import check_reference_geometry as publication
+
+        cls.publication = publication
+
+    def test_inventory(self):
+        audit = self.publication
+        self.assertIn(
+            PUBLISHED.parent / "turned-section-work" / "inputs.zip",
+            audit.check_public_replays(),
+        )
+
+    def test_unregistered_or_lost_archive(self):
+        from unittest.mock import patch
+
+        audit = self.publication
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            known, new = root / "known.zip", root / "new.zip"
+            with patch.multiple(
+                audit, RESULTS=root, PUBLIC_REPLAYS={}, SPECIAL={"source": known}
+            ):
+                with self.assertRaisesRegex(RuntimeError, "missing archives"):
+                    audit.check_public_replays()
+                known.touch()
+                self.assertEqual(audit.check_public_replays(), set())
+                new.touch()
+                with self.assertRaisesRegex(RuntimeError, "missing archives"):
+                    audit.check_public_replays()
+
+    def test_frozen_archive(self):
+        import random
+        import warnings
+
+        rng = random.Random(919)
+        check = self.publication.check_frozen_archive
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "assembly.zip"
+            manifest = path.with_suffix(".sha256")
+            for _ in range(50):
+                items = [(f"{i}/face part.step", rng.randbytes(64)) for i in range(4)]
+                text = "".join(f"{sha(b)}  {n}\n" for n, b in items).encode()
+                manifest.write_bytes(text)
+                rng.shuffle(items)
+
+                def pack(rows):
+                    with ZipFile(path, "w") as archive:
+                        for name, body in rows:
+                            archive.writestr(name, body)
+
+                pack(items)
+                check(path, sha(text))
+                name, data = items[-1]
+                for bad in (
+                    items[:-1],
+                    items + [("extra", b"")],
+                    items[:-1] + [(name, data + b"!")],
+                ):
+                    pack(bad)
+                    before = path.read_bytes()
+                    with self.assertRaises(RuntimeError):
+                        check(path, sha(text))
+                    self.assertEqual(before, path.read_bytes())
+                with warnings.catch_warnings():
+                    warnings.filterwarnings("ignore", message="Duplicate name")
+                    pack(items + items[:1])
+                with self.assertRaisesRegex(RuntimeError, "duplicate"):
+                    check(path, sha(text))
+                pack(items)
+                repeated = text + text
+                manifest.write_bytes(repeated)
+                with self.assertRaisesRegex(RuntimeError, "Changed frozen manifest"):
+                    check(path, sha(text))
+                with self.assertRaisesRegex(RuntimeError, "Duplicate manifest"):
+                    check(path, sha(repeated))
+
+
 if __name__ == "__main__":
     unittest.main()

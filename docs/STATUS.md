@@ -9,7 +9,7 @@ in order, preserving both histories and tested trees. Those verdicts
 predate the following work.
 
 [Native grading](capabilities/parent-spline-analysis.md#grading-at-shoulders-and-supported-sheets)
-also inspects concave edges between complete boundary charts. Report
+also inspects concave edges between boundary knot spans. Report
 whether the resulting plans match support-only grading at the same pitch.
 Nonmatching subdivisions still rely on the partial-contact rule.
 
@@ -116,7 +116,7 @@ and the paired host review remain drafts. No release or merge.
 |---|---|---|
 | [Named edge edits](capabilities/rolling-edge-context.md) | Six exported histories solved by the engine, including a boss foot, a merged recess and vertical rounds before the floor | Exact admitted chains and signed faces only |
 | [Two tool directions](capabilities/solidcraft-column-timeline.md) | Loaded block and bracket, both with a support spanning the stock section. Two kernel tests include 50 poses | [Crossing bores](blockers/2026-12-29-crossing-bores.md) use the shared dispatcher. Tilted through cuts use the separate spatial construction above |
-| [Native supports and grading](capabilities/parent-spline-analysis.md) | Y bore with component supports and driven extension. At 8 mm the shoulder test gave 0.205840 N mm with 48,936 unknowns using E = 70,000 MPa and Poisson ratio 0.33 | Partial shoulders only. Keep the column mode for existing steps. No singular stress qualification |
+| [Native supports and grading](capabilities/parent-spline-analysis.md) | Native edge grading includes concave boundary span pairs after finishing. Y bore with component supports and driven extension. At 8 mm the shoulder test gave 0.205840 N mm with 48,936 unknowns using E = 70,000 MPa and Poisson ratio 0.33 | Partial shoulders only. Keep the column mode for existing steps. No singular stress qualification |
 | [Module review](plans/2026-12-28-module-review.md) | 17 of 90 candidates retained by dependency checks. 73 could be disabled in limited build probes | No removal or archive tag. Approval required before retirement |
 
 Targeted checks during this series passed. The solver ran 38 library

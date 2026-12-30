@@ -471,8 +471,8 @@ grade both transverse parameters of each incident volume with the same
 quarter-step rule as for clamps. Transfer only the selected lines for
 the extra hop. This handles partial-contact shoulders.
 
-For full coincident chart edges, group unordered endpoints and the
-parametric midpoint in exact physical coordinates. Require two charts
+Break each exterior chart side at its existing spline knots. For each
+span, group unordered endpoints and the parametric midpoint in exact physical coordinates. Require two charts
 and strictly positive dot products of each inward tangent with the other
 outward normal at the midpoint. Mark the two transverse parameters on
 both sides. Skip smooth, convex and ambiguous pairs. This mesh heuristic

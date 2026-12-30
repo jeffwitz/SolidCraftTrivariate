@@ -24,37 +24,51 @@ fn collect<'a>(
         let across = tangents[i];
         let along = tangents[1 - i];
         let [lo, hi] = r.domain[1 - i];
-        let mid = (q(lo) + q(hi)) / int(2);
-        for end in 0..2 {
-            let at = r.domain[i][end];
-            let eval = |s| {
-                let mut param = [at; 3].map(q);
-                param[r.axis] = int(r.upper as i128);
-                param[along] = s;
-                v.evaluate_rational(param)
-                    .map_err(|e| format!("boundary derivative {e:?}"))
-            };
-            let sample = eval(mid.clone())?;
-            let mut key = [eval(q(lo))?.point, sample.point, eval(q(hi))?.point];
-            if key[0] > key[2] {
-                key.reverse()
+        let mut cuts = BTreeSet::from([q(lo), q(hi)]);
+        cuts.extend(
+            v.knots[along]
+                .iter()
+                .copied()
+                .map(q)
+                .filter(|x| *x > q(lo) && *x < q(hi)),
+        );
+        for (lo, hi) in cuts.iter().zip(cuts.iter().skip(1)) {
+            let mid = (lo + hi) / int(2);
+            for end in 0..2 {
+                let at = r.domain[i][end];
+                let eval = |s| {
+                    let mut param = [at; 3].map(q);
+                    param[r.axis] = int(r.upper as i128);
+                    param[along] = s;
+                    v.evaluate_rational(param)
+                        .map_err(|e| format!("boundary derivative {e:?}"))
+                };
+                let sample = eval(mid.clone())?;
+                let mut key = [
+                    eval(lo.clone())?.point,
+                    sample.point,
+                    eval(hi.clone())?.point,
+                ];
+                if key[0] > key[2] {
+                    key.reverse()
+                }
+                let d = sample.derivatives;
+                let mut normal = cross3_q(&d[(r.axis + 1) % 3], &d[(r.axis + 2) % 3]);
+                if !r.upper {
+                    normal = normal.map(|x| -x)
+                }
+                let mut inward = d[across].clone();
+                if end == 1 {
+                    inward = inward.map(|x| -x)
+                }
+                sides.entry(key).or_default().push(Side {
+                    face: r,
+                    across,
+                    station: q(at),
+                    normal,
+                    inward,
+                });
             }
-            let d = sample.derivatives;
-            let mut normal = cross3_q(&d[(r.axis + 1) % 3], &d[(r.axis + 2) % 3]);
-            if !r.upper {
-                normal = normal.map(|x| -x)
-            }
-            let mut inward = d[across].clone();
-            if end == 1 {
-                inward = inward.map(|x| -x)
-            }
-            sides.entry(key).or_default().push(Side {
-                face: r,
-                across,
-                station: q(at),
-                normal,
-                inward,
-            });
         }
     }
     Ok(())
@@ -104,7 +118,7 @@ mod tests {
     #[test]
     fn sharp_ridges_exclude_convex_bevels() -> Result<()> {
         let raw =
-            include_str!("../../../../../../tests/regressions/y_trois_chanfreins_un_coin.json");
+            include_str!("../../../../../../tests/regressions/edge_layers/y_trois_chanfreins_un_coin.export.json");
         let body = Construction::plan(&parse(raw)?)?.build()?;
         let mut lines = Lines::new();
         mark(&body, &mut lines)?;
@@ -116,8 +130,8 @@ mod tests {
     #[test]
     fn sharp_ridges_survive_finishing() -> Result<()> {
         for raw in [
-            include_str!("../../../../../../tests/regressions/y_marche_aretes_verticales_R3.json"),
-            include_str!("../../../../../../tests/regressions/g_nervure_pied_R1.json"),
+            include_str!("../../../../../../tests/regressions/edge_layers/y_marche_aretes_verticales_R3.export.json"),
+            include_str!("../../../../../../tests/regressions/edge_layers/g_nervure_pied_R1.export.json"),
         ] {
             let body = Construction::plan(&parse(raw)?)?.build()?;
             let mut old = Lines::new();

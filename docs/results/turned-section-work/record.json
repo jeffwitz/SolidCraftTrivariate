@@ -1,0 +1,845 @@
+{
+  "tool": "5d1f8da2492afb49c534fb99a793b6cd7a94ba36047ea8ed937682b04b9d3c71",
+  "material": "0be4ca9d95521d07bdd2ef043e6da0aa957947b59bc9f7ed497f1aa42ea47eac",
+  "completed": [
+    {
+      "angle": 0,
+      "host_volume": 241117.23616301664,
+      "areas": {
+        "BASE": 10190.541170081897,
+        "TOP": 1865.3206380689394
+      },
+      "step": "f4932580ae9703027276b5fdc4efd95902d08690af02a84f34cd48bdb4e19212",
+      "drawing": "7d729eb25a2afb0eb19d4832b0bbd67d56005ee4e588d772acfb4bf5461197c8",
+      "records": [
+        {
+          "case": "turn_0",
+          "degree_range": [
+            3,
+            3
+          ],
+          "energy": 0.12876585045040523,
+          "force": [
+            0.0,
+            0.0,
+            -1865.3206380689387
+          ],
+          "gauss_order_range": [
+            8,
+            8
+          ],
+          "method": "IGA",
+          "parents": 136,
+          "points": [],
+          "reaction": [
+            0.0,
+            0.0,
+            1865.320638068938
+          ],
+          "resolve": "native_uniform",
+          "seconds": 47.431895937,
+          "solver": "parents",
+          "spacing": 30.0,
+          "spans": 1664,
+          "step": "Compression",
+          "umax": 0.00015056472241227158,
+          "unknowns": 103038,
+          "vertices": [],
+          "vmax": 2.3004375725439203,
+          "volume": 241117.2361630447,
+          "warnings": [
+            "The project keeps IGA settings only. Run Solve again after reopening to display the fields.",
+            "IGA surface stresses are sampled. A peak at a sharp edge or the boundary of a clamp may grow under refinement, even with a fillet. Compare probes at fixed distances."
+          ]
+        },
+        {
+          "case": "turn_0",
+          "degree_range": [
+            3,
+            3
+          ],
+          "energy": 0.12876777614602536,
+          "force": [
+            0.0,
+            0.0,
+            -1865.3206380689385
+          ],
+          "gauss_order_range": [
+            8,
+            8
+          ],
+          "method": "IGA",
+          "parents": 136,
+          "points": [],
+          "reaction": [
+            0.0,
+            0.0,
+            1865.3206380689394
+          ],
+          "resolve": "native_uniform",
+          "seconds": 46.705633909,
+          "solver": "parents",
+          "spacing": 20.0,
+          "spans": 1956,
+          "step": "Compression",
+          "umax": 0.00015057322127933048,
+          "unknowns": 112950,
+          "vertices": [],
+          "vmax": 2.3009268220225487,
+          "volume": 241117.23616306265,
+          "warnings": [
+            "The project keeps IGA settings only. Run Solve again after reopening to display the fields.",
+            "IGA surface stresses are sampled. A peak at a sharp edge or the boundary of a clamp may grow under refinement, even with a fillet. Compare probes at fixed distances."
+          ]
+        },
+        {
+          "case": "turn_0",
+          "degree_range": [
+            3,
+            3
+          ],
+          "energy": 0.1291171861384091,
+          "force": [
+            0.0,
+            0.0,
+            -1865.3206380689387
+          ],
+          "gauss_order_range": [
+            8,
+            8
+          ],
+          "method": "IGA",
+          "parents": 136,
+          "points": [],
+          "reaction": [
+            0.0,
+            0.0,
+            1865.3206380689403
+          ],
+          "resolve": "native_uniform",
+          "seconds": 65.641933948,
+          "solver": "parents",
+          "spacing": 12.0,
+          "spans": 4192,
+          "step": "Compression",
+          "umax": 0.00015285436317423234,
+          "unknowns": 154518,
+          "vertices": [],
+          "vmax": 2.2353843978795944,
+          "volume": 241117.23616291388,
+          "warnings": [
+            "The project keeps IGA settings only. Run Solve again after reopening to display the fields.",
+            "IGA surface stresses are sampled. A peak at a sharp edge or the boundary of a clamp may grow under refinement, even with a fillet. Compare probes at fixed distances."
+          ]
+        },
+        {
+          "case": "turn_0",
+          "degree_range": [
+            3,
+            3
+          ],
+          "energy": 0.13011395510791995,
+          "force": [
+            0.0,
+            0.0,
+            -1865.320638068941
+          ],
+          "gauss_order_range": [
+            8,
+            8
+          ],
+          "method": "IGA",
+          "parents": 136,
+          "points": [],
+          "reaction": [
+            0.0,
+            0.0,
+            1865.3206380689417
+          ],
+          "resolve": "native_uniform",
+          "seconds": 228.60452859,
+          "solver": "parents",
+          "spacing": 8.0,
+          "spans": 14408,
+          "step": "Compression",
+          "umax": 0.00015320768878896923,
+          "unknowns": 320889,
+          "vertices": [],
+          "vmax": 2.9401580693722185,
+          "volume": 241117.2361629783,
+          "warnings": [
+            "The project keeps IGA settings only. Run Solve again after reopening to display the fields.",
+            "IGA surface stresses are sampled. A peak at a sharp edge or the boundary of a clamp may grow under refinement, even with a fillet. Compare probes at fixed distances."
+          ]
+        },
+        {
+          "case": "turn_0",
+          "method": "IGA",
+          "refused": "not supported yet: native spline interior needs at least 39128880 stiffness blocks (budget 9600000); increase spacing or reduce grading",
+          "resolve": "native_edges",
+          "spacing": 30.0,
+          "step": "Compression"
+        },
+        {
+          "case": "turn_0",
+          "method": "Code_Aster TETRA10",
+          "size": 10.0,
+          "graded": false,
+          "unknowns": 99660,
+          "volume": 241117.2361630164,
+          "area": {
+            "BASE": 10190.541170081897,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 22.64906552998582,
+          "step": "Compression",
+          "energy": 0.1284418586661092,
+          "umax": 0.00015206938787973358,
+          "points": []
+        },
+        {
+          "case": "turn_0",
+          "method": "Code_Aster TETRA10",
+          "size": 7.0,
+          "graded": false,
+          "unknowns": 123432,
+          "volume": 241117.2361630164,
+          "area": {
+            "BASE": 10190.541170081897,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 25.75702523998916,
+          "step": "Compression",
+          "energy": 0.1291727082482892,
+          "umax": 0.00015282408157227292,
+          "points": []
+        },
+        {
+          "case": "turn_0",
+          "method": "Code_Aster TETRA10",
+          "size": 5.0,
+          "graded": false,
+          "unknowns": 159183,
+          "volume": 241117.2361630164,
+          "area": {
+            "BASE": 10190.541170081897,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 33.64314511301927,
+          "step": "Compression",
+          "energy": 0.12958080233061955,
+          "umax": 0.00015295032675611105,
+          "points": []
+        },
+        {
+          "case": "turn_0",
+          "method": "Code_Aster TETRA10",
+          "size": 18.0,
+          "graded": true,
+          "unknowns": 265155,
+          "volume": 241117.2361630164,
+          "area": {
+            "BASE": 10190.541170081897,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 78.51678256003652,
+          "step": "Compression",
+          "energy": 0.1302902026395791,
+          "umax": 0.00015372526892274343,
+          "points": []
+        },
+        {
+          "case": "turn_0",
+          "method": "Code_Aster TETRA10",
+          "size": 12.6,
+          "graded": true,
+          "unknowns": 480498,
+          "volume": 241117.2361630164,
+          "area": {
+            "BASE": 10190.541170081897,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 218.36169641499873,
+          "step": "Compression",
+          "energy": 0.13056106664431277,
+          "umax": 0.00015396898406861033,
+          "points": []
+        },
+        {
+          "case": "turn_0",
+          "method": "Code_Aster TETRA10",
+          "size": 9.0,
+          "graded": true,
+          "unknowns": 881676,
+          "volume": 241117.2361630164,
+          "area": {
+            "BASE": 10190.541170081897,
+            "TOP": 1865.3206380689394
+          },
+          "step": "Compression",
+          "skipped": "memory"
+        }
+      ]
+    },
+    {
+      "angle": 17,
+      "host_volume": 241117.23616301664,
+      "areas": {
+        "BASE": 10190.541170081897,
+        "TOP": 1865.3206380689394
+      },
+      "step": "4573d0edab7c54af1547e018c6c77184e53c04c0f2a306587adb76bbeddf3d3d",
+      "drawing": "0b2e3435372a9aa2b7de52aff665fd787b61200388d06551b16d815f79a4c260",
+      "records": [
+        {
+          "case": "turn_17",
+          "degree_range": [
+            3,
+            3
+          ],
+          "energy": 0.1273641022646393,
+          "force": [
+            0.0,
+            0.0,
+            -1865.3206380689387
+          ],
+          "gauss_order_range": [
+            8,
+            8
+          ],
+          "method": "IGA",
+          "parents": 96,
+          "points": [],
+          "reaction": [
+            0.0,
+            0.0,
+            1865.3206380689392
+          ],
+          "resolve": "native_uniform",
+          "seconds": 18.015645389,
+          "solver": "parents",
+          "spacing": 30.0,
+          "spans": 288,
+          "step": "Compression",
+          "umax": 0.0001476115596063761,
+          "unknowns": 18936,
+          "vertices": [],
+          "vmax": 1.8186736763607958,
+          "volume": 241117.23616300526,
+          "warnings": [
+            "The project keeps IGA settings only. Run Solve again after reopening to display the fields.",
+            "IGA surface stresses are sampled. A peak at a sharp edge or the boundary of a clamp may grow under refinement, even with a fillet. Compare probes at fixed distances."
+          ]
+        },
+        {
+          "case": "turn_17",
+          "degree_range": [
+            3,
+            3
+          ],
+          "energy": 0.1279360950885683,
+          "force": [
+            0.0,
+            0.0,
+            -1865.3206380689387
+          ],
+          "gauss_order_range": [
+            8,
+            8
+          ],
+          "method": "IGA",
+          "parents": 96,
+          "points": [],
+          "reaction": [
+            0.0,
+            0.0,
+            1865.3206380689398
+          ],
+          "resolve": "native_uniform",
+          "seconds": 13.323459316,
+          "solver": "parents",
+          "spacing": 20.0,
+          "spans": 408,
+          "step": "Compression",
+          "umax": 0.00014840042281534906,
+          "unknowns": 22752,
+          "vertices": [],
+          "vmax": 2.2075752249699057,
+          "volume": 241117.23616300742,
+          "warnings": [
+            "The project keeps IGA settings only. Run Solve again after reopening to display the fields.",
+            "IGA surface stresses are sampled. A peak at a sharp edge or the boundary of a clamp may grow under refinement, even with a fillet. Compare probes at fixed distances."
+          ]
+        },
+        {
+          "case": "turn_17",
+          "degree_range": [
+            3,
+            3
+          ],
+          "energy": 0.1287393755321011,
+          "force": [
+            0.0,
+            0.0,
+            -1865.3206380689398
+          ],
+          "gauss_order_range": [
+            8,
+            8
+          ],
+          "method": "IGA",
+          "parents": 96,
+          "points": [],
+          "reaction": [
+            0.0,
+            0.0,
+            1865.32063806894
+          ],
+          "resolve": "native_uniform",
+          "seconds": 19.177121913,
+          "solver": "parents",
+          "spacing": 12.0,
+          "spans": 1032,
+          "step": "Compression",
+          "umax": 0.0001523423859156493,
+          "unknowns": 36036,
+          "vertices": [],
+          "vmax": 2.3571827988387746,
+          "volume": 241117.2361630341,
+          "warnings": [
+            "The project keeps IGA settings only. Run Solve again after reopening to display the fields.",
+            "IGA surface stresses are sampled. A peak at a sharp edge or the boundary of a clamp may grow under refinement, even with a fillet. Compare probes at fixed distances."
+          ]
+        },
+        {
+          "case": "turn_17",
+          "degree_range": [
+            3,
+            3
+          ],
+          "energy": 0.12989266733192897,
+          "force": [
+            0.0,
+            0.0,
+            -1865.3206380689385
+          ],
+          "gauss_order_range": [
+            8,
+            8
+          ],
+          "method": "IGA",
+          "parents": 96,
+          "points": [],
+          "reaction": [
+            0.0,
+            0.0,
+            1865.3206380689421
+          ],
+          "resolve": "native_uniform",
+          "seconds": 69.33136702,
+          "solver": "parents",
+          "spacing": 8.0,
+          "spans": 5328,
+          "step": "Compression",
+          "umax": 0.00015310681460339564,
+          "unknowns": 94395,
+          "vertices": [],
+          "vmax": 2.8186305211947666,
+          "volume": 241117.2361630172,
+          "warnings": [
+            "The project keeps IGA settings only. Run Solve again after reopening to display the fields.",
+            "IGA surface stresses are sampled. A peak at a sharp edge or the boundary of a clamp may grow under refinement, even with a fillet. Compare probes at fixed distances."
+          ]
+        },
+        {
+          "case": "turn_17",
+          "method": "IGA",
+          "refused": "not supported yet: native spline after trace constraints needs 10503311 stiffness blocks (budget 9600000); increase spacing or reduce grading",
+          "resolve": "native_edges",
+          "spacing": 30.0,
+          "step": "Compression"
+        },
+        {
+          "case": "turn_17",
+          "method": "Code_Aster TETRA10",
+          "size": 10.0,
+          "graded": false,
+          "unknowns": 98718,
+          "volume": 241117.23616301638,
+          "area": {
+            "BASE": 10190.541170081897,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 19.847138229990378,
+          "step": "Compression",
+          "energy": 0.12819586660891646,
+          "umax": 0.0001518659061175179,
+          "points": []
+        },
+        {
+          "case": "turn_17",
+          "method": "Code_Aster TETRA10",
+          "size": 7.0,
+          "graded": false,
+          "unknowns": 124656,
+          "volume": 241117.23616301638,
+          "area": {
+            "BASE": 10190.541170081897,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 27.241567618970294,
+          "step": "Compression",
+          "energy": 0.12923571271933734,
+          "umax": 0.0001525873328234938,
+          "points": []
+        },
+        {
+          "case": "turn_17",
+          "method": "Code_Aster TETRA10",
+          "size": 5.0,
+          "graded": false,
+          "unknowns": 158184,
+          "volume": 241117.23616301638,
+          "area": {
+            "BASE": 10190.541170081897,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 37.332780340046156,
+          "step": "Compression",
+          "energy": 0.1296061587668055,
+          "umax": 0.00015308595585453085,
+          "points": []
+        },
+        {
+          "case": "turn_17",
+          "method": "Code_Aster TETRA10",
+          "size": 18.0,
+          "graded": true,
+          "unknowns": 262308,
+          "volume": 241117.23616301638,
+          "area": {
+            "BASE": 10190.541170081897,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 81.32092814403586,
+          "step": "Compression",
+          "energy": 0.1303045477344383,
+          "umax": 0.00015374083198372107,
+          "points": []
+        },
+        {
+          "case": "turn_17",
+          "method": "Code_Aster TETRA10",
+          "size": 12.6,
+          "graded": true,
+          "unknowns": 474219,
+          "volume": 241117.23616301638,
+          "area": {
+            "BASE": 10190.541170081897,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 215.09796355804428,
+          "step": "Compression",
+          "energy": 0.13055245969604243,
+          "umax": 0.00015398730099646098,
+          "points": []
+        },
+        {
+          "case": "turn_17",
+          "method": "Code_Aster TETRA10",
+          "size": 9.0,
+          "graded": true,
+          "unknowns": 896592,
+          "volume": 241117.23616301638,
+          "area": {
+            "BASE": 10190.541170081897,
+            "TOP": 1865.3206380689394
+          },
+          "step": "Compression",
+          "skipped": "memory"
+        }
+      ]
+    },
+    {
+      "angle": 31.25,
+      "host_volume": 241117.23616301664,
+      "areas": {
+        "BASE": 10190.541170081895,
+        "TOP": 1865.3206380689394
+      },
+      "step": "9e8d9772f6702a599660b55380463c05b1f70d302b74f4fec30d64e0d129cc2d",
+      "drawing": "56be548b8e4db025186df9b9d99bdc4a71de207ac70a58e2fde193920f58b104",
+      "records": [
+        {
+          "case": "turn_31_25",
+          "degree_range": [
+            3,
+            3
+          ],
+          "energy": 0.12735114246624807,
+          "force": [
+            0.0,
+            0.0,
+            -1865.3206380689396
+          ],
+          "gauss_order_range": [
+            8,
+            8
+          ],
+          "method": "IGA",
+          "parents": 76,
+          "points": [],
+          "reaction": [
+            0.0,
+            0.0,
+            1865.3206380689387
+          ],
+          "resolve": "native_uniform",
+          "seconds": 17.284276578,
+          "solver": "parents",
+          "spacing": 30.0,
+          "spans": 369,
+          "step": "Compression",
+          "umax": 0.00014820631668080954,
+          "unknowns": 20589,
+          "vertices": [],
+          "vmax": 2.216005605924304,
+          "volume": 241117.23616534958,
+          "warnings": [
+            "The project keeps IGA settings only. Run Solve again after reopening to display the fields.",
+            "IGA surface stresses are sampled. A peak at a sharp edge or the boundary of a clamp may grow under refinement, even with a fillet. Compare probes at fixed distances."
+          ]
+        },
+        {
+          "case": "turn_31_25",
+          "degree_range": [
+            3,
+            3
+          ],
+          "energy": 0.12735082645257215,
+          "force": [
+            0.0,
+            0.0,
+            -1865.3206380689398
+          ],
+          "gauss_order_range": [
+            8,
+            8
+          ],
+          "method": "IGA",
+          "parents": 76,
+          "points": [],
+          "reaction": [
+            0.0,
+            0.0,
+            1865.3206380689394
+          ],
+          "resolve": "native_uniform",
+          "seconds": 14.406043764,
+          "solver": "parents",
+          "spacing": 20.0,
+          "spans": 424,
+          "step": "Compression",
+          "umax": 0.00014820554005947172,
+          "unknowns": 22251,
+          "vertices": [],
+          "vmax": 2.216117855223898,
+          "volume": 241117.23616468502,
+          "warnings": [
+            "The project keeps IGA settings only. Run Solve again after reopening to display the fields.",
+            "IGA surface stresses are sampled. A peak at a sharp edge or the boundary of a clamp may grow under refinement, even with a fillet. Compare probes at fixed distances."
+          ]
+        },
+        {
+          "case": "turn_31_25",
+          "degree_range": [
+            3,
+            3
+          ],
+          "energy": 0.12866525645730678,
+          "force": [
+            0.0,
+            0.0,
+            -1865.3206380689385
+          ],
+          "gauss_order_range": [
+            8,
+            8
+          ],
+          "method": "IGA",
+          "parents": 76,
+          "points": [],
+          "reaction": [
+            0.0,
+            0.0,
+            1865.3206380689392
+          ],
+          "resolve": "native_uniform",
+          "seconds": 29.173253287,
+          "solver": "parents",
+          "spacing": 12.0,
+          "spans": 1838,
+          "step": "Compression",
+          "umax": 0.00015219538345931014,
+          "unknowns": 46998,
+          "vertices": [],
+          "vmax": 2.6173457539854414,
+          "volume": 241117.23616299505,
+          "warnings": [
+            "The project keeps IGA settings only. Run Solve again after reopening to display the fields.",
+            "IGA surface stresses are sampled. A peak at a sharp edge or the boundary of a clamp may grow under refinement, even with a fillet. Compare probes at fixed distances."
+          ]
+        },
+        {
+          "case": "turn_31_25",
+          "degree_range": [
+            3,
+            3
+          ],
+          "energy": 0.12996286344995858,
+          "force": [
+            0.0,
+            0.0,
+            -1865.320638068941
+          ],
+          "gauss_order_range": [
+            8,
+            8
+          ],
+          "method": "IGA",
+          "parents": 76,
+          "points": [],
+          "reaction": [
+            0.0,
+            0.0,
+            1865.3206380689405
+          ],
+          "resolve": "native_uniform",
+          "seconds": 82.678102783,
+          "solver": "parents",
+          "spacing": 8.0,
+          "spans": 6023,
+          "step": "Compression",
+          "umax": 0.00015308519069892455,
+          "unknowns": 101100,
+          "vertices": [],
+          "vmax": 3.458212959991831,
+          "volume": 241117.23616300314,
+          "warnings": [
+            "The project keeps IGA settings only. Run Solve again after reopening to display the fields.",
+            "IGA surface stresses are sampled. A peak at a sharp edge or the boundary of a clamp may grow under refinement, even with a fillet. Compare probes at fixed distances.",
+            "Surface sampling reached its refinement limit (64 rounds). This affects only the plot. Use a path through the native field to check local peaks."
+          ]
+        },
+        {
+          "case": "turn_31_25",
+          "method": "IGA",
+          "refused": "not supported yet: native spline interior needs at least 21094924 stiffness blocks (budget 9600000); increase spacing or reduce grading",
+          "resolve": "native_edges",
+          "spacing": 30.0,
+          "step": "Compression"
+        },
+        {
+          "case": "turn_31_25",
+          "method": "Code_Aster TETRA10",
+          "size": 10.0,
+          "graded": false,
+          "unknowns": 100425,
+          "volume": 241117.23616301638,
+          "area": {
+            "BASE": 10190.541170081895,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 18.986581661971286,
+          "step": "Compression",
+          "energy": 0.12856855377311335,
+          "umax": 0.0001520872355942735,
+          "points": []
+        },
+        {
+          "case": "turn_31_25",
+          "method": "Code_Aster TETRA10",
+          "size": 7.0,
+          "graded": false,
+          "unknowns": 122904,
+          "volume": 241117.23616301638,
+          "area": {
+            "BASE": 10190.541170081895,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 25.363948587037157,
+          "step": "Compression",
+          "energy": 0.12926448588546313,
+          "umax": 0.00015272789195462972,
+          "points": []
+        },
+        {
+          "case": "turn_31_25",
+          "method": "Code_Aster TETRA10",
+          "size": 5.0,
+          "graded": false,
+          "unknowns": 161139,
+          "volume": 241117.23616301638,
+          "area": {
+            "BASE": 10190.541170081895,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 32.49862550199032,
+          "step": "Compression",
+          "energy": 0.12964058629201558,
+          "umax": 0.00015290945485147087,
+          "points": []
+        },
+        {
+          "case": "turn_31_25",
+          "method": "Code_Aster TETRA10",
+          "size": 18.0,
+          "graded": true,
+          "unknowns": 268878,
+          "volume": 241117.23616301638,
+          "area": {
+            "BASE": 10190.541170081895,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 79.4753391519771,
+          "step": "Compression",
+          "energy": 0.13028974647180044,
+          "umax": 0.00015369750462275428,
+          "points": []
+        },
+        {
+          "case": "turn_31_25",
+          "method": "Code_Aster TETRA10",
+          "size": 12.6,
+          "graded": true,
+          "unknowns": 484491,
+          "volume": 241117.23616301638,
+          "area": {
+            "BASE": 10190.541170081895,
+            "TOP": 1865.3206380689394
+          },
+          "seconds": 236.07224739599042,
+          "step": "Compression",
+          "energy": 0.13054592779305832,
+          "umax": 0.00015399388398199183,
+          "points": []
+        },
+        {
+          "case": "turn_31_25",
+          "method": "Code_Aster TETRA10",
+          "size": 9.0,
+          "graded": true,
+          "unknowns": 892818,
+          "volume": 241117.23616301638,
+          "area": {
+            "BASE": 10190.541170081895,
+            "TOP": 1865.3206380689394
+          },
+          "step": "Compression",
+          "skipped": "memory"
+        }
+      ]
+    }
+  ],
+  "failed": []
+}

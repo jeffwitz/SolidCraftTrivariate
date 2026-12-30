@@ -1,5 +1,10 @@
 # General edge path: resumption guide
 
+30 December · Claim. [One turned section under compression](../results/turned-section-work/README.md)
+compares the independent drawings and the complete named cap loads.
+Keep the coarse spreads and the failed budget settings. Assess
+discretisation error separately from the agreement between rotations.
+
 30 December · Capability. [Bounded profile review](../capabilities/solidcraft-column-timeline.md#whole-drawing-replay).
 Keep the signed volume difference, the recorded endpoint motions and
 the upper bound on the swept operand separate. Retain the failed direct

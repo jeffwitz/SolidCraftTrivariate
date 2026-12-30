@@ -1,0 +1,34 @@
+angle_deg,family,spacing_mm,status,parents,spans,unknowns,energy_Nmm,change_from_previous_pct,relative_to_0_pct,spread_above_0p5_pct,reason
+0,native_uniform,30.0,solved,136,1664,103038,0.1287658505,,0,False,
+0,native_uniform,20.0,solved,136,1956,112950,0.1287677761,0.001495501807,0,False,
+0,native_uniform,12.0,solved,136,4192,154518,0.1291171861,0.2713489375,0,False,
+0,native_uniform,8.0,solved,136,14408,320889,0.1301139551,0.7719878347,0,False,
+0,native_edges,30.0,refused,,,,,,,,not supported yet: native spline interior needs at least 39128880 stiffness blocks (budget 9600000); increase spacing or reduce grading
+0,uniform,10.0,solved,,,99660,0.1284418587,,0,False,
+0,uniform,7.0,solved,,,123432,0.1291727082,0.5690119948,0,False,
+0,uniform,5.0,solved,,,159183,0.1295808023,0.3159290286,0,False,
+0,graded,18.0,solved,,,265155,0.1302902026,,0,False,
+0,graded,12.6,solved,,,480498,0.1305610666,0.2078928417,0,False,
+0,graded,9.0,skipped,,,881676,,,,,memory
+17,native_uniform,30.0,solved,96,288,18936,0.1273641023,,-1.088602437,True,
+17,native_uniform,20.0,solved,96,408,22752,0.1279360951,0.449100503,-0.6458766955,True,
+17,native_uniform,12.0,solved,96,1032,36036,0.1287393755,0.6278763182,-0.2926106257,False,
+17,native_uniform,8.0,solved,96,5328,94395,0.1298926673,0.8958345456,-0.1700722846,False,
+17,native_edges,30.0,refused,,,,,,,,not supported yet: native spline after trace constraints needs 10503311 stiffness blocks (budget 9600000); increase spacing or reduce grading
+17,uniform,10.0,solved,,,98718,0.1281958666,,-0.1915201631,False,
+17,uniform,7.0,solved,,,124656,0.1292357127,0.8111385631,0.04877537361,False,
+17,uniform,5.0,solved,,,158184,0.1296061588,0.2866437146,0.01956805,False,
+17,graded,18.0,solved,,,262308,0.1303045477,,0.01101011018,False,
+17,graded,12.6,solved,,,474219,0.1305524597,0.1902558014,-0.006592277845,False,
+17,graded,9.0,skipped,,,896592,,,,,memory
+31.25,native_uniform,30.0,solved,76,369,20589,0.1273511425,,-1.098667061,True,
+31.25,native_uniform,20.0,solved,76,424,22251,0.1273508265,-0.0002481435736,-1.100391523,True,
+31.25,native_uniform,12.0,solved,76,1838,46998,0.1286652565,1.032133078,-0.3500151255,False,
+31.25,native_uniform,8.0,solved,76,6023,101100,0.1299628634,1.008513898,-0.1161225618,False,
+31.25,native_edges,30.0,refused,,,,,,,,not supported yet: native spline interior needs at least 21094924 stiffness blocks (budget 9600000); increase spacing or reduce grading
+31.25,uniform,10.0,solved,,,100425,0.1285685538,,0.09864004486,False,
+31.25,uniform,7.0,solved,,,122904,0.1292644859,0.5412926349,0.07105033131,False,
+31.25,uniform,5.0,solved,,,161139,0.1296405863,0.2909541658,0.04613643404,False,
+31.25,graded,18.0,solved,,,268878,0.1302897465,,-0.0003501167159,False,
+31.25,graded,12.6,solved,,,484491,0.1305459278,0.1966243148,-0.01159522639,False,
+31.25,graded,9.0,skipped,,,892818,,,,,memory

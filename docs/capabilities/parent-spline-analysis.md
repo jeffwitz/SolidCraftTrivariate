@@ -469,8 +469,18 @@ transverse side also terminates on the opposite chart. Map the station
 through the signed interface permutation. Insert the contact break and
 grade both transverse parameters of each incident volume with the same
 quarter-step rule as for clamps. Transfer only the selected lines for
-the extra hop. This handles partial-contact shoulders. It is not a
-general classifier for dihedral angles at arbitrary full patch edges.
+the extra hop. This handles partial-contact shoulders.
+
+For full coincident chart edges, group unordered endpoints and the
+parametric midpoint in exact physical coordinates. Require two charts
+and strictly positive dot products of each inward tangent with the other
+outward normal at the midpoint. Mark the two transverse parameters on
+both sides. Skip smooth, convex and ambiguous pairs. This mesh heuristic
+can miss different edge clocks, subdivided edges and varying dihedrals.
+It never certifies sewing, changes the CAD or introduces constraints.
+Report identical knot plans after transfer at the same effective pitch.
+Check the residual sharp edges on a finished step and a rib under 50
+seeded similarities. A convex bevel alone should add no grading.
 
 A common line between two identical supports inside a single Cartesian
 plane no longer initiates grading. Both control nets must lie in the same

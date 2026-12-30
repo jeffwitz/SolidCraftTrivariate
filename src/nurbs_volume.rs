@@ -383,10 +383,16 @@ impl<C: Coefficient> TensorParent<C> {
     /// Exact values and derivatives in parent coordinates. At a nonsmooth knot
     /// the right derivative is returned; the final endpoint uses the left one.
     pub fn evaluate(&self, parameters: [Ratio; 3]) -> Result<ExactVolumeEvaluation> {
+        self.evaluate_rational(parameters.map(rational))
+    }
+
+    /// Evaluate at derived stations whose denominators can exceed the
+    /// storage width, including midpoints of trimmed boundary intervals.
+    pub fn evaluate_rational(&self, parameters: [Q; 3]) -> Result<ExactVolumeEvaluation> {
         self.validate()?;
         let exact = ExactNet::new(self);
         let basis = (0..3)
-            .map(|a| spline::basis(self.degrees[a], &exact.knots[a], &rational(parameters[a])))
+            .map(|a| spline::basis(self.degrees[a], &exact.knots[a], &parameters[a]))
             .collect::<Result<Vec<_>>>()?;
         let mut h: [Q; 4] = std::array::from_fn(|_| Q::zero());
         let mut dh: [[Q; 4]; 3] = std::array::from_fn(|_| std::array::from_fn(|_| Q::zero()));

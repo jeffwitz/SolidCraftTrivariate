@@ -1,15 +1,17 @@
 # Project status
 
-**30 December 2026 · Capability · Integration freeze.**
-The owner requested full T3 and paired T4 before any merge. The workflow
-checks [FieldCraft PR 6](https://github.com/jeffwitz/fieldcraft/pull/6)
-at `35e32b2981a42bc182d06c0ae0862b14ac2669f1` against the exact
-[PR 387](https://github.com/jeffwitz/SolidCraftTrivariate/pull/387)
-candidate. The standalone host pins the production code at
-`2098fd0c94568d614c6f4496de314cdf64f0d7bd`. The integration change
-only sets the paired revision and records this status. T4 requires
-a complete T3 verdict on the same attempt. Refer to the Actions run on
-the PR head for both outcomes. Keep both drafts for owner review.
+**30 December 2026 · Capability · Native edge grading.**
+[Full T3 and paired T4](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52715697347)
+passed on kernel `836792f5` and FieldCraft `35e32b29`. With owner approval,
+kernel [387](https://github.com/jeffwitz/SolidCraftTrivariate/pull/387)
+and FieldCraft [6](https://github.com/jeffwitz/fieldcraft/pull/6) merged
+in order, preserving both histories and tested trees. Those verdicts
+predate the following work.
+
+[Native grading](capabilities/parent-spline-analysis.md#grading-at-shoulders-and-supported-sheets)
+also inspects concave edges between complete boundary charts. Report
+whether the resulting plans match support-only grading at the same pitch.
+Nonmatching subdivisions still rely on the partial-contact rule.
 
 The [first paired run](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52701433177)
 passed all 18 T3 suites. T4 stopped at the compilation of an existing
@@ -21,8 +23,7 @@ further failures. The grid probe regression now checks the full solver
 name in all three refusals. Two existing commands use distinct SolidCraft
 icons. The hover test fits the complete panel in its virtual window.
 The status line joins diagnostic lines while preserving the original in
-the error log. No solver code or numerical threshold changed. Both
-verdicts must be produced again on the current pair.
+the error log. No solver code or numerical threshold changed. The final paired run passed.
 
 The [operator audit](capabilities/finish-routing.md) reviewed 267 changes.
 All 37 initial public histories replayed on the default route, including
@@ -33,9 +34,8 @@ review still reports refusals of successive finishes with non-rational
 support normals, ineffective reentrant-edge grading on finished solids,
 and combination cuts with crossing tools.
 
-Only validation fixes are in scope until the owner reviews both results.
-After an approved merge, start from main with bounded normals for successive
-finishes, then reentrant grading and a shared layer construction for removal.
+Next after grading, address bounded normals for successive finishes,
+then a shared layer construction for removal.
 Review operator retirement only after checking replacement coverage.
 No additional result viewer work, deletion or merge is authorised here.
 

@@ -79,7 +79,7 @@ pub fn cross3_i128(a: [i128; 3], b: [i128; 3]) -> Result<[i128; 3], &'static str
 }
 
 /// Exact scalar product of rational three-vectors.
-pub(crate) fn dot3_q(a: &[Q; 3], b: &[Q; 3]) -> Q {
+pub fn dot3_q(a: &[Q; 3], b: &[Q; 3]) -> Q {
     dot3_borrowed(a.each_ref(), b.each_ref())
 }
 
@@ -109,7 +109,7 @@ pub(crate) fn dot3_borrowed(a: [&Q; 3], b: [&Q; 3]) -> Q {
 }
 
 /// Exact vector product of rational three-vectors.
-pub(crate) fn cross3_q(
+pub fn cross3_q(
     a: &[num_rational::BigRational; 3],
     b: &[num_rational::BigRational; 3],
 ) -> [num_rational::BigRational; 3] {

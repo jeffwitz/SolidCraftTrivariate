@@ -118,6 +118,8 @@ pub struct Field {
     pub singular_vertices: Vec<(usize, Vector)>,
     pub spans: usize,
     pub free: usize,
+    /// A requested edge pass produced precisely the support-only space.
+    pub redundant_edges: bool,
     pub energy: f64,
     pub volume: f64,
     pub applied: Vector,
@@ -250,13 +252,14 @@ fn solve_grid(
         return Err("expected untrimmed parents without embedded edges".into());
     }
     let (orders, corners) = integration_rules(body, p.order)?;
-    let (space, spacing) = grid::build(body, p, values, target, automatic)?;
+    let (space, spacing, redundant_edges) = grid::build(body, p, values, target, automatic)?;
     let boundary = BoundaryMap::build(body, &space, p)?;
     components::check_rigid(body, &space, &boundary, p, values)?;
     let mut system = join::connect(body, &space, p, &boundary, values)?;
     capacity::check(&space, &system, MAX_TRIPLETS)?;
     let (mut field, surfaces) =
         integrate::run(body, p, &space, &system, &corners, boundary, orders)?;
+    field.redundant_edges = redundant_edges;
     field.boundary.finish(&space, &mut system.rows, surfaces)?;
     Ok((field, spacing))
 }

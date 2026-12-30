@@ -402,6 +402,7 @@ pub(super) fn run(
                 .map(|z| (s.ids[&z.parent], z.point.map(|t| real(&q(t)))))
                 .collect(),
             spans,
+            redundant_edges: false,
             free: 3 * transform.slots - transform.fixed.len(),
             reactions,
             resultants,

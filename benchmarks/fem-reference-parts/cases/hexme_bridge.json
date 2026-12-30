@@ -1,0 +1,74 @@
+{
+ "name": "hexme_bridge",
+ "history": "hexme_bridge",
+ "young": 210000.0,
+ "poisson": 0.3,
+ "sets": {
+  "FEET": [
+   "F1:-x#[F1:+y]",
+   "F1:-x#[F1:-y]"
+  ],
+  "DECK": [
+   "F1:+x"
+  ]
+ },
+ "points": [
+  [
+   5,
+   0,
+   0
+  ]
+ ],
+ "steps": [
+  {
+   "name": "LOAD",
+   "supports": [
+    {
+     "set": "FEET",
+     "values": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "loads": [
+    {
+     "set": "DECK",
+     "pressure": 10.0
+    }
+   ]
+  }
+ ],
+ "iga": [
+  {
+   "spacing": 6.1237,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 2.0412,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 3.0619,
+   "resolve": "native_clamps"
+  },
+  {
+   "spacing": 3.0619,
+   "resolve": "native_edges"
+  },
+  {
+   "spacing": 1.2247,
+   "resolve": "native_edges"
+  },
+  {
+   "spacing": 0.6804,
+   "resolve": "native_edges"
+  }
+ ],
+ "tet": [
+  0.8748,
+  0.5567,
+  0.3602
+ ]
+}

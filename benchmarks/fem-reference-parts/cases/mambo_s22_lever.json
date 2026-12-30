@@ -1,0 +1,85 @@
+{
+ "name": "mambo_s22_lever",
+ "history": "mambo_s22_lever",
+ "young": 210000.0,
+ "poisson": 0.3,
+ "sets": {
+  "EYE": [
+   "F9:side"
+  ],
+  "PIN": [
+   "F10:side"
+  ]
+ },
+ "points": [
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "steps": [
+  {
+   "name": "LOAD",
+   "supports": [
+    {
+     "set": "EYE",
+     "values": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "loads": [
+    {
+     "set": "PIN",
+     "force": [
+      0,
+      -2000,
+      500
+     ]
+    }
+   ]
+  }
+ ],
+ "iga": [
+  {
+   "spacing": 101.7208,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 38.1453,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 19.0726,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 10.8987,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 76.2906,
+   "resolve": "native_clamps"
+  },
+  {
+   "spacing": 25.4302,
+   "resolve": "native_clamps"
+  },
+  {
+   "spacing": 12.7151,
+   "resolve": "native_clamps"
+  },
+  {
+   "spacing": 50.8604,
+   "resolve": "native_edges"
+  }
+ ],
+ "tet": [
+  10.8987,
+  6.9355,
+  4.4877
+ ]
+}

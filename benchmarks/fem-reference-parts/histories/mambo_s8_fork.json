@@ -1,0 +1,200 @@
+{
+ "omitted": [],
+ "path": null,
+ "script": {
+  "commands": [
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "new_body",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "cylinder",
+      "base": [
+       0,
+       0,
+       0
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "radius": "37.5",
+      "height": "64",
+      "id": 1,
+      "suppressed": false,
+      "name": "F1"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "join",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "box",
+      "corner": [
+       -32,
+       19,
+       13
+      ],
+      "length": "10",
+      "width": "39",
+      "height": "38",
+      "id": 2,
+      "suppressed": false,
+      "name": "F2"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "join",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "box",
+      "corner": [
+       -32,
+       53,
+       13
+      ],
+      "length": "19.5",
+      "width": "10",
+      "height": "38",
+      "id": 3,
+      "suppressed": false,
+      "name": "F3"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "join",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "box",
+      "corner": [
+       -47,
+       -13,
+       27
+      ],
+      "length": "17",
+      "width": "45",
+      "height": "10",
+      "id": 4,
+      "suppressed": false,
+      "name": "F4"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "join",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "box",
+      "corner": [
+       22,
+       19,
+       13
+      ],
+      "length": "10",
+      "width": "39",
+      "height": "38",
+      "id": 5,
+      "suppressed": false,
+      "name": "F5"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "join",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "box",
+      "corner": [
+       12.5,
+       53,
+       13
+      ],
+      "length": "19.5",
+      "width": "10",
+      "height": "38",
+      "id": 6,
+      "suppressed": false,
+      "name": "F6"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "join",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "box",
+      "corner": [
+       30,
+       -13,
+       27
+      ],
+      "length": "17",
+      "width": "45",
+      "height": "10",
+      "id": 7,
+      "suppressed": false,
+      "name": "F7"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "operation": "cut",
+      "body_names": [
+       "Body1"
+      ],
+      "type": "cylinder",
+      "base": [
+       0,
+       0,
+       0
+      ],
+      "axis": [
+       0,
+       0,
+       1
+      ],
+      "radius": "25",
+      "height": "64",
+      "id": 8,
+      "suppressed": false,
+      "name": "F8"
+     }
+    }
+   }
+  ]
+ }
+}

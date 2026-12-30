@@ -1,0 +1,113 @@
+{
+ "name": "calculix_stepped_shaft",
+ "history": "calculix_stepped_shaft",
+ "young": 210000.0,
+ "poisson": 0.3,
+ "sets": {
+  "BASE": [
+   "F1:bottom"
+  ],
+  "END": [
+   "F2:top"
+  ]
+ },
+ "points": [
+  [
+   25.01902651,
+   0,
+   104.564221286
+  ],
+  [
+   25.075961235,
+   0,
+   104.131759112
+  ],
+  [
+   25.170370869,
+   0,
+   103.705904774
+  ],
+  [
+   25.301536896,
+   0,
+   103.289899283
+  ],
+  [
+   25.468461065,
+   0,
+   102.886908691
+  ],
+  [
+   25.669872981,
+   0,
+   102.5
+  ],
+  [
+   25.904239779,
+   0,
+   102.132117818
+  ],
+  [
+   26.169777784,
+   0,
+   101.786061952
+  ],
+  [
+   26.464466094,
+   0,
+   101.464466094
+  ]
+ ],
+ "steps": [
+  {
+   "name": "LOAD",
+   "supports": [
+    {
+     "set": "BASE",
+     "values": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "loads": [
+    {
+     "set": "END",
+     "pressure": -100.0
+    }
+   ]
+  }
+ ],
+ "iga": [
+  {
+   "spacing": 122.4745,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 40.8248,
+   "resolve": "native_uniform"
+  },
+  {
+   "spacing": 61.2372,
+   "resolve": "native_clamps"
+  },
+  {
+   "spacing": 61.2372,
+   "resolve": "native_edges"
+  },
+  {
+   "spacing": 24.4949,
+   "resolve": "native_edges"
+  },
+  {
+   "spacing": 13.6083,
+   "resolve": "native_edges"
+  }
+ ],
+ "tet": [
+  17.4964,
+  11.134,
+  7.2044
+ ]
+}

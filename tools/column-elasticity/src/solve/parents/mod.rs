@@ -47,7 +47,7 @@ pub struct Problem {
     pub young: f64,
     pub poisson: f64,
     pub spacing: f64,
-    /// Number of additional quarter steps at support edges. Zero disables grading.
+    /// Support grading depth. Zero disables extra grading.
     pub depth: usize,
     pub order: usize,
 }
@@ -183,6 +183,31 @@ pub fn solve_graded(
     values: &[Prescription],
     shoulders: bool,
 ) -> Result<Field> {
+    solve_targeted(body, p, values, Grading::Supports { shoulders })
+}
+
+/// Region groups are either supports with equal prescriptions or the
+/// records of one surface load. Choosing a target changes the field
+/// grid, never the load integral, the prescribed components or the CAD.
+#[derive(Clone, Copy)]
+pub enum Grading {
+    /// Quarter the adjacent spans at support perimeters, optionally also
+    /// at shoulders where a contact ends on a continuing wall.
+    Supports { shoulders: bool },
+    /// Bisect towards the edges of each surface load. Retain the
+    /// mandatory breaks of the supports without extra support grading.
+    SurfaceLoads,
+}
+
+pub fn solve_targeted(
+    body: &WideNurbsBody,
+    p: &Study,
+    values: &[Prescription],
+    target: Grading,
+) -> Result<Field> {
+    if matches!(target, Grading::SurfaceLoads) && (p.loads.is_empty() || p.depth == 0) {
+        return Err("load-edge refinement needs a surface load and positive depth".into());
+    }
     if !(p.young.is_finite()
         && p.young > 0.
         && p.poisson > -1.
@@ -201,7 +226,7 @@ pub fn solve_graded(
         return Err("expected untrimmed parents without embedded edges".into());
     }
     let (orders, corners) = integration_rules(body, p.order)?;
-    let space = grid::build(body, p, values, shoulders)?;
+    let space = grid::build(body, p, values, target)?;
     let boundary = BoundaryMap::build(body, &space, p)?;
     components::check_rigid(body, &space, &boundary, p, values)?;
     let mut system = join::connect(body, &space, p, &boundary, values)?;

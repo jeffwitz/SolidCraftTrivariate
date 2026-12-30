@@ -24,6 +24,7 @@ PRs in draft. No merge or deletion was requested. Extra cells in the
 | [Analysis order](capabilities/parent-spline-analysis.md) | Degree at least three, through eight only where required by the parent. Local Gauss orders include at least degree plus one, 12 at simple vertex zeros and 10 on direct neighbours | Elevated degree can increase cost. No global degree change or convergence claim |
 | [Prismatic edge selections](capabilities/finish-routing.md#intrinsic-section-of-prismatic-tools) | Try the exact profile once before local placement. Recover a signed section for tools incident in a single direction | Verify the original sharp body. Keep its original route for ambiguous or uncertified replays |
 | [Host proof arithmetic](capabilities/edge-layers.md#exact-evaluation-in-the-host) | Shared integer products for section derivatives and composed rational profiles | Unchanged proof degree, geometry budget and refusal on unresolved signs |
+| Load-boundary grading | Optional two-level bisection at loaded face edges and their neighbours, including partial traces. Keep the required support breaks | Requires a surface load. No change to existing grade settings or CAD. Check convergence separately |
 | Numerical equilibrium | Blocked gradient products and compensated assembly. Verify rigid modes before taking differences. Correct a failed parent equilibrium only on free components | The force and free-residual limits remain `1e-8`. Equilibrium alone does not qualify local stress |
 
 SolidCraft now displays construction, regularity, the profile bound if

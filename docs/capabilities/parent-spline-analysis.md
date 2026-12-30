@@ -301,6 +301,39 @@ scripts/build-iga.sh
 python3 scripts/check-rounded-iga.py target/debug/fieldcraft-cli demo-junctions --junctions --make-from ../SolidCraftTrivariate
 ```
 
+## Refinement at the boundary of surface loads
+
+`solve_targeted` accepts the same body, problem and displacement
+prescriptions as `solve_graded`. `Grading::Supports` preserves the old
+quarter-step policies. `Grading::SurfaceLoads` uses each pressure,
+traction or distributed force selection as a sheet of exterior records.
+It requires a positive depth in the existing range and at least one
+surface load. A body force may accompany those loads.
+
+Use the same incidence test for both targets. Remove complete internal
+record edges and verified continuations on a common Cartesian plane.
+Mark the end parameters, the normal direction of the selected side
+and the participating neighbour directions. Include the last ones
+only when the actual traces share an edge. On curved surfaces an
+unproved continuation keeps the extra knots. Distinct loads may
+overlap. Their marks form a union, their resultants still add.
+
+Keep mandatory prescription breaks even when the target is the load.
+Insert the loaded edges at full multiplicity in the field and halve
+adjacent knot intervals towards those marks. The two-level setting uses
+the midpoint and quarter point. A duplicate target gives one station.
+Transfer these local stations through the existing two-interface
+stencil. Preserve the CAD net and the uniform policy, assembly and
+quadrature. There is no new geometric tolerance. A pressure jump can
+have an unbounded point stress. This option is not a stress error bound.
+
+The paired host offers `native_loads` explicitly. The older upper
+shoulder setting on vertical columns is unchanged. Check 50 seeded
+dimensions and their rotated, translated and scaled copies on reversed
+partial contacts. Compare pressure, traction and total force to
+analytical compression, inspect knot positions, retain a partial
+support and reject gravity alone or zero grading depth without mutation.
+
 ## Mixed-degree regression
 
 Retain native degrees four through eight in the field, CAD probes, contact
@@ -322,6 +355,15 @@ unchanged body. A ninth-degree parent must fail the audit and solve. A
 rational contact surface can have a lower-degree representation than a
 volume extension, so availability of a higher degree is never a request
 to elevate an entire design.
+
+A separate body-force check elevates one, two or three directions to
+degree eight in a single span. The second version also changes the
+rational coordinate in a transverse direction. With a fixed lower
+face, zero Poisson ratio, pressure p and downward volume force density
+b, the axial stress is `-p-b(H-z)`. Integration gives the quadratic
+displacement and the stored energy. Check the resultant, the numerical
+exterior peak and all nine components at each point of a seven-by-seven-
+by-seven lattice, including the boundary.
 
 Run the named tests from tools/column-elasticity.
 

@@ -20,14 +20,12 @@ fn cartesian_plane(body: &WideNurbsBody, r: &BoundaryRegion) -> Option<(usize, Q
     })
 }
 
-// A supported sheet crosses an automatic cut. Check the actual common
+// A sheet with one boundary condition crosses an automatic cut. Check the actual common
 // line in the two interface charts, including swaps and reversals. Keep
-// grading if any part is unaccounted for or the prescription changes.
+// grading if any part is unaccounted for or the boundary condition changes.
 pub(super) fn internal(
     body: &WideNurbsBody,
-    p: &Study,
-    values: &[Prescription],
-    owner: usize,
+    sheet: &BTreeSet<usize>,
     r: &BoundaryRegion,
     i: usize,
     end: usize,
@@ -59,26 +57,21 @@ pub(super) fn internal(
             }
             let mut extent = [lo, hi].map(|x| mix(&mapped, &local(&line, &x)));
             extent.sort();
-            for (supported, bc) in p.fixed.iter().zip(values) {
-                if *bc != values[owner] {
+            for &id in sheet {
+                let f = &body.boundary_regions[id].region;
+                if f.axis != tangent_axes(t.axis)[b]
+                    || !shares_edge(f, t)
+                    || q(at) != int(f.upper as i128)
+                {
                     continue;
                 }
-                for &id in supported {
-                    let f = &body.boundary_regions[id].region;
-                    if f.axis != tangent_axes(t.axis)[b]
-                        || !shares_edge(f, t)
-                        || q(at) != int(f.upper as i128)
-                    {
-                        continue;
-                    }
-                    let along = usize::from(tangent_axes(f.axis)[0] == t.axis);
-                    let [x, y] = f.domain[along].map(q);
-                    if x <= extent[0]
-                        && y >= extent[1]
-                        && cartesian_plane(body, f).as_ref() == Some(&plane)
-                    {
-                        return true;
-                    }
+                let along = usize::from(tangent_axes(f.axis)[0] == t.axis);
+                let [x, y] = f.domain[along].map(q);
+                if x <= extent[0]
+                    && y >= extent[1]
+                    && cartesian_plane(body, f).as_ref() == Some(&plane)
+                {
+                    return true;
                 }
             }
         }

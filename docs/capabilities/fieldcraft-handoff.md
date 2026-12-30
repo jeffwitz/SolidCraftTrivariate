@@ -151,3 +151,12 @@ The partner also checks analytic normal directions on the selected
 planes and curved supports before testing the integral cover. A small
 region near an edge cannot belong to both the end and wall of a tool
 merely because it fits the display chord envelope.
+
+### Choosing a local grid in the paired host
+
+For a pressure, traction or distributed force, **Native volumes · loaded face edges**
+uses [two levels on the boundary of the loaded region](parent-spline-analysis.md#refinement-at-the-boundary-of-surface-loads).
+The setting `native_loads` belongs to the calculation step. The design
+is unchanged. Reopen this setting with a build of the fork that offers
+it. A support-only concentration or a smaller uniform spacing may be
+more effective when most faces are loaded.

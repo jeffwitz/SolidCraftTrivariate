@@ -134,9 +134,23 @@ def design_ribbon(manifest):
                 prop["oneOf"] = [{"const": v, "title": t} for v, t in choices.items()]
         entries.append(entry)
     companion = by_name["snapshot-timeline"]
+    review = companion["input_schema"]["properties"].get("review_contacts")
+    properties = {}
+    if review and review.get("type") == "boolean":
+        # The compact ribbon intentionally hides both strict build flags.
+        # Keep the optional review visible only for guests which support it.
+        properties["review_contacts"] = {
+            **review, "default": False,
+            "title": "Examiner les contacts et les changements de hauteur",
+            "description": (
+                "Exporter un candidat séparé avec les déplacements de points. "
+                "Une transition expérimentale peut être proposée si le découpage "
+                "ordinaire échoue. Vérifier la matière avant le calcul."
+            ),
+        }
     companion["slots"] = [{"kind": "ribbon", "name": "Model", "label": "Volumes IGA"}]
     companion["input_schema"] = {
-        "type": "object", "title": "Volumes IGA", "properties": {},
+        "type": "object", "title": "Volumes IGA", "properties": properties,
         "description": "Reconstruire les volumes depuis l’historique actif sans modifier la pièce.",
         "x-solidcraft-icon": "icons/compute.svg",
     }

@@ -19,6 +19,14 @@ const MOVED: [(&str, &str); 4] = [
     ("timeline", "review.timeline.json"),
 ];
 
+const TRANSITION: [(&str, &str); 5] = [
+    ("body", "transition.body.json"),
+    ("step", "transition.step"),
+    ("changes", "transition.changes.tsv"),
+    ("vertices", "transition.vertices.txt"),
+    ("timeline", "transition.timeline.json"),
+];
+
 pub(super) struct Bundle {
     pub reply: Value,
     parts: Vec<Vec<u8>>,
@@ -55,6 +63,31 @@ impl Bundle {
             return Err("missing or inconsistent intersection evidence".into());
         }
         Self::encode(reply, &MOVED, [body, step, contacts, timeline])
+    }
+
+    pub fn with_transition(
+        reply: Value,
+        body: &str,
+        step: &str,
+        changes: &str,
+        vertices: &str,
+        timeline: &str,
+    ) -> Result<Self, String> {
+        if reply["construction"] != "column_transition"
+            || reply["displaced_contacts"]
+                .as_u64()
+                .and_then(|n| n.checked_add(1))
+                != Some(changes.lines().count() as u64)
+            || vertices.is_empty()
+            || !reply["singular_span_vertices"].is_array()
+        {
+            return Err("incomplete transition record".into());
+        }
+        Self::encode(
+            reply,
+            &TRANSITION,
+            [body, step, changes, vertices, timeline],
+        )
     }
 
     fn encode<const N: usize>(

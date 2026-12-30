@@ -218,9 +218,9 @@ and dimensions used for qualification.
 
 [Bracket edge treatment by axial knot insertion](../../docs/results/bracket-edge-knot-insertion.md)
 
-### Review bounded intersections
+### Review contacts and height steps
 
-In **Volumes IGA**, enable **Review bounded intersections** for a
+In **Volumes IGA**, enable **Review contacts and height steps** for a
 separate export of the sharp timeline with its local contact movements.
 The programmatic call is `snapshot-timeline` with
 `{"review_contacts":true}`. Leave both strict build options off.
@@ -232,8 +232,22 @@ All four may have the suffix `.gz`. Use the filenames returned by this
 invocation. The panel reports how many contacts moved. The reply gives
 their local section axes and the largest squared motion bound in mm².
 Read the [evidence and scope](../../docs/capabilities/solidcraft-column-timeline.md#explicit-review-of-displaced-intersections)
-before reusing a result. The ordinary filenames still apply when there
-is no movement. Keep the saved `.sc` for edits and for FieldCraft.
+before reusing a result. An ordinary accepted placement with no
+movement keeps the original file names.
+
+In the compact French ribbon, select **Volumes IGA** and check
+**Examiner les contacts et les changements de hauteur**. The box is
+off by default. The other construction options are absent from this
+profile.
+
+When the sharp layout fails, the same request may return an experimental
+height transition. The panel shows the number of adjusted endpoints and
+the map status. Even for a zero count, use the separate `transition.*`
+set for this candidate. Check the [change and vertex records](../../docs/capabilities/solidcraft-column-timeline.md#sharp-transitions-in-the-contact-review).
+A successful export does not authorize mechanical use. Keep the saved
+`.sc` for edits and for FieldCraft. The standard engine declines these
+transitions. Rebuilding them in the fork needs the experimental
+`fieldcraft-engine/review-height-steps` build.
 
 ### Building volumes with terminal edge treatments
 

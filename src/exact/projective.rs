@@ -13,6 +13,15 @@ use num_integer::Integer;
 use num_rational::BigRational as Q;
 use num_traits::{One, Signed, ToPrimitive, Zero};
 
+/// Compare X with p W without reducing two temporary rationals. Since
+/// all three denominators are positive, clearing their product keeps
+/// the sign even when X or p is negative, or W vanishes.
+pub(crate) fn compare_weighted(x: &Q, p: &Q, w: &Q) -> std::cmp::Ordering {
+    let a = x.numer() * p.denom() * w.denom();
+    let b = p.numer() * w.numer() * x.denom();
+    a.cmp(&b)
+}
+
 /// Positive fractional-linear change of parameter for a rational angular
 /// quadratic with unit first and middle weights and last weight w. Multiplying
 /// control i by k^i composes the map with k*t/(1-t+k*t). Try to give the last
@@ -248,15 +257,50 @@ pub(crate) fn canonical_curve(
     Ok((0..=target).map(|i| face[i * (target + 1)]).collect())
 }
 
-fn encode_canonical(controls: &[[Q; 4]]) -> Result<Vec<[i128; 4]>, &'static str> {
+fn integer_controls<const D: usize>(controls: &[[Q; D]]) -> Vec<[BigInt; D]> {
     let denominator = controls
         .iter()
         .flatten()
         .fold(BigInt::one(), |n, v| n.lcm(v.denom()));
-    let integers: Vec<_> = controls
+    controls
         .iter()
         .map(|p| p.clone().map(|v| v.numer() * (&denominator / v.denom())))
-        .collect();
+        .collect()
+}
+
+/// Precompute a disk test for points on one rational Bezier arc.
+/// Translating the numerator by the weight times the centre keeps
+/// the denominator unchanged. Scale all coordinates by one common
+/// positive integer. At t=a/b, the integer de Casteljau recurrence
+/// introduces a further common factor b^degree. Both factors cancel
+/// in the comparison X²+Y² <= radius² W².
+pub(crate) fn disk_test(
+    controls: &[[Q; 3]],
+    centre: &[Q; 2],
+    radius2: &Q,
+) -> Result<impl Fn(&Q) -> bool, &'static str> {
+    if controls.is_empty() || controls.iter().any(|h| h[2] <= Q::zero()) || radius2 < &Q::zero() {
+        return Err("invalid positive-weight arc or disk");
+    }
+    let translated = controls
+        .iter()
+        .map(|[x, y, w]| [x - w * &centre[0], y - w * &centre[1], w.clone()])
+        .collect::<Vec<_>>();
+    let net = integer_controls(&translated);
+    let radius2 = radius2.clone();
+    Ok(move |parameter: &Q| {
+        let a = parameter.numer();
+        let other = parameter.denom() - a;
+        let (left, _) = super::bezier::split_by(&net, |p, q| {
+            std::array::from_fn::<_, 3, _>(|k| &p[k] * &other + &q[k] * a)
+        });
+        let [x, y, w] = &left[left.len() - 1];
+        !w.is_zero() && (x * x + y * y) * radius2.denom() <= w * w * radius2.numer()
+    })
+}
+
+fn encode_canonical(controls: &[[Q; 4]]) -> Result<Vec<[i128; 4]>, &'static str> {
+    let integers = integer_controls(controls);
     let divisor = integers
         .iter()
         .flatten()
@@ -285,6 +329,80 @@ fn flat([i, j, k]: [usize; 3], degrees: [usize; 3]) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exact_disk_comparisons_cover_both_sides_of_the_limit() {
+        use num_traits::Signed;
+        let q = |v: i64| Q::from_integer(v.into());
+        let mut state = 0x5d11_9c83_u32;
+        let mut next = || {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            Q::new(
+                (i64::from(state % 3001) - 1500).into(),
+                (state % 97 + 1).into(),
+            )
+        };
+        let narrow = Q::new(1.into(), BigInt::one() << 260);
+        for i in 0..50 {
+            let controls: [[Q; 3]; 3] =
+                std::array::from_fn(|_| [next(), next(), next().abs() + Q::one()]);
+            let center = [next(), next()];
+            let sample = next().abs();
+            let t = match i {
+                0 => Q::one(),
+                1 => Q::zero(),
+                _ => &sample / (Q::one() + &sample),
+            };
+            for pose in 0..3 {
+                let scale = Q::new((7 + pose).into(), (2 * pose + 1).into());
+                let shift = q(12 * pose);
+                let world = |x: &Q, y: &Q, w: &Q| {
+                    let a = &scale * x + &shift * w;
+                    let b = &scale * y - &shift * w;
+                    match pose {
+                        0 => [a, b],
+                        1 => [-b, a],
+                        _ => [-a, -b],
+                    }
+                };
+                let c = world(&center[0], &center[1], &Q::one());
+                let net = controls.each_ref().map(|[x, y, w]| {
+                    let [u, v] = world(x, y, w);
+                    [u, v, w.clone()]
+                });
+                let s = Q::one() - &t;
+                // Independent explicit quadratic Bernstein formula.
+                let value = |k: usize| {
+                    &net[0][k] * s.pow(2) + q(2) * &s * &t * &net[1][k] + &net[2][k] * t.pow(2)
+                };
+                let w = value(2);
+                let d2 = (value(0) / &w - &c[0]).pow(2) + (value(1) / &w - &c[1]).pow(2);
+                assert!(d2 > narrow);
+                for (radius, expected) in [
+                    (&d2 - &narrow, false),
+                    (d2.clone(), true),
+                    (&d2 + &narrow, true),
+                ] {
+                    let contains = disk_test(&net, &c, &radius).unwrap();
+                    assert_eq!(contains(&t), expected);
+                }
+                for [x, y, w] in net {
+                    for (data, cut) in [(&x, &c[0]), (&y, &c[1])] {
+                        assert_eq!(compare_weighted(data, cut, &w), data.cmp(&(cut * &w)));
+                        assert!(compare_weighted(&(cut * &w), cut, &w).is_eq());
+                    }
+                }
+            }
+        }
+        let origin = [q(0), q(0)];
+        let line = [[q(0), q(0), q(1)], [q(0), q(1), q(1)]];
+        assert!(disk_test(&line, &origin, &q(0)).unwrap()(&q(0)));
+        assert!(disk_test(&[], &origin, &q(0)).is_err());
+        assert!(disk_test(&line, &origin, &q(-1)).is_err());
+        let mut invalid = line;
+        invalid[0][2] = q(0);
+        assert!(disk_test(&invalid, &origin, &q(0)).is_err());
+    }
 
     #[test]
     fn seeded_bilinear_traces_are_polynomial_identities_not_corner_tests() {

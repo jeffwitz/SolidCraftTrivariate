@@ -1,5 +1,11 @@
 # Project status
 
+**30 December 2026 · Capability · Section predicates.**
+[Exact comparisons](capabilities/section-layout-predicates.md) clear
+denominators once along an arc. A ring reuses the angular data of each
+candidate. The replay compares previously reviewed bodies, contacts,
+refusals and STEP data. Construction thresholds and host limits stay fixed.
+
 **30 December 2026 · Claim · Placement and strain energy.**
 The [paired replay of an eight-hole flange](results/turned-section-work/README.md)
 retains the initial and held-out comparisons. The orientation difference

@@ -157,19 +157,26 @@ fn split_marks(input: &Sketch, loops: &[Loop]) -> Result<Marks> {
     Ok(marks)
 }
 
+/// A strict inequality for the complete homogeneous control hull.
+fn excludes(net: &[[Q; 3]], p: &P) -> bool {
+    (0..2).any(|axis| {
+        let side =
+            |h: &[Q; 3]| crate::exact::projective::compare_weighted(&h[axis], &p[axis], &h[2]);
+        let first = side(&net[0]);
+        !first.is_eq() && net[1..].iter().all(|h| side(h) == first)
+    })
+}
+
 // A chord has the same winding about p as the curve when their
 // positive-weight control hull avoids p. Subdivide only the proof copy.
 fn chords(net: &[[Q; 3]], p: &P, depth: usize, out: &mut Vec<P>) -> Result<()> {
     let a = affine(&net[0]);
-    let b = affine(net.last().unwrap());
     if net.len() == 2 {
+        let b = affine(&net[1]);
         if planar::on_segment(&a, &b, p) {
             return Err("point on other contour".into());
         }
-    } else if !(0..2).any(|i| {
-        let cmp = |h: &[Q; 3]| (&h[i] - &p[i] * &h[2]).signum();
-        !cmp(&net[0]).is_zero() && net.iter().all(|h| cmp(h) == cmp(&net[0]))
-    }) {
+    } else if !excludes(net, p) {
         if depth == 0 {
             return Err("point classification unresolved".into());
         }

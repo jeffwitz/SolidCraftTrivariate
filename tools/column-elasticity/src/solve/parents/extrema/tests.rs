@@ -33,6 +33,7 @@ fn patch(p: usize, axis: usize, upper: bool, a: f64, b: f64, scale: f64) -> Fiel
         parents: 1,
         singular_vertices: vec![],
         spans: 1,
+        redundant_edges: false,
         free: 0,
         energy: 0.,
         volume: 1.,

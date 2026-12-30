@@ -187,7 +187,7 @@ mod tests {
                     [Some(0.); 3]
                 };
                 let v = [prescription];
-                let (s, _) = grid::build(&b, &p, &v, Grading::SurfaceLoads, false)?;
+                let (s, _, _) = grid::build(&b, &p, &v, Grading::SurfaceLoads, false)?;
                 let boundary = BoundaryMap::build(&b, &s, &p)?;
                 let t = join::connect(&b, &s, &p, &boundary, &v)?;
                 let expected = enumerate(&s, &t);

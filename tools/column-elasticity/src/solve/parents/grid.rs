@@ -1,5 +1,6 @@
 mod edges;
 mod footprint;
+mod ridges;
 mod weights;
 use super::*;
 use solidcraft_trivariate::nurbs_volume::WideNurbsVolume;
@@ -226,7 +227,7 @@ pub(super) fn build(
     values: &[Prescription],
     target: Grading,
     automatic: bool,
-) -> Result<(Space, f64)> {
+) -> Result<(Space, f64, bool)> {
     let mut spacing = p.spacing;
     let plans = loop {
         let (plans, finer) = align(body, p, values, target, spacing)?;
@@ -257,7 +258,19 @@ pub(super) fn build(
         space.ids.insert(v.id.clone(), space.patches.len());
         space.patches.push(a);
     }
-    Ok((space, spacing))
+    // Compare the final plans after transfer, multiplicity and weight enrichment.
+    // An edge coinciding with an existing support need not add a single knot.
+    let unchanged = matches!(target, Grading::Supports { shoulders: true })
+        && plans
+            == align(
+                body,
+                p,
+                values,
+                Grading::Supports { shoulders: false },
+                spacing,
+            )?
+            .0;
+    Ok((space, spacing, unchanged))
 }
 
 type Plan = [BTreeMap<Q, usize>; 3];
@@ -310,6 +323,7 @@ fn align(
         Grading::Supports { shoulders } => {
             if shoulders {
                 edges::shoulders(body, &mut marks);
+                ridges::mark(body, &mut marks)?;
             }
             None
         }

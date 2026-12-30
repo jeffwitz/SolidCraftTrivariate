@@ -22,6 +22,7 @@ use solidcraft_trivariate::{
     section_patches::{certify_vertex_spans, SimpleVertex},
 };
 use std::collections::{BTreeMap, BTreeSet};
+mod capacity;
 mod components;
 pub use components::Prescription;
 use components::{Map, Transform};
@@ -253,6 +254,7 @@ fn solve_grid(
     let boundary = BoundaryMap::build(body, &space, p)?;
     components::check_rigid(body, &space, &boundary, p, values)?;
     let mut system = join::connect(body, &space, p, &boundary, values)?;
+    capacity::check(&space, &system, MAX_TRIPLETS)?;
     let (mut field, surfaces) =
         integrate::run(body, p, &space, &system, &corners, boundary, orders)?;
     field.boundary.finish(&space, &mut system.rows, surfaces)?;

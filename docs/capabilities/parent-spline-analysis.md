@@ -606,6 +606,45 @@ uniaxial solution. Check the support count against 50 enumerated knot
 plans, discard a candidate with a hidden weight discrepancy before
 emitting any row and refuse an infeasible explicit spacing atomically.
 
+### Matrix budget after trace elimination
+
+Capability. On a parent solve, estimate first from the unmodified
+knot grids as described above. Once the exact constraints have produced
+their reduced equations, check the storage required by the actual
+transformation, before bulk quadrature. This check uses indices, including
+the slots retained for prescribed directions and reaction recovery. It
+does not inspect the load magnitude or a floating coefficient threshold.
+
+For each control let m be its number of reduced vector terms. A control
+meets at most D = ∏ (2pᵢ + 1) controls of its own parent, counting itself.
+For each ordered pair with row sizes m and n, use 2mn ≤ m² + n².
+Summing gives at most ∑ Dm² ordered blocks. Adding the number of vector
+slots and dividing by two bounds storage in one triangle. A bound below
+the budget can skip the detailed check. An upper bound alone cannot
+cause a refusal.
+
+Otherwise, list the controls using each reduced slot. Two controls of
+one parent share a positive span exactly when their open knot supports
+overlap in every direction. For each slot, visit these neighbouring
+controls and mark each lower-triangle partner once, across all parent
+copies, constraints and positive spans. This is the structural count
+because assembly retains zero blocks until after compaction. Repeated
+knots introduce no spurious adjacency. The count is independent of
+length units and of axis orientation. A count reaching the existing
+block budget reports both values. An explicit spacing stays unchanged.
+For exceptionally large maps or empty supports, bypass this diagnostic
+and keep the assembler's mandatory checks. A smaller spacing can change
+the grid of several neighbours. The block count need not be monotone.
+
+Check 50 seeded partial interfaces, each with a rotated, translated and
+scaled copy. Compare with the union of pairs from direct enumeration
+of positive elements, with full or component restraints, mixed degrees
+through eight and surface grading. Check both sides of the equality
+cutoff on every case. The responsible module is
+`tools/column-elasticity/src/solve/parents/capacity.rs`. This calculation
+predicts structural assembly size. It does not bound Cholesky fill,
+machine availability or approximation error.
+
 ## Physical probes and isolated vertices
 
 `Geometry::locate` starts at the centre of every candidate knot span.

@@ -563,3 +563,45 @@ directions, translations, rescaling and degrees three through eight
 the rational basis. Check exhausted budgets, a zero field and refusal of
 degenerate input. The paired engine checks corresponding witnesses on
 a rotated and resized study with a pressure on a bevel.
+
+## Whole-face equations and automatic spacing
+
+On complete, distinct parent faces the solver can eliminate one tangent
+direction at a time. In each direction solve the two polynomial trace
+equations at the same exact, oriented stations as the general join.
+Eliminate the second control line first. Its basis is independent on a
+whole domain. The surviving first-line coordinates therefore parametrize
+the common univariate space. Exchange a free coordinate when another
+first-line coefficient exceeds one in absolute value. Each exchange
+strictly increases a minor among a finite set.
+
+Apply the two maps to the first face's free weight coefficients. They
+must reproduce the entire first denominator and the second denominator
+up to a single positive factor, including interior coefficients. Only
+then use their tensor product on weighted displacements. Necessity follows
+by restricting either parameter at a time. Sufficiency follows because
+every product of the common line functions agrees on both faces. This
+works for nonseparable common weights as well. A partial face, a self
+interface or a different denominator retains the original bivariate
+equations. No change to essential conditions or quadrature follows.
+
+Before materializing the grid, count unordered pairs of controls whose
+support intervals overlap in all axes. Strictly interior pairs survive
+every boundary and join equation, so their count gives a lower bound
+on the stored blocks. An explicit mesh request above that bound's budget
+fails before allocating the stiffness or factoring the traces and never
+changes spacing. The existing sparse assembly check remains mandatory.
+
+Only `solve_automatic` may change the initial spacing. While the count on
+all controls before trace elimination reaches the existing sparse block
+budget and some base axis has more than one division, double the spacing
+and recompute the knot plan. This second count is an estimate. Elimination
+can both remove unknowns and add couplings. Preserve the requested grading,
+native knots and degrees. Return the effective spacing with the field.
+Check convergence independently.
+
+Exercise 50 generated pairs with independent gauges, mixed degrees through
+eight, transposition, rotations, scaling and translation against the
+uniaxial solution. Check the support count against 50 enumerated knot
+plans, discard a candidate with a hidden weight discrepancy before
+emitting any row and refuse an infeasible explicit spacing atomically.

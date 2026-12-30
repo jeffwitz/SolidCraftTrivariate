@@ -1,4 +1,5 @@
 mod edges;
+mod footprint;
 mod weights;
 use super::*;
 use solidcraft_trivariate::nurbs_volume::WideNurbsVolume;
@@ -141,9 +142,9 @@ fn axis_plan(
     a: usize,
     m: &BTreeSet<Q>,
     loaded: Option<&BTreeSet<Q>>,
-    p: &Study,
+    depth: usize,
+    n: usize,
 ) -> Result<(BTreeMap<Q, usize>, BTreeSet<Q>)> {
-    let n = divisions(v, a, p.spacing)?;
     let mut target: BTreeMap<Q, usize> = stations(&[int(0), int(1)], n)
         .into_iter()
         .map(|t| (t, 1))
@@ -171,7 +172,7 @@ fn axis_plan(
     for w in xs.windows(2) {
         for j in 0..2 {
             if grade.contains(&w[j]) {
-                for l in 1..=p.depth {
+                for l in 1..=depth {
                     let station = &w[j] + (&w[1 - j] - &w[j]) / int(ratio.pow(l as u32));
                     focus.insert(station.clone());
                     target.insert(station, 1);
@@ -224,8 +225,24 @@ pub(super) fn build(
     p: &Study,
     values: &[Prescription],
     target: Grading,
-) -> Result<Space> {
-    let plans = align(body, p, values, target)?;
+    automatic: bool,
+) -> Result<(Space, f64)> {
+    let mut spacing = p.spacing;
+    let plans = loop {
+        let (plans, finer) = align(body, p, values, target, spacing)?;
+        let [estimate, interior] = footprint::estimate(body, &plans);
+        if automatic && finer && estimate >= MAX_TRIPLETS as u128 {
+            spacing *= 2.;
+            if !spacing.is_finite() {
+                return Err("invalid automatic spline spacing".into());
+            }
+            continue;
+        }
+        if interior >= MAX_TRIPLETS as u128 {
+            return Err(format!("native spline interior needs at least {interior} stiffness blocks (budget {MAX_TRIPLETS}); increase spacing or reduce grading").into());
+        }
+        break plans;
+    };
     let mut space = Space {
         patches: vec![],
         ids: BTreeMap::new(),
@@ -240,7 +257,7 @@ pub(super) fn build(
         space.ids.insert(v.id.clone(), space.patches.len());
         space.patches.push(a);
     }
-    Ok(space)
+    Ok((space, spacing))
 }
 
 type Plan = [BTreeMap<Q, usize>; 3];
@@ -285,7 +302,9 @@ fn align(
     p: &Study,
     values: &[Prescription],
     target: Grading,
-) -> Result<BTreeMap<String, Plan>> {
+    spacing: f64,
+) -> Result<(BTreeMap<String, Plan>, bool)> {
+    let mut finer = false;
     let mut marks = support(body, p, values);
     let loaded = match target {
         Grading::Supports { shoulders } => {
@@ -314,7 +333,9 @@ fn align(
         let mut plan = Plan::default();
         let mut focus = Marks::default();
         for a in 0..3 {
-            (plan[a], focus[a]) = axis_plan(v, a, &m[a], graded.map(|l| &l[a]), p)?;
+            let n = divisions(v, a, spacing)?;
+            finer |= n > 1;
+            (plan[a], focus[a]) = axis_plan(v, a, &m[a], graded.map(|l| &l[a]), p.depth, n)?;
             for x in v.knots[a].iter().copied().map(q) {
                 plan[a].entry(x).or_insert(1);
             }
@@ -345,5 +366,5 @@ fn align(
         }
     }
     weights::enrich(body, &mut plans)?;
-    Ok(plans)
+    Ok((plans, finer))
 }

@@ -1,6 +1,7 @@
 //! Independent uniaxial solution on partial, reversed or transposed joins.
 mod body_force;
 mod surface_loads;
+mod whole;
 use super::tests::stepped;
 use super::*;
 use parents::{solve, Problem};

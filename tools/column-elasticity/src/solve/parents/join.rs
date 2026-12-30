@@ -2,6 +2,7 @@
 //! On a common interval a cleared product has degree at most p+q.
 //! Use p+q+1 distinct rational stations after orientation and axis exchange.
 use super::*;
+mod factor;
 
 type Row = BTreeMap<usize, Q>;
 type Values = Vec<(usize, Q)>;
@@ -24,7 +25,10 @@ fn add(row: &mut Row, other: &Row, factor: &Q) {
     }
 }
 impl Elimination {
-    fn impose(&mut self, mut row: Row) -> Result<()> {
+    fn impose(&mut self, row: Row) -> Result<()> {
+        self.impose_ordered(row, 0)
+    }
+    fn impose_ordered(&mut self, mut row: Row, first: usize) -> Result<()> {
         row.retain(|_, x| !x.is_zero());
         while let Some(&i) = row
             .keys()
@@ -37,7 +41,10 @@ impl Elimination {
         if row.is_empty() {
             return Ok(());
         }
-        let Some((&pivot, _)) = row.range(self.prescribed..).max_by_key(|(_, v)| v.abs()) else {
+        let Some((&pivot, _)) = row
+            .range(self.prescribed..)
+            .max_by_key(|(&k, v)| (k >= first, v.abs()))
+        else {
             if row.values().sum::<Q>() != int(0) {
                 return Err("inconsistent clamp".into());
             }
@@ -57,7 +64,7 @@ impl Elimination {
         Ok(())
     }
 
-    fn finish(mut self, size: usize) -> Result<Vec<Vec<(usize, f64)>>> {
+    fn expanded(mut self, size: usize) -> Vec<Row> {
         let mut rows = vec![Row::new(); size];
         for (i, row) in rows.iter_mut().enumerate() {
             if !self.pivots.contains_key(&i) {
@@ -71,6 +78,10 @@ impl Elimination {
             }
             rows[i] = r;
         }
+        rows
+    }
+    fn finish(self, size: usize) -> Result<Vec<Vec<(usize, f64)>>> {
+        let rows = self.expanded(size);
         let mut out = Vec::with_capacity(size);
         for row in rows {
             let mut v = vec![];
@@ -95,7 +106,7 @@ fn samples(p: usize, k: &[Q], d: &Interval, t: &Q) -> Result<Values> {
         .collect())
 }
 
-fn paired(a: &Patch, b: &Patch, j: &VolumeInterface, i: usize) -> Result<Vec<[Values; 2]>> {
+fn raw_pairs(a: &Patch, b: &Patch, j: &VolumeInterface, i: usize) -> Result<Vec<[Values; 2]>> {
     let l = source_tangent(j.orientation, i);
     let mut y = j.second.domain[l].map(q);
     if reversed(j.orientation, i) {
@@ -129,6 +140,11 @@ fn paired(a: &Patch, b: &Patch, j: &VolumeInterface, i: usize) -> Result<Vec<[Va
         .iter()
         .map(|t| Ok([samples(p, u, &x, t)?, samples(q2, v, &y, t)?]))
         .collect::<Result<Vec<_>>>()?;
+    Ok(pairs)
+}
+fn paired(a: &Patch, b: &Patch, j: &VolumeInterface, i: usize) -> Result<Vec<[Values; 2]>> {
+    let l = source_tangent(j.orientation, i);
+    let pairs = raw_pairs(a, b, j, i)?;
     if let (Some(left), Some(right)) = (separated(a, &j.first, i), separated(b, &j.second, l)) {
         reduce(pairs, left, right)
     } else {
@@ -203,6 +219,9 @@ pub(super) fn connect(
     }
     for j in &body.interfaces {
         let (a, b) = (s.patch(&j.first), s.patch(&j.second));
+        if factor::connect(&mut e, base, a, b, j)? {
+            continue;
+        }
         let ys = paired(a, b, j, 1)?;
         for x in paired(a, b, j, 0)? {
             for y in &ys {

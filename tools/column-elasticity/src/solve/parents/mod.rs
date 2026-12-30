@@ -205,6 +205,29 @@ pub fn solve_targeted(
     values: &[Prescription],
     target: Grading,
 ) -> Result<Field> {
+    solve_grid(body, p, values, target, false).map(|(field, _)| field)
+}
+
+/// Size a native study from an initial automatic spacing. If the
+/// unconstrained grid estimate reaches the sparse block budget, double
+/// that spacing and plan again. Return the actual spacing in mm. Never
+/// use this entry point for a prescribed mesh size.
+pub fn solve_automatic(
+    body: &WideNurbsBody,
+    p: &Study,
+    values: &[Prescription],
+    target: Grading,
+) -> Result<(Field, f64)> {
+    solve_grid(body, p, values, target, true)
+}
+
+fn solve_grid(
+    body: &WideNurbsBody,
+    p: &Study,
+    values: &[Prescription],
+    target: Grading,
+    automatic: bool,
+) -> Result<(Field, f64)> {
     if matches!(target, Grading::SurfaceLoads) && (p.loads.is_empty() || p.depth == 0) {
         return Err("load-edge refinement needs a surface load and positive depth".into());
     }
@@ -226,14 +249,14 @@ pub fn solve_targeted(
         return Err("expected untrimmed parents without embedded edges".into());
     }
     let (orders, corners) = integration_rules(body, p.order)?;
-    let space = grid::build(body, p, values, target)?;
+    let (space, spacing) = grid::build(body, p, values, target, automatic)?;
     let boundary = BoundaryMap::build(body, &space, p)?;
     components::check_rigid(body, &space, &boundary, p, values)?;
     let mut system = join::connect(body, &space, p, &boundary, values)?;
     let (mut field, surfaces) =
         integrate::run(body, p, &space, &system, &corners, boundary, orders)?;
     field.boundary.finish(&space, &mut system.rows, surfaces)?;
-    Ok(field)
+    Ok((field, spacing))
 }
 
 /// Physical sample from one parent, with stress in MPa.

@@ -82,7 +82,7 @@
 <a href=#79 id=79 data-nosnippet>79</a>}
 <a href=#80 id=80 data-nosnippet>80</a>
 <a href=#81 id=81 data-nosnippet>81</a><span class="doccomment">/// Exact scalar product of rational three-vectors.
-<a href=#82 id=82 data-nosnippet>82</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>dot3_q(a: <span class="kw-2">&amp;</span>[Q; <span class="number">3</span>], b: <span class="kw-2">&amp;</span>[Q; <span class="number">3</span>]) -&gt; Q {
+<a href=#82 id=82 data-nosnippet>82</a></span><span class="kw">pub fn </span>dot3_q(a: <span class="kw-2">&amp;</span>[Q; <span class="number">3</span>], b: <span class="kw-2">&amp;</span>[Q; <span class="number">3</span>]) -&gt; Q {
 <a href=#83 id=83 data-nosnippet>83</a>    dot3_borrowed(a.each_ref(), b.each_ref())
 <a href=#84 id=84 data-nosnippet>84</a>}
 <a href=#85 id=85 data-nosnippet>85</a>
@@ -112,7 +112,7 @@
 <a href=#109 id=109 data-nosnippet>109</a>}
 <a href=#110 id=110 data-nosnippet>110</a>
 <a href=#111 id=111 data-nosnippet>111</a><span class="doccomment">/// Exact vector product of rational three-vectors.
-<a href=#112 id=112 data-nosnippet>112</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>cross3_q(
+<a href=#112 id=112 data-nosnippet>112</a></span><span class="kw">pub fn </span>cross3_q(
 <a href=#113 id=113 data-nosnippet>113</a>    a: <span class="kw-2">&amp;</span>[num_rational::BigRational; <span class="number">3</span>],
 <a href=#114 id=114 data-nosnippet>114</a>    b: <span class="kw-2">&amp;</span>[num_rational::BigRational; <span class="number">3</span>],
 <a href=#115 id=115 data-nosnippet>115</a>) -&gt; [num_rational::BigRational; <span class="number">3</span>] {

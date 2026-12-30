@@ -41,6 +41,13 @@ fn prepare(p: &mut Parent, s: &station::Station, r: &BoundaryRegion) -> Result<(
                 .map_err(|e| format!("transition elevation: {e:?}"))?;
         }
     }
+    levels(p, s)
+}
+
+fn levels(p: &mut Parent, s: &station::Station) -> Result<()> {
+    if p.degrees[2] != 1 {
+        return Err("nonlinear anchor height".into());
+    }
     let z = |h: [i128; 4]| Q::new(h[2].into(), h[3].into());
     let lo = z(p.controls[0]);
     let hi = z(p.controls[p.shape[2] - 1]);
@@ -99,6 +106,34 @@ fn set(m: &mut Moves, j: usize, d: P) -> Result<()> {
     Ok(())
 }
 
+// Define the motion in physical height on the common levels of
+// the two columns. An unrelated interior knot on either side samples
+// this ramp. Resetting that knot to zero breaks the opposite trace.
+fn assign_height(net: &[Net], s: &station::Station, j: usize, out: &mut Moves) -> Result<()> {
+    let h = &net[j];
+    let level = &h[2] / &h[3];
+    let active = |x: &Q| s.intervals.iter().any(|[lo, hi]| lo <= x && x <= hi);
+    let scale = if active(&level) {
+        Q::one()
+    } else {
+        let below = s.levels.range(..=level.clone()).next_back();
+        let above = s.levels.range(level.clone()..).next();
+        let (Some(a), Some(b)) = (below, above) else {
+            return Ok(());
+        };
+        if a == b {
+            return Ok(());
+        }
+        match (active(a), active(b)) {
+            (false, false) => return Ok(()),
+            (true, false) => (b - &level) / (b - a),
+            (false, true) => (&level - a) / (b - a),
+            (true, true) => Q::one(),
+        }
+    };
+    set(out, j, s.displacement(&point2(h))?.map(|v| v * &scale))
+}
+
 fn expose(
     p: &Parent,
     net: &[Net],
@@ -109,14 +144,7 @@ fn expose(
     let [a, b] = range(p, 1 - r.axis, r.domain[0])?;
     for z in 0..p.shape[2] {
         for j in row(p, r, z).take(b + 1).skip(a) {
-            let h = &net[j];
-            let level = &h[2] / &h[3];
-            if s.intervals
-                .iter()
-                .any(|[lo, hi]| lo <= &level && &level <= hi)
-            {
-                set(m, j, s.displacement(&point2(h))?)?;
-            }
+            assign_height(net, s, j, m)?;
         }
     }
     Ok(())
@@ -126,11 +154,16 @@ fn expose(
 // endpoint shifts in the shared chord coordinate, not by control index.
 // The two traces are checked independently after motion.
 fn carry(p: &Parent, net: &[Net], r: &BoundaryRegion, m: &mut Moves) -> Result<()> {
-    if r.axis == 2 || r.domain[0] != [R::zero(), R::one()] {
+    if r.axis == 2 {
         return Ok(());
     }
+    // A longer wall may contain several disjoint separator chords. A
+    // partial trace may only consume its own closed interval.
+    let Ok([first, last]) = range(p, 1 - r.axis, r.domain[0]) else {
+        return Ok(());
+    };
     for z in 0..p.shape[2] {
-        let v: Vec<_> = row(p, r, z).collect();
+        let v: Vec<_> = row(p, r, z).take(last + 1).skip(first).collect();
         let k = v.len() - 1;
         let delta = |j| m.get(&j).cloned().unwrap_or_else(|| [Q::zero(), Q::zero()]);
         let [a, b] = [v[0], v[k]].map(delta);
@@ -212,18 +245,73 @@ fn verify_exposure(
     Ok(())
 }
 
+// An incident corner can lie in the interior of a longer neighbouring
+// separator. Insert only that endpoint and the adjacent chord limits.
+fn prepare_star(
+    p: &mut Parent,
+    t: &P,
+    s: &station::Station,
+    separators: &[&BoundaryRegion],
+) -> Result<()> {
+    for &side in separators {
+        if anchor::positions(t, side).is_some() {
+            let axis = 1 - side.axis;
+            for x in side.domain[0] {
+                cut(p, axis, x)?;
+            }
+        }
+    }
+    for k in 0..2 {
+        cut(
+            p,
+            k,
+            stored_ratio(t[k].clone()).map_err(|_| "anchor storage")?,
+        )?;
+    }
+    levels(p, s)
+}
+
+fn assign(p: &Parent, t: &P, s: &station::Station, net: &[Net], m: &mut Moves) -> Result<()> {
+    let mut at = [0; 3];
+    for d in 0..2 {
+        let x = stored_ratio(t[d].clone()).map_err(|_| "anchor storage")?;
+        at[d] = p.knots[d]
+            .iter()
+            .position(|&k| k == x)
+            .ok_or("missing endpoint knot")?
+            .saturating_sub(1);
+    }
+    for z in 0..p.shape[2] {
+        at[2] = z;
+        let j = index(p.shape, at);
+        assign_height(net, s, j, m)?;
+    }
+    Ok(())
+}
+
 pub(super) fn apply(body: &mut WideNurbsBody, edits: &station::Edits) -> Result<()> {
+    let stars = anchor::collect(body, edits)?;
     for p in &mut body.parents {
+        let anchors = stars.get(&p.id).map(Vec::as_slice).unwrap_or_default();
+        let separators = body
+            .interfaces
+            .iter()
+            .flat_map(|i| [&i.first, &i.second])
+            .filter(|r| r.parent_id == p.id)
+            .collect::<Vec<_>>();
         let carriers: Vec<_> = edits
             .values()
             .flat_map(|s| s.views.iter().map(move |r| (s, r)))
             .filter(|(_, r)| r.parent_id == p.id)
             .collect();
-        if carriers.is_empty() {
+        if carriers.is_empty() && anchors.is_empty() {
             continue;
         }
         for &(s, r) in &carriers {
             prepare(p, s, r)?;
+        }
+        for (t, s) in anchors {
+            prepare_star(p, t, s, &separators)?;
         }
         let mut net: Vec<_> = p
             .controls
@@ -234,12 +322,11 @@ pub(super) fn apply(body: &mut WideNurbsBody, edits: &station::Edits) -> Result<
         for &(s, r) in &carriers {
             expose(p, &net, s, r, &mut moves)?;
         }
-        for link in &body.interfaces {
-            for r in [&link.first, &link.second] {
-                if r.parent_id == p.id {
-                    carry(p, &net, r, &mut moves)?;
-                }
-            }
+        for (t, s) in anchors {
+            assign(p, t, s, &net, &mut moves)?;
+        }
+        for r in separators {
+            carry(p, &net, r, &mut moves)?;
         }
         for face in &body.boundary_regions {
             let r = &face.region;

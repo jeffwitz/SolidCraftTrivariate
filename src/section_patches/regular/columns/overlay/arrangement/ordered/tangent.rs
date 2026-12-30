@@ -14,14 +14,40 @@ use crate::{
     },
     tolerance::COLUMN_RELATIVE,
 };
+mod anchor;
+mod contact;
 mod curvature;
 mod restore;
 mod station;
 
+type Corner = (usize, usize);
+
+/// An endpoint shared by the two consecutive straight supports. Values in mm.
+#[derive(Clone, Debug)]
+pub struct TipChange {
+    pub previous: String,
+    pub next: String,
+    pub from: [Q; 2],
+    pub to: [Q; 2],
+    pub local_mm2: Q,
+}
+
 /// No host selection or additional finish can inherit this review.
 pub struct TangentReview {
     pub body: WideNurbsBody,
+    pub changes: Vec<TipChange>,
     pub isolated: Vec<SimpleVertex>,
+}
+
+impl TangentReview {
+    /// Maximum squared endpoint movement in physical mm². Every
+    /// translated segment lies in the same envelope by convexity.
+    pub fn maximum_movement_squared(&self) -> Option<Q> {
+        self.changes
+            .iter()
+            .map(|e| norm(&planar::sub(&e.to, &e.from)))
+            .max()
+    }
 }
 
 fn relative() -> Q {
@@ -31,7 +57,8 @@ fn relative() -> Q {
     )
 }
 
-/// Opt-in recovery on the original quantized supports.
+/// Opt-in recovery. The caller must report any endpoint movement and
+/// independently compare the edited profile against the intended material.
 pub fn tangent_review(export: &Json) -> Result<TangentReview> {
     let (input, frame) = units::normalize(export)?;
     let (features, bound) = ordered_with_enclosure(&input)?;
@@ -40,18 +67,25 @@ pub fn tangent_review(export: &Json) -> Result<TangentReview> {
     }
     let Prepared {
         skeleton,
-        loops,
+        mut loops,
         ids,
         sources,
         ..
     } = prepare_loops(&features, false, false)?;
+    let changes = contact::project(&mut loops, &frame)?;
+    // Revalidate simple loops and their orientation on the changed input.
+    for path in &loops {
+        if !orientation(&skeleton, path)? {
+            return Err("tip placement changed the loop orientation".into());
+        }
+    }
     let mut placed = vec![];
     let (mut regions, shared) = boundary(&features, &loops, &ids, true, Some((None, &mut placed)))?;
     if !placed.is_empty() {
         return Err("tip review requires exact remaining intersections".into());
     }
     let mut edits = station::identify(&mut regions)?;
-    if edits.is_empty() {
+    if edits.is_empty() && changes.is_empty() {
         return Err("no closing angle on a shared wall".into());
     }
     let mut columns = vec![];
@@ -79,5 +113,9 @@ pub fn tangent_review(export: &Json) -> Result<TangentReview> {
             })?
         }
     };
-    Ok(TangentReview { body, isolated })
+    Ok(TangentReview {
+        body,
+        changes,
+        isolated,
+    })
 }

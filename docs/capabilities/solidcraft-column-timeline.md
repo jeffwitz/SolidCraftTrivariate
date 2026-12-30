@@ -463,3 +463,95 @@ target/release/examples/audit_tangent_columns \
     "$CASES/lever_tangent_top_0/source.json" "$OUT"
 target/release/examples/audit_column_faces "$OUT/review.body.json"
 ```
+
+## Bounded endpoints of tangent segments
+
+The offline transition review can also take a solved polygon and
+complete circles. It can propose a nearby common endpoint of a straight
+segment and a circle **before** the ordered overlay. It never trusts a
+constraint label to create a contact. Only consecutive indexed straight
+spans supply candidate corners. A duplicate support assignment, uncertain
+endpoint order or unexplained extra intersection is a refusal.
+
+### Endpoints and radius
+
+The radial distance of the corner and angle of an incident segment are
+rejection filters. A candidate point comes from a rational parameter of
+the **original circle**. Check exact squared distance, radius, both
+incident endpoint records and the sign of the outgoing ray after **all**
+moves. Keep a true tangent unchanged. For rounded data choose the
+nonpenetrating side. There is no assertion of a mathematically exact
+tangent to the newly positioned segment. It can meet the circle at a
+small positive angle. An almost radial adjacent segment can be placed
+through the centre by moving its other endpoint. Rephase a whole circle
+only by a rational rotation that preserves its centre and radius. A
+translated circle, a trimmed subarc and an unverified second crossing
+are outside this recovery.
+
+Use `COLUMN_RELATIVE` times the shorter of the two straight neighbours
+as the endpoint budget. At a point on a circle also cap it by the same
+fraction of its radius. Record both endpoints and the local squared
+length in physical units. Convex interpolation bounds the whole
+displacement of a straight segment by its larger endpoint motion.
+The reporting API returns the maximum of the squared endpoint movements.
+The source file and its original centre, radii and constraints are
+unchanged. This is a geometric envelope, not a feature-intent proof.
+
+### Shared corners and physical height
+
+Splitting a circle can put an additional column at an endpoint of one
+of its spans. Follow the orientation and parameter range of the actual
+vertical interfaces around that point. A coordinate equality check
+verifies the mapped address. It cannot supply any missing identity.
+Use the same endpoint displacement at every incident address. Restrict
+interpolation on a long separator to each occupied chord. Only a
+neighbour outside the assigned carriers needs this extra propagation.
+Check for multiple addresses for a physical endpoint in one chart.
+Unmatched or inconsistent traces remain hard failures.
+
+The physical height levels of the step define a continuous piecewise
+linear factor. It is one over the exposed intervals and can be zero
+on the common interior. A knot introduced by another wall samples this
+factor. Assigning zero at every such knot could agree at both caps and
+open the join at mid-height. Final map and trace requirements are the
+same as in the exact endpoint review. Positive open spans and isolated
+simple vertex certificates do not by themselves qualify a solve.
+
+### Whole drawing replay
+
+The six drawings enter the same replay. `results.json` retains the raw
+outcome of the column builder. An offline review is attempted for each
+unbuilt geometry, irrespective of its name. `review.json` reports the
+two decisions separately. A failure in a mandatory earlier check
+continues to fail the command. No direct subtraction result is silently
+replaced by the comparison with the adjusted operand.
+
+```sh
+cargo build --release --example wide_columns --example audit_tangent_columns \
+    --example audit_column_faces
+python3 tests/regressions/plane_partition/review.py "$NEW_DIRECTORY" \
+    target/release/examples "$MATERIAL" --invariance
+python3 tests/regressions/plane_partition/tangent_rounded.py target/release/examples
+```
+
+Use the independent OCCT executable from the reference replay for
+`MATERIAL`. The latter test generates 50 distinct rotated, rounded
+sketches at three translated, turned and rescaled placements each. Six
+near misses check refusal without a partial file. The oracle checks
+the original analytical material, positions of the translated endpoints
+on each circle, the two adjacent length budgets, radial collinearity,
+the sign of the outgoing segment and whole-face pairing.
+
+For the public cases, keep the direct OCCT comparison even if it is
+inconsistent on nearly coincident faces. Rebuild a second independent
+SolidCraft operand with just the reported point motions. Require the
+two material differences against it to meet the existing comparison
+budget. For each changed polygon segment, moving one endpoint and then
+the other sweeps at most two triangles. An exterior point retains the
+same winding. Their absolute areas times the extrusion heights give an
+independent rational upper bound on the symmetric difference between
+the explicit straight-extrusion recipes. Later unions and differences
+with unchanged operands cannot enlarge that bound. The bound concerns
+the operands only. Integration of the rational cells, agreement with the
+B-rep and local determinant proofs are separate checks. No global
+injectivity proof is claimed.

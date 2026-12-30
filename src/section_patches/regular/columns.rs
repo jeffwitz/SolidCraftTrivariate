@@ -152,7 +152,7 @@ pub fn material_cells(
     Ok((result, corrections))
 }
 
-pub use overlay::arrangement::ordered::{tangent_review, Contact, TangentReview};
+pub use overlay::arrangement::ordered::{tangent_review, Contact, TangentReview, TipChange};
 
 /// Place only active irrational vertices. No translation fallback.
 pub fn placed_cells(export: &Json) -> Result<(LayeredSection, Vec<Contact>)> {

@@ -137,8 +137,9 @@
           "properties": {
             "review_contacts": {
               "type": "boolean",
-              "title": "Review contacts and height steps",
-              "description": "Export a separate candidate with recorded contact moves. An unsuccessful sharp layout can trigger experimental height transitions. Verify material before use. No design edits or analysis approval."
+              "title": "Include bounded contacts and height transitions",
+              "default": true,
+              "description": "The normal route checks both. Keep the contact record with the geometry. Disable for a strict snapshot. This does not edit the drawing or qualify stresses."
             },
             "build_placed": {
               "type": "boolean"

@@ -1,8 +1,14 @@
-//! Offline equivalent of the SolidCraft "Volumes IGA" placement.
-//! Input is an export from a reopened design. Write into a new private
-//! directory. The caller publishes the three files together after checking
-//! the host. This tool cannot qualify a mechanical study.
-use solidcraft_trivariate::{json::parse, section_patches::solidcraft_columns::Construction};
+//! Replay the same timeline as the default SolidCraft companion. Keep the
+//! history and displacement evidence with the candidate. A replay alone
+//! cannot qualify the host material, selection or analysis.
+use solidcraft_trivariate::{
+    json::parse,
+    nurbs_body::WideNurbsBody,
+    section_patches::{
+        columns::contact_record,
+        solidcraft_columns::{Construction, GeometryReview},
+    },
+};
 use std::{env, fs, path::PathBuf};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -14,19 +20,40 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let input = parse(&history)?;
     let plan = Construction::plan(&input)?;
-    let (construction, bound) = plan.description();
-    let placed = plan.place()?;
-    let body = placed.body;
+    let (mut construction, bound) = plan.description();
+    let mut records = Vec::new();
+    let (body, route, vertices) = match plan.review_geometry()? {
+        GeometryReview::Primary(placed, contacts) => {
+            if !contacts.is_empty() {
+                records.push(("placed.contacts.txt", contact_record(&contacts)));
+            }
+            (placed.body, placed.route.label(), placed.layer_contacts)
+        }
+        GeometryReview::Transition(trial) => {
+            construction = "column_transition";
+            records.push(("changes.tsv", trial.change_record()));
+            records.push(("vertices.txt", format!("{:?}", trial.isolated)));
+            (trial.body, "none", Some(trial.isolated))
+        }
+    };
+    let encoded = body.to_json().to_string();
+    let restored = WideNurbsBody::from_json(&parse(&encoded)?)?;
+    if restored != body {
+        return Err("body changed on restore".into());
+    }
     body.validate_structure()?;
     body.validate_interface_orientation()?;
     let step = body.export_step_wide()?;
-    let regularity = match placed.layer_contacts.as_deref() {
+    let regularity = match vertices.as_deref() {
         Some([]) => "strict",
         Some(_) => "isolated_simple_vertices",
         None => "constructor_specific",
     };
     fs::create_dir(&out)?;
-    fs::write(out.join("placed.body.json"), body.to_json().to_string())?;
+    for (name, data) in records {
+        fs::write(out.join(name), data)?;
+    }
+    fs::write(out.join("placed.body.json"), encoded)?;
     fs::write(out.join("placed.step"), step)?;
     fs::write(out.join("placed.timeline.json"), history)?;
     println!(
@@ -35,7 +62,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         body.interfaces.len(),
         body.boundary_regions.len(),
         construction,
-        placed.route.label(),
+        route,
         regularity,
         bound.as_deref().unwrap_or("-")
     );

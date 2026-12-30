@@ -1,5 +1,12 @@
 # Project status
 
+**31 December 2026 · Capability · Shared timeline construction.**
+[One command](capabilities/solidcraft-column-timeline.md#one-placement-command)
+selects an ordinary layout, bounded intersections or a height transition
+for SolidCraft and the paired FieldCraft adapter. Keep movement records
+with the saved source. Host agreement, face coverage and solver checks
+remain separate. No owner decision is pending.
+
 **30 December 2026 · Capability · Replay from the installed command line.**
 [Saved studies](capabilities/fieldcraft-study-replay.md) can run against
 a supplied FieldCraft executable. Keep the two-solver measurement pinned.
@@ -12,7 +19,7 @@ No geometry or solver defaults change. No owner decision is pending.
 can export restored height transitions, moved endpoints and isolated
 vertices separately from normal candidates. The strict route keeps its
 refusals. No change to a host operand or automatic analysis admission.
-The FieldCraft experiment requires an explicit build feature.
+The initial FieldCraft experiment used an explicit build feature.
 
 **30 December 2026 · Capability · Recorded companion intersections.**
 [Explicit review](capabilities/solidcraft-column-timeline.md#explicit-review-of-displaced-intersections)
@@ -820,7 +827,7 @@ stress remain open. No owner decision is needed for this isolated work.
 | Cubic sharing on the hex partition | [Exact diagnostic](results/native-conforming-hex/spline.md) · 528/652 whole interfaces match after oriented closure and C0 cubic extraction, covering 4/18 multiparent public histories. | 124 records have unequal weight functions up to scale. Keep shared traces available. Smoother knots, compatible weights and mechanical verification remain open. No product change or owner decision required. |
 | Native conforming FE mesh | [Offline claim from trivariate columns](results/native-conforming-hex/README.md) · 19 public vertical histories give conforming Hex20/Quad8 and pass host determinant checks at the nominal 6 mm target. | Seven have distortion warnings. Two linear meshes fail validity. [H0](capabilities/curved-hex-analysis.md), boundary error and mechanical qualification remain open. No product, CAD or default change. No owner decision needed for this diagnostic. |
 | Mixed outlines | [Closed arcs and continuous bands](capabilities/material-cells.md) on the optional placed path | 19 public vertical histories give one valid solid each with zero measured differences in both directions against SolidCraft STEP. Two transverse controls refuse on the vertical path. Both pass the opt-in principal-axis frame. Private replay and new blind set pending. |
-| Active timeline | [Optional placed snapshot](capabilities/solidcraft-column-timeline.md#explicit-active-placed-export) | Six public installed-host runs. Full staged plugin suite 96 passed, 0 failed, 0 skipped. Undisplaced only. No desktop installation or change to the default. |
+| Active timeline | [Common placement](capabilities/solidcraft-column-timeline.md#one-placement-command) in the companion, offline command and paired analysis adapter. | Strict exports remain available. A separate candidate never edits the saved design or qualifies local stress at a singularity. |
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents and checked coefficient widths](capabilities/native-nurbs-volumes.md) | Explicit wide construction covers regular column charts, assembled incidence, JSON and split-edge STEP. Host storage remains i64. No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
 | Ordered cells | [History, arrangement and assembly](capabilities/material-cells.md) | Explicit `--cells`, `--cells-relative` and `--placed` (relative contacts, source continuity, hidden events, planar retries). General spline and plugin routes unchanged. |

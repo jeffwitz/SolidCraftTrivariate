@@ -86,7 +86,64 @@ engine driver, STEP verifier, Code_Aster script and unknown cap. Run
 `make check-fem-reference-parts` at the repository root to verify the
 recorded inputs and the matched grids for both studies.
 
-## Shorter check using the saved studies and Solve
+## Replay the saved projects with a FieldCraft installation
+
+Use the paired [FieldCraft fork](https://github.com/jeffwitz/fieldcraft)
+and Python 3.11 or newer. Point to the actual command line executable
+that accompanies the desktop build. From this repository root, choose a
+new output directory and run
+
+```sh
+make replay-saved-studies \
+  FIELDCRAFT_CLI=/path/to/fieldcraft-cli \
+  FEM_WORK="$HOME/saved-iga-check-1"
+```
+
+This route requires no compilation, CAD session or FEM installation.
+It uses the default 100 GiB free disk reserve of the full benchmark.
+The reserve is a preflight test and can be set with `FEM_RESERVE_GIB`.
+The command checks the archives first. It then opens the original and
+revised studies and runs Solve in order. Ten steps on each revision
+make twenty rows in `saved.csv`. The two load cases of the half lug
+share a saved file. An empty match entry marks an edited step whose
+checks concern transport, a changed volume and force balance.
+The command exits with an error on a failed check. Retain the output
+directory to inspect receipts and failures.
+
+For a subset, pass one or more names from `cases/` without the suffix.
+
+```sh
+python3 benchmarks/fem-reference-parts/saved_studies.py --cli /path/to/fieldcraft-cli \
+  docs/results/public-fem-replay/drawings.zip "$HOME/saved-iga-check-2" abaqus_lug
+```
+
+To dispatch a single embedded study and print the Solve reply, use
+
+```sh
+python3 benchmarks/fem-reference-parts/cli_study.py \
+  --cli /path/to/fieldcraft-cli --study /path/to/study.fc
+```
+
+Only `file.open` and `solve.run` are sent. The missing-sibling warning is
+expected in this isolated directory. The [command checks](../../docs/capabilities/fieldcraft-study-replay.md)
+verify the embedded drawing, the opened project and stale references.
+The single-study call checks transport and a positive IGA solve. The
+archive runner adds the case-specific checks below. Neither checks stress
+accuracy. The full Code_Aster recipe remains separately pinned.
+
+On Linux the same adapter works with a gallery that accepts a
+`--study` launcher. For the separate editable section gallery, first
+set `GALLERY` to the directory containing `verifier.py`.
+Use a FieldCraft binary built with `fieldcraft-engine/review-height-steps`
+for the four additional contact trials. The 15 standard studies require
+no such option.
+
+```sh
+export FIELDCRAFT_CLI=/path/to/fieldcraft-cli
+python3 "$GALLERY/verifier.py" --solve "$PWD/benchmarks/fem-reference-parts/cli_study.py"
+```
+
+## Replay with a test build of a candidate revision
 
 For a candidate revision, build the test tools and run the ten saved steps
 on the original and revised drawings in fresh directories. This is separate from the historical

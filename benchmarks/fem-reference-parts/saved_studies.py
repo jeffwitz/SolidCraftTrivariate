@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 from zipfile import ZipFile
 
+import cli_study
 from ledger import HERE, case_files, guard, read, sha
 from records import dump, study
 from summarise import index, write_csv
@@ -39,7 +40,11 @@ def comparison(case, result, baseline, volume, edited):
         force = data["applied_total"]
         reaction = [-x for x in data["reaction_total"]]
         if (
-            not math.isclose(data["volume"], volume, rel_tol=1e-6)
+            len(force) != 3
+            or len(reaction) != 3
+            or not all(math.isfinite(x) for x in (*force, *reaction))
+            or not 0 < volume < math.inf
+            or not math.isclose(data["volume"], volume, rel_tol=1e-6)
             or not (
                 0 < work < math.inf and 0 < travel < math.inf and data["unknowns"] > 0
             )
@@ -72,7 +77,7 @@ def comparison(case, result, baseline, volume, edited):
         )
 
 
-def dispatch(tool, case, files, dest, edited):
+def dispatch(tool, case, files, dest, edited, *, cli=False):
     stem = case["history"]
     prefix = ("edits/" if edited else "") + stem + "/"
     suffix = "-edited" if edited else ""
@@ -88,6 +93,13 @@ def dispatch(tool, case, files, dest, edited):
     with tempfile.TemporaryDirectory(dir=dest) as tmp:
         path = Path(tmp) / fc
         path.write_bytes(content)
+        if cli:
+            return dict(
+                volume=volume,
+                study=sha(path),
+                tool=sha(tool),
+                reply=cli_study.solve(tool, path),
+            )
         # Only the .fc is present. Neither JSON settings nor the drawing are passed to Solve.
         result = subprocess.run(
             [tool, "--study", fc],
@@ -118,6 +130,11 @@ def main():
     parser.add_argument("archive", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("cases", nargs="*")
+    parser.add_argument(
+        "--cli",
+        action="store_true",
+        help="use a paired fieldcraft-cli instead of fieldcraft_case",
+    )
     parser.add_argument("--reserve-gib", type=float, default=100)
     args = parser.parse_intermixed_args()
     args.out.mkdir(parents=True, exist_ok=False)
@@ -132,7 +149,9 @@ def main():
                 volumes = []
                 for edited in (False, True):
                     guard(args.out, args.reserve_gib)
-                    raw = dispatch(args.tool.resolve(), case, z, args.out, edited)
+                    raw = dispatch(
+                        args.tool.resolve(), case, z, args.out, edited, cli=args.cli
+                    )
                     dump(
                         args.out
                         / (path.stem + ("-edited" if edited else "") + ".json"),

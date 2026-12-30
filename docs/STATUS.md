@@ -1,5 +1,12 @@
 # Project status
 
+**30 December 2026 · Capability · Replay from the installed command line.**
+[Saved studies](capabilities/fieldcraft-study-replay.md) can run against
+a supplied FieldCraft executable. Keep the two-solver measurement pinned.
+The command checks opening, selection integrity and Solve on both CAD
+revisions. Edited shapes still require separate stress qualification.
+No geometry or solver defaults change. No owner decision is pending.
+
 **30 December 2026 · Capability · Review of sharp height transitions.**
 [SolidCraft contact review](capabilities/solidcraft-column-timeline.md#sharp-transitions-in-the-contact-review)
 can export restored height transitions, moved endpoints and isolated

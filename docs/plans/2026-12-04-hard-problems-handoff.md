@@ -1,5 +1,10 @@
 # General edge path: resumption guide
 
+30 December · Capability. [Replay the paired projects](../capabilities/fieldcraft-study-replay.md)
+with the CLI from the same build as the desktop. Preserve the editable
+document title on reopen and verify its embedded source separately.
+Keep convergence studies independent from these command checks.
+
 30 December · Capability. [Sharp transition handoff](../capabilities/solidcraft-column-timeline.md#sharp-transitions-in-the-contact-review)
 uses the actual drawing and a separate review package. Preserve strict
 behavior. No automatic reuse of adjusted geometry or local stress at

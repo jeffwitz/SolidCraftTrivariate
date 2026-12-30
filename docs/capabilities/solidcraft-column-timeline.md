@@ -377,3 +377,89 @@ byte-for-byte or as identical parsed JSON in the earlier benchmark.
 No implementation from the external prototype is linked. The cases
 with an angle closing to zero remain diagnostic. The replay lists those
 refusals separately and fails on any other refusal or an invalid result.
+
+## Closing angles at an exposed height step
+
+This is an offline geometry review. `audit_tangent_columns` operates on
+the solved SolidCraft timeline, with the column builder's normalization.
+It does not register a new route in SolidCraft or FieldCraft. No host
+face, follow-on finish or mechanical admissibility is inferred from this
+result. A true zero material angle along an *exterior* edge is still
+outside the contract.
+
+### Admitted data
+
+An incident segment and circular arc have parallel outward rays at an
+end of the arc, or rays within the relative angular neighbourhood used
+to propose a transition. The **same** arc, identified by source entity,
+span and clock interval, separates two columns with overlapping material
+and a change in exposed height. No fixture coordinates are used.
+The original contour must admit the ordinary ordered arrangement.
+A rounded-radius repair and an additional displaced crossing are excluded.
+The exact mode does not move a single authored endpoint. The sensitivity
+of the proposal to the internal layout is a reason for refusal, never
+a reason to reduce a certification threshold.
+
+### Trial and recovery
+
+1. Use a temporary pole `T = (7 P + E) / 8` on both sides of the
+   identified arc. Here `P` is the affine pole and `E` the endpoint
+   opposite the closing angle at `A`. Keep endpoints and weights. This
+   opens the trial sector. The fraction only chooses a proposal.
+2. Run the existing layout. Retain the source interval, each side's
+   height and each lifted boundary rectangle. Insert knots at the ends
+   of the exposed spans. If both height ends differ, include an interior
+   level in the shared interval.
+3. On the exposed section use the affine displacement
+   `det(E-A,X-A) / det(E-A,T-A) * (P-T)` on its controls in homogeneous
+   form. This fixes both endpoints and maps the trial pole back to the
+   original. It commutes with subdivision and elevation, including a
+   reversed carrier. Interior walls may move. Extend endpoint motion
+   along each separating straight chord in its common affine coordinate.
+   Require every exterior side control to match its assigned displacement
+   or to be fixed where no transition owns the exposure. Planar caps
+   keep their height and boundary.
+4. If the determinant check fails, a free planar cap can propose a new
+   interior mixed derivative. The first derivatives of a closing corner
+   are parallel. Project onto the line perpendicular to those derivatives.
+   The first two in-plane terms of the determinant bound that mixed
+   projection from both sides. Use their midpoint, with the actual
+   weights and first knot widths. This move affects no boundary curve.
+   Fixed or coupled controls and shared caps are excluded.
+5. Reject incompatible assignments, invalid storage, incomplete
+   coverage of the trace rectangles or orientation mismatch. After the
+   final motion, recheck every interface by exact rational identities
+   and every Bézier span by the determinant certificate. Only a strictly
+   positive span or the existing simple isolated vertex certificate is
+   eligible. Record each exception with its parent, knot domain and
+   coordinates. No zero rail, folded span or indeterminate sign passes.
+
+A derived whole-face view checks incidence without requiring the corner
+to admit a further edge finish. The view and the original sharp carrier
+now share the exact same propagation. The latter still checks sector
+quality. Neither incidence nor local determinant signs stand in for
+global injectivity. Integration of the net, the physical boundary and
+material comparison remain separate review steps. A successful export
+does not qualify a singular basis, stresses or quadrature for elasticity.
+
+### Reproduce a transition
+
+Build both examples and use the same Python environment as above.
+The independent oracle for this class uses 50 generated hollow hub and
+web geometries at three translated, turned and rescaled placements.
+It checks both material corners as exact control vertices, the two
+isolated exceptions and the volume from prisms and cylindrical sectors.
+Moving the disk axes to either side of the tangent position supplies
+six near misses. A refusal must leave the input unchanged and create
+no output.
+
+```sh
+cargo build --release --example audit_tangent_columns --example audit_column_faces
+export PYTHONPATH="$PWD/benchmarks/fem-reference-parts"
+python3 tests/regressions/plane_partition/tangent_generated.py \
+    target/release/examples/audit_tangent_columns
+# From the previous replay, use a fresh destination.
+target/release/examples/audit_tangent_columns \
+    "$CASES/lever_tangent_top_0/source.json" "$OUT"
+target/release/examples/audit_column_faces "$OUT/review.body.json"
+```

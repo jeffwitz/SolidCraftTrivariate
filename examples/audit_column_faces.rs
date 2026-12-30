@@ -2,10 +2,10 @@
 //! Usage: audit_column_faces body.json [cell_budget]
 //! The compact body stays untouched. This does not measure stress or certify
 //! global injectivity, and the corner indices are not FEM approximation nodes.
-use solidcraft_trivariate::{edge_layers::SharpView, json::parse, nurbs_body::WideNurbsBody};
+use solidcraft_trivariate::{edge_layers::FaceIncidence, json::parse, nurbs_body::WideNurbsBody};
 use std::collections::BTreeMap;
 
-fn audit(view: &SharpView) -> Result<usize, &'static str> {
+fn audit(view: &FaceIncidence) -> Result<usize, &'static str> {
     let mut faces = BTreeMap::<_, Vec<_>>::new();
     for cell in &view.cells {
         // Binary ijk convention. Outward cycles on the reference cube.
@@ -56,7 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let body = WideNurbsBody::from_json(&parse(&source)?)?;
     let report = body.validate_structure()?;
     body.validate_interface_orientation()?;
-    let view = SharpView::from_body(&body, limit)?;
+    let view = FaceIncidence::from_body(&body, limit)?;
     let pairs = audit(&view)?;
     println!(
         r#"{{"trace_cells":{},"cells":{},"vertices":{},"paired_faces":{},"exterior_faces":{}}}"#,

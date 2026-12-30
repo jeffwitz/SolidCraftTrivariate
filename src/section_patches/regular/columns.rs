@@ -152,7 +152,7 @@ pub fn material_cells(
     Ok((result, corrections))
 }
 
-pub use overlay::arrangement::ordered::Contact;
+pub use overlay::arrangement::ordered::{tangent_review, Contact, TangentReview};
 
 /// Place only active irrational vertices. No translation fallback.
 pub fn placed_cells(export: &Json) -> Result<(LayeredSection, Vec<Contact>)> {
@@ -294,6 +294,18 @@ fn assemble_columns<C: Coefficient + Copy>(
     ordered: bool,
     retry: bool,
 ) -> Result<LayeredSection<C>> {
+    assemble_recording(columns, shared, sources, align, ordered, retry, |_| Ok(()))
+}
+
+fn assemble_recording<C: Coefficient + Copy>(
+    columns: Vec<Column>,
+    shared: BTreeSet<String>,
+    sources: Sources,
+    align: bool,
+    ordered: bool,
+    retry: bool,
+    record: impl FnOnce(&join::Walls) -> Result<()>,
+) -> Result<LayeredSection<C>> {
     let expected = join::domains(&columns, &shared, ordered)?;
     let mut out = LayeredSection {
         body: TensorBody {
@@ -325,6 +337,7 @@ fn assemble_columns<C: Coefficient + Copy>(
             &mut out, &mut walls, &shared, &expected, &sources, i, column, align, retry,
         )?;
     }
+    record(&walls)?;
     out.shared_regions = join::connect(&mut out.body, walls, expected, ordered)?;
     let total = out.reports.iter().map(|r| r.after).sum();
     quality::verify(&out.body, total, &Q::one()).map_err(|e| format!("column assembly: {e:?}"))?;

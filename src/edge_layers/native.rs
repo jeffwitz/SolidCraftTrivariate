@@ -40,6 +40,72 @@ impl SharpView {
         body: &TensorBody<C>,
         spans: &Spans,
     ) -> std::result::Result<Self, String> {
+        let (geometry, m) = FaceIncidence::collect(body, spans)?;
+        let mut turns = Map::new();
+        for (&e, pair) in &m.boundary {
+            let [a, b] = [0, 1].map(|i| {
+                let f = pair[i];
+                let c = m.owners[&f][0];
+                (
+                    &spans[c].block,
+                    m.cycle[&f].map(|v| geometry.cells[c].iter().position(|&w| w == v).unwrap()),
+                )
+            });
+            let cycle = m.cycle[&pair[0]];
+            let i = rim(cycle).iter().position(|&x| x == e).unwrap();
+            let j = rim(m.cycle[&pair[1]]).iter().position(|&x| x == e).unwrap();
+            if cycle[i] != m.cycle[&pair[1]][(j + 1) % 4] {
+                return Err("inconsistent boundary orientation".into());
+            }
+            turns.insert(e, super::turn::classify(a, i, b, j)?);
+        }
+        Ok(Self {
+            cells: geometry.cells,
+            turns,
+            regions: geometry.regions,
+            points: geometry.points,
+        })
+    }
+    pub fn plan(&self, edges: &[Edge]) -> Result<Plan> {
+        plan(&self.cells, &self.turns, edges)
+    }
+}
+
+/// A whole-face view checks trace orientation and ownership without
+/// inferring dihedral angles. It cannot authorize a finishing operation.
+pub struct FaceIncidence {
+    pub cells: Vec<Cell>,
+    pub points: Vec<Point3>,
+    pub regions: Map<Face, usize>,
+}
+
+impl FaceIncidence {
+    pub fn from_body<C: Coefficient>(
+        body: &TensorBody<C>,
+        budget: usize,
+    ) -> std::result::Result<Self, String> {
+        match layer_cells(body, budget) {
+            Ok(spans) => Self::collect(body, &spans).map(|(geometry, _)| geometry),
+            Err(original) => {
+                let SharpView {
+                    cells,
+                    points,
+                    regions,
+                    ..
+                } = placement::local_view(body, budget, &original)?;
+                Ok(Self {
+                    cells,
+                    points,
+                    regions,
+                })
+            }
+        }
+    }
+
+    fn collect<C: Coefficient>(
+        body: &TensorBody<C>,
+        spans: &Spans,
+    ) -> std::result::Result<(Self, Complex), String> {
         let mut ids = Map::new();
         let mut points = vec![];
         let mut cells = Vec::new();
@@ -72,34 +138,14 @@ impl SharpView {
         }
         let m = Complex::build(&cells)?;
         let regions = owners(body, spans, &cells, &m)?;
-        let mut turns = Map::new();
-        for (&e, pair) in &m.boundary {
-            let [a, b] = [0, 1].map(|i| {
-                let f = pair[i];
-                let c = m.owners[&f][0];
-                (
-                    &spans[c].block,
-                    m.cycle[&f].map(|v| cells[c].iter().position(|&w| w == v).unwrap()),
-                )
-            });
-            let cycle = m.cycle[&pair[0]];
-            let i = rim(cycle).iter().position(|&x| x == e).unwrap();
-            let j = rim(m.cycle[&pair[1]]).iter().position(|&x| x == e).unwrap();
-            if cycle[i] != m.cycle[&pair[1]][(j + 1) % 4] {
-                return Err("inconsistent boundary orientation".into());
-            }
-            turns.insert(e, super::turn::classify(a, i, b, j)?);
-        }
-        Ok(Self {
-            cells,
-            turns,
-            regions,
-            points: vertices,
-        })
-    }
-
-    pub fn plan(&self, edges: &[Edge]) -> Result<Plan> {
-        plan(&self.cells, &self.turns, edges)
+        Ok((
+            Self {
+                cells,
+                regions,
+                points: vertices,
+            },
+            m,
+        ))
     }
 }
 

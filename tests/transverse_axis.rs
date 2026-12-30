@@ -161,3 +161,60 @@ fn regenerated_join_preserves_single_identity() {
         assert!(placed_cells_wide(&local, None).is_err());
     }
 }
+
+fn requested(source: &str, name: &str) -> String {
+    source.replacen(
+        r#""body_names":"#,
+        &format!(r#""requested_body_names":[{name}],"body_names":"#),
+        1,
+    )
+}
+
+#[test]
+fn active_stock_name_does_not_change_a_placed_cut() {
+    // Preserve every rational control and owner through rotation,
+    // rescaling and translation of a signed tool axis.
+    let mut seed = 0x96a6cf63_u64;
+    for i in 0..54 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let id = format!(r#""Part_{seed}""#);
+        let raw = variant(i % 3, 1 + (seed >> 33) as i32 % 7, if i % 2 == 0 {1} else {-1})
+            .replace(r#""Body1""#, &id)
+            .replacen(r#""commands":"#, r#""about":{"version":"0.63.0","design":"Plate","format":"solidcraft/90","replay":"test"},"commands":"#, 1);
+        let labelled = requested(&raw, &id);
+        assert_ne!(raw, labelled);
+        assert_eq!(build(&raw), build(&labelled));
+    }
+}
+
+#[test]
+fn a_named_stock_carries_its_bevel_and_rejects_an_aliased_output() {
+    use solidcraft_trivariate::section_patches::solidcraft_columns::Construction;
+    let raw = include_str!("regressions/edge_layers/beveled_boss.export.json");
+    let named = requested(raw, r#""Body1""#);
+    let load = |s: &str| {
+        let input = parse(s).unwrap();
+        let snapshot = input.clone();
+        let result = Construction::plan(&input)
+            .map_err(str::to_string)
+            .and_then(|op| op.build());
+        assert_eq!(snapshot, input);
+        result
+    };
+    assert_ne!(named, raw);
+    assert_eq!(load(raw).unwrap(), load(&named).unwrap());
+    for stale in [
+        requested(raw, r#""Sibling""#),
+        requested(raw, r#""Body1","Sibling""#),
+        named.replace("0.63.0", "0.52.0"),
+        named.replace("solidcraft/90", "solidcraft/75"),
+        named.replace("Body1", " "),
+        named.replace(
+            r#""operation": "join""#,
+            r#""operation":"join","requested_body_names":["Body1"],"body_names":["Body1"]"#,
+        ),
+    ] {
+        assert_ne!(stale, named);
+        assert!(load(&stale).is_err());
+    }
+}

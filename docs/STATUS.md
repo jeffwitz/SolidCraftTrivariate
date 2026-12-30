@@ -1,5 +1,20 @@
 # Project status
 
+**30 December 2026 · Capability · Explicit stock names.**
+[Name validation](capabilities/solidcraft-column-timeline.md#requested-and-resolved-stock-names)
+accepts a redundant stock name from SolidCraft 0.63 after checking it
+against the evaluated output. It does not infer a body from geometry.
+The same timeline reaches the finish layer operator as with an implicit
+stock name. Named and unnamed inputs share the existing analysis gates.
+[Kernel 392](https://github.com/jeffwitz/SolidCraftTrivariate/pull/392)
+and [FieldCraft 10](https://github.com/jeffwitz/fieldcraft/pull/10)
+merged at `ea54329da` and `a6dfdec9` after
+[T2](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52768752591),
+57 layer tests, two metric tests and the nine targeted pressure solves.
+The paired checks cover named regions and force balance. The accuracy of
+local stress in a concave fillet remains an independent question.
+No owner decision is pending.
+
 **30 December 2026 · Capability · Selecting the bevel itself.**
 [Bounded offsets](capabilities/edge-layers.md#finishes-supported-by-a-previous-bevel)
 extend the exact terminal treatment merged in [391](https://github.com/jeffwitz/SolidCraftTrivariate/pull/391)
@@ -719,7 +734,7 @@ stress remain open. No owner decision is needed for this isolated work.
 | Material | [Regular sections and concave disk spans](capabilities/regular-sections.md), [native parents and checked coefficient widths](capabilities/native-nurbs-volumes.md) | Explicit wide construction covers regular column charts, assembled incidence, JSON and split-edge STEP. Host storage remains i64. No internal cut becomes a design wall. |
 | Section intake | [Partial removal containment](capabilities/partial-removal-containment.md) before planning and restore | Reject unsupported stock intersections. No new Boolean construction. |
 | Ordered cells | [History, arrangement and assembly](capabilities/material-cells.md) | Explicit `--cells`, `--cells-relative` and `--placed` (relative contacts, source continuity, hidden events, planar retries). General spline and plugin routes unchanged. |
-| SolidCraft columns | [History translator](capabilities/solidcraft-column-timeline.md) with named upright and floor edits, and separated Cartesian tool frames on native export | Intersecting cutters refused. Require independent host verification. |
+| SolidCraft columns | [History translator](capabilities/solidcraft-column-timeline.md) with verified initial names and upright and floor edits, and separated Cartesian tool frames on native export | Intersecting cutters refused. Require independent host verification. |
 | Lot 2 | [Overlay and curved separation](capabilities/planar-overlay.md), [two corners](capabilities/two-corner-columns.md), [separators](capabilities/column-separators.md), [cavity supports](capabilities/cavity-supports.md), [oblique gaps](capabilities/projected-hole-gaps.md), [smooth rims](capabilities/smooth-stock-collar.md) and [bounded curved and straight tools](capabilities/bounded-events.md) | Opt-in only. Keep exact and displaced bodies separate. |
 | Column heights | [Local closure](capabilities/column-height-closure.md) for affine extrusions | Offline. No global field qualification. |
 | Column weights | [Fixed clocks](capabilities/column-weights.md) and [explicit normalization](capabilities/column-clocks.md) | Internal weights only. Cross-column analysis admission remains open. |

@@ -493,7 +493,7 @@ struct Timeline<'a> {
     ordered: Option<Vec<Feature>>,
 }
 impl<'a> Timeline<'a> {
-    fn add(&mut self, c: &'a Json) -> Result<()> {
+    fn add(&mut self, c: &'a Json, script: &Json) -> Result<()> {
         if c.field("command")?.text()? != "timeline.add" {
             return Err("unsupported command");
         }
@@ -524,7 +524,19 @@ impl<'a> Timeline<'a> {
             return Ok(());
         }
         let id = format!("feature-{key}");
-        let (curves, lo, hi, selected) = profile(f, &id, &self.sketches)?;
+        // A named initial stock may repeat the resolved identity in
+        // a timeline exported by the host. Share the strict bridge
+        // reader, including its release and name equality checks.
+        if let Ok(names) = f.field("requested_body_names") {
+            crate::solidcraft_bridge::validate_history_metadata(script)?;
+            if f.field("operation")?.text()? != "new_body"
+                || !matches!(names.items()?,[name] if !name.text()?.trim().is_empty())
+            {
+                return Err("expected one unambiguous initial stock name");
+            }
+        }
+        let source = crate::solidcraft_bridge::extrusion_fields(script, f)?;
+        let (curves, lo, hi, selected) = profile(&source, &id, &self.sketches)?;
         if let Some(history) = self.ordered.as_mut() {
             let add = match (history.is_empty(), f.field("operation")?.text()?) {
                 (true, "new_body") | (false, "join") => true,
@@ -621,7 +633,7 @@ fn read(input: &Json, ordered: bool) -> std::result::Result<Timeline<'_>, String
         ..Timeline::default()
     };
     for (i, c) in commands.iter().enumerate() {
-        if let Err(e) = timeline.add(c) {
+        if let Err(e) = timeline.add(c, script) {
             let label = c
                 .field("params")
                 .and_then(|p| p.field("feature"))

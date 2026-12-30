@@ -617,6 +617,18 @@ control hull constitute evidence of material. The evaluated rational
 point must be inside the requested physical envelope. A miss remains
 unknown. This is a numerical inverse, with no global convergence claim.
 
+When those searches miss, solve the linearized least-squares problem
+on the closed parameter box. In a skewed cell, clamping an unconstrained
+step component by component can leave a large tangential mismatch.
+Try the free optimum if feasible. Otherwise test each face's feasible
+orthogonal projection in physical space. For each of its boundary
+segments use the best one-dimensional coordinate, including both ends
+by clamping. The minimum on the linearized image is attained on one
+of those strata. Accept a trial only after evaluating the actual map
+with positive determinant and checking its physical residual. The
+original envelope still applies. No bound on a display chord is used
+for a probe, a support decision, a load, or a CAD certificate.
+
 Each inverse evaluation uses the active knot window of the existing
 basis recursion. For degree p the window has 2p+2 knots and returns the
 p+1 active values and derivatives. It agrees with the full recursion at
@@ -640,3 +652,12 @@ void just beyond the allowed reach. The hydrostatic vertex test checks
 the actual displacement at each zero and the stress in nearby material.
 These checks exercise evaluation of an existing body. They do not
 establish geometry or analysis admission for any additional map class.
+
+A second regression checks chord points just inside the void at a
+cylindrical bore and the rounded transition of a blind cavity.
+For each of 50 seeded poses per input, use an analytical radius to
+compute the distance to the material. Probe once just beyond that
+distance and once just below it, and verify the actual accepted
+position by rational evaluation. Surface display is allowed to find
+a point within its chord envelope. A query in the same void with
+insufficient reach must return no reading.

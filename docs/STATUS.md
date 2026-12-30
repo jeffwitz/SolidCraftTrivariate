@@ -1,5 +1,18 @@
 # Project status
 
+**30 December 2026 · Capability · Successive finishes.**
+The [kernel grading change](https://github.com/jeffwitz/SolidCraftTrivariate/pull/388)
+merged at `287170a39` after [T2](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52742746677),
+59 solver library tests and 11 integration tests. A direct load on the
+finished step and rib changed the grids and preserved the resultants.
+This does not certify local stress or reproduce the reviewer's stiffness gap.
+Track the command warning in [FieldCraft 7](https://github.com/jeffwitz/fieldcraft/pull/7).
+
+[Oblique end supports](blockers/2026-12-30-oblique-end-supports.md)
+remain refused. Both experimental end treatments failed geometric
+checks. No experimental normal or modified contact is in production.
+The next task is material removal by layers. No owner action is needed.
+
 **30 December 2026 · Capability · Native edge grading.**
 [Full T3 and paired T4](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/52715697347)
 passed on kernel `836792f5` and FieldCraft `35e32b29`. With owner approval,
@@ -34,8 +47,6 @@ review still reports refusals of successive finishes with non-rational
 support normals, ineffective reentrant-edge grading on finished solids,
 and combination cuts with crossing tools.
 
-Next after grading, address bounded normals for successive finishes,
-then a shared layer construction for removal.
 Review operator retirement only after checking replacement coverage.
 No additional result viewer work, deletion or merge is authorised here.
 

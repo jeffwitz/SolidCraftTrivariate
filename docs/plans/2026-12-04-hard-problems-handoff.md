@@ -1,5 +1,11 @@
 # General edge path: resumption guide
 
+30 December · Capability. [Bounded profile review](../capabilities/solidcraft-column-timeline.md#whole-drawing-replay).
+Keep the signed volume difference, the recorded endpoint motions and
+the upper bound on the swept operand separate. Retain the failed direct
+subtractions beside the second CAD replay. On a shared transition
+use the physical height and the complete endpoint neighbourhood.
+
 30 December · Capability. [Height transitions](../capabilities/solidcraft-column-timeline.md#closing-angles-at-an-exposed-height-step).
 Use the same owner record for the two copies of a moved internal arc.
 The whole-face check does not authorize an extra finish at a singular

@@ -1,5 +1,14 @@
 # Project status
 
+**30 December 2026 · Capability · Rounded tangent endpoints.**
+[Offline profile review](capabilities/solidcraft-column-timeline.md#bounded-endpoints-of-tangent-segments)
+shares a verified endpoint across incident columns and evaluates the step
+motion at the physical height of every knot. The combined replay retains
+ordinary refusals, limits endpoint movements locally, checks exposed faces
+and records both STEP comparisons. This does not change the default CAD
+or solver path. Direct Boolean subtraction can still be inconclusive on
+nearly coincident trimmed surfaces. No earlier layout operator was removed.
+
 **30 December 2026 · Capability · Height transition review.**
 [Recover an exposed circular wall](capabilities/solidcraft-column-timeline.md#closing-angles-at-an-exposed-height-step)
 when its internal continuation would close a planar sector. The offline

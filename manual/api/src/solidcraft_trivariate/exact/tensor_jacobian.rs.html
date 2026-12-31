@@ -256,7 +256,7 @@
 <a href=#253 id=253 data-nosnippet>253</a>
 <a href=#254 id=254 data-nosnippet>254</a><span class="doccomment">/// Sparse monomial coefficients of the homogeneous components and their
 <a href=#255 id=255 data-nosnippet>255</a>/// three first derivatives. The caller has already checked the net shape.
-<a href=#256 id=256 data-nosnippet>256</a></span><span class="kw">fn </span>integer_jet&lt;C: Copy&gt;(
+<a href=#256 id=256 data-nosnippet>256</a></span><span class="kw">fn </span>integer_jet&lt;C: Clone&gt;(
 <a href=#257 id=257 data-nosnippet>257</a>    degrees: [usize; <span class="number">3</span>],
 <a href=#258 id=258 data-nosnippet>258</a>    controls: <span class="kw-2">&amp;</span>[[C; <span class="number">4</span>]],
 <a href=#259 id=259 data-nosnippet>259</a>    to_integer: <span class="kw">impl </span>Fn(C) -&gt; BigInt,
@@ -265,7 +265,7 @@
 <a href=#262 id=262 data-nosnippet>262</a>    std::array::from_fn(|component| {
 <a href=#263 id=263 data-nosnippet>263</a>        <span class="kw">let </span><span class="kw-2">mut </span>values = Vec::with_capacity(controls.len());
 <a href=#264 id=264 data-nosnippet>264</a>        for_each_index(degrees, |[i, j, k]| {
-<a href=#265 id=265 data-nosnippet>265</a>            <span class="kw">let </span>v = to_integer(controls[values.len()][component]);
+<a href=#265 id=265 data-nosnippet>265</a>            <span class="kw">let </span>v = to_integer(controls[values.len()][component].clone());
 <a href=#266 id=266 data-nosnippet>266</a>            values.push(<span class="kw-2">&amp;</span>weights[<span class="number">0</span>][i] * <span class="kw-2">&amp;</span>weights[<span class="number">1</span>][j] * <span class="kw-2">&amp;</span>weights[<span class="number">2</span>][k] * v);
 <a href=#267 id=267 data-nosnippet>267</a>        });
 <a href=#268 id=268 data-nosnippet>268</a>        change_basis(<span class="kw-2">&amp;mut </span>values, degrees, <span class="bool-val">false</span>);

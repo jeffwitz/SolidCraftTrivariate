@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["RoundedPlanarSectionError"],"fn":["certify_rounded_planar_section"],"struct":["RoundedPlanarBlock","RoundedPlanarSectionCertificate"],"type":["HomogeneousPlanarControl"]};

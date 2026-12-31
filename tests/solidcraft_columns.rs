@@ -103,3 +103,6 @@ mod radii;
 
 #[path = "solidcraft_columns/tangencies.rs"]
 mod tangencies;
+
+#[path = "solidcraft_columns/contact_spans.rs"]
+mod contact_spans;

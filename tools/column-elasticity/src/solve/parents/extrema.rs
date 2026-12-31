@@ -277,7 +277,7 @@ impl Search {
 }
 
 impl Field {
-    /// Evaluate only the value. At a declared isolated map zero the
+    /// Evaluate only the value. At a declared map zero the
     /// displacement is continuous but the stress has no point value.
     pub fn position_and_displacement(
         &self,

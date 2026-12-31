@@ -20,7 +20,7 @@ Positive pressure acts inward. Rectangular portions of a parent face may
 be selected separately. The single-pressure entry point remains available.
 
 Refuse invalid inputs, unrestrained connected components, embedded edges,
-unproved regularity outside the certified vertices, collapsed numerical knots, exhausted grid
+unproved regularity outside the certified vertices and exterior rails, collapsed numerical knots, exhausted grid
 or matrix budgets, nonpositive sampled determinants, failed factorization,
 poor residual or failed equilibrium. The shared closed-span Bernstein
 certificate promotes signed 128-bit extracted controls to arbitrary precision.
@@ -214,8 +214,9 @@ This is a regression window, not a bound on the exact solution.
 
 Use the strict closed Bernstein test first. An exception requires a single
 zero corner on that extracted span, strict positivity everywhere else and
-positive adjacent coefficients on all three inward edges. A line of zeros,
-a vanishing first derivative or an inconclusive test refuses the solve.
+positive adjacent coefficients on all three inward edges. A line of zeros requires the
+separate extrusion test below. A vanishing first derivative or an
+inconclusive test on a candidate isolated point refuses this profile.
 Retain the exact parent coordinates and one-sided domain. Boundary witnesses
 evaluate positions and cofactors without dividing by the determinant.
 
@@ -710,3 +711,98 @@ distance and once just below it, and verify the actual accepted
 position by rational evaluation. Surface display is allowed to find
 a point within its chord envelope. A query in the same void with
 insufficient reach must return no reading.
+
+## Simple exterior tangent rails
+
+This analysis profile starts with a geometrically valid, oriented native
+body with verified material coverage and interface incidence. It does
+not infer either coverage or injectivity from a local determinant. No
+angle tolerance is applied to an unproved chart. The existing strict
+and isolated-vertex queries still refuse the new zero set.
+
+### Exact certificate on each closed span
+
+A candidate is an orthogonal extrusion of positive thickness. Require
+positive weights, degree one along the sweep and equal weights for each
+axial pair. Every affine control in the second layer must be a common
+translation of the corresponding control in the first layer, perpendicular
+to its plane. Both transverse degrees are at least two. The two boundary
+jets in the section are nonzero and point into the same ray. Verify the
+complete rational line or circle identity for each incident curve. At
+least one must be circular. An unsupported curve, a skew extrusion or a
+rail touching a neighbouring parent has no admission under this rule.
+
+In inward span coordinates \(u,v\) and axial coordinate \(w\), the exact
+homogeneous determinant numerator \(N\) has only zero coefficients at
+transverse index \((0,0)\), for every axial index. Every other coefficient
+must be strictly positive. Positive binomial factors do not affect the
+sign test. Let \(m\) be the smallest positive coefficient after conversion
+to ordinary Bernstein coefficients. For transverse numerator degrees
+\(p,q\ge1\), positivity and partition of unity give
+
+\[
+ N\ \ge\ m[1-(1-u)^p(1-v)^q]\ \ge\ m(u+v)/2.
+\]
+
+An upper bound of the same order follows from bounded first derivatives
+and the exact zero. The denominator \(W^4\) is bounded above and separated
+from zero by positive controls. Thus the closed span contains exactly
+one simple zero rail. The two fixed coordinates must be parent ends.
+Several extracted spans can represent successive intervals of that rail.
+If a zero extends across a face, even a successful interior quadrature
+cannot supply this certificate.
+
+### Native basis and integration
+
+The analysis uses at least cubic rational functions, with a denominator
+bounded away from zero and bounded piecewise parametric derivatives. On
+a fixed span the cofactors of the physical derivative are bounded. Each
+term of the pulled-back linear elasticity form is therefore bounded in
+absolute value by a chart-dependent constant times \(1/(u+v)\). The
+integral of that majorant on the unit square is \(2\log 2\). Finite
+linear combinations obtained by trace elimination preserve this property.
+No uniform conditioning, convergence rate or bounded stress follows.
+
+Use the actual refined knot intervals. Split the transverse square into
+two triangles, mapping them by \((r,rs)\) and \((rs,r)\), leaving the
+axial interval unchanged. The factor \(r\) in the measure cancels the
+first-order denominator in the stiffness integrand. After factoring out
+\(r\) analytically, the remaining denominator has a positive lower bound
+up to the closed radial edge. Gauss nodes are interior. On a
+parent containing a rail, the rule uses twice the requested order
+within the supported range, with a minimum of 16. The ordinary floor
+for degree and the minimum order 10 on immediate neighbours still
+apply. A trial at order 12 on a two-contact cutout failed the
+near-contact stress check for a quadratic displacement. This higher
+floor prevents that failure in the regression suite. It provides no
+uniform error guarantee for other aspect ratios or loads.
+Body and surface load integrals have no inverse determinant
+singularity. Sampled inversion or lack of equilibrium still fails.
+
+Keep a displacement at each rail address. Refuse stress on the entire
+declared segment, including both ends. Cartesian probes also check the
+exact endpoint images with a floating point conversion allowance, bounded
+by the requested reach. No physical neighbourhood is suppressed.
+
+These checks are local to the stated class. [Takacs and Jüttler, Theorem
+5.4](https://www.ag.jku.at/pubs/2011tj.pdf) discusses tensor extension.
+Their [subsequent paper](https://www.ag.jku.at/pubs/2012tj.pdf) explicitly
+distinguishes zero-angle fillets. [Takacs, Example 4.4](https://webapp.tudelft.nl/proceedings/ect2012/pdf/takacs.pdf)
+examines the role of the interior poles on a circular fillet. The
+coefficient and integration proof above is specific to this profile.
+
+### Reproduction
+
+The generator varies length, radius, thickness, origin, scale and both
+physical and parameter axes on 50 inputs. Negative cases include a zero
+side, a higher-order zero, an inversion, a noncircular arc and a skew
+sweep. An independent circular cutout supplies an exact volume and a
+quadratic displacement under pressure and volume force. Check all six
+stress components from three directions at finite distances, both
+physical and parametric queries on the rail, and order sensitivity on a
+transverse load at fixed degrees of freedom.
+
+```sh
+cargo test --locked --release --test solidcraft_columns contact_spans
+cargo test --locked --release --manifest-path tools/column-elasticity/Cargo.toml --lib parents::
+```

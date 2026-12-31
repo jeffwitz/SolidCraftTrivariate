@@ -29,6 +29,7 @@ pub struct Geometry {
     pub boundary: Vec<Vector>,
     cells: Vec<Cell>,
     isolated: Vec<(usize, Vector, Vector)>,
+    rails: Vec<singular::Segment>,
     knots: Vec<[Vec<f64>; 3]>,
 }
 
@@ -36,7 +37,7 @@ impl Geometry {
     pub fn new(body: &WideNurbsBody, order: usize) -> Result<Self> {
         body.validate_structure()?;
         body.validate_interface_orientation()?;
-        let (orders, vertices) = integration_rules(body, order)?;
+        let (orders, contacts) = integration_rules(body, order)?;
         let mut g = Self {
             volume: 0.,
             faces: body
@@ -47,10 +48,31 @@ impl Geometry {
             boundary: vec![],
             cells: vec![],
             isolated: vec![],
+            rails: vec![],
             knots: vec![],
         };
         for (parent, p) in body.parents.iter().enumerate() {
-            for z in vertices.iter().filter(|v| v.parent == p.id) {
+            for line in contacts.rails.iter().filter(|v| v.parent == p.id) {
+                let [a, b] = line.ends.map(|x| {
+                    p.evaluate(x)
+                        .map(|p| p.point.map(|v| real(&v)))
+                        .map_err(|e| format!("rail end: {e:?}"))
+                });
+                let image = [a?, b?];
+                let extent = std::array::from_fn(|i| {
+                    p.controls
+                        .iter()
+                        .map(|h| (h[i] as f64 / h[3] as f64 - image[0][i]).abs())
+                        .fold(0., f64::max)
+                });
+                g.rails.push(singular::Segment {
+                    parent,
+                    ends: singular::numeric(line),
+                    image,
+                    extent,
+                });
+            }
+            for z in contacts.vertices.iter().filter(|v| v.parent == p.id) {
                 let x = p
                     .evaluate(z.point)
                     .map_err(|e| format!("isolated vertex: {e:?}"))?

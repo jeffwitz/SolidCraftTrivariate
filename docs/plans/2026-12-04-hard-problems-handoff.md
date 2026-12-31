@@ -1,5 +1,10 @@
 # General edge path: resumption guide
 
+**31 December 2026 · Capability.** The new contact-span query and
+native solve qualify simple exterior tangent rails. Preserve the existing
+strict geometry and isolated vertex queries. Continue with the verified
+sketch tangencies and explicit host probe exclusions.
+
 31 December · Capability. [Use a temporary section](../capabilities/solidcraft-column-timeline.md#temporary-walls-and-restored-spans)
 only on carriers of a verified change in height. Preserve the final
 shell and Jacobian checks. Keep the two-radius area oracle.

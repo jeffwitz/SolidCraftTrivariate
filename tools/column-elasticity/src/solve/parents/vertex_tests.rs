@@ -132,7 +132,9 @@ fn vertex_integration_is_local_and_pose_independent() -> Result<()> {
             }
         }
         let requested = 8 + trial % 5;
-        let (orders, corners) = integration_rules(&b, requested)?;
+        let (orders, contacts) = integration_rules(&b, requested)?;
+        assert!(contacts.rails.is_empty());
+        let corners = contacts.vertices;
         assert_eq!(corners.len(), 2);
         let ids: BTreeSet<_> = corners.iter().map(|z| &z.parent).collect();
         let mut observed = BTreeSet::new();

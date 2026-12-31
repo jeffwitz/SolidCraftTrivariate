@@ -33,3 +33,19 @@ unchanged occupancy and a single total error bound. An alternative
 is a wider persistent representation. That would need an owner
 decision on storage, readers and host compatibility. No format
 change or additional movement budget is requested for this lot.
+
+## Detect this failure before selecting interior patches
+
+For a fixed proposed placement, reduce the forced homogeneous row
+at each transverse turn of a surviving prism rim in both storage
+frames. The [screen](../capabilities/solidcraft-column-timeline.md#mandatory-turns-before-layout)
+can identify the two flanks in the history above without laying out
+the surrounding columns. This also applies when closing the loop
+changes the homogeneous gauge and raises one of the straight sides
+to degree two. A near-flat curve does not count as a straight side.
+
+A refusal here concerns the proposed rim only. In particular the
+unrotated version of the original bent link can have a smaller
+primitive point, while complete nets still exceed the budget in
+attempted layouts. The point check cannot decide that case. The
+storage issue remains open and no input or current study is replaced.

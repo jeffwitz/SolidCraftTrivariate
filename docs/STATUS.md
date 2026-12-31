@@ -1,5 +1,14 @@
 # Project status
 
+**31 December 2026 · Capability · Mandatory turns in tangent layouts.**
+The [placement check](capabilities/solidcraft-column-timeline.md#mandatory-turns-before-layout)
+now identifies a transverse vertex which by itself cannot fit the
+section or world frame. This includes a straight closing side with
+an additional weight factor. A rejection names its two source curves
+and preserves the other proposals. The [crossing web](blockers/2026-12-31-crossing-tangent-webs.md)
+remains open. No change in precision or owner decision is needed for
+this diagnostic.
+
 **31 December 2026 · Capability · Material source of a sketch guide.**
 The [guide record](capabilities/solidcraft-column-timeline.md#material-ownership-of-a-sketch-guide)
 now pairs the finite line with the operation that built the selected

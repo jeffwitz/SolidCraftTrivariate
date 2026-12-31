@@ -14,6 +14,7 @@ use crate::{
     },
 };
 mod anchor;
+mod capacity;
 mod contact;
 mod curvature;
 mod foot;
@@ -347,6 +348,7 @@ fn restore_columns(
     edits: &mut station::Edits,
     mut provisional: Option<&mut quality::Attempts>,
 ) -> Result<(WideNurbsBody, ContactSpans)> {
+    capacity::screen(&columns, frame)?;
     let keys = edits.keys().cloned().collect::<BTreeSet<_>>();
     let tracked = edits
         .iter()

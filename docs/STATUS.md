@@ -1,5 +1,12 @@
 # Project status
 
+**31 December 2026 · Capability · Cost of mixed sketch contacts.**
+[Directed side clocks](capabilities/solidcraft-column-timeline.md#directed-side-clocks-during-layout)
+are local to one regular section face. Exact corner signs remove
+impossible choices and factored Coons rows reuse rational work.
+The ordinary and strict plugin tests now include a rounded boundary
+meeting an independent cut. No owner decision is pending.
+
 **31 December 2026 · Capability · Interior sketch contact at a height step.**
 A [covered boundary](capabilities/solidcraft-column-timeline.md#interior-tangent-on-a-covered-boundary)
 can keep both tangent circuits at one shared station. The disk must

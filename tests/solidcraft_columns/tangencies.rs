@@ -313,8 +313,11 @@ fn an_interior_guide_preserves_both_sides_of_the_height_step() {
     let s = contour(&mut draw);
     *field(&mut items(field(s, "curves"))[0], "r") = Json::Number("7".into());
     let saved = draw.clone();
-    assert!(Construction::plan(&draw)
-        .and_then(|p| p.review_geometry())
-        .is_err());
+    let reason = Construction::plan(&draw)
+        .unwrap()
+        .review_geometry()
+        .err()
+        .expect("stale interior tangent guide");
+    assert!(reason.contains("declared tangency disagrees"), "{reason}");
     assert_eq!(draw, saved);
 }

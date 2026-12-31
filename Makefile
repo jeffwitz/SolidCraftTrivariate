@@ -84,6 +84,7 @@ check-fast: check-dev
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-fast-rust-subset -- python3 scripts/run_test_subset.py --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest tests/validation/fast-rust.json
 
 check-integration: check-fast check-fem-reference-parts
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-sketch-contacts -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test solidcraft_columns tangencies::
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-tool-intake -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test tool_intake --test spatial_tools public_
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-vertical-edge-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations vertical_edge_operation_sweep_t2 -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-edge-generality-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test edge_generality_sweep edge_generality_sweep_t2 -- --exact

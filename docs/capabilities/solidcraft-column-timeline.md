@@ -1115,3 +1115,9 @@ cargo build --profile iter --example replay_native_history
 python3 tests/regressions/plane_partition/covered.py target/iter/examples/replay_native_history
 python3 tests/regressions/plane_partition/covered.py target/iter/examples/replay_native_history --guides
 ```
+
+The T2 integration target runs the dedicated `solidcraft_columns`
+tangency tests. This includes the negative case where an edited
+construction radius contradicts the saved contact on a finite line.
+The diagnostic must identify the disagreement and leave the input
+untouched.

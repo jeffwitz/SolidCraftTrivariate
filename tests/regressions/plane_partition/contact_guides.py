@@ -1,5 +1,7 @@
 """Replay authored tangent webs in the native reader and the installed host sandbox."""
 
+from fractions import Fraction
+from math import degrees, atan2
 import json
 from pathlib import Path
 import shutil
@@ -26,7 +28,13 @@ def profiles():
         for key in ("equal_window", "eye_window"):
             exact = angle == 0 and key == "equal_window"
             yield f"{key}_{angle}", oriented(model(key), angle), exact, 8
-    yield "covered", guided(read(DRAWING)), True, 8
+    for angle in (0, degrees(atan2(3, 4)), 17):
+        yield (
+            f"covered_{round(angle)}",
+            transform(guided(read(DRAWING)), angle),
+            angle != 17,
+            8,
+        )
 
 
 def bounded_cut(binary, folder, tests, key):
@@ -64,7 +72,11 @@ def exercise(binary, wasm, folder):
         export(key, target, source_model)
         source = target / "source.json"
         replay = target / "native"
-        subprocess.run([binary, source, replay], check=True)
+        reply = subprocess.run(
+            [binary, source, replay], check=True, text=True, stdout=subprocess.PIPE
+        )
+        print(reply.stdout, end="", flush=True)
+        bound = reply.stdout.strip().split("\t")[-1]
         proof = read(replay / "sketch-contacts.json")
         declared = sketch_contacts(source)
         guides = [g for g in proof if "line" in g]
@@ -79,9 +91,15 @@ def exercise(binary, wasm, folder):
         case = read(PLUGIN / "tests/snapshot-timeline.json")
         case.update(design=name, params={})
         moved = len((replay / "changes.tsv").read_text().splitlines()) - 1
-        assert moved == (
-            0 if exact and not key.startswith("link2rational") else len(guides)
-        )
+        radial = key == "covered_17"
+        if radial:
+            assert len(guides) == 1 and 0 < Fraction(
+                guides[0]["radius_bound_mm"]
+            ) <= Fraction(bound)
+        else:
+            assert all("radius_bound_mm" not in g for g in guides)
+        stationary = radial or (exact and not key.startswith("link2rational"))
+        assert moved == (0 if stationary else len(guides))
         records = [
             "timeline.json",
             "transition.body.json",
@@ -95,7 +113,8 @@ def exercise(binary, wasm, folder):
             host_verified=False,
             cad_operand_updated=False,
             construction="column_transition",
-            map_regularity="isolated_simple_vertices" if exact else "strict",
+            map_regularity="isolated_simple_vertices" if exact or radial else "strict",
+            profile_bound_mm=None if bound == "-" else bound,
             displaced_contacts=moved,
             sketch_contacts=proof,
         )

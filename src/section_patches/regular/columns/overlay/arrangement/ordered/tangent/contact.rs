@@ -30,11 +30,15 @@ pub(super) fn shift(path: &mut Loop, center: &P) -> Result<()> {
     )
 }
 
-fn turn(path: &mut Loop, center: &P, c: &Q, s: &Q) -> Result<()> {
-    let original = disk(path).ok_or("incomplete circular profile")?;
-    if &original.0 != center || c * c + s * s != Q::one() {
+pub(super) fn turn(path: &mut Loop, center: &P, c: &Q, s: &Q) -> Result<()> {
+    let (observed, r2) = disk(path).ok_or("incomplete circular profile")?;
+    if &observed != center || c * c + s * s != Q::one() {
         return Err("invalid circular phase".into());
     }
+    similarity(path, center, c, s, r2)
+}
+
+pub(super) fn similarity(path: &mut Loop, center: &P, c: &Q, s: &Q, r2: Q) -> Result<()> {
     for arc in &mut path.spans {
         for h in &mut arc.controls {
             let u = &h[0] - &center[0] * &h[2];
@@ -43,7 +47,7 @@ fn turn(path: &mut Loop, center: &P, c: &Q, s: &Q) -> Result<()> {
             h[1] = &center[1] * &h[2] + s * &u + c * &v;
         }
     }
-    if disk(path) != Some(original) {
+    if disk(path) != Some((center.clone(), r2)) {
         return Err("phase changed circular support".into());
     }
     Ok(())

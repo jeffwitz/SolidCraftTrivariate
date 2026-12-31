@@ -69,13 +69,23 @@ pub(super) struct Guides {
 }
 
 pub(super) struct Interior {
+    pub(super) disk: usize,
+    pub(super) center: P,
+    pub(super) radius: Q,
+    pub(super) local2: Q,
     pub(super) at: P,
     pub(super) line: String,
     pub(super) guide: String,
     pub(super) arcs: BTreeSet<String>,
 }
 
-fn interior(s: &Span, circle: &Loop, hint: &Tangency) -> Option<Interior> {
+impl Interior {
+    pub(super) fn exact(&self) -> bool {
+        norm(&foot::radial(self)) == self.radius.pow(2)
+    }
+}
+
+fn interior(s: &Span, disk: usize, circle: &Loop, hint: &Tangency) -> Option<Interior> {
     let [a, b] = ends(s);
     let direction = planar::sub(&b, &a);
     let length2 = norm(&direction);
@@ -87,10 +97,16 @@ fn interior(s: &Span, circle: &Loop, hint: &Tangency) -> Option<Interior> {
         return None;
     }
     let at = planar::lerp(&a, &b, &t);
-    if norm(&planar::sub(&hint.center, &at)) != hint.radius.pow(2) {
-        return None;
-    }
+    let local2 = hint
+        .radius
+        .pow(2)
+        .min(norm(&planar::sub(&a, &at)))
+        .min(norm(&planar::sub(&b, &at)));
     Some(Interior {
+        disk,
+        center: hint.center.clone(),
+        radius: hint.radius.clone(),
+        local2,
         at,
         line: hint.line.clone(),
         guide: hint.guide.clone(),
@@ -138,16 +154,23 @@ pub(super) fn collect(loops: &[Loop], ids: &[usize], history: &[Feature]) -> Res
             if candidates.next().is_some() {
                 return Err("multiple active disks match the tangent guide".into());
             }
-            if let Some(t) = interior(&l.spans[k], &loops[*index], hint) {
-                targets.interior.push(t);
+            let inside = interior(&l.spans[k], *index, &loops[*index], hint);
+            if inside.as_ref().is_some_and(Interior::exact) {
+                targets.interior.extend(inside);
                 continue;
             }
+            // Projection of a rounded endpoint can fall just inside
+            // the finite line. Complete the endpoint check first.
+            let previous = targets.endpoints.len();
             for j in [(k + l.spans.len() - 1) % l.spans.len(), k] {
                 if let Some(target) = resolve(l, j, k, hint)? {
                     if targets.endpoints.insert((i, j), target).is_some() {
                         return Err("multiple tangent guides at the same endpoint".into());
                     }
                 }
+            }
+            if targets.endpoints.len() == previous {
+                targets.interior.extend(inside);
             }
         }
     }
@@ -226,6 +249,7 @@ pub(super) fn witnesses(loops: &[Loop], targets: &Targets) -> Result<Vec<GuideCo
         result.push(GuideContact {
             line: t.line.clone(),
             guide: t.guide.clone(),
+            radius_bound_mm: None,
             exact: dot.is_zero(),
         });
     }

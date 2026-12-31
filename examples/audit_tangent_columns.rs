@@ -12,6 +12,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let data = parse(&fs::read_to_string(src)?)?;
     let audit = tangent_review(&data)?;
     let changes = audit.change_record();
+    if let Some(bound) = audit.profile_bound_mm {
+        println!("Maximum profile adjustment {bound} mm");
+    }
     let body = audit.body;
     let step = body.export_step_wide()?;
     fs::create_dir(&out)?;

@@ -86,6 +86,10 @@ def check_ends(data, body, text):
     sx, sy = ax + t * vx, ay + t * vy
     assert 0 < t < 1 and (sx - px) ** 2 + (sy - py) ** 2 == arc**2
     station = sx, sy, Fraction(pad["extent"]["distance"])
+    check_vertices(body, text, station)
+
+
+def check_vertices(body, text, station):
     records = text.split("SimpleVertex")[1:]
     assert len(records) == 2
     owners = set()

@@ -17,6 +17,7 @@ use crate::{
 mod anchor;
 mod contact;
 mod curvature;
+mod foot;
 mod guide;
 mod meeting;
 mod restore;
@@ -40,12 +41,17 @@ pub struct TipChange {
 pub struct GuideContact {
     pub line: String,
     pub guide: String,
-    /// Exact orthogonality at the point actually used by the solid.
+    /// Exact orthogonality on the original guide at the point used by the solid.
     pub exact: bool,
+    /// Outward bound for the change in radius of this same support.
+    /// No radius change is implied by a recorded endpoint movement.
+    pub radius_bound_mm: Option<Q>,
 }
 
 /// No host selection or additional finish can inherit this review.
 pub struct TangentReview {
+    /// Maximum of the profile corrections actually used, in physical mm.
+    pub profile_bound_mm: Option<Q>,
     pub body: WideNurbsBody,
     pub changes: Vec<TipChange>,
     pub declarations: Vec<GuideContact>,
@@ -61,11 +67,15 @@ impl TangentReview {
             self.declarations
                 .iter()
                 .map(|c| {
-                    crate::json::object([
+                    let mut row = crate::json::object([
                         ("line", Json::String(c.line.clone())),
                         ("guide", Json::String(c.guide.clone())),
                         ("exact", Json::Bool(c.exact)),
-                    ])
+                    ]);
+                    if let (Json::Object(o), Some(r)) = (&mut row, &c.radius_bound_mm) {
+                        o.insert("radius_bound_mm".into(), Json::String(r.to_string()));
+                    }
+                    row
                 })
                 .collect(),
         )
@@ -160,7 +170,10 @@ fn reviewed(export: &Json, declared: bool) -> Result<Option<TangentReview>> {
     if declared && !apex && targets.endpoints.is_empty() && targets.interior.is_empty() {
         return Ok(None);
     }
-    let review = proposals(&features, &frame, original, &targets)?;
+    let mut review = proposals(&features, &frame, original, &targets)?;
+    if let Some(b) = &bound {
+        review.profile_bound_mm = review.profile_bound_mm.max(Some(b * &frame.unit));
+    }
     if bound.is_some() {
         independent(&features, &frame, &review.changes)?;
     }
@@ -246,7 +259,11 @@ fn transition(
         sources,
         ..
     } = input;
+    let radial = foot::apply(features, &mut loops, &ids, targets)?;
     let changes = contact::project(features, &mut loops, frame, &targets.endpoints, spread)?;
+    if radial.is_some() && !changes.is_empty() {
+        return Err("simultaneous disk and endpoint correction".into());
+    }
     let mut declarations = guide::witnesses(&loops, &targets.endpoints)?;
     for item in features.iter().flat_map(|f| &f.joints) {
         item.check(&loops)?;
@@ -285,7 +302,7 @@ fn transition(
             .unwrap_or_default();
         Ok((body, singular, witnesses))
     };
-    let (body, singular, witnesses) = meeting::assemble(
+    let (body, singular, mut witnesses) = meeting::assemble(
         features,
         &skeleton,
         &loops,
@@ -294,8 +311,16 @@ fn transition(
         targets.endpoints.is_empty() && changes.is_empty(),
         rebuild,
     )?;
+    let profile_bound_mm = radial.map(|b| b * &frame.unit);
+    if let Some(b) = &profile_bound_mm {
+        let [w] = witnesses.as_mut_slice() else {
+            return Err("unconfirmed contact on adjusted disk".into());
+        };
+        w.radius_bound_mm = Some(b.clone());
+    }
     declarations.extend(witnesses);
     Ok(TangentReview {
+        profile_bound_mm,
         body,
         changes,
         declarations,

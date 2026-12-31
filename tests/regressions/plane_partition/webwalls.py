@@ -152,20 +152,22 @@ def rounded_corner(path, a, b, nominal):
     return (center, polar(u), polar(v)), measured
 
 
+class WallCoverage(Counter):
+    def add(self, identity, z, a, b, sign):
+        for height, direction in zip(z, (sign, -sign)):
+            self[identity, height, a] += direction
+            self[identity, height, b] -= direction
+            if a > b:
+                self[identity, height, 0] += direction
+                self[identity, height, 4] -= direction
+
+
 def compare_walls(features, changes, body):
     # The signed changes of multiplicity in (height, support coordinate)
     # identify the entire oriented lateral boundary in each open slab.
-    delta = Counter()
-
-    def arc(identity, z, a, b, sign):
-        for height, direction in zip(z, (sign, -sign)):
-            delta[identity, height, a] += direction
-            delta[identity, height, b] -= direction
-            if a > b:
-                delta[identity, height, 0] += direction
-                delta[identity, height, 4] -= direction
-
-    supports, lines, corners, observed = {}, {}, {}, {}
+    delta = WallCoverage()
+    arc = delta.add
+    supports, lines, corners = {}, {}, {}
     points = {}
     for move in changes:
         x, y, X, Y = (F(move[t]) for t in ("x", "y", "X", "Y"))
@@ -230,7 +232,7 @@ def compare_walls(features, changes, body):
                     arc(key, z, 0, 1, -1)
                 else:
                     origin = tuple(F(str(v)) for v in sk["points"][edge["c"]]["pos"])
-                    corners[key] = a, b, origin, z
+                    corners[key] = a, b, origin, z, True
                 continue
             (left, u), (right, v) = [owner(a), owner(b)]
             if left != right:
@@ -244,6 +246,12 @@ def compare_walls(features, changes, body):
         assert len(links) == 2
         for label, ends in links.items():
             arc(label, z, ends["out"], ends["in"], 1)
+    verify_walls(body, supports, lines, corners, delta)
+
+
+def verify_walls(body, supports, lines, corners, delta):
+    arc = delta.add
+    observed = {}
     by_name = {p["id"]: p for p in body["parents"]}
     for slab in body["boundary_regions"]:
         cut = slab["region"]
@@ -253,13 +261,14 @@ def compare_walls(features, changes, body):
         key = slab["lineage"]["sketch_entity_id"]
         for contour, z in lateral(by_name[cut["parent"]], cut):
             if key in corners:
-                a, b, origin, expected = corners[key]
-                support, interval = rounded_corner(contour, a, b, origin)
+                a, b, origin, expected, hole = corners[key]
+                direction = 1 if hole else -1
+                support, interval = rounded_corner(contour[::direction], a, b, origin)
                 if key not in observed:
                     observed[key] = support
-                    arc(key, expected, *support[1:], 1)
+                    arc(key, expected, *support[1:], direction)
                 assert support == observed[key]
-                arc(key, z, *interval)
+                arc(key, z, *interval[:2], direction * interval[2])
             elif label in supports:
                 arc(label, z, *on_circle(contour, *supports[label]))
             else:

@@ -127,14 +127,17 @@ impl Cell {
 }
 
 impl Geometry {
-    /// An isolated zero has a native address even when no inverse gradient
+    /// A certified zero has a native address even when no inverse gradient
     /// exists there. One coordinate conversion in each direction can round
     /// a host point. Only allow the corresponding arithmetic uncertainty,
     /// also bounded by the caller's reach. Never use a tessellation-sized
-    /// exclusion band around the vertex.
+    /// exclusion band around the singular set.
     pub fn singular_address(&self, x: Vector, reach: f64) -> Option<(usize, Vector)> {
         if !(reach.is_finite() && reach >= 0. && x.iter().all(|v| v.is_finite())) {
             return None;
+        }
+        if let Some(address) = self.rails.iter().find_map(|l| l.address(x, reach)) {
+            return Some(address);
         }
         self.isolated.iter().find_map(|&(id, u, at)| {
             let r: Vector = std::array::from_fn(|i| x[i] - at[i]);

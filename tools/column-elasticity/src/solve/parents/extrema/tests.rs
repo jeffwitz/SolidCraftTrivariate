@@ -32,6 +32,7 @@ fn patch(p: usize, axis: usize, upper: bool, a: f64, b: f64, scale: f64) -> Fiel
         boundary: BoundaryMap::default(),
         parents: 1,
         singular_vertices: vec![],
+        singular_rails: vec![],
         spans: 1,
         redundant_edges: false,
         free: 0,

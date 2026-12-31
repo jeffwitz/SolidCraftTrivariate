@@ -181,45 +181,29 @@ pub(super) fn integrate(
     Ok(())
 }
 
-// A refined span touches a zero only on its certified one-sided domain.
-fn apex(
-    degrees: [usize; 3],
-    start: [usize; 3],
-    grid: &[Vec<Q>; 3],
-    v: &SimpleVertex,
-) -> Option<[bool; 3]> {
-    let mut upper = [false; 3];
-    for a in 0..3 {
-        upper[a] = v.point[a] == v.domain[a][1];
-        if grid[a][start[a] + degrees[a] + usize::from(upper[a])] != q(v.point[a]) {
-            return None;
-        }
-    }
-    Some(upper)
-}
-
-// Duffy map on three pyramids. The simple zero makes the stiffness
-// density O(1/r), which becomes O(r) after multiplication by r^2.
+// Use a tensor rule for ordinary cells and a Duffy transform on the
+// certified one-sided cells incident to the zero set.
 fn bulk(
     span: &Span,
     grid: &[Vec<f64>; 3],
     quad: &[(f64, f64)],
-    corner: Option<[bool; 3]>,
+    corner: Option<singular::ZeroSet>,
     mut visit: impl FnMut(Sample, f64),
 ) -> Result<()> {
-    let Some(upper) = corner else {
+    let Some(contact) = corner else {
         return integrate(span, grid, quad, None, visit);
     };
     let width: Vector = std::array::from_fn(|i| {
         grid[i][span.start[i] + span.degrees[i] + 1] - grid[i][span.start[i] + span.degrees[i]]
     });
     let jac = width.iter().product::<f64>();
-    for axis in 0..3 {
+    for sector in 0..contact.sectors() {
         for &(r, a) in quad {
             for &(s, b) in quad {
                 for &(t, c) in quad {
+                    let (upper, dist) = contact.map(sector, r, s, t);
                     let uv = std::array::from_fn(|i| {
-                        let d = [r, r * s, r * t][(i + 3 - axis) % 3];
+                        let d = dist[i];
                         let j = span.start[i] + span.degrees[i];
                         let x = if upper[i] {
                             grid[i][j + 1] - d * width[i]
@@ -228,7 +212,7 @@ fn bulk(
                         };
                         basis(&grid[i], span.degrees[i], span.start[i], x)
                     });
-                    visit(span.sample(uv)?, a * b * c * jac * r * r);
+                    visit(span.sample(uv)?, contact.weight(a * b * c * jac, r));
                 }
             }
         }
@@ -244,7 +228,7 @@ fn stiffness(
     grid: &[Vec<f64>; 3],
     quad: &[(f64, f64)],
     rows: &[Map],
-    corner: Option<[bool; 3]>,
+    corner: Option<singular::ZeroSet>,
     body_force: Vector,
 ) -> Result<()> {
     let [mu, lambda] = sys.lame;
@@ -321,7 +305,7 @@ pub(super) fn run(
     p: &Study,
     s: &Space,
     transform: &Transform,
-    corners: &[SimpleVertex],
+    contacts: &ContactSpans,
     boundary: BoundaryMap,
     orders: Vec<usize>,
 ) -> Result<(Field, BTreeMap<usize, loads::Surface>)> {
@@ -364,10 +348,7 @@ pub(super) fn run(
                 continue;
             }
             let span = Span::new(a.shape, a.degrees, ijk, &net);
-            let corner = corners
-                .iter()
-                .filter(|z| z.parent == v.id)
-                .find_map(|z| apex(a.degrees, ijk, &a.knots, z));
+            let corner = singular::local(contacts, &v.id, a.degrees, ijk, &a.knots)?;
             stiffness(&mut sys, &span, &k, &quad, maps, corner, p.body_force)?;
             if let Some(regions) = pending.remove(&(parent, ijk)) {
                 for i in regions {
@@ -397,7 +378,13 @@ pub(super) fn run(
             quadrature_orders: orders,
             degrees: s.patches.iter().map(|a| a.degrees).collect(),
             parents: s.patches.len(),
-            singular_vertices: corners
+            singular_rails: contacts
+                .rails
+                .iter()
+                .map(|l| (s.ids[&l.parent], singular::numeric(l)))
+                .collect(),
+            singular_vertices: contacts
+                .vertices
                 .iter()
                 .map(|z| (s.ids[&z.parent], z.point.map(|t| real(&q(t)))))
                 .collect(),

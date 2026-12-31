@@ -1,5 +1,13 @@
 # Project status
 
+**31 December 2026 · Capability · Simple tangent rails.**
+[The native analysis](capabilities/parent-spline-analysis.md#simple-exterior-tangent-rails)
+separates simple extruded zero sets from isolated corners. Check every
+closed span, use two integration sectors and keep displacement available
+where stress is undefined. Unverified zeros, complete zero faces and
+inter-parent rails stay outside this profile. Sketch placement and host
+receipts are separate steps. No owner decision is pending.
+
 **31 December 2026 · Capability · Restored contact walls.**
 [The physical determinant](capabilities/solidcraft-column-timeline.md#temporary-walls-and-restored-spans)
 is checked after restoring a wall. Temporary placement can use a strict

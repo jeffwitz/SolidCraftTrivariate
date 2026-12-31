@@ -19,11 +19,14 @@ use solidcraft_trivariate::{
     },
     nurbs_body::WideNurbsBody,
     nurbs_interface::{reversed, source_tangent, tangent_axes, BoundaryRegion, VolumeInterface},
-    section_patches::{certify_vertex_spans, SimpleVertex},
+    section_patches::{certify_contact_spans, ContactSpans, SimpleRail},
 };
 use std::collections::{BTreeMap, BTreeSet};
 mod capacity;
 mod components;
+#[cfg(test)]
+mod rail_tests;
+mod singular;
 pub use components::Prescription;
 use components::{Map, Transform};
 mod boundary;
@@ -56,18 +59,18 @@ pub struct Problem {
 const MIN_DEGREE: usize = 3;
 const MAX_DEGREE: usize = 8;
 
-// The element next to a simple vertex zero uses a transformed rule.
+// A span touching a simple vertex or rail zero uses a transformed rule.
 // Increase the order on its parent and on the immediate trace neighbours.
 // The second ring retains the ordinary rule. This adds no field coefficients.
-const VERTEX_ORDER: usize = 12;
+const CONTACT_ORDER: usize = 12;
+// In a two-sector transverse map the weight removes a simple pole,
+// leaving a finite angular factor that still depends on the geometry.
+const RAIL_ORDER: usize = 16;
 const NEIGHBOUR_ORDER: usize = 10;
 
 /// Keep face verification, pressure transfer and stiffness on the same
 /// parent-wise order. Degree plus one is a floor for rational integration.
-fn integration_rules(
-    body: &WideNurbsBody,
-    requested: usize,
-) -> Result<(Vec<usize>, Vec<SimpleVertex>)> {
+fn integration_rules(body: &WideNurbsBody, requested: usize) -> Result<(Vec<usize>, ContactSpans)> {
     if requested == 0 {
         return Err("positive quadrature order required".into());
     }
@@ -81,9 +84,17 @@ fn integration_rules(
         }
         orders.push(requested.max(degree + 1));
     }
-    let vertices = certify_vertex_spans(body)?;
-    if !vertices.is_empty() {
-        let singular: BTreeSet<_> = vertices.iter().map(|z| z.parent.as_str()).collect();
+    let contacts = certify_contact_spans(body)?;
+    for line in &contacts.rails {
+        singular::exterior(body, line)?;
+    }
+    if !contacts.vertices.is_empty() || !contacts.rails.is_empty() {
+        let singular: BTreeSet<_> = contacts
+            .vertices
+            .iter()
+            .map(|z| z.parent.as_str())
+            .chain(contacts.rails.iter().map(|z| z.parent.as_str()))
+            .collect();
         let mut neighbours = BTreeSet::new();
         for joint in &body.interfaces {
             for (here, there) in [(&joint.first, &joint.second), (&joint.second, &joint.first)] {
@@ -93,14 +104,16 @@ fn integration_rules(
             }
         }
         for (parent, order) in body.parents.iter().zip(&mut orders) {
-            if singular.contains(parent.id.as_str()) {
-                *order = (*order).max(VERTEX_ORDER);
+            if contacts.rails.iter().any(|r| r.parent == parent.id) {
+                *order = (*order).max(RAIL_ORDER.max(2 * requested.min(12)));
+            } else if singular.contains(parent.id.as_str()) {
+                *order = (*order).max(CONTACT_ORDER);
             } else if neighbours.contains(parent.id.as_str()) {
                 *order = (*order).max(NEIGHBOUR_ORDER);
             }
         }
     }
-    Ok((orders, vertices))
+    Ok((orders, contacts))
 }
 
 struct Patch {
@@ -116,6 +129,8 @@ pub struct Field {
     pub parents: usize,
     /// Isolated map zeros, indexed by parent and native parameters.
     pub singular_vertices: Vec<(usize, Vector)>,
+    /// Segments in parent coordinates. Only the segment itself has no stress.
+    pub singular_rails: Vec<(usize, [Vector; 2])>,
     pub spans: usize,
     pub free: usize,
     /// A requested edge pass produced precisely the support-only space.
@@ -307,10 +322,18 @@ impl Field {
         let basis = std::array::from_fn(|a| integrate::basis(&k[a], d[a], start[a], uvw[a]));
         Ok((span, basis))
     }
+    /// Undefined gradient on the proved zero set only.
+    pub fn singular(&self, parent: usize, uvw: Vector) -> bool {
+        self.singular_vertices.contains(&(parent, uvw))
+            || self.singular_rails.iter().any(|&(id, [a, b])| {
+                id == parent && (0..3).all(|k| a[k] <= uvw[k] && uvw[k] <= b[k])
+            })
+    }
+
     /// Knot values use the right limit except at the upper end.
     pub fn sample(&self, parent: usize, uvw: Vector) -> Result<Sample> {
-        if self.singular_vertices.contains(&(parent, uvw)) {
-            return Err("stress at an isolated singular vertex is undefined".into());
+        if self.singular(parent, uvw) {
+            return Err("stress on a singular vertex or contact rail is undefined".into());
         }
         let (span, basis) = self.support(parent, uvw)?;
         let s = span.sample(basis)?;

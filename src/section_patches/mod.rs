@@ -32,7 +32,10 @@ mod geometry;
 mod history;
 pub(crate) mod jacobian;
 mod jacobian3;
-pub use jacobian3::{certify_regular_spans, certify_vertex_spans, SimpleVertex};
+pub use jacobian3::{
+    certify_contact_spans, certify_regular_spans, certify_vertex_spans, ContactSpans, SimpleRail,
+    SimpleVertex,
+};
 mod native;
 mod native_cap;
 mod native_edit_json;

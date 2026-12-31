@@ -430,6 +430,13 @@ pub(crate) fn verdict<C: Copy + Into<i128>>(
     if admissible(&n, rails) {
         return Verdict::Certified;
     }
+    // With nonnegative coefficients, a failed support test identifies
+    // an entire zero stratum outside the declared set. No subdivision
+    // can remove a real zero or produce a negative witness. Return
+    // directly so the caller can try its separate contact certificate.
+    if n.c.iter().all(|v| !v.is_negative()) {
+        return Verdict::Inconclusive;
+    }
     unscale_bernstein(d, &mut n.c);
     if let Some(t) = corner_fold(&n) {
         return Verdict::Negative(t);
@@ -621,27 +628,8 @@ fn simple_vertex(degrees: [usize; 3], controls: &[[i128; 4]]) -> Option<[usize; 
 pub fn certify_vertex_spans(
     body: &crate::nurbs_body::WideNurbsBody,
 ) -> Result<Vec<SimpleVertex>, &'static str> {
-    let mut points = vec![];
-    for p in &body.parents {
-        for cell in p.extract_bezier().map_err(|_| "span extraction")? {
-            let b = cell.block;
-            // The determinant already operates on BigInt. Preserve the
-            // original homogeneous gauge through the exact conversion.
-            let controls = b.controls;
-            match verdict(b.degrees, &controls, &[]) {
-                Verdict::Certified => (),
-                Verdict::Negative(_) => return Err("negative span Jacobian"),
-                Verdict::Inconclusive => {
-                    let at = simple_vertex(b.degrees, &controls)
-                        .ok_or("unresolved or nonsimple span singularity")?;
-                    points.push(SimpleVertex {
-                        parent: p.id.clone(),
-                        point: std::array::from_fn(|a| cell.domain[a][at[a]]),
-                        domain: cell.domain,
-                    });
-                }
-            }
-        }
-    }
-    Ok(points)
+    Ok(rails::classify(body, false)?.vertices)
 }
+
+mod rails;
+pub use rails::{certify_contact_spans, ContactSpans, SimpleRail};

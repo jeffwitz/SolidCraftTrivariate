@@ -21,7 +21,7 @@ def reference(model):
     heights = [
         float(f["extent"]["distance"])
         for f in features(model)
-        if f["type"] == "extrude"
+        if f["type"] == "extrude" and f["operation"] == "join"
     ]
     disks = fsum(
         (-1 if f["operation"] == "cut" else 1)

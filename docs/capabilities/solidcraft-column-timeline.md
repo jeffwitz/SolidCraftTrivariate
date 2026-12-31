@@ -1153,3 +1153,37 @@ different tangent signs. `tests/regressions/plane_partition/contact_guides.py`
 exercises both construction and strict refusal on an intersected
 rounded profile before and after a 17 degree turn under the normal
 SolidCraft plugin limits.
+
+## Through opening in a tangent carrier
+
+A temporary column incident to a closing height transition may have
+an inner contour. For one through opening and two compound contours
+with five to sixteen pieces each, the planner can connect existing
+stations directly. This spends no new intersection parameter on
+a source arc. It does not change the outline, height or error budget.
+
+A candidate segment must enter the material half planes of both
+incident control rays at each end. The squared sine ranks visible
+pairs, without an angular cutoff. Candidate groups visit the two
+oriented cycles in opposite order without reusing an endpoint.
+A bounded search retains up to 18 groups of two to four segments
+after at most 20,000 partial sequences. The section arrangement,
+full oriented trace identity and exact determinant checks decide
+admission. Local support visibility alone cannot establish it.
+
+First try four outer corners for each regular sector. If the restored
+assembly fails after using a station layout, allow other factorizations
+on the same visible segments. Preserve the existing complete retry.
+All restored cells and their interfaces need the original certificates.
+An overwide net, inconsistent guide, unresolved covering or uncertified
+Jacobian still fails. Temporary controls never reach the host.
+
+Run `tests/regressions/plane_partition/windows.py REPLAY` with
+`REPLAY` pointing to the release example `replay_native_history`.
+There are two through openings in straight, quarter-turn and 17 degree
+orientations, two stale-guide refusals and 50 seeded variants in three
+frames. The oracle compares complete oriented walls in every height
+range, reconstructs the radius from each curved span and bounds its
+departure from the two nominal radii. It also integrates the material
+at two orders and compares it with the area formula. The guest cases
+in `contact_guides.py` read the same histories through SolidCraft.

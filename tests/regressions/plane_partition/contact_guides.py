@@ -11,6 +11,8 @@ from drawing import export, features, transform
 from contact_exports import PLUGIN, add, install
 from same_plan import sketch_contacts
 from tangent_profiles import HERE
+from covered import DRAWING, guided
+from windows import model, oriented
 
 
 def profiles():
@@ -19,7 +21,12 @@ def profiles():
         origin = features(plain)[0]["base"][:2]
         flat = transform(plain, 0, *(-x for x in origin))
         for angle in (0, 17, 90):
-            yield f"{key}_{angle}", transform(flat, angle, *origin), angle != 17
+            yield f"{key}_{angle}", transform(flat, angle, *origin), angle != 17, 0
+    for angle in (0, 17):
+        for key in ("equal_window", "eye_window"):
+            exact = angle == 0 and key == "equal_window"
+            yield f"{key}_{angle}", oriented(model(key), angle), exact, 8
+    yield "covered", guided(read(DRAWING)), True, 8
 
 
 def bounded_cut(binary, folder, tests, key):
@@ -52,24 +59,28 @@ def exercise(binary, wasm, folder):
     tests = install(folder, wasm)
     for key in ("cross_0", "cross_17"):
         bounded_cut(binary, folder, tests, key)
-    for key, model, exact in profiles():
+    for key, source_model, exact, joints in profiles():
         target = folder / key
-        export(key, target, model)
+        export(key, target, source_model)
         source = target / "source.json"
         replay = target / "native"
         subprocess.run([binary, source, replay], check=True)
         proof = read(replay / "sketch-contacts.json")
         declared = sketch_contacts(source)
-        assert len(proof) == len(declared) > 0
-        assert {(g["line"], g["guide"]) for g in proof} == declared
-        assert all(g["exact"] == exact for g in proof)
+        guides = [g for g in proof if "line" in g]
+        assert len(guides) == len(declared) > 0
+        assert len(proof) == len(declared) + joints
+        assert {(g["line"], g["guide"]) for g in guides} == declared
+        assert all(g["exact"] == exact for g in guides)
+        if joints:
+            assert all(not g["closing"] for g in proof if "first" in g)
         name = key + ".sc"
         shutil.copyfile(target / name, tests / name)
         case = read(PLUGIN / "tests/snapshot-timeline.json")
         case.update(design=name, params={})
         moved = len((replay / "changes.tsv").read_text().splitlines()) - 1
         assert moved == (
-            0 if exact and not key.startswith("link2rational") else len(proof)
+            0 if exact and not key.startswith("link2rational") else len(guides)
         )
         records = [
             "timeline.json",

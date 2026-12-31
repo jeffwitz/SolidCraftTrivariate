@@ -191,17 +191,32 @@ fn proposals(
 ) -> Result<TangentReview> {
     let mut input = Some(original);
     let mut failures = [String::new(), String::new()];
-    let mut deferred = [false; 2];
-    for full in [false, true] {
+    use quality::Attempts;
+    enum Pass {
+        Preferred,
+        Alternate,
+        Complete,
+    }
+    let mut attempts = [Attempts::default(); 2];
+    for pass in [Pass::Preferred, Pass::Alternate, Pass::Complete] {
         for (i, spread) in [false, true].into_iter().enumerate() {
-            if (spread && targets.endpoints.is_empty()) || (full && !deferred[i]) {
+            if spread && targets.endpoints.is_empty() {
                 continue;
             }
+            let trial = &mut attempts[i];
+            let retry = match pass {
+                Pass::Preferred => Some(trial),
+                Pass::Alternate if trial.stations => {
+                    trial.alternate = true;
+                    Some(trial)
+                }
+                Pass::Complete if trial.used => None,
+                _ => continue,
+            };
             let prepared = match input.take() {
                 Some(first) => first,
                 None => prepare_loops(features, false, false)?,
             };
-            let retry = (!full).then_some(&mut deferred[i]);
             match transition(features, frame, prepared, targets, spread, retry) {
                 Ok(review) => return Ok(review),
                 Err(why) => failures[i] = why,
@@ -222,7 +237,7 @@ fn transition(
     input: Prepared,
     targets: &guide::Guides,
     spread: bool,
-    mut provisional: Option<&mut bool>,
+    mut provisional: Option<&mut quality::Attempts>,
 ) -> Result<TangentReview> {
     let Prepared {
         skeleton,
@@ -295,7 +310,7 @@ fn restore_columns(
     sources: Sources,
     frame: &Frame,
     edits: &mut station::Edits,
-    mut provisional: Option<&mut bool>,
+    mut provisional: Option<&mut quality::Attempts>,
 ) -> Result<(WideNurbsBody, ContactSpans)> {
     let keys = edits.keys().cloned().collect::<BTreeSet<_>>();
     let tracked = edits
@@ -346,16 +361,16 @@ fn scaffold(
     i: usize,
     sketch: Sketch,
     carrier: bool,
-    provisional: Option<&mut bool>,
+    provisional: Option<&mut quality::Attempts>,
 ) -> Result<WideNurbsBody> {
     if quality::resolvable_corners(&sketch) {
-        let result = if let Some(used) = provisional.filter(|_| carrier) {
-            match quality::provisional::<i128>(&sketch, used) {
+        let result = if let Some(trial) = provisional.filter(|_| carrier) {
+            match quality::provisional::<i128>(&sketch, trial) {
                 Ok(body) => return Ok(body),
                 // The temporary prism is inconclusive. Keep it out of
                 // the body and try the other seam before the full search.
                 Err(why @ quality::Failure::Indeterminate(_)) => {
-                    *used = true;
+                    trial.used = true;
                     return Err(format!("transient grid: {why:?}"));
                 }
                 Err(why) => symmetry::recover::<i128>(sketch.clone(), false, format!("{why:?}")),

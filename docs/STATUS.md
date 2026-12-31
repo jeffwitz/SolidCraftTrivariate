@@ -1,5 +1,14 @@
 # Project status
 
+**31 December 2026 · Capability · Cost of sketch-guided placement.**
+A [temporary wall](capabilities/solidcraft-column-timeline.md#temporary-walls-and-restored-spans)
+can retain the first strictly certified carrier if only its temporary
+dyadic grid fails. An unresolved grid on a guided circle can try a new
+seam before rotating the section. Failed proposals keep the complete
+search. This saves repeated layout work before the host instruction
+limit, with no change in final certificates or trust status.
+No owner decision is pending.
+
 **31 December 2026 · Capability · Storage of tangent sections.**
 [Local joint weights](capabilities/solidcraft-column-timeline.md#local-weights-after-a-storage-refusal)
 can shorten a wide planar net after a failed column layout. The retry

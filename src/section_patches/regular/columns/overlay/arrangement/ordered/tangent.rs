@@ -159,44 +159,60 @@ fn reviewed(export: &Json, declared: bool) -> Result<Option<TangentReview>> {
     if declared && !apex && targets.is_empty() {
         return Ok(None);
     }
-    let propose = |input, spread| {
-        let review = transition(&features, &frame, input, &targets, spread)?;
-        if bound.is_some() {
-            independent(&features, &frame, &review.changes)?;
-        }
-        // An inferred, unrelated proximity cannot pre-empt a layout
-        // without movement. Defer those changes to ordinary recovery.
-        if declared
-            && review.changes.iter().any(|tip| {
-                !targets.values().any(|t| {
-                    tip.previous == t.previous
-                        && tip.next == t.next
-                        && (0..2)
-                            .all(|d| tip.from[d] == &frame.origin[d] + &frame.unit * &t.before[d])
-                })
-            })
-        {
-            return Ok(None);
-        }
-        Ok(Some(review))
-    };
-    let first = propose(original, false);
-    if first.is_ok() || targets.is_empty() {
-        return first;
+    let review = proposals(&features, &frame, original, &targets)?;
+    if bound.is_some() {
+        independent(&features, &frame, &review.changes)?;
     }
-    // A very short arc between a declared contact and a quadrant
-    // seam may not admit an internal trial wall. Rebuild the proposal
-    // in the original frame and recheck all conditions from scratch.
-    let other = prepare_loops(&features, false, false)?;
-    first.or_else(|reason| {
-        propose(other, true).map_err(|e| {
-            if e == reason {
-                reason
-            } else {
-                format!("{reason}. Alternate seams: {e}")
-            }
+    // An inferred, unrelated proximity cannot pre-empt a layout
+    // without movement. Defer those changes to ordinary recovery.
+    if declared
+        && review.changes.iter().any(|tip| {
+            !targets.values().any(|t| {
+                tip.previous == t.previous
+                    && tip.next == t.next
+                    && (0..2).all(|d| tip.from[d] == &frame.origin[d] + &frame.unit * &t.before[d])
+            })
         })
-    })
+    {
+        return Ok(None);
+    }
+    Ok(Some(review))
+}
+
+// Before rotating the whole section, try the other seam of complete
+// guide circles. Both seam choices use the same material and contacts.
+// Only a deferred grid or an unrefined proposal permits a full retry.
+fn proposals(
+    features: &[Feature],
+    frame: &Frame,
+    original: Prepared,
+    targets: &guide::Targets,
+) -> Result<TangentReview> {
+    let mut input = Some(original);
+    let mut failures = [String::new(), String::new()];
+    let mut deferred = [false; 2];
+    for full in [false, true] {
+        for (i, spread) in [false, true].into_iter().enumerate() {
+            if (spread && targets.is_empty()) || (full && !deferred[i]) {
+                continue;
+            }
+            let prepared = match input.take() {
+                Some(first) => first,
+                None => prepare_loops(features, false, false)?,
+            };
+            let retry = (!full).then_some(&mut deferred[i]);
+            match transition(features, frame, prepared, targets, spread, retry) {
+                Ok(review) => return Ok(review),
+                Err(why) => failures[i] = why,
+            }
+        }
+    }
+    let [first, other] = failures;
+    if other.is_empty() || other == first {
+        Err(first)
+    } else {
+        Err(format!("{first}. Alternate seams: {other}"))
+    }
 }
 
 fn transition(
@@ -205,6 +221,7 @@ fn transition(
     input: Prepared,
     targets: &guide::Targets,
     spread: bool,
+    mut provisional: Option<&mut bool>,
 ) -> Result<TangentReview> {
     let Prepared {
         skeleton,
@@ -253,7 +270,7 @@ fn transition(
             let carrier = keys
                 .iter()
                 .any(|key| domains.get(key).is_some_and(|v| v.contains(&i)));
-            scaffold(i, sketch, carrier)
+            scaffold(i, sketch, carrier, provisional.as_deref_mut())
         },
         |walls| station::locate(&mut edits, walls, frame),
     )?;
@@ -288,9 +305,28 @@ fn transition(
 // Only a column incident to a verified closing wall can use a strict
 // unrefined witness. The final body always requires an exact determinant
 // certificate on all restored spans, independent of this proposal.
-fn scaffold(i: usize, sketch: Sketch, carrier: bool) -> Result<WideNurbsBody> {
+fn scaffold(
+    i: usize,
+    sketch: Sketch,
+    carrier: bool,
+    provisional: Option<&mut bool>,
+) -> Result<WideNurbsBody> {
     if quality::resolvable_corners(&sketch) {
-        match symmetry::plan::<i128>(sketch.clone(), false, true) {
+        let result = if let Some(used) = provisional.filter(|_| carrier) {
+            match quality::provisional::<i128>(&sketch, used) {
+                Ok(body) => return Ok(body),
+                // The temporary prism is inconclusive. Keep it out of
+                // the body and try the other seam before the full search.
+                Err(why @ quality::Failure::Indeterminate(_)) => {
+                    *used = true;
+                    return Err(format!("transient grid: {why:?}"));
+                }
+                Err(why) => symmetry::recover::<i128>(sketch.clone(), false, format!("{why:?}")),
+            }
+        } else {
+            symmetry::plan::<i128>(sketch.clone(), false, true)
+        };
+        match result {
             Ok(checked) => return Ok(checked.body),
             Err(first) if !carrier => return Err(format!("column {i}: {first}")),
             Err(_) => (),

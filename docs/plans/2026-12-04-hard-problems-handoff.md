@@ -1,5 +1,13 @@
 # General edge path: resumption guide
 
+**31 December 2026 · Capability · Host budgets at a restored wall.**
+Use the [guided host replay](../capabilities/solidcraft-column-timeline.md#temporary-walls-and-restored-spans)
+with a component from the same head as the native reader. It checks
+saved line and construction circle identities on two and three eyes
+under three orientations with the standard host limits. A guide circle
+may use another seam before retrying all candidate grids. Neither the
+wall bound nor the per-command instruction allowance changes.
+
 **31 December 2026 · Capability · Compact common scales.**
 Use the [local weight checks](../capabilities/solidcraft-column-timeline.md#local-weights-after-a-storage-refusal)
 with the standard replay example. They exercise long tangent webs and

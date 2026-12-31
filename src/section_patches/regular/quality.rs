@@ -415,9 +415,36 @@ fn complete<C: Coefficient + Copy>(
     sketch: &Sketch,
     section: super::RegularSection<C>,
 ) -> Result<RefinedSection<C>, Failure> {
+    let body = raised(sketch, section)?;
+    refine(body, sketch, &Q::one(), None).map(|(_, certified)| certified)
+}
+
+fn raised<C: Coefficient + Copy>(
+    sketch: &Sketch,
+    section: super::RegularSection<C>,
+) -> Result<TensorBody<C>, Failure> {
     let mut body = section.witness;
     lift(&mut body, &sketch.height)?;
-    refine(body, sketch, &Q::one(), None).map(|(_, certified)| certified)
+    Ok(body)
+}
+
+/// A valid planar witness may lack a dyadic P1 grid in its temporary
+/// shape. Only the transition builder can use that intermediate body.
+/// Mark it for a full retry if any restored span fails certification.
+pub(super) fn provisional<C: Coefficient + Copy>(
+    sketch: &Sketch,
+    used: &mut bool,
+) -> Result<TensorBody<C>, Failure> {
+    let s = super::weighted_sketch::<C>(sketch.clone(), false, true).map_err(Failure::Section)?;
+    let body = raised(sketch, s)?;
+    match refine(body.clone(), sketch, &Q::one(), None) {
+        Ok((_, certified)) => Ok(certified.body),
+        Err(Failure::NoDyadicGrid) => {
+            *used = true;
+            Ok(body)
+        }
+        Err(other) => Err(other),
+    }
 }
 
 // A strict quadrilateral incident to an acute material corner has

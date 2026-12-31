@@ -528,7 +528,7 @@ fn prepare_loops(
 
 mod tangent;
 pub(crate) use tangent::sketch_transition;
-pub use tangent::{tangent_review, GuideContact, TangentReview, TipChange};
+pub use tangent::{tangent_review, GuideContact, GuideSupport, TangentReview, TipChange};
 
 fn relative() -> Q {
     Q::new(

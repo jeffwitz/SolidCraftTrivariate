@@ -36,6 +36,21 @@ fn contact_body(input: &Json, expected: usize) -> Json {
     };
     assert_eq!(&saved, input);
     assert_eq!(v.declarations.len(), expected);
+    assert_eq!(v.material_guides.len(), expected);
+    for (d, g) in v.declarations.iter().zip(&v.material_guides) {
+        assert_eq!((&d.line, &d.guide), (&g.line, &g.guide));
+        assert!(g.line.starts_with(&format!("{}/", g.line_operation)));
+        assert_ne!(g.disk_operation, g.line_operation);
+        assert!(g.limit_mm2 > Default::default() && !g.disk_entities.is_empty());
+        for id in &g.disk_entities {
+            assert!(id.starts_with(&format!("{}/", g.disk_operation)));
+        }
+        let [a, b] = &g.segment_mm;
+        let dx = &b[0] - &a[0];
+        let dy = &b[1] - &a[1];
+        let cross = &dx * (&g.center_mm[1] - &a[1]) - &dy * (&g.center_mm[0] - &a[0]);
+        assert_eq!(cross.pow(2), &g.radius_mm2 * (dx.pow(2) + dy.pow(2)));
+    }
     assert!(v.declarations.iter().all(|d| d.exact));
     assert!(v.changes.is_empty());
     assert_eq!(v.isolated.len(), 2 * expected);
@@ -292,6 +307,7 @@ fn an_interior_guide_preserves_both_sides_of_the_height_step() {
         panic!("missing exact fallback")
     };
     assert!(v.declarations.is_empty() && v.changes.is_empty());
+    assert!(v.material_guides.is_empty());
     assert_eq!(v.isolated.len(), 2);
     let no_hint = v.body.to_json();
     let sketch = contour(&mut draw);
@@ -345,6 +361,16 @@ fn a_rounded_interior_contact_exposes_its_own_radius_bound() {
     let [support] = v.declarations.as_slice() else {
         panic!("expected one disk guide")
     };
+    let [resolved] = v.material_guides.as_slice() else {
+        panic!("missing material disk")
+    };
+    assert_eq!(resolved.line_operation, "feature-2");
+    assert_eq!(resolved.disk_operation, "feature-3");
+    assert_eq!(
+        resolved.center_mm.each_ref().map(|v| v.to_string()),
+        ["231939/15625", "1847737/50000"]
+    );
+    assert_ne!(resolved.radius_mm2.to_string(), "64");
     assert!(!support.exact);
     let bound = support.radius_bound_mm.as_ref().unwrap();
     assert!(bound > &Default::default() && bound < v.profile_bound_mm.as_ref().unwrap());

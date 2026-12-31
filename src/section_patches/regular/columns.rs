@@ -161,7 +161,7 @@ pub fn material_cells(
 mod record;
 pub(crate) use overlay::arrangement::ordered::sketch_transition;
 pub use overlay::arrangement::ordered::{
-    tangent_review, Contact, GuideContact, TangentReview, TipChange,
+    tangent_review, Contact, GuideContact, GuideSupport, TangentReview, TipChange,
 };
 pub use record::contact_record;
 

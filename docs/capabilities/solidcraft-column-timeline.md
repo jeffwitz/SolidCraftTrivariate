@@ -1343,3 +1343,37 @@ runs the same drawings through the installed test host under normal
 limits. The FieldCraft check `scripts/check-sketch-guides.py` can
 read the receipts with `--from-guest`. A successful receipt alone
 does not qualify the study.
+
+### Material ownership of a sketch guide
+
+The consumer of a line-to-circle sketch relation needs the owner of the
+**material** circle. A construction circle can follow a tangent constraint
+while a separate additive operation retains the original center and
+radius. Matching by center alone would also select a concentric removal.
+
+For every verified finite endpoint or interior guide, save the input loop,
+span and selected complete disk indices during constraint resolution.
+After placement, read both sources from those same prepared loops. Require
+a unique pair, the same straight entity and a complete circular support.
+Missing or ambiguous origins fail construction. A geometrically inferred
+connection has no declared origin and produces no such record. The
+ordinary solid, Jacobian classification and analysis eligibility are
+unchanged.
+
+`TangentReview::material_guides` gives the original operation and entity
+identities, final segment endpoints, disk center, squared radius and
+local squared check limit in the original millimetre frame. The limit
+uses the smaller of the verified local length and final radius times
+the existing relative allowance, squared. It grants no further movement.
+`sketch_contacts` also emits `line_operation`, `disk_operation` and
+`support_limit_mm2` for these relations. These fields describe the
+construction. They do not measure a host solve or prove that either
+support is exposed through subsequent cuts. A host should identify
+faces by lineage before comparing their plane and cylinder against
+the supplied supports.
+
+Run `guided.py` and `interior_guide.py` with the ordinary history
+executable as above. Check the owning additive operations on two
+and three eye links, rejection of stale references, optional absence
+of declarations, and 50 seeded interior contacts in three frames with
+an independently computed local limit.

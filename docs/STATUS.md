@@ -1,5 +1,13 @@
 # Project status
 
+**31 December 2026 · Capability · Construction order from sketch joints.**
+[Verified closing contacts and guide circles](capabilities/solidcraft-column-timeline.md#construction-order-from-a-saved-sketch)
+can determine the section before unrelated retries. Equal endpoint
+radii no longer mask a direction lost in rounding. An enclosed change
+must retain both endpoints, every active joint and the full radial
+certificate. Smooth joints alone leave the regular layout in place.
+No owner decision is pending.
+
 **31 December 2026 · Capability · Tangent intervals at cuts.**
 [Separate profile and trim certificates](capabilities/solidcraft-column-timeline.md#independent-profile-and-trim-corrections)
 protect the declared end of a straight segment while its other end

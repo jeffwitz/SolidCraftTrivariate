@@ -1,5 +1,11 @@
 # General edge path: resumption guide
 
+**31 December 2026 · Capability.** Use verified sketch direction first
+for a closing contact, including when a neighbouring segment has been
+rounded independently. Preserve ordinary geometry clients, explicit
+motion records and all final tests. Continue reducing excess integer
+width without rounding source edges.
+
 **31 December 2026 · Capability.** Preserve surviving sketch joints
 through the ordered Boolean overlay. Retain the source endpoints,
 check finite arcs and prove the two movement envelopes disjoint.

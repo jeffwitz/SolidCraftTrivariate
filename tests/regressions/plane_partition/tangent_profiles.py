@@ -80,6 +80,7 @@ def replay(exe, data, ref, bounded):
         vols = [fsum(integral(p, n) for p in body["parents"]) for n in (14, 22)]
         assert abs(vols[0] - vols[1]) < ref * 1e-10, vols
         assert abs(vols[1] / ref - 1) < (1e-6 if bounded else 1e-10), (vols, ref)
+        return body
 
 
 def main(exe):

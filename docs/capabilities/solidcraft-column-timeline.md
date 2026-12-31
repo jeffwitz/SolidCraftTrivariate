@@ -140,8 +140,8 @@ is at most one millionth of the local length, reduced by competing clearances.
 The displacement certificate concerns these contact points. It does not
 enclose the material error of an arbitrary Boolean chain. The existing
 strict positive interval, face trace and STEP checks apply. If the
-intersections have moved, reject an additional profile enclosure, a
-terminal finish or missing evidence. The intersection-only API excludes
+intersections have moved, reject a terminal finish, missing evidence or a
+profile enclosure without [independent support bounds](#independent-profile-and-trim-corrections). The intersection-only API excludes
 height transitions. On primary success with an empty movement list, keep the ordinary
 candidate and filenames, including the independent regularity verdict
 of the applicable constructor.
@@ -195,17 +195,19 @@ python3 tests/regressions/plane_partition/contact_exports.py "$WASM" "$NEW_DIREC
 The default in **Volumes IGA** is **Include bounded contacts and height
 transitions**. The compact French ribbon displays **Inclure les contacts
 et les changements de hauteur** when the guest advertises it.
-The [primary layout](#explicit-review-of-displaced-intersections)
-runs first. The review may continue after a sharp layout failure.
+For a sharp extrusion, first use the selected [sketch contacts](#construction-order-from-a-saved-sketch)
+when they determine the joint. Otherwise use the
+[ordinary layout](#explicit-review-of-displaced-intersections).
+The review may continue after a sharp layout failure.
 It cannot retry a finish, a contact that failed a later check, a failed
 STEP export, a face correspondence error or a failed solve.
 `Construction::place` and `Construction::review_contacts` keep their
 strict and intersection-only contracts respectively.
 
-The secondary construction uses the same [height recovery](#closing-angles-at-an-exposed-height-step)
+The transition construction uses the same [height recovery](#closing-angles-at-an-exposed-height-step)
 and [endpoint budget](#bounded-endpoints-of-tangent-segments) as the
 geometric audit. A tip moved by at most a millionth of its local size
-is still a change to the candidate. A second approximation, a remaining
+is still a change to the candidate. Overlapping corrections, a remaining
 inexact crossing, an unexplained closure or an unproved local
 determinant causes a refusal. There is no separate tolerance in the
 plugin. A cyclic permutation of the three coordinate axes restores
@@ -226,15 +228,15 @@ The other files are `transition.body.json`, `transition.step` and
 the matching `transition.timeline.json`. The same compression and
 source-last rules apply.
 
-The map status distinguishes a strict determinant from isolated simple
-zeros. The contact review is experimental and does not establish global
+The map status distinguishes regular maps, isolated simple zeros
+and simple exterior rail contacts. The contact review is experimental and does not establish global
 injectivity. The host operand stays unchanged. Independently check
 material and resolve all named faces before analysis. The paired
 FieldCraft fork calls the same plan by default. It reads a saved design
 and independently runs geometry, face and basis checks. The host can
 insert analysis-only seams on ordinary columns. A failed seam cannot
 restart geometric selection. Never infer a stress at a declared
-singular vertex.
+singular vertex or on a singular rail.
 
 ### Checks
 
@@ -843,8 +845,8 @@ Check the normalized determinant of the two tangent directions against
 COLUMN_RELATIVE. Reject an inconsistent adjacent constraint. If a
 closing tangent of a single circular span has been lost in rounding,
 intersect its chord bisector with the normal at the shared endpoint.
-The direction comes from the adjacent entity. Only a saved arc already
-requiring an enclosure is eligible. The amended centre and radius must
+The direction comes from the adjacent entity. Prefer an arc which
+already needed an enclosure. The amended centre and radius must
 pass the complete original radial enclosure on the saved rays. Both
 endpoints are fixed. Recheck all declarations after fitting the adjacent
 arcs. Require an exact common tangent at a closure. A smooth continuation
@@ -953,4 +955,42 @@ the initial frame.
 ~~~sh
 cargo build --profile iter --example replay_native_history
 python3 tests/regressions/plane_partition/cut_tangent.py target/iter/examples/replay_native_history --generated
+~~~
+
+## Construction order from a saved sketch
+
+Select on the normalized, active profiles. Reuse the same decision in
+the companion, the replay tool and the native analysis preparation.
+A verified closing angle or a saved guide resolved against an active
+disk can supply the first section proposal. A declaration on a smooth
+continuation alone cannot. Each proposed movement must be identified
+by the two incident source entities and the exact initial endpoint
+of a resolved guide. An unrelated inferred movement without this
+evidence waits until the ordinary layout has been tried.
+
+Keep the guide support test, ownership check, endpoint isolation,
+height matching and final determinant tests. An unusable proposal
+does not prevent an independent successful ordinary construction.
+No later failure of seam insertion, host correspondence, export or
+analysis triggers another construction. The strict geometry and
+intersection-only APIs retain their own contracts.
+
+Two equal radii alone cannot establish that the saved direction survived
+rounding. Reconstruct the supporting circle only at a declared closing
+contact with a measured residual inside COLUMN_RELATIVE. Apply the same
+positive weight, exact tangent and full radial checks as for unequal
+radii. Keep both arc endpoints fixed. Report a profile enclosure even
+if the two original radii agreed. Never infer this correction from
+proximity alone.
+
+Run the additional regression after building the replay example. For
+50 generated profiles in three frames it constructs the circle centre
+analytically, verifies its complete homogeneous identity on the final
+boundary spans, and checks volume by a circular segment formula.
+Tests also remove the constraint and perturb the supporting line
+beyond its budget.
+
+~~~sh
+cargo test --profile iter --test solidcraft_columns tangencies::
+python3 tests/regressions/plane_partition/rounded_direction.py target/iter/examples/replay_native_history
 ~~~

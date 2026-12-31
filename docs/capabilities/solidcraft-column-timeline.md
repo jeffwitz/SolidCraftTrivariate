@@ -523,8 +523,8 @@ The same review is available offline. `audit_tangent_columns` operates on
 the solved SolidCraft timeline, with the column builder's normalization.
 The offline tool does not update a CAD operand. No host
 face, follow-on finish or mechanical admissibility is inferred from this
-result. A true zero material angle along an *exterior* edge is still
-outside the contract.
+result. This particular height-step proof covers a restored endpoint.
+An exterior singular line uses the separate [closing angle certificate](#closing-angles-in-saved-sketches).
 
 ### Admitted data
 
@@ -534,7 +534,9 @@ to propose a transition. The **same** arc, identified by source entity,
 span and clock interval, separates two columns with overlapping material
 and a change in exposed height. No fixture coordinates are used.
 The original contour must admit the ordinary ordered arrangement.
-A rounded-radius repair and an additional displaced crossing are excluded.
+This height-step proof cannot certify an additional displaced crossing.
+The [bounded trim proof](#transverse-trim-through-a-radial-enclosure)
+applies to a transverse line on a corrected sketch arc in the ordinary arrangement.
 The exact mode does not move a single authored endpoint. The sensitivity
 of the proposal to the internal layout is a reason for refusal, never
 a reason to reduce a certification threshold.
@@ -1377,3 +1379,48 @@ executable as above. Check the owning additive operations on two
 and three eye links, rejection of stale references, optional absence
 of declarations, and 50 seeded interior contacts in three frames with
 an independently computed local limit.
+
+## Mandatory turns before layout
+
+This is an early failure of **one proposed placement** of a tangent
+transition. Run it on the surviving column rims including internal holes
+after occupancy and removal of hidden extensions. Two consecutive
+straight spans with the same endpoint in affine coordinates and nonzero
+planar orientation force a turn. Closing the homogeneous gauge can
+raise a line to degree two. Include the degree-two representation when
+its positive-weight middle pole projects strictly inside the segment.
+This is checked exactly, including the last-to-first join. In the current untrimmed prism builder
+such a turn has to occur at a section corner. A partition into sides with
+only smooth interiors there would contribute whole half-planes, which
+cannot produce the transverse angle. The corner interpolates a control.
+This argument concerns the clamped sides of this builder only.
+
+Take the primitive homogeneous triple of that point with positive
+weight. Any integer row through the point has a positive integer
+multiple of that triple as its planar projection. Setting the unused
+height to zero and reducing this single row gives a necessary storage
+test, independent of gauges elsewhere. The builder stores the section
+and then restores the physical frame. Check each of these signed 128-bit
+representations separately through the shared net encoder. Keep both
+limits inclusive. If either fails, report the column, two source curves
+and failing frame before considering interior points. Other placements
+and the ordinary construction still have their full checks.
+
+The test ignores collinear neighbours, unmatched endpoints, curved
+spans, individual poles and the least common denominator of an entire
+rim. It never modifies coordinates, tolerances, contact regularity or
+admission to analysis. Passing this check establishes no net certificate.
+
+The generator uses 50 odd-denominator examples in three rotated, translated
+and rescaled frames with a separate overflow in the physical frame.
+The independent intersection in the
+[recorded counterexample](../blockers/2026-12-31-crossing-tangent-webs.md)
+checks a surviving turn after tangency placement.
+
+~~~sh
+cargo test --profile iter --lib ordered::tangent::capacity::
+cargo build --profile iter --example replay_native_history
+python3 tests/regressions/plane_partition/mandatory_turns.py target/iter/examples/replay_native_history
+python3 tests/counterexamples/crossing_tangent_webs.py
+cargo test --profile iter --test solidcraft_columns tangencies::
+~~~

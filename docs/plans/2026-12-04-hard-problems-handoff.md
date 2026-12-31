@@ -1,5 +1,13 @@
 # General edge path: resumption guide
 
+**31 December 2026 · Transverse station storage.** Run
+`tests/counterexamples/crossing_tangent_webs.py` and
+`tests/regressions/plane_partition/mandatory_turns.py` with the latter
+pointing to the replay executable. A forced corner that cannot fit a
+single positive homogeneous row is different from a large common
+denominator in a complete net. A different layout can only address
+the latter for a fixed boundary. Retain all other placement attempts.
+
 **31 December 2026 · Source line and material disk.** Read
 `TangentReview::material_guides` before flattening the diagnostic
 record. Resolve the two operations through host lineage, then check

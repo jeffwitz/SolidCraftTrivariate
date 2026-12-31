@@ -455,3 +455,28 @@ fn a_small_profile_error_cannot_pay_for_a_large_trim_drift() {
     assert!(error.contains("exceeds its local joint budget"), "{error}");
     assert_eq!(draw, before);
 }
+
+#[test]
+fn identify_the_two_material_flanks_before_attempting_interior_nets() {
+    // The independently reduced row in crossing_tangent_webs.py already
+    // needs a 152-bit denominator after these two tangents are placed.
+    let input = parse(include_str!(
+        "../counterexamples/crossing_tangent_webs.json"
+    ))
+    .unwrap();
+    let saved = input.clone();
+    let why = Construction::plan(&input)
+        .unwrap()
+        .review_geometry()
+        .err()
+        .expect("unrepresentable transverse corner");
+    for part in [
+        "mandatory turn",
+        "feature-3/sketch-2/l3",
+        "feature-6/sketch-5/l3",
+        "section, signed 128-bit",
+    ] {
+        assert!(why.contains(part), "{why}");
+    }
+    assert_eq!(input, saved);
+}

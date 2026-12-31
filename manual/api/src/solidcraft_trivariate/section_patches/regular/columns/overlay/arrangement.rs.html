@@ -17,7 +17,7 @@
 <a href=#14 id=14 data-nosnippet>14</a>}
 <a href=#15 id=15 data-nosnippet>15</a>
 <a href=#16 id=16 data-nosnippet>16</a><span class="kw">fn </span>orientation(input: <span class="kw-2">&amp;</span>Sketch, outline: <span class="kw-2">&amp;</span>Loop) -&gt; <span class="prelude-ty">Result</span>&lt;bool&gt; {
-<a href=#17 id=17 data-nosnippet>17</a>    <span class="kw">let </span>proof = curved_skeleton::disjoint_boundaries(Sketch {
+<a href=#17 id=17 data-nosnippet>17</a>    <span class="kw">let </span>proof = curved_skeleton::simple_outline(Sketch {
 <a href=#18 id=18 data-nosnippet>18</a>        outer: outline.clone(),
 <a href=#19 id=19 data-nosnippet>19</a>        operations: <span class="macro">vec!</span>[],
 <a href=#20 id=20 data-nosnippet>20</a>        ..input.clone()

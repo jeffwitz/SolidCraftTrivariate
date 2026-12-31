@@ -105,21 +105,25 @@
 <a href=#102 id=102 data-nosnippet>102</a>                    stack.extend(neighbours(body, <span class="kw-2">&amp;</span>k)<span class="question-mark">?</span>);
 <a href=#103 id=103 data-nosnippet>103</a>                    reached.push(k);
 <a href=#104 id=104 data-nosnippet>104</a>                }
-<a href=#105 id=105 data-nosnippet>105</a>                <span class="comment">// A pole or split already covered by every incident
-<a href=#106 id=106 data-nosnippet>106</a>                // carrier is restored by the affine recovery. Do not
-<a href=#107 id=107 data-nosnippet>107</a>                // introduce a knot into the opposite uncut arc there.
-<a href=#108 id=108 data-nosnippet>108</a>                </span><span class="kw">if </span>reached.iter().any(|(id, t)| {
-<a href=#109 id=109 data-nosnippet>109</a>                    !s.views
-<a href=#110 id=110 data-nosnippet>110</a>                        .iter()
-<a href=#111 id=111 data-nosnippet>111</a>                        .any(|q| q.parent_id == <span class="kw-2">*</span>id &amp;&amp; positions(t, q).is_some())
-<a href=#112 id=112 data-nosnippet>112</a>                }) {
-<a href=#113 id=113 data-nosnippet>113</a>                    <span class="kw">for </span>(id, t) <span class="kw">in </span>reached {
-<a href=#114 id=114 data-nosnippet>114</a>                        stars.entry(id).or_default().push((t, s));
-<a href=#115 id=115 data-nosnippet>115</a>                    }
-<a href=#116 id=116 data-nosnippet>116</a>                }
-<a href=#117 id=117 data-nosnippet>117</a>            }
-<a href=#118 id=118 data-nosnippet>118</a>        }
-<a href=#119 id=119 data-nosnippet>119</a>    }
-<a href=#120 id=120 data-nosnippet>120</a>    <span class="prelude-val">Ok</span>(stars)
-<a href=#121 id=121 data-nosnippet>121</a>}
+<a href=#105 id=105 data-nosnippet>105</a>                <span class="comment">// Even if all incident blocks own a piece of this arc, a
+<a href=#106 id=106 data-nosnippet>106</a>                // transverse separator can be only part of a longer wall.
+<a href=#107 id=107 data-nosnippet>107</a>                // Its moving endpoint needs its own closed chord. Leave
+<a href=#108 id=108 data-nosnippet>108</a>                // interior points on an opposite, unsplit arc alone.
+<a href=#109 id=109 data-nosnippet>109</a>                </span><span class="kw">for </span>(id, t) <span class="kw">in </span>reached {
+<a href=#110 id=110 data-nosnippet>110</a>                    <span class="kw">let </span>interior = s.views.iter().any(|q| {
+<a href=#111 id=111 data-nosnippet>111</a>                        q.parent_id == id
+<a href=#112 id=112 data-nosnippet>112</a>                            &amp;&amp; positions(<span class="kw-2">&amp;</span>t, q).is_some_and(|x| {
+<a href=#113 id=113 data-nosnippet>113</a>                                <span class="kw">let </span>[a, b] = q.domain[<span class="number">0</span>].map(rational);
+<a href=#114 id=114 data-nosnippet>114</a>                                a &lt; x &amp;&amp; x &lt; b
+<a href=#115 id=115 data-nosnippet>115</a>                            })
+<a href=#116 id=116 data-nosnippet>116</a>                    });
+<a href=#117 id=117 data-nosnippet>117</a>                    <span class="kw">if </span>!interior {
+<a href=#118 id=118 data-nosnippet>118</a>                        stars.entry(id).or_default().push((t, s));
+<a href=#119 id=119 data-nosnippet>119</a>                    }
+<a href=#120 id=120 data-nosnippet>120</a>                }
+<a href=#121 id=121 data-nosnippet>121</a>            }
+<a href=#122 id=122 data-nosnippet>122</a>        }
+<a href=#123 id=123 data-nosnippet>123</a>    }
+<a href=#124 id=124 data-nosnippet>124</a>    <span class="prelude-val">Ok</span>(stars)
+<a href=#125 id=125 data-nosnippet>125</a>}
 </code></pre></div></section></main></body></html>

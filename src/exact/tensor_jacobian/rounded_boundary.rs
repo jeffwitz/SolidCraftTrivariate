@@ -1,6 +1,7 @@
 //! Relative rounding and exact boundary certificates for planar rational sections.
 
 use crate::curved_skeleton::{self, Loop, Operation, Sketch};
+use crate::exact::bezier;
 use crate::exact::polynomial;
 use crate::exact::polynomial::StrictPositivityCertificate;
 use crate::exact::tensor_jacobian::planar_orientation::{
@@ -16,6 +17,8 @@ type Q = BigRational;
 const MAX_DYADIC_EXPONENT: u32 = 4096;
 const ROUNDING_SAFETY_DIVISOR: i64 = 8;
 const MAX_ARC_CONTROLS: usize = 6;
+const MAX_CIRCLE_BOUND_SUBDIVISION_DEPTH: usize = 10;
+const MAX_CIRCLE_BOUND_PROOF_NODES: usize = 1023;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum RoundedBoundaryError {
@@ -207,7 +210,17 @@ pub(crate) fn round_circular_arc(
     if max_control_displacement_squared > tolerance_squared {
         return Err(RoundedBoundaryError::DeviationExceeded);
     }
-    let circle_deviation_upper = circle_radial_bound(&rounded, center, radius)?;
+    for endpoint in [rounded.first(), rounded.last()] {
+        let endpoint = endpoint.ok_or(RoundedBoundaryError::InvalidControlNet)?;
+        let x = &endpoint[0] / &endpoint[2] - &center[0];
+        let y = &endpoint[1] / &endpoint[2] - &center[1];
+        if !radius_contains_distance_squared(&(&x * &x + &y * &y), radius, &grid.allowed_deviation)
+        {
+            return Err(RoundedBoundaryError::DeviationExceeded);
+        }
+    }
+    let circle_deviation_upper =
+        circle_radial_bound_with_subdivision(&rounded, center, radius, &grid.allowed_deviation)?;
     if circle_deviation_upper > grid.allowed_deviation {
         return Err(RoundedBoundaryError::DeviationExceeded);
     }
@@ -240,6 +253,14 @@ pub(crate) fn round_circular_arc(
             grid,
         },
     ))
+}
+
+fn radius_contains_distance_squared(distance_squared: &Q, radius: &Q, tolerance: &Q) -> bool {
+    let lower_radius = (radius - tolerance).max(Q::zero());
+    let upper_radius = radius + tolerance;
+    let lower_squared = &lower_radius * &lower_radius;
+    let upper_squared = &upper_radius * &upper_radius;
+    distance_squared >= &lower_squared && distance_squared <= &upper_squared
 }
 
 fn circle_radial_bound(
@@ -287,6 +308,44 @@ fn circle_radial_bound(
     Ok(max_residual / (radius * minimum_weight * minimum_weight))
 }
 
+/// Bound the radial error on an exact proof subdivision. The initial bisection
+/// prevents broad arcs from paying for one loose whole-span Bernstein hull;
+/// further bisections are proof-only and never alter the candidate geometry.
+fn circle_radial_bound_with_subdivision(
+    controls: &[[Q; 3]],
+    center: &[Q; 2],
+    radius: &Q,
+    tolerance: &Q,
+) -> Result<Q, RoundedBoundaryError> {
+    let half = q_half();
+    let (left, right) = bezier::split(controls, &half);
+    let mut pending = vec![(left, 1_usize), (right, 1_usize)];
+    let mut visited = 0_usize;
+    let mut global_bound = Q::zero();
+    while let Some((span, depth)) = pending.pop() {
+        visited += 1;
+        if visited > MAX_CIRCLE_BOUND_PROOF_NODES {
+            return Err(RoundedBoundaryError::ProofBudgetExceeded);
+        }
+        let bound = circle_radial_bound(&span, center, radius)?;
+        if bound <= *tolerance {
+            global_bound = global_bound.max(bound);
+            continue;
+        }
+        if depth >= MAX_CIRCLE_BOUND_SUBDIVISION_DEPTH {
+            return Err(RoundedBoundaryError::ProofBudgetExceeded);
+        }
+        let (left, right) = bezier::split(&span, &half);
+        pending.push((left, depth + 1));
+        pending.push((right, depth + 1));
+    }
+    Ok(global_bound)
+}
+
+fn q_half() -> Q {
+    Q::new(BigInt::one(), BigInt::from(2))
+}
+
 /// Certify one positively oriented outer boundary and disjoint, negatively
 /// oriented holes. Curves are refined only in a proof copy; source spans stay
 /// unchanged. This reuses the repository's exact hull and endpoint-homotopy
@@ -295,6 +354,10 @@ pub(crate) fn certify_region_boundaries(
     outer: Loop,
     holes: Vec<Loop>,
 ) -> Result<RegionBoundaryCertificate, RoundedBoundaryError> {
+    certify_closed_loop(&outer)?;
+    for hole in &holes {
+        certify_closed_loop(hole)?;
+    }
     let zero = Q::zero();
     let one = Q::one();
     let sketch = Sketch {
@@ -334,6 +397,37 @@ pub(crate) fn certify_region_boundaries(
         contour_count: 1 + proof.operations.len(),
         refined_span_counts,
     })
+}
+
+/// Require every positive-weight rational span to meet its successor at the
+/// same exact projective point. This validates without changing or repairing
+/// any controls.
+fn certify_closed_loop(contour: &Loop) -> Result<(), RoundedBoundaryError> {
+    if contour.spans.is_empty()
+        || contour.spans.iter().any(|span| {
+            span.controls.len() < 2 || span.controls.iter().any(|point| !point[2].is_positive())
+        })
+    {
+        return Err(RoundedBoundaryError::BoundaryNotCertified(
+            "rounded contour contains an empty or invalid span",
+        ));
+    }
+    for index in 0..contour.spans.len() {
+        let end = contour.spans[index]
+            .controls
+            .last()
+            .ok_or(RoundedBoundaryError::InvalidControlNet)?;
+        let next_start = contour.spans[(index + 1) % contour.spans.len()]
+            .controls
+            .first()
+            .ok_or(RoundedBoundaryError::InvalidControlNet)?;
+        if !bezier::projectively_equal(end, next_start) {
+            return Err(RoundedBoundaryError::BoundaryNotCertified(
+                "rounded contour spans do not form an exactly closed chain",
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Certify a cell net with the exact local Jacobian verifier from PR 421.
@@ -531,6 +625,46 @@ mod tests {
     }
 
     #[test]
+    fn open_contours_and_one_grid_step_gaps_are_refused_without_repair() {
+        let closed_outer = polygon(&[[-4, -4], [4, -4], [4, 4], [-4, 4]], "outer");
+
+        let mut missing_final_side = closed_outer.clone();
+        missing_final_side.spans.pop();
+        let unchanged = missing_final_side.clone();
+        assert!(certify_region_boundaries(missing_final_side.clone(), Vec::new()).is_err());
+        assert_eq!(missing_final_side, unchanged);
+
+        let mut missing_middle_side = closed_outer.clone();
+        missing_middle_side.spans.remove(1);
+        assert!(certify_region_boundaries(missing_middle_side, Vec::new()).is_err());
+
+        let semicircle = Loop {
+            recipe_id: "open-semicircle-hole".to_owned(),
+            spans: vec![quadratic(
+                [Q::one(), Q::zero()],
+                [Q::zero(), Q::one()],
+                [-Q::one(), Q::zero()],
+                q(1, 2),
+                "semicircle",
+            )],
+        };
+        assert!(certify_region_boundaries(closed_outer.clone(), vec![semicircle]).is_err());
+
+        let mut displaced_arc = rounded_outer("displaced-arc");
+        let arc = &mut displaced_arc.spans[1];
+        for control in &mut arc.controls {
+            control[0] += Q::from_integer(5.into()) * &control[2];
+        }
+        assert!(certify_region_boundaries(displaced_arc, Vec::new()).is_err());
+
+        let grid = relative_dyadic_grid(&Q::from_integer(10.into())).unwrap();
+        let mut one_grid_step_gap = closed_outer;
+        let end = one_grid_step_gap.spans[0].controls.last_mut().unwrap();
+        end[0] += &grid.step * &end[2];
+        assert!(certify_region_boundaries(one_grid_step_gap, Vec::new()).is_err());
+    }
+
+    #[test]
     fn tight_but_positive_boundary_clearance_is_accepted() {
         let outer = polygon(&[[-4, -4], [4, -4], [4, 4], [-4, 4]], "outer");
         let epsilon = q(1, 1_000_000_000);
@@ -583,6 +717,36 @@ mod tests {
                 ]
             })
             .collect()
+    }
+
+    fn broad_rational_circle_arc() -> Vec<[Q; 3]> {
+        // A 147.48-degree rational quadratic arc: cos(half-angle)=7/25.
+        vec![
+            [q(175, 1), q(600, 1), q(25, 1)],
+            [q(625, 1), q(0, 1), q(7, 1)],
+            [q(175, 1), q(-600, 1), q(25, 1)],
+        ]
+    }
+
+    #[test]
+    fn broad_circle_arc_uses_subdivided_exact_radial_bounds() {
+        let center = [Q::zero(), Q::zero()];
+        let radius = Q::from_integer(25.into());
+        let local_size = Q::from_integer(50.into());
+        let source = broad_rational_circle_arc();
+        let (rounded, grid) = round_planar_controls(&source, &local_size).unwrap();
+        let whole_span_bound = circle_radial_bound(&rounded, &center, &radius).unwrap();
+        let subdivided_bound = circle_radial_bound_with_subdivision(
+            &rounded,
+            &center,
+            &radius,
+            &grid.allowed_deviation,
+        )
+        .unwrap();
+        assert!(subdivided_bound <= grid.allowed_deviation);
+        assert!(subdivided_bound <= whole_span_bound);
+        let (_, certificate) = round_circular_arc(&source, &center, &radius, &local_size).unwrap();
+        assert_eq!(certificate.circle_deviation_upper, subdivided_bound);
     }
 
     #[test]

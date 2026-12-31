@@ -52,6 +52,18 @@ mistaking a different angular traversal for the intended arc.
 The helper rounds a control net and returns its certificate; it does not
 select a layout, serialize a body, or change SolidCraft/FieldCraft defaults.
 
+Before a region proof, every span must have at least two positive-weight
+controls, and each span endpoint must be exactly projectively equal to the
+next span's start, including the closing joint. The check is read-only: it
+does not repair a gap or change a homogeneous gauge. Any missing, displaced,
+or one-grid-step endpoint refuses before the topology proof.
+
+For circular arcs, the radial Bernstein residual is evaluated on an exact
+midpoint subdivision of a proof copy. Further bisection is used when a leaf
+bound exceeds the allowed deviation. The geometry is not split or modified;
+the returned bound is the maximum over accepted proof leaves. Exhausting the
+named proof depth or node budget is indeterminate and never certifies the arc.
+
 ## Boundary simplicity and material nesting
 
 The region certificate reuses `curved_skeleton::certify_separation`, which
@@ -75,6 +87,7 @@ be called globally certified.
 The tests cover 50 generated rational rounded regions with zero to two holes,
 quarter-turns, translations and scale changes; exact circular arcs at scales
 `10^-6` and `10^6`; and crossing, outside-hole, figure-eight, repeated-loop,
-nonpositive-patch and close-clearance cases. Six rational arc patches from
-public histories remain in the local orientation verifier tests. Sampling is
-not used as a certificate.
+nonpositive-patch and close-clearance cases. Open outer contours and holes,
+displaced span endpoints, one-grid-step gaps and a broad rational circular arc
+are explicit controls. Six rational arc patches from public histories remain
+in the local orientation verifier tests. Sampling is not used as a certificate.

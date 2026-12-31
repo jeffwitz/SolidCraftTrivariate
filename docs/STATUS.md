@@ -1,14 +1,15 @@
 # Project status
 
 **31 December 2026 · Capability · Rounded planar orientation, relative rounding and contour boundaries.**
-PR 421 is merged. The local verifier proves strict Jacobian sign for one
-rounded rational patch. The follow-up now rounds rational controls on a
-power-of-two grid derived from local size, bounds parameterwise movement and
-circle residuals exactly, and reuses the curved-skeleton boundary proof for
-one oriented outer loop and disjoint holes. Seeded pose/scale variants and
-crossing, outside-hole, figure-eight and repeated-traversal refusals pass.
-These are component certificates only: no block-incidence or host route
-composes them into a complete body's non-overlap certificate yet. See
+PR 421 is merged; PR 422 is open on its follow-up. The local verifier proves
+strict Jacobian sign for one rounded rational patch. The follow-up rounds
+rational controls on a local-size dyadic grid and certifies movement and
+circle residuals with exact proof-only bisection. Region certification now
+requires exact projective closure at every span joint and refuses gaps without
+repair, then checks one oriented outer loop and disjoint holes. Seeded
+pose/scale variants, broad arcs, open contours and topology near-misses are
+covered. These remain component certificates: no block-incidence or host
+route composes them into a complete body's non-overlap certificate yet. See
 [the capability contract](capabilities/rounded-planar-cell-certificate.md).
 
 **31 December 2026 · Capability · Mandatory turns in tangent layouts.**

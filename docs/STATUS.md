@@ -1,5 +1,16 @@
 # Project status
 
+**31 December 2026 · Capability · Exact local orientation certificate for rounded planar cells.**
+The new verifier reuses the shared integer planar determinant and exact
+Bernstein subdivision. Fifty seeded positive patches pass pose and scale
+variants; folded and singular counterexamples refuse. This certifies one
+patch only. It does not yet prove curve deviation, contour simplicity,
+containment or whole-body non-overlap, so no rounded body may be called
+certified. The archive's Python proposer uses absolute grids and failed on a
+1e-6 rescaling; it is not suitable for production. The ZIP contains six
+replayable histories, not the 80 histories reported in its README. See
+[the capability contract](capabilities/rounded-planar-cell-certificate.md).
+
 **31 December 2026 · Capability · Mandatory turns in tangent layouts.**
 The [placement check](capabilities/solidcraft-column-timeline.md#mandatory-turns-before-layout)
 now identifies a transverse vertex which by itself cannot fit the

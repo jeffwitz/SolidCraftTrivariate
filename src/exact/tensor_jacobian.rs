@@ -2,6 +2,7 @@
 
 pub(crate) mod composition;
 pub(crate) mod planar;
+pub(crate) mod planar_orientation;
 use super::polynomial::{binomial, divide_tensor_bernstein_boundary};
 use num_bigint::BigInt;
 use num_integer::Integer;

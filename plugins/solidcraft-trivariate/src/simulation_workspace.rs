@@ -189,6 +189,10 @@ fn geometry_summary(result: &serde_json::Value) -> [(&'static str, String); 6] {
         };
         let map = match result["map_regularity"].as_str() {
             Some("strict") => label("Régulier", "Regular"),
+            Some("simple_contact_rails") => label(
+                "Ligne tangente · contrainte indéfinie",
+                "Tangent rail · undefined stress",
+            ),
             Some("isolated_simple_vertices") => label("Sommets singuliers", "Singular vertices"),
             _ => label("Selon le constructeur", "Per constructor"),
         };
@@ -242,16 +246,8 @@ fn geometry_summary(result: &serde_json::Value) -> [(&'static str, String); 6] {
         } else {
             ""
         };
-        let mut detail=format!("{topic} · {n}");
-        if let Some(items)=result["sketch_contacts"].as_array().filter(|v| !v.is_empty()) {
-            let count=items.iter().filter(|c| c["exact"]==true).count();
-            let kind=label("tangences exactes","exact tangencies");
-            detail.push_str(&format!(" · {kind} {count}/{}",items.len()));
-        }
-        (
-            detail,
-            format!("transition.* + TSV + TXT{archive}"),
-        )
+        let detail = format!("{topic} · {n}");
+        (detail, format!("transition.* + TSV + TXT{archive}"))
     } else if let Some(n) = result["displaced_contacts"].as_u64().filter(|n| *n > 0) {
         let topic = label("Contacts déplacés", "Moved contacts");
         let archive = if result["compression"] == "gzip" {
@@ -263,6 +259,15 @@ fn geometry_summary(result: &serde_json::Value) -> [(&'static str, String); 6] {
     } else {
         (source.to_owned(), files.to_owned())
     };
+    let mut source = source;
+    if let Some(items) = result["sketch_contacts"]
+        .as_array()
+        .filter(|v| !v.is_empty())
+    {
+        let count = items.iter().filter(|c| c["exact"] == true).count();
+        let kind = label("tangences exactes", "exact tangencies");
+        source.push_str(&format!(" · {kind} {count}/{}", items.len()));
+    }
     [
         ("volumes", volumes),
         ("source", source),

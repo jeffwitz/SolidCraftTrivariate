@@ -133,6 +133,31 @@ impl Arc<'_> {
 
 impl Envelope {
     pub(super) fn reconcile(&mut self, center: Point, a: &Point, b: &Point) -> Result<(Point, Q)> {
+        self.enclose(center, a, b, None)
+    }
+
+    pub(super) fn tangent(
+        &mut self,
+        center: Point,
+        a: &Point,
+        b: &Point,
+        slope: &Q,
+    ) -> Result<Option<Point>> {
+        let d = sub(a, &center);
+        let f = sub(b, &center);
+        if dot(&d, &d) == dot(&f, &f) {
+            return Ok(None);
+        }
+        Ok(self.enclose(center, a, b, Some(slope)).ok().map(|(c, _)| c))
+    }
+
+    fn enclose(
+        &mut self,
+        center: Point,
+        a: &Point,
+        b: &Point,
+        required: Option<&Q>,
+    ) -> Result<(Point, Q)> {
         let u = sub(a, &center);
         let v = sub(b, &center);
         let (x, y) = (dot(&u, &u), dot(&v, &v));
@@ -189,8 +214,10 @@ impl Envelope {
         // Try that proposal first, subject to the same exact extremum test.
         let broad = proposal(&slack.clone().max(&eps * &small / length2))?;
         let signed = proposal(&slack)?;
-        let (fit, slope) = [&broad, &signed, &projected]
+        let candidates = [&broad, &signed, &projected];
+        let (fit, slope) = required
             .into_iter()
+            .chain(candidates.into_iter().filter(|_| required.is_none()))
             .find_map(|s| arc.fit(&chord, s).map(|p| (p, s)))
             .ok_or("arc cannot certify the full sweep within the local profile tolerance")?;
         let maximum = fit.report(&small, &big, &eps)?;

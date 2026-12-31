@@ -87,6 +87,21 @@ pub(super) fn balance(body: &mut WideNurbsBody, edits: &station::Edits) -> Resul
         if sides.is_empty() {
             continue;
         }
+        // With two contacts the two mixed jets can share a quadratic
+        // pole. Separate their supports by exact knot insertion before
+        // applying either correction. Both end planes must move alike.
+        if sides.iter().filter(|s| s.exterior).count() > 1 {
+            for axis in 0..2 {
+                if p.shape[axis] == 3 {
+                    let mid = crate::nurbs_volume::stored_ratio(Q::new(1.into(), 2.into()))
+                        .map_err(|_| "contact split")?;
+                    *p = p
+                        .insert_knot(axis, mid, 1)
+                        .map_err(|_| "coupled contact insertion")?;
+                    changed = true;
+                }
+            }
+        }
         let mut net: Vec<_> = p
             .controls
             .iter()

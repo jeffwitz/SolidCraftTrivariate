@@ -819,3 +819,89 @@ cargo build --locked --offline --profile iter --example audit_tangent_columns --
 python3 tests/regressions/plane_partition/guided.py target/iter/examples/replay_native_history
 python3 tests/regressions/plane_partition/tangent_generated.py target/iter/examples/audit_tangent_columns
 ```
+
+## Closing angles in saved sketches
+
+A closing angle has nonzero inward derivatives pointing along the
+same ray. On a smooth continuation the rays point in opposite directions.
+The distinction is exact on the admitted contacts. These are geometric
+conditions on the final spans. A short edge, an angle estimate and an
+unverified sketch constraint cannot authorize a zero determinant.
+
+### From the drawing to the contact
+
+Resolve each tangent constraint in the original sketch, before removing
+construction entities. Only a selected, adjacent line and minor arc or
+two minor arcs sharing their actual endpoint can use the new rule.
+A relation of two disjoint supports says nothing about a particular
+endpoint. The existing guide rule still checks a complete construction
+circle against a separate active disk. Exact tangency can also follow
+from the controls alone. Keep the saved endpoints and the original
+document in all cases.
+
+Check the normalized determinant of the two tangent directions against
+COLUMN_RELATIVE. Reject an inconsistent adjacent constraint. If a
+closing tangent of a single circular span has been lost in rounding,
+intersect its chord bisector with the normal at the shared endpoint.
+The direction comes from the adjacent entity. Only a saved arc already
+requiring an enclosure is eligible. The amended centre and radius must
+pass the complete original radial enclosure on the saved rays. Both
+endpoints are fixed. Recheck all declarations after fitting the adjacent
+arcs. Require an exact common tangent at a closure. A smooth continuation
+can retain a bounded angular residual, with its exactness flag false.
+
+A rational minor arc can cross the quadrant boundary when fitted.
+Given nonzero equal-length vectors from the tangent pole to the two
+endpoints, put d equal to their dot product divided by their squared
+length. Require -1 < d < 1 and positive Bernstein weights. Their squared
+middle weight divided by the product of the end weights must equal
+(1-d)/2. This certifies the complete circular arc. Intersection checks
+still use its finite interval. The outline proof can separate two
+tangent spans by their common support line if the Bernstein hulls lie
+in opposite closed half-planes and one far endpoint lies strictly in
+its half-plane. Its coefficient is strictly active on the open curve
+and on the homotopy to its chord. Nonadjacent spans still require
+separation. Other callers retain the original hull certificate.
+
+### Interior and map validity
+
+A fully exposed carrier restores its original control net for the
+whole height after the trial partition. It has only one owner. A
+shared height step still has two owners. The common trial wall can be
+opened to find a partition. No trial coordinate is accepted as evidence
+about the final determinant. Retain the strict partition test away
+from the affected columns.
+
+On failure of the first restored net, adjust the mixed derivative
+inside free end caps. If two contacts use a common quadratic pole,
+insert simple knots to separate their controls. Keep every edge,
+every interface and the full height of the exterior conic. Recheck
+the restored body, oriented traces and exact Bernstein determinant
+over every span. A complete zero side or any other unproved zero set
+remains inadmissible. The analysis tests apply separately under the
+[native rail profile](parent-spline-analysis.md#simple-exterior-tangent-rails).
+
+### Evidence and replay
+
+The default timeline replay and SolidCraft companion report both
+qualified curve identifiers, closing status and exactness of the
+profile tangent. These identifiers cannot grant a face selection.
+The contact ledger counts changes of endpoint positions separately
+from a correction of the centre within the reported profile bound.
+The companion lists closed rail intervals on each affected parent.
+It does not set the host geometry or analysis approval flags.
+
+The signed area oracle uses one or two quarter circles removed
+from a rectangle. Seed 20261231 covers 50 additional profiles in
+three frames. The exported drawings include six-place host rounding.
+Controls include a missing relation in a rounded profile, a stale
+index, a repeated id, a contradiction and a construction entity
+inserted before the original curves. Run the scripts in the same
+Python environment as the section replays.
+
+~~~sh
+cargo test --profile iter --test solidcraft_columns tangencies::
+cargo build --profile iter --example replay_native_history
+python3 tests/regressions/plane_partition/tangent_profiles.py target/iter/examples/replay_native_history
+python3 tests/regressions/plane_partition/contact_profiles.py "$COMPONENT" "$NEW_DIRECTORY"
+~~~

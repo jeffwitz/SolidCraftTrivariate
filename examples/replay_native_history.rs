@@ -22,7 +22,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let plan = Construction::plan(&input)?;
     let (mut construction, bound) = plan.description();
     let mut records = Vec::new();
-    let (body, route, vertices) = match plan.review_geometry()? {
+    let joints = plan.sketch_joints()?;
+    let review = plan.review_geometry()?;
+    let evidence = review.contact_evidence(joints);
+    if !evidence.items()?.is_empty() {
+        records.push(("sketch-contacts.json", evidence.to_string()));
+    }
+    let mut rails = false;
+    let (body, route, vertices) = match review {
         GeometryReview::Primary(placed, contacts) => {
             if !contacts.is_empty() {
                 records.push(("placed.contacts.txt", contact_record(&contacts)));
@@ -31,8 +38,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         GeometryReview::Transition(trial) => {
             construction = "column_transition";
-            if !trial.declarations.is_empty() {
-                records.push(("sketch-contacts.json", trial.sketch_contacts().to_string()));
+            if !trial.rails.is_empty() {
+                rails = true;
+                records.push(("rails.txt", format!("{:?}", trial.rails)));
             }
             records.push(("changes.tsv", trial.change_record()));
             records.push(("vertices.txt", format!("{:?}", trial.isolated)));
@@ -48,6 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     body.validate_interface_orientation()?;
     let step = body.export_step_wide()?;
     let regularity = match vertices.as_deref() {
+        _ if rails => "simple_contact_rails",
         Some([]) => "strict",
         Some(_) => "isolated_simple_vertices",
         None => "constructor_specific",

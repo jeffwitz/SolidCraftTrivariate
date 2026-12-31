@@ -1,5 +1,11 @@
 # General edge path: resumption guide
 
+**31 December 2026 · Capability · Adjacent sketch constraints.**
+The default companion and common replay use saved tangent pairs for
+closing angles. The independent sector and volume tests are in
+[the timeline contract](../capabilities/solidcraft-column-timeline.md#closing-angles-in-saved-sketches).
+Pair the host with a rail-aware solver before relying on probes.
+
 **31 December 2026 · Capability.** The new contact-span query and
 native solve qualify simple exterior tangent rails. Preserve the existing
 strict geometry and isolated vertex queries. Continue with the verified

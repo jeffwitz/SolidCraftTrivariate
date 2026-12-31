@@ -5,6 +5,8 @@ use crate::nurbs_interface::BoundaryRegion;
 
 pub(super) struct Station {
     pub(super) tip: P,
+    exact: bool,
+    pub(super) exterior: bool,
     fixed: P,
     pole: P,
     trial: P,
@@ -40,8 +42,8 @@ fn open_wall(tip: &P, pole: &P, fixed: &P, other: &P) -> P {
     pole_at(2)
 }
 
-// Only an atom separating two different occupancy bands may be moved.
-// A true external zero-angle edge has no second occurrence and fails.
+// A shared wall can use a height ramp. An exterior carrier must
+// recover its entire original trace at every height.
 fn candidate(side: &Span, next: &Span) -> Result<Option<(join::Key, Station)>> {
     let [a, b] = ends(side);
     let u = planar::sub(&affine(&side.controls[side.controls.len() - 2]), &b);
@@ -54,19 +56,35 @@ fn candidate(side: &Span, next: &Span) -> Result<Option<(join::Key, Station)>> {
     let (arc, fixed) = match (side.controls.len(), next.controls.len()) {
         (3, 2) => (side, a),
         (2, 3) => (next, ends(next)[1].clone()),
-        _ => return Err("transition needs one line and one circle".into()),
+        (3, 3) => {
+            support(side)?;
+            support(next)?;
+            let c = ends(next)[1].clone();
+            let open_a = planar::cross2(&v, &planar::sub(&a, &b));
+            let open_c = planar::cross2(&planar::sub(&c, &b), &u);
+            if open_a.is_positive() && (!open_c.is_positive() || open_a >= open_c) {
+                (side, a)
+            } else if open_c.is_positive() {
+                (next, c)
+            } else {
+                return Err("unresolved circular material side".into());
+            }
+        }
+        _ => return Err("a closing corner requires a circular support".into()),
     };
     support(arc)?;
     let pole = affine(&arc.controls[1]);
     // A short final arc needs more of its chord to open the common
     // internal wall. Keep the closing point itself fixed. The final
     // determinant proof is on the restored net, including both caps.
-    let other = if side.controls.len() == 3 { &v } else { &u };
+    let other = if std::ptr::eq(side, arc) { &v } else { &u };
     let trial = open_wall(&b, &pole, &fixed, other);
     Ok(Some((
         key(arc)?,
         Station {
             tip: b,
+            exact: planar::cross2(&u, &v).is_zero(),
+            exterior: false,
             fixed,
             pole,
             trial,
@@ -114,8 +132,12 @@ pub(super) fn identify(regions: &mut Groups) -> Result<Edits> {
             *counts.entry(id).or_insert(0usize) += 1;
         }
     }
-    if counts.len() != edits.len() || counts.values().any(|&v| v != 2) {
-        return Err("closing angle at an exterior wall".into());
+    for (key, s) in &mut edits {
+        match counts.get(key) {
+            Some(2) => (),
+            Some(1) if s.exact => s.exterior = true,
+            _ => return Err("unresolved incidence at a closing angle".into()),
+        }
     }
     Ok(edits)
 }
@@ -123,8 +145,8 @@ pub(super) fn identify(regions: &mut Groups) -> Result<Edits> {
 pub(super) fn locate(edits: &mut Edits, walls: &join::Walls, frame: &Frame) -> Result<()> {
     for (key, s) in edits {
         let carriers = walls.get(key).ok_or("missing surrogate wall")?;
-        if carriers.len() != 2 {
-            return Err("height transition requires two neighbours".into());
+        if carriers.len() != if s.exterior { 1 } else { 2 } {
+            return Err("mismatched carrier count at a closing angle".into());
         }
         let mut sides = vec![];
         for side in carriers.values() {
@@ -137,25 +159,31 @@ pub(super) fn locate(edits: &mut Edits, walls: &join::Walls, frame: &Frame) -> R
             }
             sides.push(z.each_ref().map(|t| t * &frame.unit + &frame.origin[2]));
         }
-        let mut lower = [sides[0][0].clone(), sides[1][0].clone()];
-        let mut upper = [sides[0][1].clone(), sides[1][1].clone()];
-        lower.sort();
-        upper.sort();
-        if lower[1] >= upper[0] {
-            return Err("disjoint height step".into());
-        }
-        if lower[0] != lower[1] && upper[0] != upper[1] {
-            s.levels
-                .insert((&lower[1] + &upper[0]) / Q::from_integer(2.into()));
-        }
-        for r in [lower, upper] {
-            s.levels.extend(r.clone());
-            if r[0] != r[1] {
-                s.intervals.push(r);
+        if s.exterior {
+            let z = sides.remove(0);
+            s.levels.extend(z.clone());
+            s.intervals.push(z);
+        } else {
+            let mut lower = [sides[0][0].clone(), sides[1][0].clone()];
+            let mut upper = [sides[0][1].clone(), sides[1][1].clone()];
+            lower.sort();
+            upper.sort();
+            if lower[1] >= upper[0] {
+                return Err("disjoint height step".into());
             }
-        }
-        if s.intervals.is_empty() {
-            return Err("no exposed arc".into());
+            if lower[0] != lower[1] && upper[0] != upper[1] {
+                s.levels
+                    .insert((&lower[1] + &upper[0]) / Q::from_integer(2.into()));
+            }
+            for r in [lower, upper] {
+                s.levels.extend(r.clone());
+                if r[0] != r[1] {
+                    s.intervals.push(r);
+                }
+            }
+            if s.intervals.is_empty() {
+                return Err("no exposed arc".into());
+            }
         }
         for p in [&mut s.tip, &mut s.fixed, &mut s.pole, &mut s.trial] {
             for i in 0..2 {

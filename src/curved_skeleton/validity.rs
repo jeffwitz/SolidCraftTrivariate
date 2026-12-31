@@ -128,6 +128,39 @@ struct Hull {
 
 /// Spans whose hull certificate fails; empty when the boundary is certified.
 pub(crate) fn conflicts(sketch: &Sketch) -> BTreeSet<SpanKey> {
+    conflicts_with(sketch, joint)
+}
+
+/// This certificate concerns the spans and their chord homotopies only.
+/// It must not be used by planners that require separated control hulls.
+pub(super) fn outline_conflicts(sketch: &Sketch) -> BTreeSet<SpanKey> {
+    conflicts_with(sketch, |a, b| joint(a, b) || tangent_joint(a, b))
+}
+
+/// At the start of a cusp the control rays can coincide. A common supporting
+/// line still separates the rational spans all the way to their chords if
+/// at least one far endpoint lies strictly on its side. Its Bernstein weight
+/// is positive on the whole open interval. Simplicity of each span and its
+/// homotopy is checked independently by projection along the chord.
+fn tangent_joint(a: &[P], b: &[P]) -> bool {
+    let v = &b[0];
+    if a.last() != Some(v) || a.len() < 2 || b.len() < 2 {
+        return false;
+    }
+    let da = sub(&a[a.len() - 2], v);
+    let db = sub(&b[1], v);
+    if !turn(&da, &db).is_zero() || !dot(&da, &db).is_positive() {
+        return false;
+    }
+    let side = |p: &P| turn(&da, &sub(p, v));
+    let opposite = |left: &[P], right: &[P]| {
+        left.iter().all(|p| !side(p).is_negative()) && right.iter().all(|p| !side(p).is_positive())
+    };
+    (!side(&a[0]).is_zero() || !side(b.last().unwrap()).is_zero())
+        && (opposite(a, b) || opposite(b, a))
+}
+
+fn conflicts_with(sketch: &Sketch, connected: fn(&[P], &[P]) -> bool) -> BTreeSet<SpanKey> {
     let loops = loops(sketch);
     let mut hulls = Vec::new();
     for (l, spans) in loops.iter().enumerate() {
@@ -152,9 +185,9 @@ pub(crate) fn conflicts(sketch: &Sketch) -> BTreeSet<SpanKey> {
             let n = loops[a.key.0].len();
             let next = |x: usize| (x + 1) % n;
             let ok = if same && next(a.key.1) == b.key.1 {
-                joint(&a.points, &b.points)
+                connected(&a.points, &b.points)
             } else if same && next(b.key.1) == a.key.1 {
-                joint(&b.points, &a.points)
+                connected(&b.points, &a.points)
             } else {
                 (0..2).any(|k| a.hi[k] < b.lo[k] || b.hi[k] < a.lo[k])
                     || separated(&a.hull, &b.hull)

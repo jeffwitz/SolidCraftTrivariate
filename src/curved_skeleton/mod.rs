@@ -20,7 +20,7 @@ pub(crate) use validity::{hull, joint, separated};
 
 use crate::json::Json;
 pub(crate) use cells::integral as integral_controls;
-pub(crate) use cells::{choose_scale, coons};
+pub(crate) use cells::{choose_scale, coons, euclid};
 pub(crate) use input::{admits, consistent_gauge, nurbs_entity, Operation, SourceRef};
 
 /// Column assembly alone accepts a raised addition. Keep ordinary intake strict.
@@ -143,10 +143,25 @@ pub(crate) fn certify_separation(sketch: Sketch) -> Result<Sketch, &'static str>
 }
 
 /// Prove the common homotopy before classifying a possibly nested arrangement.
-pub(crate) fn disjoint_boundaries(mut sketch: Sketch) -> Result<Sketch, &'static str> {
+pub(crate) fn disjoint_boundaries(sketch: Sketch) -> Result<Sketch, &'static str> {
+    prove_boundary(sketch, false)
+}
+
+pub(crate) fn simple_outline(sketch: Sketch) -> Result<Sketch, &'static str> {
+    if !sketch.operations.is_empty() {
+        return Err("single outline required");
+    }
+    prove_boundary(sketch, true)
+}
+
+fn prove_boundary(mut sketch: Sketch, outline: bool) -> Result<Sketch, &'static str> {
     minimum_spans(&mut sketch)?;
     loop {
-        let mut conflicts = validity::conflicts(&sketch);
+        let mut conflicts = if outline {
+            validity::outline_conflicts(&sketch)
+        } else {
+            validity::conflicts(&sketch)
+        };
         conflicts.extend(validity::uncertified_simple_spans(&sketch));
         if conflicts.is_empty() {
             return Ok(sketch);

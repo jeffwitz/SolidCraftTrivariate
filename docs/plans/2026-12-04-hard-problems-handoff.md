@@ -1,5 +1,11 @@
 # General edge path: resumption guide
 
+**31 December 2026 · Capability · Covered station.**
+Use the [covered profile commands](../capabilities/solidcraft-column-timeline.md#interior-tangent-on-a-covered-boundary)
+to compare the same geometry with and without a construction circle.
+The auxiliary separator must remain internal. Never treat a true
+zero-thickness wall as a covered contact.
+
 **31 December 2026 · Capability · Host budgets at a restored wall.**
 Use the [guided host replay](../capabilities/solidcraft-column-timeline.md#temporary-walls-and-restored-spans)
 with a component from the same head as the native reader. It checks

@@ -1,6 +1,15 @@
 use super::*;
 use crate::exact::polynomial::{rational_sqrt, simplest_between};
 
+// A closed loop can also be made of individually authored arcs.
+// Only a whole circle entity has artificial quadrants that may move.
+// prepare_loops retains the feature order and the order of its loops.
+pub(super) fn generated(features: &[Feature]) -> impl Iterator<Item = bool> + '_ {
+    features
+        .iter()
+        .flat_map(|f| (0..f.loops.len()).map(move |i| f.circles.contains(&i)))
+}
+
 /// Only allow a phase change on a complete untrimmed circle. Its
 /// authored geometry, centre and radius stay fixed.
 pub(super) fn disk(path: &Loop) -> Option<(P, Q)> {
@@ -9,6 +18,16 @@ pub(super) fn disk(path: &Loop) -> Option<(P, Q)> {
         .iter()
         .all(|a| support(a).is_ok_and(|q| q == circle))
         .then_some(circle)
+}
+
+/// A rational change of phase, checked against the original whole circle.
+pub(super) fn shift(path: &mut Loop, center: &P) -> Result<()> {
+    turn(
+        path,
+        center,
+        &Q::new(3.into(), 5.into()),
+        &Q::new(4.into(), 5.into()),
+    )
 }
 
 fn turn(path: &mut Loop, center: &P, c: &Q, s: &Q) -> Result<()> {
@@ -156,6 +175,7 @@ fn detect(loops: &[Loop], targets: &guide::Targets) -> Result<BTreeMap<Corner, P
 // Preserve a second support through the centre when its opposite endpoint
 // is also within its own local budget. Give concentric loops a common seam.
 fn radial(
+    features: &[Feature],
     loops: &mut [Loop],
     pivots: &BTreeMap<Corner, Pivot>,
     targets: &guide::Targets,
@@ -216,7 +236,10 @@ fn radial(
             return Err("ambiguous disk seam".into());
         }
     }
-    for l in loops {
+    for (l, free) in loops.iter_mut().zip(generated(features)) {
+        if !free {
+            continue;
+        }
         let Some((mid, _)) = disk(l) else {
             continue;
         };
@@ -238,6 +261,7 @@ fn radial(
 }
 
 pub(super) fn project(
+    features: &[Feature],
     loops: &mut [Loop],
     frame: &Frame,
     targets: &guide::Targets,
@@ -249,7 +273,10 @@ pub(super) fn project(
     // endpoint. A second projection could consume the budget twice.
     if spread {
         let turns = guide::rotations(targets);
-        for path in loops.iter_mut() {
+        for (path, free) in loops.iter_mut().zip(generated(features)) {
+            if !free {
+                continue;
+            }
             if let Some((mid, _)) = disk(path) {
                 if let Some([x, y]) = turns.get(&mid) {
                     turn(path, &mid, x, y)?;
@@ -258,14 +285,16 @@ pub(super) fn project(
         }
     }
     let mut tips = detect(loops, targets)?;
-    let mut updates = radial(loops, &tips, targets)?;
+    let mut updates = radial(features, loops, &tips, targets)?;
     if !spread && updates.is_empty() && !tips.is_empty() {
         // Avoid splits close to both ends of a quadrant. The rational
         // change of phase has no effect on a complete disk.
-        let (c, s) = (Q::new(3.into(), 5.into()), Q::new(4.into(), 5.into()));
-        for path in loops.iter_mut() {
+        for (path, free) in loops.iter_mut().zip(generated(features)) {
+            if !free {
+                continue;
+            }
             if let Some((p, _)) = disk(path) {
-                turn(path, &p, &c, &s)?;
+                shift(path, &p)?;
             }
         }
         let rotated = detect(loops, targets)?;

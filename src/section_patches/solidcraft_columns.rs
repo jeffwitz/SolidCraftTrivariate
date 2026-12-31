@@ -304,6 +304,7 @@ fn sketch(
     prefix: &str,
     profiles: &Json,
     envelope: &mut radii::Envelope,
+    circles: &mut BTreeSet<usize>,
 ) -> Result<(Vec<Json>, Q, Vec<bool>)> {
     let plane = f.field("plane")?;
     let (base, z) = if plane.field("type")?.text()? == "offset" {
@@ -350,6 +351,7 @@ fn sketch(
             sets.push(BTreeSet::from([name]));
             c.keys(&["id", "type", "construction", "c", "r"])?;
             let id = format!("{prefix}/{}", c.field("id")?.text()?);
+            circles.insert(loops.len());
             loops.push(circle(
                 point(c.field("c")?.number()?)?,
                 literal(c.field("r")?)?,
@@ -406,6 +408,7 @@ fn profile(
     id: &str,
     sketches: &BTreeMap<u64, &Json>,
     envelope: &mut radii::Envelope,
+    circles: &mut BTreeSet<usize>,
 ) -> Result<(Vec<Json>, Q, Q, Vec<bool>)> {
     let kind = f.field("type")?.text()?;
     let mut keys = vec![
@@ -465,6 +468,7 @@ fn profile(
             if !a.is_zero() || !b.is_zero() || !c.abs().is_one() {
                 return Err("expected vertical unit axis");
             }
+            circles.insert(0);
             (
                 vec![circle([x, y], literal(f.field("radius")?)?, id)?],
                 z,
@@ -486,6 +490,7 @@ fn profile(
                 &format!("{id}/sketch-{source}"),
                 profiles,
                 envelope,
+                circles,
             )?;
             selection = mask;
             (curves, z, literal(extent.field("distance")?)?)
@@ -508,6 +513,8 @@ pub(crate) struct Feature {
     pub z: [Q; 2],
     pub loops: Vec<crate::curved_skeleton::Loop>,
     pub selected: Vec<bool>,
+    // Generated quadrants of complete circles have no authored seam.
+    pub circles: BTreeSet<usize>,
     pub tangencies: Vec<Tangency>,
     pub joints: Vec<joins::Joint>,
     /// Maximum displacement by source arc, in the same frame as the loops.
@@ -566,7 +573,14 @@ impl<'a> Timeline<'a> {
             }
         }
         let source = crate::solidcraft_bridge::extrusion_fields(script, f)?;
-        let (curves, lo, hi, selected) = profile(&source, &id, &self.sketches, &mut self.envelope)?;
+        let mut circles = BTreeSet::new();
+        let (curves, lo, hi, selected) = profile(
+            &source,
+            &id,
+            &self.sketches,
+            &mut self.envelope,
+            &mut circles,
+        )?;
         if let Some(history) = self.ordered.as_mut() {
             let add = match (history.is_empty(), f.field("operation")?.text()?) {
                 (true, "new_body") | (false, "join") => true,
@@ -587,6 +601,7 @@ impl<'a> Timeline<'a> {
             let (tangencies, profile) = tangencies::read(&source, &id, &self.sketches)?;
             let joints = profile.restore(&mut loops, &selected, &mut self.envelope)?;
             history.push(Feature {
+                circles,
                 enclosures: std::mem::take(&mut self.envelope.by_arc),
                 tangencies,
                 joints,

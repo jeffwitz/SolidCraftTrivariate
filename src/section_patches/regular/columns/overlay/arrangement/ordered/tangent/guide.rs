@@ -59,8 +59,47 @@ fn resolve(l: &Loop, j: usize, k: usize, hint: &Tangency) -> Result<Option<Targe
     }))
 }
 
-pub(super) fn collect(loops: &[Loop], ids: &[usize], history: &[Feature]) -> Result<Targets> {
-    let mut targets = Targets::new();
+/// A guide on the interior of a finite line is not a request to
+/// displace either endpoint. Keep both identities until the height
+/// overlay proves the material lies on both sides of the circular wall.
+#[derive(Default)]
+pub(super) struct Guides {
+    pub(super) endpoints: Targets,
+    pub(super) interior: Vec<Interior>,
+}
+
+pub(super) struct Interior {
+    pub(super) at: P,
+    pub(super) line: String,
+    pub(super) guide: String,
+    pub(super) arcs: BTreeSet<String>,
+}
+
+fn interior(s: &Span, circle: &Loop, hint: &Tangency) -> Option<Interior> {
+    let [a, b] = ends(s);
+    let direction = planar::sub(&b, &a);
+    let length2 = norm(&direction);
+    if length2.is_zero() {
+        return None;
+    }
+    let t = planar::dot(&planar::sub(&hint.center, &a), &direction) / length2;
+    if t <= Q::zero() || t >= Q::one() {
+        return None;
+    }
+    let at = planar::lerp(&a, &b, &t);
+    if norm(&planar::sub(&hint.center, &at)) != hint.radius.pow(2) {
+        return None;
+    }
+    Some(Interior {
+        at,
+        line: hint.line.clone(),
+        guide: hint.guide.clone(),
+        arcs: circle.spans.iter().map(|s| s.entity_id.clone()).collect(),
+    })
+}
+
+pub(super) fn collect(loops: &[Loop], ids: &[usize], history: &[Feature]) -> Result<Guides> {
+    let mut targets = Guides::default();
     if history.iter().all(|f| f.tangencies.is_empty()) {
         return Ok(targets);
     }
@@ -93,15 +132,19 @@ pub(super) fn collect(loops: &[Loop], ids: &[usize], history: &[Feature]) -> Res
                     && f.z[0] < other.z[1]
                     && other.z[0] < f.z[1]
             });
-            if candidates.next().is_none() {
+            let Some((index, _)) = candidates.next() else {
                 continue;
-            }
+            };
             if candidates.next().is_some() {
                 return Err("multiple active disks match the tangent guide".into());
             }
+            if let Some(t) = interior(&l.spans[k], &loops[*index], hint) {
+                targets.interior.push(t);
+                continue;
+            }
             for j in [(k + l.spans.len() - 1) % l.spans.len(), k] {
                 if let Some(target) = resolve(l, j, k, hint)? {
-                    if targets.insert((i, j), target).is_some() {
+                    if targets.endpoints.insert((i, j), target).is_some() {
                         return Err("multiple tangent guides at the same endpoint".into());
                     }
                 }

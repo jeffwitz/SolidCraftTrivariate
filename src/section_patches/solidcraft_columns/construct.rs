@@ -410,8 +410,8 @@ impl Construction {
                     if scope == Scope::Strict {
                         return Err("host review requires undisplaced contacts".into());
                     }
-                    if finish.is_some() || cell.profile_bound_mm.is_some() {
-                        return Err("a moved intersection with a finish or an enclosed profile needs a joint bound".into());
+                    if finish.is_some() {
+                        return Err("a moved intersection with a finish needs a joint bound".into());
                     }
                 }
                 let placed = place(cell, contacts.len(), frame, finish.as_ref())?;

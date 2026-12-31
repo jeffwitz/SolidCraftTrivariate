@@ -52,7 +52,7 @@ fn directed(
     while norm(&d) * &two < hh {
         d = d.map(|v| v * &two);
     }
-    let Some(c) = env.tangent(center, &a, &b, &slope)? else {
+    let Some(c) = env.tangent(&s.entity_id, center, &a, &b, &slope)? else {
         return Ok(None);
     };
     let pole = [0, 1]

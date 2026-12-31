@@ -905,3 +905,52 @@ cargo build --profile iter --example replay_native_history
 python3 tests/regressions/plane_partition/tangent_profiles.py target/iter/examples/replay_native_history
 python3 tests/regressions/plane_partition/contact_profiles.py "$COMPONENT" "$NEW_DIRECTORY"
 ~~~
+
+## Independent profile and trim corrections
+
+An extrusion may have a rounded sketch and a distinct active cut whose
+intersection with a circle cannot be represented in the coefficient
+field. Keep the two ledgers. The profile report bounds the change of
+support of each affected source arc. The contact certificate bounds the
+movement of each changed trim and its incident straight pieces. Each
+uses COLUMN_RELATIVE in its own local frame. Both are restored to mm.
+Do not add the two tolerances or infer a pointwise trim bound from a
+radial bound. No schema or analysis profile changes.
+
+Use the saved sketch before clipping. At a declared joint on a straight
+support, reserve a nonempty terminal interval of the original line if
+the opposite end needs to move. Choose its rational break in the middle
+third of the surviving source interval. The other interval can then
+pivot about a fixed point. Preserve both material owners and report any
+split plane. A removed joint leaves no new exterior face.
+
+Prove the two operations independent in section coordinates. The full
+swept hull of each moving line must be strictly separated from each
+corrected source arc's positive-weight control hull expanded by its
+enclosure in both coordinates. Include the two incident segments for
+each displaced disk guide endpoint. A moving trim on a corrected arc
+requires a joint estimate and remains refused. There is no composition
+with an edge finish.
+
+The supporting circle can cover more than the active arc. For fixed
+trims check the entire arc hull, allowing a single common fixed endpoint
+with disjoint open cones. For a moving pin on a rational quadratic with
+positive weights, strict opposite signs at the two source endpoints
+give precisely one zero of the line equation on that arc. The signs
+must hold on every pair of extreme positions of the line endpoints.
+Orientation is affine in each separately. The pin's isolating interval
+and the wall checks still apply. Inconclusive separation, a lost
+endpoint order or an overlap rejects the proposal. The existing
+coverage, trace, determinant and host checks still apply.
+
+The independent regression integrates the final parents and checks
+the whole exposed height of each surviving source joint using rational
+polar-form extraction of the boundary. It retains a refused example
+where the cut itself touches a corrected arc. Seed 20261231 supplies
+50 further cross-cuts with two scales and axis turns in addition to
+the initial frame.
+
+~~~sh
+cargo build --profile iter --example replay_native_history
+python3 tests/regressions/plane_partition/cut_tangent.py target/iter/examples/replay_native_history --generated
+~~~

@@ -33,6 +33,28 @@ def polar(p):
     return 3 + x / (abs(x) - y)
 
 
+def section_rows(face, U, n, k, a, b):
+    # Polar form on one span. Evaluate the de Boor triangle at each
+    # multiset of endpoints. No assumption about interior multiplicities.
+    assert U[k] <= a < b <= U[k + 1]
+    if a == U[k] and b == U[k + 1] and U.count(a) >= n and U.count(b) >= n:
+        return face[k - n : k + 1]
+    result = []
+    for j in range(n + 1):
+        poles = face[k - n : k + 1]
+        for r, u in enumerate([a] * (n - j) + [b] * j, 1):
+            for i in range(n, r - 1, -1):
+                left, right = U[k - n + i], U[k + 1 + i - r]
+                w = (u - left) / (right - left)
+                assert 0 <= w <= 1
+                poles[i] = [
+                    tuple((1 - w) * x + w * y for x, y in zip(p, q, strict=True))
+                    for p, q in zip(poles[i - 1], poles[i], strict=True)
+                ]
+        result.append(poles[n])
+    return result
+
+
 def lateral(p, cut):
     axis, side = cut["axis"], cut["upper"]
     assert axis in (0, 1) and p["degrees"][2] == 1
@@ -47,12 +69,13 @@ def lateral(p, cut):
         face.append([tuple(map(F, h)) for h in p["controls"][start : start + shape[2]]])
     (a, b), (c, d) = [[F(*q) for q in t] for t in cut["domain"]]
     U, W = ([F(*q) for q in p["knots"][k]] for k in (along, 2))
-    assert a in U and b in U and 0 <= c < d <= 1
-    assert all(U.count(u) == n for u in set(U) - {F(0), F(1)})
-    for k in range(n, len(face), n):
-        if not (a <= U[k] < U[k + 1] <= b):
+    assert 0 <= a < b <= 1 and 0 <= c < d <= 1
+    assert len(U) == len(face) + n + 1 and U[n] == 0 and U[len(face)] == 1
+    for k in range(n, len(face)):
+        left, right = max(a, U[k]), min(b, U[k + 1])
+        if left >= right:
             continue
-        rows = face[k - n : k + 1]
+        rows = section_rows(face, U, n, k, left, right)
         if side == bool(axis):
             rows.reverse()
         for w in range(1, shape[2]):

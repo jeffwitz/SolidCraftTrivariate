@@ -93,7 +93,7 @@ fn arc(
     end: Point,
     envelope: &mut radii::Envelope,
 ) -> Result<Json> {
-    let (center, clock) = envelope.reconcile(center, &start, &end)?;
+    let (center, clock) = envelope.reconcile(id, center, &start, &end)?;
     use crate::exact::planar::{cross2, dot, sub};
     let mut u = sub(&start, &center);
     let v = sub(&end, &center);
@@ -510,6 +510,8 @@ pub(crate) struct Feature {
     pub selected: Vec<bool>,
     pub tangencies: Vec<Tangency>,
     pub joints: Vec<joins::Joint>,
+    /// Maximum displacement by source arc, in the same frame as the loops.
+    pub enclosures: BTreeMap<String, Q>,
 }
 #[derive(Default)]
 struct Timeline<'a> {
@@ -585,6 +587,7 @@ impl<'a> Timeline<'a> {
             let (tangencies, profile) = tangencies::read(&source, &id, &self.sketches)?;
             let joints = profile.restore(&mut loops, &selected, &mut self.envelope)?;
             history.push(Feature {
+                enclosures: std::mem::take(&mut self.envelope.by_arc),
                 tangencies,
                 joints,
                 id,

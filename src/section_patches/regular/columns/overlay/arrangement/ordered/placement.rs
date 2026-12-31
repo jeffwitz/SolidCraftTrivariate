@@ -346,6 +346,66 @@ fn separate_lines(a: &Segment, b: &Segment) -> bool {
     let cover = |s: &Segment| s.iter().flat_map(|r| r.hull.clone()).collect::<Vec<_>>();
     apart(&cover(a), &cover(b))
 }
+// A complete circle is a safe obstacle but a stationary profile
+// arc may only use the other side of a common endpoint. Cover every
+// possible trim by the positive-weight control hull of its source.
+// At a shared fixed endpoint the open arc stays in the convex cone
+// of the other poles. A strict separator of that cone and the whole
+// swept segment establishes separation throughout the movement.
+fn separate_arc(segment: &Segment, source: &Span) -> bool {
+    let poles: Vec<_> = source.controls.iter().map(affine).collect();
+    for (i, p) in poles.iter().enumerate() {
+        if i != 0 && i + 1 != poles.len() {
+            continue;
+        }
+        let Some(joint) = segment.iter().find(|r| r.p == *p) else {
+            continue;
+        };
+        if !joint.hull.iter().all(|q| q == p)
+            || segment.iter().any(|r| r.p == poles[poles.len() - 1 - i])
+        {
+            return false;
+        }
+        let fixed = Ray {
+            p: p.clone(),
+            hull: vec![p.clone()],
+        };
+        let far = Ray {
+            p: poles[poles.len() - 1 - i].clone(),
+            hull: poles
+                .iter()
+                .enumerate()
+                .filter(|(k, _)| *k != i)
+                .map(|(_, q)| q.clone())
+                .collect(),
+        };
+        return separate_lines(segment, &[fixed, far]);
+    }
+    let cover: Vec<_> = segment.iter().flat_map(|r| r.hull.clone()).collect();
+    apart(&cover, &poles)
+}
+
+// A pin on a moving trim stays on this same finite source arc.
+// With opposite strict endpoint signs a quadratic line equation
+// has just one root on the entire parameter interval. Thus the
+// segment cannot meet any other part of the same arc, even when
+// the second intersection with its supporting circle is nearby.
+// Orientation is affine in each moving endpoint separately.
+fn unique_trim(segment: &Segment, source: &Span) -> bool {
+    let [a, b] = ends(source);
+    let mut positive = true;
+    let mut negative = true;
+    for x in &segment[0].hull {
+        for y in &segment[1].hull {
+            let from = planar::orient(x, y, &a);
+            let to = planar::orient(x, y, &b);
+            positive &= from.is_positive() && to.is_negative();
+            negative &= from.is_negative() && to.is_positive();
+        }
+    }
+    positive || negative
+}
+
 fn separate_disk(s: &Segment, c: &P, r: &Q) -> bool {
     // A chord stays inside. An exterior ray at a shared endpoint
     // must point strictly out. Otherwise certify the entire swept hull.
@@ -417,22 +477,30 @@ impl Plan {
 
     fn certify(
         &self,
+        history: &[Feature],
         loops: &[Loop],
         walls: &[Wall],
         points: &BTreeMap<usize, Contact>,
     ) -> Result<()> {
         let mut segments = vec![];
-        let mut disks = BTreeSet::new();
+        let mut disks = BTreeMap::<_, BTreeSet<Key>>::new();
         for (e, _, _) in walls {
             if e.span.controls.len() == 2 {
                 segments.push((e, self.sweep(e, loops, points)?))
             } else {
-                disks.insert(support(span(loops, e.source))?);
+                disks
+                    .entry(support(span(loops, e.source))?)
+                    .or_default()
+                    .insert(e.source);
             }
         }
         for (i, (e, s)) in segments.iter().enumerate() {
             if e.pins == [None, None] {
                 continue;
+            }
+            if history.iter().any(|f| !f.enclosures.is_empty()) {
+                let sweep: Vec<_> = s.iter().flat_map(|r| r.hull.iter().cloned()).collect();
+                clear_enclosures(history, std::iter::once(sweep.as_slice()))?;
             }
             if !apart(&s[0].hull, &s[1].hull) {
                 return Err("collapsed moving wall".into());
@@ -442,8 +510,17 @@ impl Plan {
                     return Err("unproved swept line separation".into());
                 }
             }
-            for (c, r) in &disks {
-                if !separate_disk(s, c, r) {
+            for ((c, r), curves) in &disks {
+                if !separate_disk(s, c, r)
+                    && !curves.iter().all(|&id| {
+                        let source = span(loops, id);
+                        if e.pins.iter().flatten().any(|&k| self.roots[k].arc == id) {
+                            unique_trim(s, source)
+                        } else {
+                            separate_arc(s, source)
+                        }
+                    })
+                {
                     return Err("unproved swept circle separation".into());
                 }
             }
@@ -494,6 +571,7 @@ impl Plan {
 
     pub(super) fn place(
         self,
+        history: &[Feature],
         loops: &[Loop],
         walls: &mut [Wall],
         cap2: Option<&Q>,
@@ -517,6 +595,9 @@ impl Plan {
                 return Err("unresolved one-sided vertex".into());
             }
             let c = r.choose(loops, cap2)?;
+            if history.iter().any(|f| f.enclosures.contains_key(&c.arc)) {
+                return Err("moving an enclosed arc still requires a joint bound".into());
+            }
             let [lo, hi] = &self.windows[&k];
             if &c.arc_parameter <= lo || &c.arc_parameter >= hi {
                 return Err("arc trim leaves its isolating window".into());
@@ -575,7 +656,93 @@ impl Plan {
                 .flatten()
                 .any(|x| !planar::orient(a, b, x).is_zero());
         }
-        self.certify(loops, walls, &points)?;
+        self.certify(history, loops, walls, &points)?;
         Ok(points.into_values().collect())
     }
+}
+
+// A rational arc with positive weights is contained in its control hull.
+// Inflate that hull by a square covering the proven radial correction.
+// A single separating axis per sweep and per arc proves there is no
+// overlap between the two changes at any intermediate position.
+pub(super) fn clear_enclosures<'a>(
+    history: &[Feature],
+    sweeps: impl Iterator<Item = &'a [P]>,
+) -> Result<()> {
+    let sweeps: Vec<_> = sweeps.collect();
+    for f in history.iter().filter(|f| !f.enclosures.is_empty()) {
+        for s in f.loops.iter().flat_map(|l| &l.spans) {
+            let Some(radius) = f.enclosures.get(&s.entity_id) else {
+                continue;
+            };
+            let mut cover = vec![];
+            for h in &s.controls {
+                let [x, y] = affine(h);
+                for u in [&x - radius, &x + radius] {
+                    for v in [&y - radius, &y + radius] {
+                        cover.push([u.clone(), v]);
+                    }
+                }
+            }
+            if !sweeps.iter().all(|hull| apart(hull, &cover)) {
+                return Err("unproved separation of a moved contact and enclosed arc".into());
+            }
+        }
+    }
+    Ok(())
+}
+
+// An irrational trim next to a saved joint must not rotate the straight
+// tangent, even by less than the displacement tolerance. Leave one exact
+// interval at that end. Only the other interval can follow the trim.
+// Both inherit the source clock and material labels and go through the
+// ordinary sweep test, including their common stationary endpoint.
+pub(super) fn protect_joints(
+    history: &[Feature],
+    loops: &[Loop],
+    walls: &mut Vec<Wall>,
+) -> Result<()> {
+    if !walls.iter().any(|(e, _, _)| e.pins != [None, None]) {
+        return Ok(());
+    }
+    let mut guards = vec![];
+    for (e, left, right) in walls.iter_mut() {
+        let fixed = match e.pins {
+            [None, Some(_)] => 0,
+            [Some(_), None] => 1,
+            _ => continue,
+        };
+        let src = span(loops, e.source);
+        if src.controls.len() != 2 {
+            continue;
+        }
+        let at = ends(&e.span)[fixed].clone();
+        if !history.iter().any(|f| {
+            f.joints
+                .iter()
+                .any(|j| j.at == at && j.curves.contains(&src.entity_id))
+                || f.tangencies
+                    .iter()
+                    .any(|t| t.line == src.entity_id && ends(src).contains(&at))
+        }) {
+            continue;
+        }
+        let [a, b] = &e.range;
+        let third = (b - a) / Q::from_integer(3.into());
+        let cut = polynomial::simplest_between(a + &third, b - &third)?;
+        let mut range = e.range.clone();
+        range[1 - fixed] = cut.clone();
+        let other = Edge {
+            span: atom(src, &range[0], &range[1])?,
+            owners: e.owners.clone(),
+            pins: [None, None],
+            source: e.source,
+            range,
+        };
+        e.range[fixed] = cut;
+        e.span = atom(src, &e.range[0], &e.range[1])?;
+        guards.push((other, left.clone(), right.clone()));
+    }
+    walls.extend(guards);
+    Ok(())
 }

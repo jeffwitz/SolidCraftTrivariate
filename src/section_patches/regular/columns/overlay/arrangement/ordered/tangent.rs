@@ -102,21 +102,53 @@ fn relative() -> Q {
     )
 }
 
-/// Opt-in recovery. The caller must report any endpoint movement and
-/// independently compare the edited profile against the intended material.
+// A profile correction and an endpoint correction may be reported
+// independently only when the complete swept segment clears the arc
+// enclosure. Work in the same section frame, before rigid restoration.
+fn independent(features: &[Feature], frame: &Frame, changes: &[TipChange]) -> Result<()> {
+    if changes.is_empty() {
+        return Ok(());
+    }
+    let spans = || {
+        features
+            .iter()
+            .flat_map(|f| &f.loops)
+            .flat_map(|l| &l.spans)
+    };
+    let mut swept = BTreeMap::<_, Vec<P>>::new();
+    for change in changes {
+        for name in [&change.previous, &change.next] {
+            for p in [&change.from, &change.to] {
+                swept
+                    .entry(name)
+                    .or_default()
+                    .push([0, 1].map(|i| (&p[i] - &frame.origin[i]) / &frame.unit));
+            }
+        }
+    }
+    for (id, hull) in &mut swept {
+        let line = spans()
+            .find(|s| &s.entity_id == *id && s.controls.len() == 2)
+            .ok_or("lost moving carrier")?;
+        hull.extend(ends(line));
+    }
+    placement::clear_enclosures(features, swept.values().map(Vec::as_slice))
+}
+
+/// The caller retains the original history and both correction ledgers.
 pub fn tangent_review(export: &Json) -> Result<TangentReview> {
     let (input, frame) = units::normalize(export)?;
     let (features, bound) = ordered_with_enclosure(&input)?;
-    let residual = bound.is_some();
-    let input = prepare_loops(&features, false, false)?;
-    let targets = guide::collect(&input.loops, &input.ids, &features)?;
-    let first = transition(&features, &frame, input, &targets, false);
-    if residual {
-        if first.as_ref().is_ok_and(|r| !r.changes.is_empty()) {
-            return Err("unqualified joint movement".into());
+    let original = prepare_loops(&features, false, false)?;
+    let targets = guide::collect(&original.loops, &original.ids, &features)?;
+    let propose = |input, spread| {
+        let review = transition(&features, &frame, input, &targets, spread)?;
+        if bound.is_some() {
+            independent(&features, &frame, &review.changes)?;
         }
-        return first;
-    }
+        Ok(review)
+    };
+    let first = propose(original, false);
     if first.is_ok() || targets.is_empty() {
         return first;
     }
@@ -125,7 +157,7 @@ pub fn tangent_review(export: &Json) -> Result<TangentReview> {
     // in the original frame and recheck all conditions from scratch.
     let other = prepare_loops(&features, false, false)?;
     first.or_else(|reason| {
-        transition(&features, &frame, other, &targets, true).map_err(|e| {
+        propose(other, true).map_err(|e| {
             if e == reason {
                 reason
             } else {

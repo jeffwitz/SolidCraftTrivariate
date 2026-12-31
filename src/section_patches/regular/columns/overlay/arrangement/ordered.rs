@@ -387,7 +387,8 @@ fn boundary(
         if coalesce {
             p.continue_hidden(loops, &mut retained)?;
         }
-        *out = p.place(loops, &mut retained, cap2)?;
+        placement::protect_joints(history, loops, &mut retained)?;
+        *out = p.place(history, loops, &mut retained, cap2)?;
     }
     for (Edge { mut span, .. }, left, right) in retained {
         if !left.is_empty() && !right.is_empty() {

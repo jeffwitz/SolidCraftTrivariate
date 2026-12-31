@@ -791,6 +791,18 @@ placing a section. Two proofs remain distinct.
   A provisional grid has no physical quality report and cannot leave the
   builder as a regular result.
 
+If the first strictly certified carrier has no admissible temporary
+dyadic grid, retain its unrefined section for the restoration attempt.
+Running the full fallback search in this situation repeatedly built
+temporary grids that were discarded before the permanent walls existed.
+On any assembly or restoration error after this shortcut, repeat with
+the complete cut and orientation search. When a temporary grid is
+indeterminate, try the other parameter seam of complete active guide
+circles before retrying all orientations. A change of seam preserves
+the circle and the chosen contacts. If neither placement succeeds,
+repeat each deferred search in its original order. A failed independent
+material bound on a completed proposal is final.
+
 This is a proposal change only. It adds no tolerance. The rational and
 displaced contacts obey the same physical limit. A strict section and an
 isolated simple zero at a height step retain different statuses. This
@@ -820,6 +832,8 @@ when the integrated volumes agree. The standard STEP gate stays strict.
 cargo build --locked --offline --profile iter --example audit_tangent_columns --example replay_native_history
 python3 tests/regressions/plane_partition/guided.py target/iter/examples/replay_native_history
 python3 tests/regressions/plane_partition/tangent_generated.py target/iter/examples/audit_tangent_columns
+# Supply the component built from the same commit and a fresh directory.
+python3 tests/regressions/plane_partition/contact_guides.py target/iter/examples/replay_native_history "$COMPONENT" "$WORK/guided-host"
 ```
 
 ## Closing angles in saved sketches

@@ -136,31 +136,40 @@ pub(super) fn plan<C: Coefficient + Copy>(
         Ok(a) => return Ok(a),
         Err(e) => format!("{e:?}"),
     };
-    if retry {
-        if let Some(result) = quality::additional_cuts(&sketch, align) {
+    if !retry {
+        return Err(error);
+    }
+    recover(sketch, align, error)
+}
+
+pub(super) fn recover<C: Coefficient + Copy>(
+    sketch: Sketch,
+    align: bool,
+    error: String,
+) -> Result<quality::RefinedSection<C>> {
+    if let Some(result) = quality::additional_cuts(&sketch, align) {
+        return Ok(result);
+    }
+    for negative in [[false, false], [true, false], [false, true], [true, true]] {
+        for swap in [true, false] {
+            if !swap && negative == [false, false] {
+                continue;
+            }
+            let f = Frame { swap, negative };
+            let Ok(input) = f.input(sketch.clone()) else {
+                continue;
+            };
+            let attempt = quality::weighted(input, align, true);
+            if let Ok(result) = attempt {
+                if let Ok(restored) = f.restore(result) {
+                    return Ok(restored);
+                }
+            }
+        }
+    }
+    if !align && error.contains(crate::exact::section_bound::STORAGE_WIDE) {
+        if let Some(result) = quality::local_gauge(&sketch) {
             return Ok(result);
-        }
-        for negative in [[false, false], [true, false], [false, true], [true, true]] {
-            for swap in [true, false] {
-                if !swap && negative == [false, false] {
-                    continue;
-                }
-                let f = Frame { swap, negative };
-                let Ok(input) = f.input(sketch.clone()) else {
-                    continue;
-                };
-                let attempt = quality::weighted(input, align, true);
-                if let Ok(result) = attempt {
-                    if let Ok(restored) = f.restore(result) {
-                        return Ok(restored);
-                    }
-                }
-            }
-        }
-        if !align && error.contains(crate::exact::section_bound::STORAGE_WIDE) {
-            if let Some(result) = quality::local_gauge(&sketch) {
-                return Ok(result);
-            }
         }
     }
     Err(error)

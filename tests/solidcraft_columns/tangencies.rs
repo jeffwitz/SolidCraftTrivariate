@@ -99,3 +99,31 @@ fn contradictory_or_missing_guides_refuse_before_a_body_is_returned() {
         assert_eq!(input, saved);
     }
 }
+
+#[test]
+fn an_unresolved_temporary_grid_still_requires_exact_restored_spans() {
+    use solidcraft_trivariate::section_patches::certify_vertex_spans;
+    let input = parse(include_str!(
+        "../regressions/plane_partition/guided/link2rational.json"
+    ))
+    .unwrap();
+    let saved = input.clone();
+    let GeometryReview::Transition(v) = Construction::plan(&input)
+        .unwrap()
+        .review_geometry()
+        .unwrap()
+    else {
+        panic!("missing restored body")
+    };
+    assert_eq!(saved, input);
+    assert_eq!(v.declarations.len(), 4);
+    assert!(v.declarations.iter().all(|d| d.exact));
+    assert_eq!(v.changes.len(), 4);
+    assert_eq!(v.isolated.len(), 8);
+    assert_eq!(
+        certify_vertex_spans(&v.body).unwrap().len(),
+        v.isolated.len()
+    );
+    v.body.validate_structure().unwrap();
+    v.body.validate_interface_orientation().unwrap();
+}

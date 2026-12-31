@@ -771,3 +771,51 @@ cargo test --profile iter --lib tangent::guide
 cargo test --profile iter --test solidcraft_columns tangencies::
 python3 tests/regressions/plane_partition/guided.py target/iter/examples/replay_native_history
 ```
+
+## Temporary walls and restored spans
+
+A proposed wall between occupied height intervals exists only while
+placing a section. Two proofs remain distinct.
+
+- An ordinary published column keeps its full physical refinement
+  check. Every column without a verified moving wall follows this rule.
+- In an incident column, try the same plan first. If the temporary angle
+  or subdivision budget prevents that plan, allow the strict planar
+  witness without a proposed physical subdivision. Lift it at the
+  actual positive height. Reuse the same domains, endpoints, source
+  identities and interval assembly. Recheck the shell, shared traces
+  and signed determinants on the restored physical spans. This path
+  rejects inverted spans, unclassified zeros and unresolved neighbours.
+  A provisional grid has no physical quality report and cannot leave the
+  builder as a regular result.
+
+This is a proposal change only. It adds no tolerance. The rational and
+displaced contacts obey the same physical limit. A strict section and an
+isolated simple zero at a height step retain different statuses. This
+step supplies no policy for an extended singular set or a stress probe.
+
+The two-radius regression has an exact exterior common tangent even
+though the exported endpoints are rounded. The independent area oracle
+subtracts two circular segments from the trapezoid between supports.
+The seeded transition exercise uses 50 geometries at three placements
+and refuses both signs of a gap at the claimed joint.
+
+The rotated three-eye drawing contains two separately constrained
+sketch points at each common location. Replay identifies a point by
+the extrusion, source sketch and incident pair of lines. This preserves
+the two individually bounded edits. No coincidence constraint joins
+the two sketches. The temporary geometry is never the reference.
+For these separated disks, bores and tangent webs, the independent
+test also compares signed lateral intervals at all heights. It checks
+line membership, the full circle identity, traversal and multiplicity
+in rational arithmetic against the adjusted operands. This check is
+for the native body. Independent OpenCASCADE subtraction of the rotated
+three-eye STEP and the adjusted host STEP returned both complete inputs
+as residuals. The STEP comparison remains inconclusive, including
+when the integrated volumes agree. The standard STEP gate stays strict.
+
+```sh
+cargo build --locked --offline --profile iter --example audit_tangent_columns --example replay_native_history
+python3 tests/regressions/plane_partition/guided.py target/iter/examples/replay_native_history
+python3 tests/regressions/plane_partition/tangent_generated.py target/iter/examples/audit_tangent_columns
+```

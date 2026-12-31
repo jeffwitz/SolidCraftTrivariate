@@ -1,5 +1,9 @@
 # General edge path: resumption guide
 
+31 December · Capability. [Use a temporary section](../capabilities/solidcraft-column-timeline.md#temporary-walls-and-restored-spans)
+only on carriers of a verified change in height. Preserve the final
+shell and Jacobian checks. Keep the two-radius area oracle.
+
 31 December · Capability. [Use the original sketch indices](../capabilities/solidcraft-column-timeline.md#authored-tangent-guides)
 before attempting geometric inference at a closing web. Keep controls
 for stale or contradictory declarations and both knots on an incident

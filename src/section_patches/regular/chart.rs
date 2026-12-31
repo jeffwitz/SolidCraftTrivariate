@@ -49,7 +49,18 @@ fn clock(parts: &[Part]) -> Result<Vec<Q>> {
     }
     Ok(knots)
 }
-fn chart<C: Coefficient + Copy>(parts: &[Part], c: [usize; 4]) -> Result<(Q, CoonsPatch)> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Gauge {
+    Original,
+    Aligned,
+    Local,
+}
+
+fn chart<C: Coefficient + Copy>(
+    parts: &[Part],
+    c: [usize; 4],
+    gauge: Gauge,
+) -> Result<(Q, CoonsPatch)> {
     let mut breaks = std::array::from_fn(|_| vec![]);
     for k in 0..4 {
         let mut side = vec![];
@@ -78,12 +89,45 @@ fn chart<C: Coefficient + Copy>(parts: &[Part], c: [usize; 4]) -> Result<(Q, Coo
         v: union(1, 3),
         breaks,
     };
-    let patch = coons::nets_forced(parts, c, &unit(), &params)?;
-    let mut bound = Q::zero();
-    for (d, net) in &patch.nets {
-        bound = bound.max(section_bound::certify_at_width::<C>(*d, net)?)
+    let build = |p: &[Part]| {
+        let patch = coons::nets_forced(p, c, &unit(), &params)?;
+        let mut bound = Q::zero();
+        for (d, net) in &patch.nets {
+            bound = bound.max(section_bound::certify_at_width::<C>(*d, net)?)
+        }
+        Ok((bound, patch))
+    };
+    match build(parts) {
+        Err(first @ section_bound::STORAGE_WIDE) if gauge == Gauge::Local => {
+            let retry = local_weights(parts).and_then(|p| build(&p));
+            retry.map_err(|_| first)
+        }
+        other => other,
     }
-    Ok((bound, patch))
+}
+
+#[cfg(test)]
+mod local_tests;
+
+fn local_weights(parts: &[Part]) -> Result<Vec<Part>> {
+    let weights = crate::exact::vector::planar_joint_weights(
+        &parts.iter().map(|p| p.0.as_slice()).collect::<Vec<_>>(),
+    )?;
+    let n = parts.len();
+    parts
+        .iter()
+        .enumerate()
+        .map(|(i, (p, edge, interval))| {
+            let a = &weights[i] / &p[0][2];
+            let b = &weights[(i + 1) % n] / &p[p.len() - 1][2];
+            let rows = if a == b {
+                p.iter().map(|h| h.clone().map(|x| x * &a)).collect()
+            } else {
+                bezier::multiply_linear(p, &a, &b)?
+            };
+            Ok((rows, *edge, interval.clone()))
+        })
+        .collect()
 }
 
 // An affine line between two rational points has an exact midpoint
@@ -161,16 +205,16 @@ fn fan<C: Coefficient + Copy>(
     parts: &[Part],
     corners: &[usize],
     edge: usize,
-    align: bool,
+    gauge: Gauge,
 ) -> Result<Choice> {
-    fan_at::<C>(parts, corners, edge, align, false)
+    fan_at::<C>(parts, corners, edge, gauge, false)
 }
 
 fn fan_at<C: Coefficient + Copy>(
     parts: &[Part],
     corners: &[usize],
     edge: usize,
-    align: bool,
+    gauge: Gauge,
     compact: bool,
 ) -> Result<Choice> {
     let n = corners.len();
@@ -204,7 +248,7 @@ fn fan_at<C: Coefficient + Copy>(
         let mut p = sides[i].0.clone();
         let k = p.len();
         let spoke = |m: usize| -> Result<Vec<H>> {
-            let w = if align {
+            let w = if gauge == Gauge::Aligned {
                 sides[m].1[0].0[0][2].clone()
             } else {
                 Q::one()
@@ -216,7 +260,7 @@ fn fan_at<C: Coefficient + Copy>(
         p.push((spoke(i)?, 2 * (edge + i), unit()));
         p.push((back, 2 * (edge + j) + 1, unit()));
         p.extend(sides[j].1.clone());
-        let (score, map) = chart::<C>(&p, [0, k, k + 1, k + 2])?;
+        let (score, map) = chart::<C>(&p, [0, k, k + 1, k + 2], gauge)?;
         maps.push(map);
         bound = bound.max(score);
     }
@@ -239,7 +283,7 @@ pub(in crate::section_patches) fn split_diagonal(edges: [Vec<H>; 4]) -> Result<V
             (b.clone(), start + 1, unit()),
             (chord, 4 + start / 2, unit()),
         ];
-        let (_, children) = fan::<i128>(&parts, &[0, 1, 2], 3 + 3 * (start / 2), false)?;
+        let (_, children) = fan::<i128>(&parts, &[0, 1, 2], 3 + 3 * (start / 2), Gauge::Original)?;
         maps.extend(children);
     }
     Ok(maps)
@@ -251,7 +295,7 @@ fn two_corners<C: Coefficient + Copy>(
     parts: &[Part],
     corners: &[usize],
     edge: usize,
-    align: bool,
+    gauge: Gauge,
 ) -> Result<Choice> {
     let [a, b] = corners else {
         return Err("expected two corners");
@@ -267,7 +311,7 @@ fn two_corners<C: Coefficient + Copy>(
         chain.extend(sides[j].0.clone());
         let l = chain.len();
         let weight = |s: usize| {
-            if align {
+            if gauge == Gauge::Aligned {
                 sides[s].1[0].0[0][2].clone()
             } else {
                 Q::one()
@@ -275,7 +319,7 @@ fn two_corners<C: Coefficient + Copy>(
         };
         let chord = weights::straight(&sides[j].2, &sides[i].2, &weight(j), &weight(i))?;
         chain.push((chord, 2 * edge + i, unit()));
-        let (q, charts) = fan::<C>(&chain, &[0, k, l], edge + 1 + 3 * i, align)?;
+        let (q, charts) = fan::<C>(&chain, &[0, k, l], edge + 1 + 3 * i, gauge)?;
         bound = bound.max(q);
         maps.extend(charts);
     }
@@ -286,7 +330,7 @@ fn two_corners<C: Coefficient + Copy>(
 // exterior arcs. Terminate each side at an *internal* spoke instead.
 // Keep the source arcs (including their clocks and IDs) intact. Chords
 // between contracted endpoints bound the core in the opposite direction.
-fn smooth<C: Coefficient + Copy>(parts: &[Part], edge: usize, align: bool) -> Result<Choice> {
+fn smooth<C: Coefficient + Copy>(parts: &[Part], edge: usize, gauge: Gauge) -> Result<Choice> {
     let n = parts.len();
     if !(3..=16).contains(&n) {
         return Err("smooth section span budget");
@@ -306,7 +350,7 @@ fn smooth<C: Coefficient + Copy>(parts: &[Part], edge: usize, align: bool) -> Re
         let j = (i + 1) % n;
         let chord = 2 * (edge + n + i);
         let spoke = |m: usize| -> Result<Vec<H>> {
-            let w = if align {
+            let w = if gauge == Gauge::Aligned {
                 parts[m].0[0][2].clone()
             } else {
                 Q::one()
@@ -321,16 +365,16 @@ fn smooth<C: Coefficient + Copy>(parts: &[Part], edge: usize, align: bool) -> Re
             (segment(&inner[j], &inner[i]), chord + 1, unit()),
             (back, 2 * (edge + i), unit()),
         ];
-        let (q, m) = chart::<C>(&ring, [0, 1, 2, 3])?;
+        let (q, m) = chart::<C>(&ring, [0, 1, 2, 3], gauge)?;
         maps.push(m);
         bound = bound.max(q);
         core.push((segment(&inner[i], &inner[j]), chord, unit()));
     }
     let (q, fill) = if n == 4 {
-        let (q, m) = chart::<C>(&core, [0, 1, 2, 3])?;
+        let (q, m) = chart::<C>(&core, [0, 1, 2, 3], gauge)?;
         (q, vec![m])
     } else {
-        fan::<C>(&core, &(0..n).collect::<Vec<_>>(), edge + 2 * n, align)?
+        fan::<C>(&core, &(0..n).collect::<Vec<_>>(), edge + 2 * n, gauge)?
     };
     maps.extend(fill);
     Ok((bound.max(q), maps))
@@ -417,7 +461,14 @@ pub(super) fn with_weights<C: Coefficient + Copy>(
     layout: super::Layout,
 ) -> Result<PlannedChart> {
     let column = layout != super::Layout::Regular;
-    let alternate = layout == super::Layout::Alternate;
+    let alternate = matches!(layout, super::Layout::Alternate | super::Layout::LocalGauge);
+    let gauge = if align {
+        Gauge::Aligned
+    } else if layout == super::Layout::LocalGauge {
+        Gauge::Local
+    } else {
+        Gauge::Original
+    };
     use Factorization::*;
     let parts: Vec<Part> = face
         .sides
@@ -430,10 +481,10 @@ pub(super) fn with_weights<C: Coefficient + Copy>(
         .collect();
     let n = corners.len();
     if n == 0 && locked.is_none_or(|f| f == Smooth) {
-        return smooth::<C>(&parts, edge, align).map(|(q, m)| (q, m, Smooth));
+        return smooth::<C>(&parts, edge, gauge).map(|(q, m)| (q, m, Smooth));
     }
     if column && n == 2 && locked.is_none() {
-        return two_corners::<C>(&parts, &corners, edge, align).map(|(q, m)| (q, m, Fan));
+        return two_corners::<C>(&parts, &corners, edge, gauge).map(|(q, m)| (q, m, Fan));
     }
     if n < 3 {
         return Err("fewer than three true corners");
@@ -441,7 +492,7 @@ pub(super) fn with_weights<C: Coefficient + Copy>(
     if n > 16 {
         return Err("section corner search budget");
     }
-    let quad = |indices| chart::<C>(&parts, indices).map(|(q, m)| (q, vec![m]));
+    let quad = |indices| chart::<C>(&parts, indices, gauge).map(|(q, m)| (q, vec![m]));
     if let Some(f) = locked {
         let (q, maps) = match f {
             Quad(c)
@@ -449,9 +500,9 @@ pub(super) fn with_weights<C: Coefficient + Copy>(
             {
                 quad(c)?
             }
-            Fan => fan::<C>(&parts, &corners, edge, align).or_else(|why| {
+            Fan => fan::<C>(&parts, &corners, edge, gauge).or_else(|why| {
                 if alternate {
-                    fan_at::<C>(&parts, &corners, edge, align, true)
+                    fan_at::<C>(&parts, &corners, edge, gauge, true)
                 } else {
                     Err(why)
                 }
@@ -489,12 +540,12 @@ pub(super) fn with_weights<C: Coefficient + Copy>(
             .as_ref()
             .is_none_or(|(q, _, _)| q > &section_bound::limit())
     {
-        consider(fan::<C>(&parts, &corners, edge, align), Fan, &mut best);
+        consider(fan::<C>(&parts, &corners, edge, gauge), Fan, &mut best);
     }
     // A fan with different interior coordinates must go through the
     // ordinary net proof. Keep all previously representable charts.
     if alternate && best.is_none() {
-        if let Ok((q, maps)) = fan_at::<C>(&parts, &corners, edge, align, true) {
+        if let Ok((q, maps)) = fan_at::<C>(&parts, &corners, edge, gauge, true) {
             return Ok((q, maps, Fan));
         }
     }

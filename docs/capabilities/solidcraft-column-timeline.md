@@ -994,3 +994,46 @@ beyond its budget.
 cargo test --profile iter --test solidcraft_columns tangencies::
 python3 tests/regressions/plane_partition/rounded_direction.py target/iter/examples/replay_native_history
 ~~~
+
+## Local weights after a storage refusal
+
+The unaligned wide column planner can retry a planar storage failure.
+Keep the existing accepted section, including a solution in a reflected
+frame. Apply this retry only when a regular column or a temporary wall
+cannot be written on the wide grid. It does not participate in a
+request for globally aligned homogeneous weights.
+
+1. Keep the four corners, side durations, half-edge identities, source
+   intervals and orientation of the proposed patch. Form the primitive
+   integer net of each incident planar piece separately. All its weights
+   must be positive.
+2. At a joint take the least common multiple of the two incident endpoint
+   weights. Let M be the maximum of these multiples on this patch. Choose
+   the smallest positive multiple of each local result that is at least M.
+   This yields joint weights in [M, 2M). It avoids scaling an entire chain
+   by the product of successive endpoint ratios.
+3. On each piece take the positive affine Bernstein factor whose endpoints
+   are the chosen weights divided by the original endpoint weights.
+   Apply it to all three homogeneous coordinates. A constant factor
+   preserves the degree. A varying factor adds one degree. At every
+   parameter the factor cancels under Cartesian projection. It also
+   cancels on all rational restrictions of an interface.
+4. The interior Coons map can change. Rebuild and certify every resulting
+   span at the required width. Repeat assembly, orientation, incident
+   trace, height and final regularity checks as for an unmodified proposal.
+   Preserve the refusal if no full certificate fits. A geometric
+   displacement allowance never pays for a storage failure.
+
+The test generator uses 50 sets of independently scaled rational sides
+in three frames. It checks every parameter by polynomial identity after
+cross multiplication. It also covers invalid weights, reversed orientation
+and an intrinsically unrepresentable coordinate. Two separate six-place
+exports of a tangent web exercise the ordinary command, using an analytic
+area and exact signed walls at each occupied height. The changes to their
+endpoints are recorded by the sketch adapter before this step.
+
+~~~sh
+cargo test --profile iter --lib section_patches::regular::chart::local_tests
+cargo build --profile iter --example replay_native_history
+python3 tests/regressions/plane_partition/gauge.py target/iter/examples/replay_native_history
+~~~

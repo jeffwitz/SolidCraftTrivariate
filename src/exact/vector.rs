@@ -160,6 +160,32 @@ fn primitive_net(
     Ok(normalize(integers))
 }
 
+// An arc chain can accumulate the product of all successive denominators.
+// Give each joint a common integer weight, based only on the two incident
+// primitive nets. Equalise scale to within a factor two. A positive linear
+// factor preserves the entire trace and its parameter, including all cuts.
+pub(crate) fn planar_joint_weights(parts: &[&[[Q; 3]]]) -> Result<Vec<Q>, &'static str> {
+    let mut ends = vec![];
+    for p in parts {
+        let rows: Vec<_> = p
+            .iter()
+            .map(|[x, y, w]| [x.clone(), y.clone(), Q::zero(), w.clone()])
+            .collect();
+        let data = primitive_net(&rows).map_err(|e| e.message())?;
+        ends.push([data[0][3].clone(), data[data.len() - 1][3].clone()]);
+    }
+    let n = ends.len();
+    let weights: Vec<_> = (0..n)
+        .map(|i| ends[i][0].lcm(&ends[(i + n - 1) % n][1]))
+        .collect();
+    let max = weights.iter().max().ok_or("no joint weights")?;
+    let weights: Vec<_> = weights
+        .iter()
+        .map(|w| Q::from_integer(max.div_ceil(w) * w))
+        .collect();
+    Ok(weights)
+}
+
 fn normalize(integers: Vec<[BigInt; 4]>) -> Vec<[BigInt; 4]> {
     // All weights are positive. As soon as one gcd is one, no later
     // coefficient can have any effect on the primitive gauge.

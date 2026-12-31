@@ -10,6 +10,8 @@ use num_traits::{Signed, Zero};
 #[cfg(test)]
 mod reference;
 
+pub(crate) const STORAGE_WIDE: &str = "planar net exceeds selected storage width";
+
 pub(crate) fn limit() -> Q {
     let k = Q::from_integer(crate::tolerance::SHARED_MAX_KAPPA.into());
     &k + k.recip()
@@ -59,7 +61,7 @@ fn forms<C: Coefficient + Copy>([a, b]: [usize; 2], points: &[[Q; 3]]) -> Result
         super::vector::NetError::Overflow
             if std::mem::size_of::<C>() > std::mem::size_of::<i64>() =>
         {
-            "planar net exceeds selected storage width"
+            STORAGE_WIDE
         }
         e => e.message(),
     })?;

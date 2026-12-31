@@ -1,5 +1,14 @@
 # Project status
 
+**31 December 2026 · Capability · Storage of tangent sections.**
+[Local joint weights](capabilities/solidcraft-column-timeline.md#local-weights-after-a-storage-refusal)
+can shorten a wide planar net after a failed column layout. The retry
+keeps all boundary curves, intervals and clocks and certifies the new
+interior again. It leaves the global alignment request unchanged.
+An [intersection of two flanks](blockers/2026-12-31-crossing-tangent-webs.md)
+can itself exceed the storage width.
+No owner decision is pending.
+
 **31 December 2026 · Capability · Construction order from sketch joints.**
 [Verified closing contacts and guide circles](capabilities/solidcraft-column-timeline.md#construction-order-from-a-saved-sketch)
 can determine the section before unrelated retries. Equal endpoint

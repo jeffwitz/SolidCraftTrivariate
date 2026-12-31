@@ -212,6 +212,7 @@ enum Layout {
     Regular,
     Column,
     Alternate,
+    LocalGauge,
 }
 
 fn plan_charts<C: Coefficient + Copy>(

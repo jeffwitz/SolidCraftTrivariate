@@ -321,3 +321,49 @@ fn an_interior_guide_preserves_both_sides_of_the_height_step() {
     assert!(reason.contains("declared tangency disagrees"), "{reason}");
     assert_eq!(draw, saved);
 }
+
+#[test]
+fn a_rounded_interior_contact_exposes_its_own_radius_bound() {
+    // All eight base joints have separate radial certificates. A change
+    // of the post radius is neither a moving sketch point nor an exact guide.
+    let input = parse(include_str!(
+        "../regressions/plane_partition/guided/crest_17.json"
+    ))
+    .unwrap();
+    let before = input.clone();
+    let plan = Construction::plan(&input).unwrap();
+    let joints = plan.sketch_joints().unwrap();
+    assert_eq!(joints.len(), 8);
+    let review = plan.review_geometry().unwrap();
+    let records = review.contact_evidence(joints);
+    let GeometryReview::Transition(v) = review else {
+        panic!("missing covered support")
+    };
+    assert_eq!(v.isolated.len(), 2);
+    assert!(v.changes.is_empty() && v.rails.is_empty());
+    assert_eq!(v.maximum_movement_squared(), None);
+    let [support] = v.declarations.as_slice() else {
+        panic!("expected one disk guide")
+    };
+    assert!(!support.exact);
+    let bound = support.radius_bound_mm.as_ref().unwrap();
+    assert!(bound > &Default::default() && bound < v.profile_bound_mm.as_ref().unwrap());
+    let receipt = records
+        .items()
+        .unwrap()
+        .iter()
+        .find(|r| r.field("guide").is_ok())
+        .unwrap();
+    assert_eq!(
+        receipt.field("radius_bound_mm").unwrap().text().unwrap(),
+        bound.to_string()
+    );
+    assert_eq!(receipt.field("line").unwrap().text().unwrap(), support.line);
+    assert_eq!(
+        receipt.field("guide").unwrap().text().unwrap(),
+        support.guide
+    );
+    v.body.validate_structure().unwrap();
+    v.body.validate_interface_orientation().unwrap();
+    assert_eq!(input, before);
+}

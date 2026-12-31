@@ -169,6 +169,8 @@ fn placed_candidate(raw: &str, review: bool) -> Result<Candidate, String> {
         }
         GeometryReview::Transition(trial) => {
             result["construction"] = json!("column_transition");
+            result["profile_bound_mm"] =
+                json!(trial.profile_bound_mm.as_ref().map(ToString::to_string));
             for line in &trial.rails {
                 rails.push(json!({"parent":line.parent,"axis":line.axis,"ends":line.ends.map(|v| v.map(ratio)),"domain":line.domain.map(|r| r.map(ratio))}));
             }

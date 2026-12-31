@@ -239,9 +239,15 @@ In the compact French ribbon, **Inclure les contacts et les changements
 de hauteur** is also checked by default. The other construction options
 are absent from this profile.
 
-When the sharp layout fails, the same request may return an experimental
-height transition. The panel shows the number of adjusted endpoints and
-the map status. Even for a zero count, use the separate `transition.*`
+A verified sketch tangency can guide the construction before the
+ordinary partition. The same request can also recover an experimental
+height transition after a layout refusal. Inspect `sketch_contacts`
+for the two curve identities and whether the contact is exact.
+A [bounded radius change](../../docs/capabilities/solidcraft-column-timeline.md#circular-support-at-a-rounded-interior-contact)
+carries its own `radius_bound_mm` and appears in the panel. The
+centre, line and both endpoints stay fixed. `profile_bound_mm` covers
+the largest of the separate profile corrections. The endpoint count
+can still be zero. Keep the whole `transition.*`
 set for this candidate. Check the [change and vertex records](../../docs/capabilities/solidcraft-column-timeline.md#sharp-transitions-in-the-contact-review).
 A successful export does not authorize mechanical use. Keep the saved
 `.sc` for edits and for FieldCraft. The paired fork rebuilds the

@@ -1187,3 +1187,73 @@ range, reconstructs the radius from each curved span and bounds its
 departure from the two nominal radii. It also integrates the material
 at two orders and compares it with the area formula. The guest cases
 in `contact_guides.py` read the same histories through SolidCraft.
+
+## Circular support at a rounded interior contact
+
+A tangent constraint may join a finite selected line and a construction
+circle. Resolve the circle to a unique active complete disk with that
+support and overlapping height. Use the orthogonal projection of the
+centre inside the segment. An endpoint guide still takes precedence
+over a nearby interior projection. The original loop origins, the line
+and the centre are immutable.
+
+For a genuine contact on a complete generated circle, try a change of
+seam from the radial direction when its length is rational. Keep
+concentric generated bores aligned when possible. This changes neither
+support nor material. Do not rotate individually drawn arcs. Failure
+leaves the other original seam proposals available.
+
+For a rounded contact, let R be the saved radius and D the squared
+distance from the centre to the foot. Only an added primitive disk
+with a single interior guide can be fitted. Map its complete positive
+rational circle by the direct similarity taking a radial vector to
+the quarter turn of the new radial vector. Dot and cross products
+over the original squared radius give rational coefficients even
+when D has no rational square root. Check the centre and D again.
+Use the following upper bound on the change of radius.
+
+~~~text
+delta = |D - R²| / (R + min(R, D/R))
+delta² <= COLUMN_RELATIVE² min(R², D, left², right²)
+~~~
+
+Here left and right are distances along the finite line from the foot
+to the endpoints. The denominator is positive and at most
+`R + sqrt(D)`. The bound applies on every ray. Both ends of the line
+must remain strictly outside both disks. For every other selected span
+use its control hull expanded by any previous profile enclosure.
+Require that hull to be strictly inside the smaller disk or on the
+strict outside of a supporting line of the larger one. Refuse coupled
+adjustments, movement of a second endpoint, unidentified guides,
+nonpositive radius and inconclusive separation.
+
+Keep the unchanged height and boundary checks of the covered contact.
+Two isolated certified vertices must be at the declared foot on the
+physical step. A through or blind hole reaching the uncovered boundary
+does not qualify. Only a restored, confirmed witness can carry a
+`radius_bound_mm` in the sketch contact report. The global
+`profile_bound_mm` takes the largest of the separate profile bounds.
+The endpoint record remains empty for a radius adjustment. These
+figures apply to the analysis copy. The editable design and host
+comparison requirements are unchanged.
+
+Run `interior_guide.py` from `tests/regressions/plane_partition` with
+the absolute path to the executable `replay_native_history`. It
+uses the actual original and rotated histories, an exact rational
+rotation, 50 seeded stations with both signs of rounding, frame
+changes, stale guides and over-budget changes. It computes the foot
+from the saved line, checks both physical vertices, compares complete
+oriented walls at all heights and integrates the material at two
+orders. The same cases with the two special rotations also run
+in the real guest through `contact_guides.py`.
+
+When two circuits meet at a covered guide, the trial order favours
+separators with angular clearance and balanced child lengths. It
+ranks the smallest squared sine at the proposed ends divided by
+the larger resulting side count, including the separator. There is
+no acceptance threshold on this score. The visibility, material,
+support and map tests apply unchanged. Removing only the tangent
+relation, with the construction circle still present, leaves both
+rational controls byte-identical to their guided reconstructions.
+The rounded control must either fail closed or retain its own
+independently justified contact, never a borrowed guide.

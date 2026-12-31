@@ -87,7 +87,13 @@ fn score(a: &[Span], i: usize, b: &[Span], j: usize) -> Option<Q> {
             smallest = smallest.min(area.pow(2) / (norm(&u) * norm(&d)));
         }
     }
-    Some(smallest)
+    // Rank squared angular clearance per side of the larger child.
+    // The two arcs of the boundary are traversed in opposite directions.
+    // Count each copy of the connector as well. This only orders trials,
+    // with no angle or size threshold and no change to the certificates.
+    let first = i + (b.len() - j);
+    let second = (a.len() - i) + j;
+    Some(smallest / Q::from_integer((first.max(second) + 1).into()))
 }
 
 fn split<T>(
@@ -216,7 +222,8 @@ impl Joint {
             .map(|h| GuideContact {
                 line: h.line.clone(),
                 guide: h.guide.clone(),
-                exact: true,
+                radius_bound_mm: None,
+                exact: h.exact(),
             })
             .collect()
     }
@@ -269,6 +276,7 @@ fn alternate(
     features: &[Feature],
     paths: &[Loop],
     forks: &BTreeMap<Band, Span>,
+    align: bool,
 ) -> Result<Option<Vec<Loop>>> {
     if forks.len() != 1 {
         return Ok(None);
@@ -297,10 +305,28 @@ fn alternate(
         return Ok(None);
     }
     let mut turned = paths.to_vec();
+    let mut changed = false;
     for (i, (c, _)) in &circles {
-        if centers.contains(c) {
-            contact::shift(&mut turned[*i], c)?;
+        if !centers.contains(c) {
+            continue;
         }
+        if align {
+            let v = planar::sub(at, c);
+            if v.iter().any(Zero::is_zero) {
+                continue;
+            }
+            let Some(length) = crate::exact::polynomial::rational_sqrt(&norm(&v)) else {
+                continue;
+            };
+            let a = &v[1] / &length;
+            let b = -&v[0] / length;
+            contact::turn(&mut turned[*i], c, &a, &b)?;
+            changed = true;
+        }
+        contact::shift(&mut turned[*i], c)?;
+    }
+    if align && !changed {
+        return Ok(None);
     }
     Ok(Some(turned))
 }
@@ -331,11 +357,11 @@ pub(super) fn assemble<T>(
         Ok((groups, shared, forks))
     };
     let (groups, shared, forks) = borders(loops)?;
-    let mut shifted = || -> Result<_> {
+    let mut shifted = |align: bool| -> Result<_> {
         if !phase_free {
             return Err("station has guided moves".into());
         }
-        let rotated = alternate(features, loops, &forks)?.ok_or("no circular alternate")?;
+        let rotated = alternate(features, loops, &forks, align)?.ok_or("no circular alternate")?;
         let (alt, seen, other) = borders(&rotated)?;
         if other.len() != 1
             || forks
@@ -346,5 +372,9 @@ pub(super) fn assemble<T>(
         }
         plan(alt, other, skeleton, sources.clone(), seen, &mut rebuild)
     };
-    shifted().or_else(|_| plan(groups, forks, skeleton, sources, shared, rebuild))
+    // Align the free seam with the local contact frame before the
+    // phase offset. Retain the old world-frame alternative as well.
+    shifted(true)
+        .or_else(|_| shifted(false))
+        .or_else(|_| plan(groups, forks, skeleton, sources, shared, rebuild))
 }

@@ -1,5 +1,14 @@
 # Project status
 
+**31 December 2026 · Capability · Tangent guide inside a finite line.**
+A [covered circular support](capabilities/solidcraft-column-timeline.md#circular-support-at-a-rounded-interior-contact)
+can take its orientation from a verified sketch guide. On a rounded
+input, one added disk may recover the contact at fixed centre. The
+review records its radial bound separately from every endpoint and
+arc correction. The two vertices and every lateral wall need the same
+certificates. Separators rank both angular clearance and the
+larger child boundary count. No owner decision is pending.
+
 **31 December 2026 · Capability · Openings between tangent supports.**
 [Visible connections](capabilities/solidcraft-column-timeline.md#through-opening-in-a-tangent-carrier)
 between existing contour stations avoid extra trim parameters on

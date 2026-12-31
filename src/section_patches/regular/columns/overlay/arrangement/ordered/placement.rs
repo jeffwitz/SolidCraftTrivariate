@@ -427,6 +427,10 @@ fn separate_disk(s: &Segment, c: &P, r: &Q) -> bool {
         }
     }
     let hull: Vec<_> = s.iter().flat_map(|x| x.hull.iter()).collect();
+    outside(&hull, c, r)
+}
+
+pub(super) fn outside(hull: &[&P], c: &P, r: &Q) -> bool {
     // Separate by the normal of a supporting line through one or two points.
     hull.iter().all(|x| distance(x, c) > *r)
         && hull.iter().any(|a| {
@@ -661,6 +665,22 @@ impl Plan {
     }
 }
 
+pub(super) fn profile_hull(s: &Span, pad: Option<&Q>) -> Vec<P> {
+    let Some(radius) = pad else {
+        return s.controls.iter().map(affine).collect();
+    };
+    let mut cover = vec![];
+    for h in &s.controls {
+        let [x, y] = affine(h);
+        for u in [&x - radius, &x + radius] {
+            for v in [&y - radius, &y + radius] {
+                cover.push([u.clone(), v]);
+            }
+        }
+    }
+    cover
+}
+
 // A rational arc with positive weights is contained in its control hull.
 // Inflate that hull by a square covering the proven radial correction.
 // A single separating axis per sweep and per arc proves there is no
@@ -675,15 +695,7 @@ pub(super) fn clear_enclosures<'a>(
             let Some(radius) = f.enclosures.get(&s.entity_id) else {
                 continue;
             };
-            let mut cover = vec![];
-            for h in &s.controls {
-                let [x, y] = affine(h);
-                for u in [&x - radius, &x + radius] {
-                    for v in [&y - radius, &y + radius] {
-                        cover.push([u.clone(), v]);
-                    }
-                }
-            }
+            let cover = profile_hull(s, Some(radius));
             if !sweeps.iter().all(|hull| apart(hull, &cover)) {
                 return Err("unproved separation of a moved contact and enclosed arc".into());
             }

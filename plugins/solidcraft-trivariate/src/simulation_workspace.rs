@@ -246,7 +246,19 @@ fn geometry_summary(result: &serde_json::Value) -> [(&'static str, String); 6] {
         } else {
             ""
         };
-        let detail = format!("{topic} · {n}");
+        let radius = result["sketch_contacts"]
+            .as_array()
+            .is_some_and(|records| records.iter().any(|r| r["radius_bound_mm"].is_string()));
+        let detail = if radius {
+            // The kernel admits this only with stationary profile endpoints.
+            label(
+                "Transition expérimentale · rayon ajusté",
+                "Experimental transition · adjusted radius",
+            )
+            .to_owned()
+        } else {
+            format!("{topic} · {n}")
+        };
         (detail, format!("transition.* + TSV + TXT{archive}"))
     } else if let Some(n) = result["displaced_contacts"].as_u64().filter(|n| *n > 0) {
         let topic = label("Contacts déplacés", "Moved contacts");
@@ -282,6 +294,23 @@ fn geometry_summary(result: &serde_json::Value) -> [(&'static str, String); 6] {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn report_radius_changes_independently_of_endpoint_movements() {
+        let profile = geometry_summary(&json!({
+            "construction":"column_transition","displaced_contacts":0,
+            "parents":1,"profile_bound_mm":"1/30000",
+            "sketch_contacts":[{"exact":false,"radius_bound_mm":"1/80000"}]
+        }));
+        assert!(profile[1].1.contains(if english() {
+            "adjusted radius"
+        } else {
+            "rayon ajusté"
+        }));
+        assert!(profile[1].1.contains("0/1"));
+        assert!(profile[3].1.contains("1/30000"));
+        assert!(profile[5].1.contains("FieldCraft"));
+    }
 
     #[test]
     fn companion_summary_cannot_imply_a_solve() {

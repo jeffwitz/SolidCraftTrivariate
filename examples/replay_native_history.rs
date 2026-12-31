@@ -20,7 +20,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let input = parse(&history)?;
     let plan = Construction::plan(&input)?;
-    let (mut construction, bound) = plan.description();
+    let (mut construction, mut bound) = plan.description();
     let mut records = Vec::new();
     let joints = plan.sketch_joints()?;
     let review = plan.review_geometry()?;
@@ -38,6 +38,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         GeometryReview::Transition(trial) => {
             construction = "column_transition";
+            bound = trial.profile_bound_mm.as_ref().map(ToString::to_string);
             if !trial.rails.is_empty() {
                 rails = true;
                 records.push(("rails.txt", format!("{:?}", trial.rails)));

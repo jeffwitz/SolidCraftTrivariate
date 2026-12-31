@@ -31,6 +31,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         GeometryReview::Transition(trial) => {
             construction = "column_transition";
+            if !trial.declarations.is_empty() {
+                records.push(("sketch-contacts.json", trial.sketch_contacts().to_string()));
+            }
             records.push(("changes.tsv", trial.change_record()));
             records.push(("vertices.txt", format!("{:?}", trial.isolated)));
             (trial.body, "none", Some(trial.isolated))

@@ -1,5 +1,11 @@
 # General edge path: resumption guide
 
+31 December · Capability. [Use the original sketch indices](../capabilities/solidcraft-column-timeline.md#authored-tangent-guides)
+before attempting geometric inference at a closing web. Keep controls
+for stale or contradictory declarations and both knots on an incident
+partial separator. Continue with the determinant of restored contact
+spans independently from the quality of a trial wall.
+
 31 December · Capability. [Use the shared plan](../capabilities/solidcraft-column-timeline.md#one-placement-command)
 on the current drawing in both hosts. Check the original history, movement
 records and actual host selections. Preserve strict replay independently.

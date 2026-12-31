@@ -712,3 +712,62 @@ source, control nets, STEP data and displacement records against the
 previously checked construction. `--diagnostics` additionally inspects
 the separate layout probes. The pinned FEM comparison keeps its own
 strict replay front end for the old solver revision.
+
+## Authored tangent guides
+
+The transition builder reads line–circle `tangent` pairs from the original
+sketch table before filtering construction curves. Both indices must
+resolve to unique curves. The line must be part of a selected loop.
+A construction circle supplies a centre and a radius. A complete selected
+disk with the same exact support and overlapping height must be found in
+the normalized frame before an endpoint can use the declaration. Multiple
+owners of a guide or endpoint are ambiguous. A foot on an extended line
+does not identify the endpoint of a segment. Nothing here resolves a
+SolidCraft design face by proximity.
+
+For a line and a circle, the squared distance to the carrier is checked
+by rational arithmetic, including the sign guard before squaring. The
+discrepancy may not exceed `COLUMN_RELATIVE` times the smaller of the
+segment length and radius. With two adjacent guides the true common
+support is attempted first. For centres separated by d, unit normal n
+and signed radii r and s, solve n·d = r − s with |n|² = 1. Enumerate
+the external and internal branches with a rational square root. Require
+a unique pair in the two original local envelopes. Reuse an exact
+endpoint. If a square root is unavailable, the bounded contact proposal
+can still be used. The declared circle and line control ownership.
+The final points must lie on their own circles exactly and every ray
+must remain outside its disk with a normalized dot product in
+[0, COLUMN_RELATIVE]. Each endpoint movement also satisfies the original
+budget, limited by both incident lengths and the radius.
+
+The original source stays editable and unchanged. In a transition,
+`sketch-contacts.json` is written when guide witnesses exist. It gives
+the two qualified source curve names and the final exact orthogonality
+flag. The companion exposes the same `sketch_contacts` array. Read
+`changes.tsv` separately to see whether a coordinate moved. With no
+applicable declaration the existing support tests remain available.
+Unsupported types do not confer permission to repair a contact.
+
+A second proposal may rotate the parameter seams of complete circles.
+Select a rational rotation that maximizes the minimum component of the
+normalized contact rays in the new frame. All clearances are compared
+squared, and concentric circles use the same choice. The locus of a
+trimmed arc never changes by rephasing. The trial wall can use a larger
+fraction of its chord to avoid an acute temporary corner. The two
+exposed ends, original conic and shared regions are rechecked after
+restoration. A partial separator incident on a moving carrier endpoint
+receives knots at the two limits of its own interval, even if both
+owners see the carrier. No strict or singular certificate is relaxed.
+
+The seeded unit generator covers 50 pairs in each of three similarity
+frames with integer right triangles as independent normals. Near misses
+include a displacement beyond budget, a collapsed common support,
+bad references, ambiguous identity and contradictory geometry. The
+integration test inserts a construction curve, reverses both references,
+and checks the original drawing and all recovered shared traces.
+
+```sh
+cargo test --profile iter --lib tangent::guide
+cargo test --profile iter --test solidcraft_columns tangencies::
+python3 tests/regressions/plane_partition/guided.py target/iter/examples/replay_native_history
+```

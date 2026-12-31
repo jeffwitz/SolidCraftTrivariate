@@ -2,7 +2,9 @@
 mod construct;
 mod frame;
 mod radii;
+mod tangencies;
 pub use construct::{Construction, FinishRoute, GeometryReview, Placement, Spatial};
+pub(crate) use tangencies::Tangency;
 mod separated;
 use super::transverse_profile::decimals;
 use crate::{
@@ -505,6 +507,7 @@ pub(crate) struct Feature {
     pub z: [Q; 2],
     pub loops: Vec<crate::curved_skeleton::Loop>,
     pub selected: Vec<bool>,
+    pub tangencies: Vec<Tangency>,
 }
 #[derive(Default)]
 struct Timeline<'a> {
@@ -578,6 +581,7 @@ impl<'a> Timeline<'a> {
                 })
                 .collect::<Result<Vec<_>>>()?;
             history.push(Feature {
+                tangencies: tangencies::read(&source, &id, &self.sketches)?,
                 id,
                 add,
                 z: [lo, hi],

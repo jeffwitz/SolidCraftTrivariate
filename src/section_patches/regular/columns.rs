@@ -153,7 +153,9 @@ pub fn material_cells(
 }
 
 mod record;
-pub use overlay::arrangement::ordered::{tangent_review, Contact, TangentReview, TipChange};
+pub use overlay::arrangement::ordered::{
+    tangent_review, Contact, GuideContact, TangentReview, TipChange,
+};
 pub use record::contact_record;
 
 /// Place only active irrational vertices. No translation fallback.

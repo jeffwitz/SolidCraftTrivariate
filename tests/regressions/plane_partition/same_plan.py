@@ -24,6 +24,28 @@ def content(path):
     return data
 
 
+def sketch_contacts(source):
+    """Independent check of the authored line and construction circle pairs."""
+    sketches = {}
+    result = set()
+    for op in json.loads(source.read_text())["script"]["commands"]:
+        feature = op["params"]["feature"]
+        if feature["type"] == "sketch":
+            sketches[feature["id"]] = feature["sketch"]
+        if feature["type"] != "extrude":
+            continue
+        key = feature["sketch"]
+        data = sketches[key]
+        for c in data.get("constraints", []):
+            if c["type"] == "tangent":
+                pair = [data["curves"][c[k]] for k in ("a", "b")]
+                line, guide = sorted(pair, key=lambda x: x["type"] != "line")
+                if line["type"] == "line" and guide["type"] == "circle":
+                    prefix = f"feature-{feature['id']}/sketch-{key}/"
+                    result.add((prefix + line["id"], prefix + guide["id"]))
+    return result
+
+
 def ordinary(folder, info, binaries):
     """Call only the production-equivalent replay regardless of the oracle."""
     with TemporaryDirectory() as work:
@@ -51,9 +73,19 @@ def ordinary(folder, info, binaries):
             old, prefix = folder / "source", "placed"
             if info["contacts"]:
                 expected["placed.contacts.txt"] = old / "placed.contacts.txt"
+        extra = set()
+        if info["status"] == "refused" and (pairs := sketch_contacts(source)):
+            extra.add("sketch-contacts.json")
+            records = json.loads((out / "sketch-contacts.json").read_text())
+            if (
+                len(records) != len(pairs)
+                or {(q["line"], q["guide"]) for q in records} != pairs
+                or any(not isinstance(q["exact"], bool) for q in records)
+            ):
+                raise ValueError(f"{source}: changed sketch contact witnesses")
         for item in ("body.json", "step"):
             expected["placed." + item] = old / (prefix + "." + item)
-        if set(expected) != {p.name for p in out.iterdir()}:
+        if set(expected) | extra != {p.name for p in out.iterdir()}:
             raise ValueError(f"{source}: unexpected set of outputs")
         for name, reference in expected.items():
             if content(out / name) != content(reference):

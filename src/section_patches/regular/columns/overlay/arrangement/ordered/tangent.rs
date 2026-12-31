@@ -17,6 +17,7 @@ use crate::{
 mod anchor;
 mod contact;
 mod curvature;
+mod guide;
 mod restore;
 mod station;
 
@@ -32,14 +33,42 @@ pub struct TipChange {
     pub local_mm2: Q,
 }
 
+/// Tangency of a saved sketch segment to a support shared with a real
+/// disk. This witness cannot confer an identity on a host face.
+#[derive(Clone, Debug)]
+pub struct GuideContact {
+    pub line: String,
+    pub guide: String,
+    /// Exact orthogonality at the point actually used by the solid.
+    pub exact: bool,
+}
+
 /// No host selection or additional finish can inherit this review.
 pub struct TangentReview {
     pub body: WideNurbsBody,
     pub changes: Vec<TipChange>,
+    pub declarations: Vec<GuideContact>,
     pub isolated: Vec<SimpleVertex>,
 }
 
 impl TangentReview {
+    /// Names refer to source curves in saved sketches. This is separate
+    /// from the displacement log, which is empty for exact input.
+    pub fn sketch_contacts(&self) -> Json {
+        Json::Array(
+            self.declarations
+                .iter()
+                .map(|c| {
+                    crate::json::object([
+                        ("line", Json::String(c.line.clone())),
+                        ("guide", Json::String(c.guide.clone())),
+                        ("exact", Json::Bool(c.exact)),
+                    ])
+                })
+                .collect(),
+        )
+    }
+
     /// Preserve the source span identifiers, both endpoints and each
     /// local squared length in the right-handed section frame, in mm.
     pub fn change_record(&self) -> String {
@@ -80,14 +109,43 @@ pub fn tangent_review(export: &Json) -> Result<TangentReview> {
     if bound.is_some() {
         return Err("cannot combine a profile repair with a tangency adjustment".into());
     }
+    let input = prepare_loops(&features, false, false)?;
+    let targets = guide::collect(&input.loops, &input.ids, &features)?;
+    let first = transition(&features, &frame, input, &targets, false);
+    if first.is_ok() || targets.is_empty() {
+        return first;
+    }
+    // A very short arc between a declared contact and a quadrant
+    // seam may not admit an internal trial wall. Rebuild the proposal
+    // in the original frame and recheck all conditions from scratch.
+    let other = prepare_loops(&features, false, false)?;
+    first.or_else(|reason| {
+        transition(&features, &frame, other, &targets, true).map_err(|e| {
+            if e == reason {
+                reason
+            } else {
+                format!("{reason}. Alternate seams: {e}")
+            }
+        })
+    })
+}
+
+fn transition(
+    features: &[Feature],
+    frame: &Frame,
+    input: Prepared,
+    targets: &guide::Targets,
+    spread: bool,
+) -> Result<TangentReview> {
     let Prepared {
         skeleton,
         mut loops,
         ids,
         sources,
         ..
-    } = prepare_loops(&features, false, false)?;
-    let changes = contact::project(&mut loops, &frame)?;
+    } = input;
+    let changes = contact::project(&mut loops, frame, targets, spread)?;
+    let declarations = guide::witnesses(&loops, targets)?;
     // Revalidate simple loops and their orientation on the changed input.
     for path in &loops {
         if !orientation(&skeleton, path)? {
@@ -95,7 +153,7 @@ pub fn tangent_review(export: &Json) -> Result<TangentReview> {
         }
     }
     let mut placed = vec![];
-    let (mut regions, shared) = boundary(&features, &loops, &ids, true, Some((None, &mut placed)))?;
+    let (mut regions, shared) = boundary(features, &loops, &ids, true, Some((None, &mut placed)))?;
     if !placed.is_empty() {
         return Err("tip review requires exact remaining intersections".into());
     }
@@ -108,9 +166,9 @@ pub fn tangent_review(export: &Json) -> Result<TangentReview> {
         columns.extend(cells(&skeleton, band, edges)?);
     }
     let joined = assemble_recording(columns, shared, sources, false, true, true, |walls| {
-        station::locate(&mut edits, walls, &frame)
+        station::locate(&mut edits, walls, frame)
     })?;
-    let (intermediate, _) = physical(joined, vec![], &frame, None)?;
+    let (intermediate, _) = physical(joined, vec![], frame, None)?;
     let mut body = intermediate.body;
     restore::apply(&mut body, &edits)?;
     body.validate_structure()?;
@@ -131,6 +189,7 @@ pub fn tangent_review(export: &Json) -> Result<TangentReview> {
     Ok(TangentReview {
         body,
         changes,
+        declarations,
         isolated,
     })
 }

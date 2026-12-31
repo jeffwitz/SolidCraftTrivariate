@@ -102,15 +102,19 @@ pub(super) fn collect<'a>(body: &WideNurbsBody, edits: &'a station::Edits) -> Re
                     stack.extend(neighbours(body, &k)?);
                     reached.push(k);
                 }
-                // A pole or split already covered by every incident
-                // carrier is restored by the affine recovery. Do not
-                // introduce a knot into the opposite uncut arc there.
-                if reached.iter().any(|(id, t)| {
-                    !s.views
-                        .iter()
-                        .any(|q| q.parent_id == *id && positions(t, q).is_some())
-                }) {
-                    for (id, t) in reached {
+                // Even if all incident blocks own a piece of this arc, a
+                // transverse separator can be only part of a longer wall.
+                // Its moving endpoint needs its own closed chord. Leave
+                // interior points on an opposite, unsplit arc alone.
+                for (id, t) in reached {
+                    let interior = s.views.iter().any(|q| {
+                        q.parent_id == id
+                            && positions(&t, q).is_some_and(|x| {
+                                let [a, b] = q.domain[0].map(rational);
+                                a < x && x < b
+                            })
+                    });
+                    if !interior {
                         stars.entry(id).or_default().push((t, s));
                     }
                 }

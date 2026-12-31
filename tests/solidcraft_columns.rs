@@ -100,3 +100,6 @@ fn seeded_translated_rotated_scaled_exports() {
 
 #[path = "solidcraft_columns/radii.rs"]
 mod radii;
+
+#[path = "solidcraft_columns/tangencies.rs"]
+mod tangencies;

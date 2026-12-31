@@ -55,7 +55,7 @@
 <a href=#52 id=52 data-nosnippet>52</a>    <span class="kw">while </span>norm(<span class="kw-2">&amp;</span>d) * <span class="kw-2">&amp;</span>two &lt; hh {
 <a href=#53 id=53 data-nosnippet>53</a>        d = d.map(|v| v * <span class="kw-2">&amp;</span>two);
 <a href=#54 id=54 data-nosnippet>54</a>    }
-<a href=#55 id=55 data-nosnippet>55</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(c) = env.tangent(center, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, <span class="kw-2">&amp;</span>slope)<span class="question-mark">? </span><span class="kw">else </span>{
+<a href=#55 id=55 data-nosnippet>55</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(c) = env.tangent(<span class="kw-2">&amp;</span>s.entity_id, center, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, <span class="kw-2">&amp;</span>slope)<span class="question-mark">? </span><span class="kw">else </span>{
 <a href=#56 id=56 data-nosnippet>56</a>        <span class="kw">return </span><span class="prelude-val">Ok</span>(<span class="prelude-val">None</span>);
 <a href=#57 id=57 data-nosnippet>57</a>    };
 <a href=#58 id=58 data-nosnippet>58</a>    <span class="kw">let </span>pole = [<span class="number">0</span>, <span class="number">1</span>]

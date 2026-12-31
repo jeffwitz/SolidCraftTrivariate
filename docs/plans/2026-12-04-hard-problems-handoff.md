@@ -1,5 +1,11 @@
 # General edge path: resumption guide
 
+**31 December 2026 · Capability · Compact common scales.**
+Use the [local weight checks](../capabilities/solidcraft-column-timeline.md#local-weights-after-a-storage-refusal)
+with the standard replay example. They exercise long tangent webs and
+require complete lateral coverage. Very long vertex coordinates may
+require a further partition study.
+
 **31 December 2026 · Capability.** Use verified sketch direction first
 for a closing contact, including when a neighbouring segment has been
 rounded independently. Preserve ordinary geometry clients, explicit

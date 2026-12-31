@@ -1,0 +1,555 @@
+{
+ "omitted": [],
+ "path": null,
+ "script": {
+  "commands": [
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "base": [
+       12.0,
+       -7.0,
+       0.0
+      ],
+      "body_names": [
+       "Body1"
+      ],
+      "height": "42",
+      "id": 1,
+      "name": "F1",
+      "operation": "new_body",
+      "param_names": [
+       "d1x",
+       "d1y"
+      ],
+      "radius": "27",
+      "suppressed": false,
+      "type": "cylinder"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "id": 2,
+      "name": "F2",
+      "param_names": [
+       "d1"
+      ],
+      "plane": {
+       "base": {
+        "name": "XY",
+        "type": "origin"
+       },
+       "distance": "15",
+       "type": "offset"
+      },
+      "sketch": {
+       "constraints": [
+        {
+         "a": 0,
+         "b": 4,
+         "id": "k0_4",
+         "type": "tangent"
+        },
+        {
+         "a": 0,
+         "b": 5,
+         "id": "k0_5",
+         "type": "tangent"
+        },
+        {
+         "a": 2,
+         "b": 4,
+         "id": "k2_4",
+         "type": "tangent"
+        },
+        {
+         "a": 2,
+         "b": 5,
+         "id": "k2_5",
+         "type": "tangent"
+        }
+       ],
+       "counters": {},
+       "curves": [
+        {
+         "a": 1,
+         "b": 2,
+         "construction": false,
+         "id": "l1",
+         "type": "line"
+        },
+        {
+         "a": 2,
+         "b": 3,
+         "construction": false,
+         "id": "l2",
+         "type": "line"
+        },
+        {
+         "a": 3,
+         "b": 4,
+         "construction": false,
+         "id": "l3",
+         "type": "line"
+        },
+        {
+         "a": 4,
+         "b": 1,
+         "construction": false,
+         "id": "l4",
+         "type": "line"
+        },
+        {
+         "c": 5,
+         "construction": true,
+         "id": "l5",
+         "r": 27.0,
+         "type": "circle"
+        },
+        {
+         "c": 6,
+         "construction": true,
+         "id": "l6",
+         "r": 21.0,
+         "type": "circle"
+        }
+       ],
+       "points": [
+        {
+         "fixed": true,
+         "id": "origin",
+         "pos": [
+          0.0,
+          0.0
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p1",
+         "pos": [
+          21.329479,
+          -32.336945
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p2",
+         "pos": [
+          121.58087,
+          4.577259
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p3",
+         "pos": [
+          109.320579,
+          44.678862
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p4",
+         "pos": [
+          5.566248,
+          19.222258
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p5",
+         "pos": [
+          12.0,
+          -7.0
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p6",
+         "pos": [
+          114.324609,
+          24.283772
+         ]
+        }
+       ]
+      },
+      "suppressed": false,
+      "type": "sketch"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "body_names": [
+       "Body1"
+      ],
+      "extent": {
+       "convention": "total_distance",
+       "direction": "positive",
+       "distance": "12"
+      },
+      "id": 3,
+      "name": "F3",
+      "operation": "join",
+      "param_names": [
+       "d3x"
+      ],
+      "profiles": {
+       "type": "all"
+      },
+      "sketch": 2,
+      "suppressed": false,
+      "type": "extrude"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "base": [
+       114.324609,
+       24.283772,
+       0.0
+      ],
+      "body_names": [
+       "Body1"
+      ],
+      "height": "42",
+      "id": 4,
+      "name": "F4",
+      "operation": "join",
+      "param_names": [
+       "d4x",
+       "d4y"
+      ],
+      "radius": "21",
+      "suppressed": false,
+      "type": "cylinder"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "id": 5,
+      "name": "F5",
+      "param_names": [
+       "d2"
+      ],
+      "plane": {
+       "base": {
+        "name": "XY",
+        "type": "origin"
+       },
+       "distance": "15",
+       "type": "offset"
+      },
+      "sketch": {
+       "constraints": [
+        {
+         "a": 0,
+         "b": 4,
+         "id": "k0_4",
+         "type": "tangent"
+        },
+        {
+         "a": 0,
+         "b": 5,
+         "id": "k0_5",
+         "type": "tangent"
+        },
+        {
+         "a": 2,
+         "b": 4,
+         "id": "k2_4",
+         "type": "tangent"
+        },
+        {
+         "a": 2,
+         "b": 5,
+         "id": "k2_5",
+         "type": "tangent"
+        }
+       ],
+       "counters": {},
+       "curves": [
+        {
+         "a": 1,
+         "b": 2,
+         "construction": false,
+         "id": "l1",
+         "type": "line"
+        },
+        {
+         "a": 2,
+         "b": 3,
+         "construction": false,
+         "id": "l2",
+         "type": "line"
+        },
+        {
+         "a": 3,
+         "b": 4,
+         "construction": false,
+         "id": "l3",
+         "type": "line"
+        },
+        {
+         "a": 4,
+         "b": 1,
+         "construction": false,
+         "id": "l4",
+         "type": "line"
+        },
+        {
+         "c": 5,
+         "construction": true,
+         "id": "l5",
+         "r": 21.0,
+         "type": "circle"
+        },
+        {
+         "c": 6,
+         "construction": true,
+         "id": "l6",
+         "r": 16.0,
+         "type": "circle"
+        }
+       ],
+       "points": [
+        {
+         "fixed": true,
+         "id": "origin",
+         "pos": [
+          0.0,
+          0.0
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p1",
+         "pos": [
+          131.856273,
+          12.723462
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p2",
+         "pos": [
+          189.592249,
+          100.282341
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p3",
+         "pos": [
+          163.775802,
+          119.128801
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p4",
+         "pos": [
+          97.972187,
+          37.459443
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p5",
+         "pos": [
+          114.324609,
+          24.283772
+         ]
+        },
+        {
+         "fixed": false,
+         "id": "p6",
+         "pos": [
+          176.234791,
+          109.090195
+         ]
+        }
+       ]
+      },
+      "suppressed": false,
+      "type": "sketch"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "body_names": [
+       "Body1"
+      ],
+      "extent": {
+       "convention": "total_distance",
+       "direction": "positive",
+       "distance": "12"
+      },
+      "id": 6,
+      "name": "F6",
+      "operation": "join",
+      "param_names": [
+       "d6x"
+      ],
+      "profiles": {
+       "type": "all"
+      },
+      "sketch": 5,
+      "suppressed": false,
+      "type": "extrude"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "base": [
+       176.234791,
+       109.090195,
+       0.0
+      ],
+      "body_names": [
+       "Body1"
+      ],
+      "height": "42",
+      "id": 7,
+      "name": "F7",
+      "operation": "join",
+      "param_names": [
+       "d7x",
+       "d7y"
+      ],
+      "radius": "16",
+      "suppressed": false,
+      "type": "cylinder"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "base": [
+       12.0,
+       -7.0,
+       0.0
+      ],
+      "body_names": [
+       "Body1"
+      ],
+      "height": "42",
+      "id": 8,
+      "name": "F8",
+      "operation": "cut",
+      "param_names": [
+       "d8x",
+       "d8y"
+      ],
+      "radius": "12.42",
+      "suppressed": false,
+      "type": "cylinder"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "base": [
+       114.324609,
+       24.283772,
+       0.0
+      ],
+      "body_names": [
+       "Body1"
+      ],
+      "height": "42",
+      "id": 9,
+      "name": "F9",
+      "operation": "cut",
+      "param_names": [
+       "d9x",
+       "d9y"
+      ],
+      "radius": "9.66",
+      "suppressed": false,
+      "type": "cylinder"
+     }
+    }
+   },
+   {
+    "command": "timeline.add",
+    "params": {
+     "feature": {
+      "axis": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "base": [
+       176.234791,
+       109.090195,
+       0.0
+      ],
+      "body_names": [
+       "Body1"
+      ],
+      "height": "42",
+      "id": 10,
+      "name": "F10",
+      "operation": "cut",
+      "param_names": [
+       "d10x",
+       "d10y"
+      ],
+      "radius": "7.36",
+      "suppressed": false,
+      "type": "cylinder"
+     }
+    }
+   }
+  ]
+ },
+ "steps": 10
+}

@@ -157,6 +157,11 @@ pub(super) fn plan<C: Coefficient + Copy>(
                 }
             }
         }
+        if !align && error.contains(crate::exact::section_bound::STORAGE_WIDE) {
+            if let Some(result) = quality::local_gauge(&sketch) {
+                return Ok(result);
+            }
+        }
     }
     Err(error)
 }

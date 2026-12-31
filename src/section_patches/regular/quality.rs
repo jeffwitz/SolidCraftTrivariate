@@ -391,9 +391,24 @@ pub(super) fn weighted<C: Coefficient + Copy>(
 /// It is not a physical P1 refinement or a publishable result.
 pub(super) fn trial<C: Coefficient + Copy>(sketch: Sketch) -> Result<TensorBody<C>, String> {
     let height = sketch.height.clone();
-    let mut body = super::weighted_sketch::<C>(sketch, false, true)?.witness;
+    let mut body = super::weighted_sketch::<C>(sketch.clone(), false, true)
+        .or_else(|first| {
+            if first.contains(crate::exact::section_bound::STORAGE_WIDE) {
+                super::propose::<C>(sketch, false, super::Layout::LocalGauge).map_err(|_| first)
+            } else {
+                Err(first)
+            }
+        })?
+        .witness;
     lift(&mut body, &height).map_err(|e| format!("lift of temporary wall: {e:?}"))?;
     Ok(body)
+}
+
+// Keep successful layouts and every boundary clock, including reflected
+// witnesses. A compact gauge cannot satisfy a prescribed weight alignment.
+pub(super) fn local_gauge<C: Coefficient + Copy>(sketch: &Sketch) -> Option<RefinedSection<C>> {
+    let s = super::propose::<C>(sketch.clone(), false, super::Layout::LocalGauge).ok()?;
+    complete(sketch, s).ok()
 }
 
 fn complete<C: Coefficient + Copy>(

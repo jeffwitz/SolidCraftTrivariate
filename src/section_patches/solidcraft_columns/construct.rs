@@ -4,7 +4,7 @@ use super::*;
 use crate::{
     nurbs_body::WideNurbsBody,
     section_patches::{
-        columns::{placed_cells_wide, tangent_review, Contact, TangentReview},
+        columns::{placed_cells_wide, tangent_review, Contact, LayeredSection, TangentReview},
         floor_history::{FirstPass, FloorRound},
         SimpleVertex,
     },
@@ -283,7 +283,8 @@ impl Construction {
         self.resolve(Scope::Intersections)?.primary()
     }
 
-    /// Keep a sharp transition in its own result, with the original
+    /// Default companion and analysis route. Keep a sharp transition in
+    /// its own result, with the original
     /// displacement records and isolated vertices. The caller must
     /// retain the associated design and compare the two solids.
     pub fn review_geometry(self) -> std::result::Result<GeometryReview, String> {
@@ -291,6 +292,51 @@ impl Construction {
     }
 
     fn resolve(self, scope: Scope) -> std::result::Result<GeometryReview, String> {
+        self.resolve_with(scope, |cell, _, frame, finish| {
+            Placement::columns(cell.body, frame, finish)
+        })
+    }
+
+    /// Build the same geometry for the analysis copy. An ordinary column
+    /// can need a named face seam before frame restoration. Invoke this
+    /// step exactly once, after all choices and movement checks. Its
+    /// failure cannot trigger a new partition. Restored transition
+    /// surfaces and spatial parents get their windows from the final map.
+    pub fn analysis(
+        self,
+        seams: impl FnOnce(
+            LayeredSection<i128>,
+            usize,
+            ColumnFrame,
+            Option<&FloorRound>,
+        ) -> std::result::Result<Placement, String>,
+    ) -> std::result::Result<GeometryReview, String> {
+        if let Self::Spatial(part) = self {
+            let route = if matches!(part.method, SpatialMethod::Finished { .. }) {
+                FinishRoute::Layers
+            } else {
+                FinishRoute::Sharp
+            };
+            let placed = Placement {
+                body: part.into_analysis_body().map_err(String::from)?,
+                route,
+                layer_contacts: None,
+            };
+            return Ok(GeometryReview::Primary(placed, Vec::new()));
+        }
+        self.resolve_with(Scope::Transitions, seams)
+    }
+
+    fn resolve_with(
+        self,
+        scope: Scope,
+        place: impl FnOnce(
+            LayeredSection<i128>,
+            usize,
+            ColumnFrame,
+            Option<&FloorRound>,
+        ) -> std::result::Result<Placement, String>,
+    ) -> std::result::Result<GeometryReview, String> {
         match self {
             Self::Spatial(part) => Ok(GeometryReview::Primary(
                 Placement {
@@ -333,7 +379,7 @@ impl Construction {
                         return Err("a moved intersection with a finish or an enclosed profile needs a joint bound".into());
                     }
                 }
-                let placed = Placement::columns(cell.body, frame, finish.as_ref())?;
+                let placed = place(cell, contacts.len(), frame, finish.as_ref())?;
                 Ok(GeometryReview::Primary(placed, contacts))
             }
         }

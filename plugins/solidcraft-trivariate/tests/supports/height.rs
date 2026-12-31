@@ -47,7 +47,8 @@ fn family(seed: u32, shift: usize) -> (String, [[i32; 3]; 2]) {
 }
 
 fn inspect(raw: &str, n: usize, axes: [&str; 3]) -> WideNurbsBody {
-    let candidate = placed_candidate(raw, true).unwrap_or_else(|e| panic!("{e}\n{raw}"));
+    let candidate = placed_candidate(raw, super::review_requested(&json!({})).unwrap())
+        .unwrap_or_else(|e| panic!("{e}\n{raw}"));
     let v = &candidate.info;
     assert_eq!(v["construction"], "column_transition");
     assert_eq!(v["displaced_contacts"], n);

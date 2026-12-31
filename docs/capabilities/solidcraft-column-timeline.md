@@ -85,7 +85,7 @@ Pass `{"build_placed":true}` for a strict placed export or
 `{"build_placed":false}` for just the ordinary snapshot.
 Combining the two build options refuses. On the active timeline use
 the same checked wide constructor as wide_columns --placed. Require
-an empty contact-displacement record for ordinary planar exports, a declared
+an empty contact-displacement record for the strict planar export, a declared
 profile bound for bounded spatial sweeps, verified orientation and a successful
 split-edge STEP export before writing placed.body.json, placed.step
 and placed.timeline.json into the companion grant. If any candidate
@@ -120,12 +120,14 @@ only. It does not validate successful desktop history edits.
 
 ## Explicit review of displaced intersections
 
-The normal snapshot, `Construction::place`, `build_placed:true` and the
-unplaced column command keep their existing contracts. A SolidCraft
-user may ask `snapshot-timeline` for `{"review_contacts":true}` to obtain
-a separate candidate and all of the surviving line and circle contact
-records from the same construction. This option is off by default. It
-does not edit the timeline or authorize using a companion as a CAD body.
+The default `snapshot-timeline` call with `{}` retains the active timeline
+and tries the complete companion, including moved contacts and height
+transitions. On a construction refusal it reports host-only status with
+the reason. The checked ribbon option also requests this complete
+companion. Passing `{"review_contacts":true}` explicitly requires a
+candidate. Passing `{"review_contacts":false}` retains the strict snapshot.
+The strict `Construction::place`, explicit `build_placed:true` and the
+unplaced column command keep their contracts. The drawing stays editable.
 Passing either of the other positive build flags at the same time or
 passing a non-Boolean review option refuses before constructing anything.
 
@@ -190,12 +192,10 @@ python3 tests/regressions/plane_partition/contact_exports.py "$WASM" "$NEW_DIREC
 
 ## Sharp transitions in the contact review
 
-A user who enables **Review contacts and height steps** in **Volumes IGA**
-opts into the same extra geometric trial for every timeline. The
-compact French ribbon exposes this choice as **Examiner les contacts
-et les changements de hauteur**, initially unchecked. The
-programmatic request is `snapshot-timeline` with
-`{"review_contacts":true}`. The [primary layout](#explicit-review-of-displaced-intersections)
+The default in **Volumes IGA** is **Include bounded contacts and height
+transitions**. The compact French ribbon displays **Inclure les contacts
+et les changements de hauteur** when the guest advertises it.
+The [primary layout](#explicit-review-of-displaced-intersections)
 runs first. The review may continue after a sharp layout failure.
 It cannot retry a finish, a contact that failed a later check, a failed
 STEP export, a face correspondence error or a failed solve.
@@ -230,10 +230,10 @@ The map status distinguishes a strict determinant from isolated simple
 zeros. The contact review is experimental and does not establish global
 injectivity. The host operand stays unchanged. Independently check
 material and resolve all named faces before analysis. The paired
-FieldCraft fork can exercise the same sharp-layout trial on a build
-with `fieldcraft-engine/review-height-steps`. The default engine keeps
-its previous refusals. It reads a saved design and independently runs
-its geometry, face and basis checks. Never infer a stress at a declared
+FieldCraft fork calls the same plan by default. It reads a saved design
+and independently runs geometry, face and basis checks. The host can
+insert analysis-only seams on ordinary columns. A failed seam cannot
+restart geometric selection. Never infer a stress at a declared
 singular vertex.
 
 ### Checks
@@ -692,3 +692,23 @@ with unchanged operands cannot enlarge that bound. The bound concerns
 the operands only. Integration of the rational cells, agreement with the
 B-rep and local determinant proofs are separate checks. No global
 injectivity proof is claimed.
+
+## One placement command
+
+For any supported history run the same program in a new directory.
+The host snapshot, exported body and split-edge STEP stay together.
+Changed intersections require `placed.contacts.txt`. A height transition
+requires `changes.tsv` and `vertices.txt` even with no changed endpoints.
+Geometric acceptance does not transfer host face names or certify a solve.
+
+```sh
+cargo build --locked --offline --release --example replay_native_history
+target/release/examples/replay_native_history "$HISTORY" "$NEW_DIRECTORY"
+python3 tests/regressions/plane_partition/same_plan.py "$WHOLE_REVIEW_OUTPUT" target/release/examples
+```
+
+The regression calls one command per drawing and checks the original
+source, control nets, STEP data and displacement records against the
+previously checked construction. `--diagnostics` additionally inspects
+the separate layout probes. The pinned FEM comparison keeps its own
+strict replay front end for the old solver revision.

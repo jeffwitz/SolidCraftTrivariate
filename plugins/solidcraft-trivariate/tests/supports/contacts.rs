@@ -60,7 +60,8 @@ fn line_witness(detail: &str, x: i32, y: i32, r: i32, cut: i32) -> (bool, Q) {
 
 fn inspect(raw: &str, shift: usize, x: i32, y: i32, r: i32, cut: i32) {
     let before = raw.to_owned();
-    let candidate = placed_candidate(raw, true).unwrap_or_else(|e| panic!("{e}\n{raw}"));
+    let candidate = placed_candidate(raw, review_requested(&json!({})).unwrap())
+        .unwrap_or_else(|e| panic!("{e}\n{raw}"));
     let meta = &candidate.info;
     let mut axes = ["X", "Y", "Z"];
     axes.rotate_left(shift);
@@ -127,7 +128,15 @@ fn explicit_movements_retain_both_root_witnesses_in_the_sketch_frame() {
 
 #[test]
 fn exact_exports_need_no_record_and_workflows_do_not_mix() {
-    assert!(!review_requested(&json!({})).unwrap());
+    assert!(review_requested(&json!({})).unwrap());
+    for strict in [
+        json!({"review_contacts":false}),
+        json!({"build_placed":true}),
+        json!({"build_placed":false}),
+        json!({"build_columns":true}),
+    ] {
+        assert!(!review_requested(&strict).unwrap());
+    }
     assert!(review_requested(&json!({"review_contacts":true})).unwrap());
     for bad in [
         json!({"review_contacts":"true"}),

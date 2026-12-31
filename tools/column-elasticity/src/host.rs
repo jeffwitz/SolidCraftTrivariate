@@ -91,6 +91,27 @@ impl Volumes {
         Self::build_traced(history).map(|(volumes, _)| volumes)
     }
 
+    /// Reconstruct and place a full history using the companion policy.
+    /// A named host seam may only refine the exposed region cover.
+    pub fn from_plan(
+        plan: solidcraft_trivariate::section_patches::solidcraft_columns::Construction,
+        seams: impl FnOnce(
+            solidcraft_trivariate::section_patches::solidcraft_columns::ColumnFrame,
+            &Self,
+        ) -> Answer<
+            BTreeMap<usize, Vec<solidcraft_trivariate::constraint_system::Ratio>>,
+        >,
+    ) -> Answer<solidcraft_trivariate::section_patches::solidcraft_columns::GeometryReview> {
+        plan.analysis(|cell, displaced, frame, finish| {
+            let source = Self {
+                body: cell.body,
+                displaced,
+                profile_bound_mm: cell.profile_bound_mm.map(|v| v.to_string()),
+            };
+            source.place(frame, finish, |v| seams(frame, v))
+        })
+    }
+
     /// Retain the certified contact enclosures for a host that performs an
     /// independent boundary comparison. The strict solver still refuses
     /// displacement, even if the caller drops the records.

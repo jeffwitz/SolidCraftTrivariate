@@ -17,7 +17,7 @@ REPO = HERE.parents[1]
 ENGINE = "fieldcraft_case"
 EXAMPLES = {
     "wide_columns": REPO / "examples/wide_columns.rs",
-    "replay_native_history": REPO / "examples/replay_native_history.rs",
+    "replay_native_history": HERE / "replay_native_history.rs",
     "probe_field": REPO / "tools/column-elasticity/examples/probe_field.rs",
 }
 

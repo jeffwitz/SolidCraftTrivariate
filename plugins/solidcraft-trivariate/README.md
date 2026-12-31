@@ -220,11 +220,11 @@ and dimensions used for qualification.
 
 ### Review contacts and height steps
 
-In **Volumes IGA**, enable **Review contacts and height steps** for a
-separate export of the sharp timeline with its local contact movements.
-The programmatic call is `snapshot-timeline` with
-`{"review_contacts":true}`. Leave both strict build options off.
-The default stays strict about displaced contacts.
+In **Volumes IGA**, **Include bounded contacts and height transitions**
+is checked by default. The ordinary `snapshot-timeline` call with `{}`
+retains the drawing history and uses this same plan. Explicit
+`{"review_contacts":true}` requires companion success. Uncheck the
+option for a strict snapshot.
 
 A result with moved intersections includes `review.body.json`,
 `review.step`, `review.contacts.txt` and `review.timeline.json`.
@@ -235,19 +235,17 @@ Read the [evidence and scope](../../docs/capabilities/solidcraft-column-timeline
 before reusing a result. An ordinary accepted placement with no
 movement keeps the original file names.
 
-In the compact French ribbon, select **Volumes IGA** and check
-**Examiner les contacts et les changements de hauteur**. The box is
-off by default. The other construction options are absent from this
-profile.
+In the compact French ribbon, **Inclure les contacts et les changements
+de hauteur** is also checked by default. The other construction options
+are absent from this profile.
 
 When the sharp layout fails, the same request may return an experimental
 height transition. The panel shows the number of adjusted endpoints and
 the map status. Even for a zero count, use the separate `transition.*`
 set for this candidate. Check the [change and vertex records](../../docs/capabilities/solidcraft-column-timeline.md#sharp-transitions-in-the-contact-review).
 A successful export does not authorize mechanical use. Keep the saved
-`.sc` for edits and for FieldCraft. The standard engine declines these
-transitions. Rebuilding them in the fork needs the experimental
-`fieldcraft-engine/review-height-steps` build.
+`.sc` for edits and for FieldCraft. The paired fork rebuilds the
+same candidate by default and checks it against the saved design.
 
 ### Building volumes with terminal edge treatments
 

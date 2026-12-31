@@ -24,6 +24,42 @@ def content(path):
     return data
 
 
+def ordinary(folder, info, binaries):
+    """Call only the production-equivalent replay regardless of the oracle."""
+    with TemporaryDirectory() as work:
+        source = folder / "source.json"
+        out = Path(work) / "candidate"
+        run = subprocess.run(
+            [binaries / "replay_native_history", source, out],
+            capture_output=True,
+            text=True,
+            timeout=420,
+        )
+        if run.returncode:
+            raise ValueError(f"{source}: {run.stderr}")
+        report = run.stdout.strip().split("\t")
+        if len(report) != 7:
+            raise ValueError(f"{source}: incomplete candidate description")
+        expected = {"placed.timeline.json": source}
+        if info["status"] == "refused":
+            old, prefix = folder / "review", "review"
+            if report[3] != "column_transition":
+                raise ValueError(f"{source}: transition evidence lost")
+            for item in ("vertices.txt", "changes.tsv"):
+                expected[item] = old / item
+        else:
+            old, prefix = folder / "source", "placed"
+            if info["contacts"]:
+                expected["placed.contacts.txt"] = old / "placed.contacts.txt"
+        for item in ("body.json", "step"):
+            expected["placed." + item] = old / (prefix + "." + item)
+        if set(expected) != {p.name for p in out.iterdir()}:
+            raise ValueError(f"{source}: unexpected set of outputs")
+        for name, reference in expected.items():
+            if content(out / name) != content(reference):
+                raise ValueError(f"{source}: different {name}")
+
+
 def rebuild(folder, info, binaries):
     with TemporaryDirectory() as work:
         new = Path(work)
@@ -77,6 +113,9 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("review", type=Path, help="directory produced by review.py")
     parser.add_argument("bin", type=Path, help="candidate release examples directory")
+    parser.add_argument(
+        "--diagnostics", action="store_true", help="also check individual layout tools"
+    )
     args = parser.parse_args()
     records = json.loads((args.review / "results.json").read_bytes())
     summary = json.loads((args.review / "review.json").read_bytes())
@@ -86,7 +125,9 @@ def main():
     if aliases.exists():
         records.update(json.loads(aliases.read_bytes()))
     for key, info in sorted(records.items()):
-        rebuild(args.review / key, info, args.bin.resolve())
+        ordinary(args.review / key, info, args.bin.resolve())
+        if args.diagnostics:
+            rebuild(args.review / key, info, args.bin.resolve())
         print(key, "unchanged", flush=True)
 
 

@@ -1,5 +1,10 @@
 # General edge path: resumption guide
 
+31 December · Capability. [Use the shared plan](../capabilities/solidcraft-column-timeline.md#one-placement-command)
+on the current drawing in both hosts. Check the original history, movement
+records and actual host selections. Preserve strict replay independently.
+Explore declared sketch tangencies before proposing any geometric edit.
+
 30 December · Capability. [Replay the paired projects](../capabilities/fieldcraft-study-replay.md)
 with the CLI from the same build as the desktop. Preserve the editable
 document title on reopen and verify its embedded source separately.

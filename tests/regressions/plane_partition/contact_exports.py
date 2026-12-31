@@ -63,7 +63,7 @@ def add(tests, source):
         raise ValueError("repeated design")
     (tests / name).write_bytes(data)
     case = json.loads((PLUGIN / "tests/snapshot-timeline.json").read_text())
-    case.update(design=name, params=dict(review_contacts=True))
+    case.update(design=name, params={})
     prefix = "review" if count else "placed"
     outputs = dict(body="body.json", step="step", timeline="timeline.json")
     expect = dict(
@@ -81,7 +81,7 @@ def add(tests, source):
     gz = ".gz" if max(*sizes, len(raw)) > 1 << 20 else ""
     files = {k: f"{prefix}.{v}{gz}" for k, v in outputs.items()}
     case["expect"] = dict(
-        files=["companion/" + f for f in files.values()],
+        files=["companion/timeline.json"] + ["companion/" + f for f in files.values()],
         reply=dict(result={**expect, **files}),
         model=dict(body_count=1),
     )
@@ -151,9 +151,9 @@ def add_transitions(tests, section_root):
         if moves:
             expected.update(contact_bound_mm2=str(max(moves)))
         case = json.loads((PLUGIN / "tests/snapshot-timeline.json").read_text())
-        case.update(design=name, params=dict(review_contacts=True))
+        case.update(design=name, params={})
         case["expect"] = dict(
-            files=["companion/" + f for f in files.values()],
+            files=["companion/timeline.json"] + ["companion/" + f for f in files.values()],
             reply=dict(result={**expected, **files}),
             model=dict(body_count=1),
         )

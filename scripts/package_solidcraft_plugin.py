@@ -140,12 +140,12 @@ def design_ribbon(manifest):
         # The compact ribbon intentionally hides both strict build flags.
         # Keep the optional review visible only for guests which support it.
         properties["review_contacts"] = {
-            **review, "default": False,
-            "title": "Examiner les contacts et les changements de hauteur",
+            **review, "default": review.get("default", False),
+            "title": "Inclure les contacts et les changements de hauteur",
             "description": (
-                "Exporter un candidat séparé avec les déplacements de points. "
-                "Une transition expérimentale peut être proposée si le découpage "
-                "ordinaire échoue. Vérifier la matière avant le calcul."
+                "Conserver les déplacements de points avec les volumes. "
+                "Décocher pour demander un export strict. Vérifier la matière "
+                "et les faces avant le calcul."
             ),
         }
     companion["slots"] = [{"kind": "ribbon", "name": "Model", "label": "Volumes IGA"}]

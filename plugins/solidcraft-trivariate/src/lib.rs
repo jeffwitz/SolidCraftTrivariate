@@ -212,7 +212,9 @@ fn placed_candidate(raw: &str, review: bool) -> Result<Candidate, String> {
 
 fn review_requested(params: &Value) -> Result<bool, PluginError> {
     let Some(value) = params.get("review_contacts") else {
-        return Ok(false);
+        // A missing switch is the normal command. Keep the explicit
+        // lower-level exports and the snapshot-only request strict.
+        return Ok(params.get("build_placed").is_none() && params["build_columns"] != true);
     };
     let review = value
         .as_bool()
@@ -241,7 +243,10 @@ fn snapshot_timeline(params: &Value) -> Result<String, PluginError> {
     let raw = commands::run("timeline.export_script", "{}")?;
     let export: Value = serde_json::from_str(&raw).map_err(|e| invalid("timeline", e))?;
     validate_timeline_export(&export)?;
-    let mut reply = if strict || review {
+    // Keep the original standalone timeline for ordinary invocations,
+    // including the host-only status on an unsupported operation.
+    let requested = strict || params["review_contacts"] == true;
+    let mut reply = if requested {
         json!({})
     } else {
         save_snapshot(&export)?
@@ -257,7 +262,7 @@ fn snapshot_timeline(params: &Value) -> Result<String, PluginError> {
                 .unwrap()
                 .extend(data.as_object().unwrap().clone());
         }
-        Err(e) if strict || review => return Err(invalid("native construction", e)),
+        Err(e) if requested => return Err(invalid("native construction", e)),
         Err(reason) => {
             reply["body_status"] = json!("host only");
             reply["reason"] = json!(reason);

@@ -1,7 +1,19 @@
 # Project status
 
+**31 December 2026 · Capability · Whole rounded planar section certificate.**
+The new operator accepts only a list of rational rounded blocks. It derives
+exact complete-side incidence, connectedness and free boundary contours,
+certifies strict positive Jacobians and composes the existing contour
+separation proof. Fifty generated rectangular sections and fifty generated
+two-block sections with curved shared sides pass under pose and scale changes.
+A section with a hole and the requested duplicate, overlap, gap, nonmanifold
+and disconnected refusals also pass. The file-driven audit example works. This
+capability is not yet merged or connected to a host; partial-side interfaces
+and singular maps are refused.
+See [the capability contract](capabilities/rounded-planar-section-certificate.md).
+
 **31 December 2026 · Capability · Rounded planar orientation, relative rounding and contour boundaries.**
-PR 421 is merged; PR 422 is open on its follow-up. The local verifier proves
+PRs 421 and 422 are merged as `a1726f45`. The local verifier proves
 strict Jacobian sign for one rounded rational patch. The follow-up rounds
 rational controls on a local-size dyadic grid and certifies movement and
 circle residuals with exact proof-only bisection. Region certification now

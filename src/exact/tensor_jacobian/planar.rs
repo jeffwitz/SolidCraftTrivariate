@@ -10,12 +10,13 @@ type Result<T> = std::result::Result<T, &'static str>;
 /// X and Y are homogeneous planar coordinates. Let U and V be the
 /// two columns of W² J. Return U.U, V.V, U.V, det(U,V) and W^4, all at
 /// degree [4a,4b]. Keeping the complete degree is part of the proof.
-pub(crate) fn nets<C: Coefficient + Copy>([a, b]: [usize; 2], c: &[[C; 4]]) -> Result<[Net; 5]> {
+pub(crate) fn nets<C: Coefficient>([a, b]: [usize; 2], c: &[[C; 4]]) -> Result<[Net; 5]> {
     let base = [a, b, 0];
     if a == 0
         || b == 0
         || coefficient_count(base)? != c.len()
-        || c.iter().any(|h| h[3] <= C::zero())
+        || c.iter()
+            .any(|h| h[3].cmp(&C::zero()) != std::cmp::Ordering::Greater)
     {
         return Err("invalid rational section net");
     }

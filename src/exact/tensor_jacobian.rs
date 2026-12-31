@@ -253,7 +253,7 @@ pub(crate) fn scaled_jacobian<C: Copy + Into<i128>>(
 
 /// Sparse monomial coefficients of the homogeneous components and their
 /// three first derivatives. The caller has already checked the net shape.
-fn integer_jet<C: Copy>(
+fn integer_jet<C: Clone>(
     degrees: [usize; 3],
     controls: &[[C; 4]],
     to_integer: impl Fn(C) -> BigInt,
@@ -262,7 +262,7 @@ fn integer_jet<C: Copy>(
     std::array::from_fn(|component| {
         let mut values = Vec::with_capacity(controls.len());
         for_each_index(degrees, |[i, j, k]| {
-            let v = to_integer(controls[values.len()][component]);
+            let v = to_integer(controls[values.len()][component].clone());
             values.push(&weights[0][i] * &weights[1][j] * &weights[2][k] * v);
         });
         change_basis(&mut values, degrees, false);

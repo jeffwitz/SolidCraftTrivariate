@@ -1,5 +1,12 @@
 # General edge path: resumption guide
 
+**31 December 2026 · Source line and material disk.** Read
+`TangentReview::material_guides` before flattening the diagnostic
+record. Resolve the two operations through host lineage, then check
+the actual analytic supports. A construction circle has no wall.
+`guided.py` and `interior_guide.py` cover endpoint and interior contacts
+and distinguish a coaxial bore.
+
 **31 December 2026 · Fitted arcs at a cut.** Run `joint_trim.py` for
 the finite line and both input circle bounds. The kernel receipt
 in `contact_guides.py` names the original sketch entities. A cut

@@ -66,6 +66,7 @@ fn resolve(l: &Loop, j: usize, k: usize, hint: &Tangency) -> Result<Option<Targe
 pub(super) struct Guides {
     pub(super) endpoints: Targets,
     pub(super) interior: Vec<Interior>,
+    pub(super) origins: BTreeMap<(String, String), Vec<lineage::Origin>>,
 }
 
 pub(super) struct Interior {
@@ -154,6 +155,14 @@ pub(super) fn collect(loops: &[Loop], ids: &[usize], history: &[Feature]) -> Res
             if candidates.next().is_some() {
                 return Err("multiple active disks match the tangent guide".into());
             }
+            targets
+                .origins
+                .entry((hint.line.clone(), hint.guide.clone()))
+                .or_default()
+                .push(lineage::Origin {
+                    line: (i, k),
+                    disk: *index,
+                });
             let inside = interior(&l.spans[k], *index, &loops[*index], hint);
             if inside.as_ref().is_some_and(Interior::exact) {
                 targets.interior.extend(inside);

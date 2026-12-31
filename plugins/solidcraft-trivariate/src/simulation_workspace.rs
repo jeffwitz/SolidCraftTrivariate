@@ -277,7 +277,7 @@ fn geometry_summary(result: &serde_json::Value) -> [(&'static str, String); 6] {
         .filter(|v| !v.is_empty())
     {
         let count = items.iter().filter(|c| c["exact"] == true).count();
-        let kind = label("tangences exactes", "exact tangencies");
+        let kind = label("esquisse · tangences exactes", "sketch · exact tangencies");
         source.push_str(&format!(" · {kind} {count}/{}", items.len()));
     }
     [

@@ -47,6 +47,35 @@ def reference(model):
     )
 
 
+def check_owners(model, proof):
+    # Recover the two endpoints from the input. The history has
+    # concentric bores, so matching on centre alone would be incorrect.
+    sketches = {}
+    supports = {}
+    features_by_id = features(model)
+    for f in features_by_id:
+        if f["type"] == "sketch":
+            sketches[f["id"]] = f["sketch"]
+        if f["type"] == "cylinder":
+            key = (*f["base"][:2], float(f["radius"]))
+            assert key not in supports
+            supports[key] = f"feature-{f['id']}"
+    expected = {}
+    for f in features_by_id:
+        if f["type"] != "extrude":
+            continue
+        sk = sketches[f["sketch"]]
+        for c in sk["curves"]:
+            if c["type"] != "circle" or not c["construction"]:
+                continue
+            key = (*sk["points"][c["c"]]["pos"], c["r"])
+            op = f"feature-{f['id']}"
+            expected[f"{op}/sketch-{f['sketch']}/{c['id']}"] = op, supports[key]
+    for row in proof:
+        assert (row["line_operation"], row["disk_operation"]) == expected[row["guide"]]
+        assert Fraction(row["support_limit_mm2"]) > 0
+
+
 def compare(binary, model, changed=0, exact=True):
     with TemporaryDirectory() as work:
         source, result = Path(work) / "drawing.json", Path(work) / "out"
@@ -54,6 +83,7 @@ def compare(binary, model, changed=0, exact=True):
         subprocess.run([binary, source, result], check=True)
         proof = read(result / "sketch-contacts.json")
         assert {(g["line"], g["guide"]) for g in proof} == sketch_contacts(source)
+        check_owners(model, proof)
         assert proof and all(c["exact"] for c in proof) == exact
         with (result / "changes.tsv").open() as f:
             moves = list(csv.DictReader(f, delimiter="\t"))

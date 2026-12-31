@@ -18,6 +18,8 @@ mod contact;
 mod curvature;
 mod foot;
 mod guide;
+mod lineage;
+pub use lineage::GuideSupport;
 mod meeting;
 mod restore;
 mod station;
@@ -54,6 +56,8 @@ pub struct TangentReview {
     pub body: WideNurbsBody,
     pub changes: Vec<TipChange>,
     pub declarations: Vec<GuideContact>,
+    /// Typed host evidence, in the same order as the verified declarations.
+    pub material_guides: Vec<GuideSupport>,
     pub isolated: Vec<SimpleVertex>,
     pub rails: Vec<SimpleRail>,
 }
@@ -65,8 +69,21 @@ impl TangentReview {
         Json::Array(
             self.declarations
                 .iter()
-                .map(|c| {
+                .zip(&self.material_guides)
+                .map(|(c, source)| {
                     let mut row = crate::json::object([
+                        (
+                            "line_operation",
+                            Json::String(source.line_operation.clone()),
+                        ),
+                        (
+                            "disk_operation",
+                            Json::String(source.disk_operation.clone()),
+                        ),
+                        (
+                            "support_limit_mm2",
+                            Json::String(source.limit_mm2.to_string()),
+                        ),
                         ("line", Json::String(c.line.clone())),
                         ("guide", Json::String(c.guide.clone())),
                         ("exact", Json::Bool(c.exact)),
@@ -315,6 +332,7 @@ fn transition(
         profile_bound_mm,
         body,
         changes,
+        material_guides: targets.supports(&declarations, &loops, &ids, features, frame)?,
         declarations,
         isolated: singular.vertices,
         rails: singular.rails,

@@ -96,6 +96,10 @@ def check(exe, data, ref, nominal_outline=False):
         assert {(item["line"], item["guide"]) for item in records} == sketch_contacts(
             source
         )
+        _, plate, post, _ = features(data)
+        assert records[0]["line_operation"] == f"feature-{plate['id']}"
+        assert records[0]["disk_operation"] == f"feature-{post['id']}"
+        assert F(records[0]["support_limit_mm2"]) == local / 10**12
         assert records[0]["exact"] == (r2 == r * r)
         if r2 != r * r:
             limit = F(records[0]["radius_bound_mm"])

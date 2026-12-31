@@ -1,5 +1,13 @@
 # Project status
 
+**31 December 2026 · Capability · Material source of a sketch guide.**
+The [guide record](capabilities/solidcraft-column-timeline.md#material-ownership-of-a-sketch-guide)
+now pairs the finite line with the operation that built the selected
+disk. Consumers can verify the two analytic supports separately from
+the auxiliary sketch circle, including the local allowance, with no
+change to the solid. Actual B-rep face verification belongs to the host.
+No owner decision is pending.
+
 **31 December 2026 · Capability · Transverse contact on a fitted arc.**
 [One line crossing a corrected support](capabilities/solidcraft-column-timeline.md#transverse-trim-through-a-radial-enclosure)
 now has an interval and movement budget for the full input enclosure.

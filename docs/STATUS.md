@@ -6,7 +6,9 @@ strict Jacobian sign for one rounded rational patch. The follow-up rounds
 rational controls on a local-size dyadic grid and certifies movement and
 circle residuals with exact proof-only bisection. Region certification now
 requires exact projective closure at every span joint and refuses gaps without
-repair, then checks one oriented outer loop and disjoint holes. Seeded
+repair, then checks one oriented outer loop and disjoint holes. The rounding
+entry point certifies the rounded candidate and can close source openings
+smaller than its movement budget; the direct checker refuses them. Seeded
 pose/scale variants, broad arcs, open contours and topology near-misses are
 covered. These remain component certificates: no block-incidence or host
 route composes them into a complete body's non-overlap certificate yet. See

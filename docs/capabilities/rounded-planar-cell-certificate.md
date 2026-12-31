@@ -58,6 +58,13 @@ next span's start, including the closing joint. The check is read-only: it
 does not repair a gap or change a homogeneous gauge. Any missing, displaced,
 or one-grid-step endpoint refuses before the topology proof.
 
+`round_and_certify_region` certifies the rounded candidate. A source opening
+smaller than the allowed rounding movement can have its two endpoints round
+to the same point and then be closed in that candidate. This is not a source
+topology certificate below the rounding budget. Callers that need to preserve
+such openings must validate the source boundary before rounding; the direct
+`certify_region_boundaries` entry point refuses an open chain.
+
 For circular arcs, the radial Bernstein residual is evaluated on an exact
 midpoint subdivision of a proof copy. Further bisection is used when a leaf
 bound exceeds the allowed deviation. The geometry is not split or modified;

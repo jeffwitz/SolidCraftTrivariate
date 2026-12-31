@@ -56,26 +56,59 @@ enum Gauge {
     Local,
 }
 
+// A strict tensor corner needs two positively oriented incident
+// rays, independently of the positive clocks and homogeneous gauge.
+// Apply only when enumerating regular charts. A smooth joint may
+// remain inside a side and a restored contact has its own proof.
+fn strict_turn(parts: &[Part], i: usize) -> bool {
+    let before = &parts[(i + parts.len() - 1) % parts.len()].0;
+    let after = &parts[i].0;
+    let p = affine(&after[0]);
+    let u = planar::sub(&p, &affine(&before[before.len() - 2]));
+    let v = planar::sub(&affine(&after[1]), &p);
+    planar::cross2(&u, &v).is_positive()
+}
+
+// One ordered cycle, with exactly the same controls. Never carry
+// a clock across a face, an orientation change or a new candidate.
+type Clocks = BTreeMap<(usize, usize, bool), Result<Vec<Q>>>;
+fn side_clock(parts: &[Part], start: usize, end: usize, backwards: bool) -> Result<Vec<Q>> {
+    let mut side = vec![];
+    let mut i = start;
+    while i != end {
+        side.push(parts[i].clone());
+        i = (i + 1) % parts.len();
+    }
+    if backwards {
+        side.reverse();
+        for p in &mut side {
+            p.0.reverse()
+        }
+    }
+    clock(&side)
+}
+
 fn chart<C: Coefficient + Copy>(
     parts: &[Part],
     c: [usize; 4],
     gauge: Gauge,
 ) -> Result<(Q, CoonsPatch)> {
+    timed_chart::<C>(parts, c, gauge, &mut Clocks::new())
+}
+
+fn timed_chart<C: Coefficient + Copy>(
+    parts: &[Part],
+    c: [usize; 4],
+    gauge: Gauge,
+    clocks: &mut Clocks,
+) -> Result<(Q, CoonsPatch)> {
     let mut breaks = std::array::from_fn(|_| vec![]);
     for k in 0..4 {
-        let mut side = vec![];
-        let mut i = c[k];
-        while i != c[(k + 1) % 4] {
-            side.push(parts[i].clone());
-            i = (i + 1) % parts.len();
-        }
-        if k >= 2 {
-            side.reverse();
-            for p in &mut side {
-                p.0.reverse()
-            }
-        }
-        breaks[k] = clock(&side)?;
+        let (i, j, backwards) = (c[k], c[(k + 1) % 4], k >= 2);
+        breaks[k] = clocks
+            .entry((i, j, backwards))
+            .or_insert_with(|| side_clock(parts, i, j, backwards))
+            .clone()?;
     }
     let union = |a: usize, b: usize| {
         let mut ks = breaks[a].clone();
@@ -492,7 +525,9 @@ pub(super) fn with_weights<C: Coefficient + Copy>(
     if n > 16 {
         return Err("section corner search budget");
     }
-    let quad = |indices| chart::<C>(&parts, indices, gauge).map(|(q, m)| (q, vec![m]));
+    let mut clocks = Clocks::new();
+    let mut quad =
+        |indices| timed_chart::<C>(&parts, indices, gauge, &mut clocks).map(|(q, m)| (q, vec![m]));
     if let Some(f) = locked {
         let (q, maps) = match f {
             Quad(c)
@@ -525,10 +560,17 @@ pub(super) fn with_weights<C: Coefficient + Copy>(
             }
             Err(e) => reason = e,
         };
+    let turns: Vec<_> = corners
+        .iter()
+        .map(|&i| n == 4 || strict_turn(&parts, i))
+        .collect();
     for a in 0..n {
         for b in a + 1..n {
             for c in b + 1..n {
                 for d in c + 1..n {
+                    if [a, b, c, d].iter().any(|&i| !turns[i]) {
+                        continue;
+                    }
                     let indices = [a, b, c, d].map(|i| corners[i]);
                     consider(quad(indices), Quad(indices), &mut best);
                 }
@@ -623,6 +665,29 @@ mod reuse_tests {
                 .collect(),
             probe: [0.; 2],
         }
+    }
+
+    #[test]
+    fn only_a_strict_regular_turn_can_be_a_tensor_corner() {
+        let mut face = polygon(5, [0, 2, 4]);
+        let mut parts: Vec<Part> = face
+            .sides
+            .drain(..)
+            .enumerate()
+            .map(|(i, (p, _))| (p, i, unit()))
+            .collect();
+        assert!(strict_turn(&parts, 0));
+        let pole = |x: i64, y: i64| [x, y, 2].map(|v| Q::from_integer(v.into()));
+        // At the common endpoint the tangent of the outgoing arc
+        // controls the sign. Its chord stays identical in every test.
+        parts[0].0.insert(1, pole(0, 3));
+        assert!(!strict_turn(&parts, 0));
+        parts[0].0[1] = pole(0, -3);
+        assert!(!strict_turn(&parts, 0));
+        parts[0].0[1] = pole(-1, 3);
+        assert!(!strict_turn(&parts, 0));
+        parts[0].0[1] = pole(1, 3);
+        assert!(strict_turn(&parts, 0));
     }
 
     #[test]

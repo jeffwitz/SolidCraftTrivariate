@@ -258,8 +258,15 @@ fn merged(a: &[Q], b: &[Q]) -> Vec<Q> {
     all
 }
 
-fn lerp(a: &Q, b: &Q, i: usize, n: usize) -> Q {
-    a + (b - a) * Q::new(i.into(), n.max(1).into())
+// The local coefficients of the affine span parameter in degree n.
+fn parameters(a: &Q, b: &Q, n: usize) -> Vec<Q> {
+    let (a, b) = ([a.clone()], [b.clone()]);
+    (0..=n)
+        .map(|i| {
+            let [v] = crate::exact::vector::lerp(&a, &b, &Q::new(i.into(), n.max(1).into()));
+            v
+        })
+        .collect()
 }
 
 /// Candidate corner sets, best first: quadruples among the nodes with the
@@ -563,27 +570,33 @@ fn patch_nets(
                 elevate(&l, pv)?,
                 elevate(&r, pv)?,
             );
-            let mut net: Vec<[Q; 4]> = Vec::with_capacity((pu + 1) * (pv + 1) * 2);
+            // In homogeneous coordinates first subtract each corner chord
+            // from its side, then blend these residuals across the patch.
+            // This is the same bilinear correction for every (i,j). Reuse
+            // it across the row and avoid building discarded 3D controls.
+            use crate::exact::vector::{add3_q, lerp};
+            let mut net = Vec::new();
+            if certify {
+                net.reserve((pu + 1) * (pv + 1) * 2);
+            }
             let mut planar: Vec<H> = Vec::with_capacity((pu + 1) * (pv + 1));
-            for i in 0..=pu {
-                let u = lerp(u0, u1, i, pu);
-                for j in 0..=pv {
-                    let v = lerp(v0, v1, j, pv);
-                    let (one_u, one_v) = (Q::one() - &u, Q::one() - &v);
-                    let h: H = std::array::from_fn(|k| {
-                        &one_v * &b[i][k] + &v * &t[i][k] + &one_u * &l[j][k] + &u * &r[j][k]
-                            - &one_u * &one_v * &p00[k]
-                            - &u * &one_v * &p10[k]
-                            - &u * &v * &p11[k]
-                            - &one_u * &v * &p01[k]
-                    });
+            let vs = parameters(v0, v1, pv);
+            for (i, u) in parameters(u0, u1, pu).iter().enumerate() {
+                let chord = lerp(&p00, &p10, u);
+                let base: H = std::array::from_fn(|k| &b[i][k] - &chord[k]);
+                let chord = lerp(&p01, &p11, u);
+                let top: H = std::array::from_fn(|k| &t[i][k] - &chord[k]);
+                for (j, v) in vs.iter().enumerate() {
+                    let h = add3_q(&lerp(&l[j], &r[j], u), &lerp(&base, &top, v));
                     if h[2] <= Q::zero() {
                         return Err("section_patches_nonpositive_weight");
                     }
-                    planar.push(h.clone());
-                    for zk in z {
-                        net.push([h[0].clone(), h[1].clone(), zk * &h[2], h[2].clone()]);
+                    if certify {
+                        for zk in z {
+                            net.push([h[0].clone(), h[1].clone(), zk * &h[2], h[2].clone()]);
+                        }
                     }
+                    planar.push(h);
                 }
             }
             nets.push(([pu, pv], planar));
@@ -637,3 +650,6 @@ fn patch_nets(
         reason,
     })
 }
+
+#[cfg(test)]
+mod row_tests;

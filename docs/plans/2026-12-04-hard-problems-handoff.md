@@ -1,5 +1,10 @@
 # General edge path: resumption guide
 
+**31 December 2026 · Capability · Directed side clocks.**
+Keep exact regular-corner screening separate from singular-contact
+admission. Regression checks use both plugin requests on an
+intersected profile in two orientations, within the original limits.
+
 **31 December 2026 · Capability · Covered station.**
 Use the [covered profile commands](../capabilities/solidcraft-column-timeline.md#interior-tangent-on-a-covered-boundary)
 to compare the same geometry with and without a construction circle.

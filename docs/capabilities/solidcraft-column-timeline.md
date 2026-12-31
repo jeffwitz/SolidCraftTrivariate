@@ -1121,3 +1121,35 @@ tangency tests. This includes the negative case where an edited
 construction radius contradicts the saved contact on a finite line.
 The diagnostic must identify the disagreement and leave the input
 untouched.
+
+## Directed side clocks during layout
+
+For an ordered regular face, a side is identified by its two stations
+and traversal direction. Its exact parameter intervals may be reused
+only during enumeration on that same face. A failed clock stays failed
+for the same key. Another layout, gauge, cycle or candidate starts
+with an empty table.
+
+A four-corner candidate on a regular face with more than four corners
+needs a positive signed turn at each chosen corner. Both incident
+endpoint derivatives are positive multiples of the corresponding
+control-polygon rays. A nonpositive cross product therefore rules out
+a strict closed-span certificate. This test sets no angle threshold.
+The same station may remain an internal knot on a side. Fans,
+restored tangent contacts and their Jacobian tests are unchanged.
+
+For the local homogeneous map subtract the affine interpolation of
+each pair of corners from its horizontal side, blend the two residuals
+in the vertical parameter, then add the interpolation of the two
+vertical sides. This factors the original Coons formula exactly.
+All positive-weight, storage, orientation, partition and material
+checks remain in force. No new approximation is introduced.
+
+The `coons::row_tests` generator compares each coefficient with an
+independent blossom on 50 inputs and their translated, rotated and
+scaled copies. It includes a nonpositive-weight refusal. The
+`regular::chart::reuse_tests` checks include identical chords with
+different tangent signs. `tests/regressions/plane_partition/contact_guides.py`
+exercises both construction and strict refusal on an intersected
+rounded profile before and after a 17 degree turn under the normal
+SolidCraft plugin limits.

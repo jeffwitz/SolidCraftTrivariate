@@ -367,3 +367,65 @@ fn a_rounded_interior_contact_exposes_its_own_radius_bound() {
     v.body.validate_interface_orientation().unwrap();
     assert_eq!(input, before);
 }
+
+#[test]
+fn a_transverse_trim_keeps_the_two_endpoint_radius_witnesses() {
+    use num_rational::BigRational as Q;
+    for raw in [
+        include_str!("../regressions/plane_partition/guided/cut_fitted_arc.json"),
+        include_str!("../regressions/plane_partition/guided/cut_fitted_right.json"),
+    ] {
+        let input = parse(raw).unwrap();
+        let before = input.clone();
+        let plan = Construction::plan(&input).unwrap();
+        assert_eq!(plan.sketch_joints().unwrap().len(), 8);
+        let GeometryReview::Primary(v, records) = plan.review_geometry().unwrap() else {
+            panic!("a transverse trim needs no height transition");
+        };
+        let [contact] = records.as_slice() else {
+            panic!("expected exactly one transverse crossing")
+        };
+        assert!(!contact.split_plane);
+        let [lo, hi] = &contact.original_parameter;
+        assert!(&Q::from_integer(0.into()) < lo && lo < hi && hi < &Q::from_integer(1.into()));
+        assert!(contact.bound_mm2 > Q::from_integer(0.into()));
+        let relative = solidcraft_trivariate::tolerance::COLUMN_RELATIVE;
+        let epsilon = Q::new(relative.numerator.into(), relative.denominator.into());
+        assert!(contact.bound_mm2 <= epsilon.pow(2) * &contact.local_mm2);
+        // Both extreme stations, in drawing units, must be inside
+        // the disclosed disk around the point on the fitted arc.
+        let [a, b] = &contact.original_line;
+        for t in [lo, hi] {
+            let d2: Q = (0..2)
+                .map(|k| (&a[k] + t * (&b[k] - &a[k]) - &contact.position[k]).pow(2))
+                .sum();
+            assert!(d2 <= contact.bound_mm2);
+        }
+        v.body.validate_structure().unwrap();
+        v.body.validate_interface_orientation().unwrap();
+        assert_eq!(input, before);
+    }
+}
+
+#[test]
+fn a_small_profile_error_cannot_pay_for_a_large_trim_drift() {
+    let mut draw = parse(include_str!(
+        "../regressions/plane_partition/guided/cut_fitted_arc.json"
+    ))
+    .unwrap();
+    // Move the cutting edge close to tangency while keeping the
+    // declared corner radii and joints byte-identical.
+    let command = &mut items(field(field(&mut draw, "script"), "commands"))[2];
+    let tool = field(field(field(command, "params"), "feature"), "sketch");
+    let points = items(field(tool, "points"));
+    *field(&mut points[2], "pos") = parse("[2.352690,24.558349]").unwrap();
+    *field(&mut points[3], "pos") = parse("[-2.325257,39.859225]").unwrap();
+    let before = draw.clone();
+    let error = Construction::plan(&draw)
+        .unwrap()
+        .review_geometry()
+        .err()
+        .expect("amplified radial error");
+    assert!(error.contains("exceeds its local joint budget"), "{error}");
+    assert_eq!(draw, before);
+}

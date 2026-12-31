@@ -1,7 +1,7 @@
 //! A root is an isolating interval on each incident clock. Its midpoint
 //! is only a key and an interior witness delimiter, never a geometric snap.
 use super::*;
-use crate::tolerance::COLUMN_RELATIVE;
+mod joint;
 
 type Key = (usize, usize);
 type Interval = [Q; 2];
@@ -47,6 +47,7 @@ struct Crossing {
 #[derive(Default)]
 pub(super) struct Plan {
     roots: Vec<Crossing>,
+    single: BTreeSet<Key>,
     pins: BTreeMap<(Key, Q), usize>,
     windows: BTreeMap<usize, Interval>,
     hidden: BTreeMap<(Key, Q), Interval>,
@@ -162,6 +163,9 @@ impl Plan {
     pub(super) fn check_order(&mut self, marks: &Marks) -> Result<()> {
         for (i, l) in marks.iter().enumerate() {
             for (j, m) in l.iter().enumerate() {
+                if m.len() == 3 {
+                    self.single.insert((i, j));
+                }
                 let mut last: Option<(Q, Q)> = None;
                 for t in m {
                     let [lo, hi] = if let Some(bounds) = self.hidden.get(&((i, j), t.clone())) {
@@ -244,10 +248,7 @@ impl Crossing {
 
     fn choose(&self, loops: &[Loop], cap2: Option<&Q>) -> Result<Contact> {
         let local = self.local(loops)?;
-        let rel = Q::new(
-            COLUMN_RELATIVE.numerator.into(),
-            COLUMN_RELATIVE.denominator.into(),
-        );
+        let rel = relative();
         let mut limit = rel.pow(2) * &local;
         if let Some(maximum) = cap2 {
             limit = limit.min(maximum.clone());
@@ -465,10 +466,13 @@ impl Plan {
                 let t = &points[&k].arc_parameter;
                 let (lo, hi) = (t.min(&r.t[0]), t.max(&r.t[1]));
                 let h = bezier::restrict(&span(loops, r.arc).controls, lo, hi)?;
-                rays.push(Ray {
-                    p,
-                    hull: h.iter().map(affine).collect(),
-                });
+                let mut hull: Vec<_> = h.iter().map(affine).collect();
+                let c = &points[&k];
+                if c.original_parameter != r.u {
+                    let [a, b] = &c.original_line;
+                    hull.extend(c.original_parameter.iter().map(|u| planar::lerp(a, b, u)));
+                }
+                rays.push(Ray { p, hull });
             } else {
                 rays.push(Ray {
                     p: p.clone(),
@@ -504,7 +508,20 @@ impl Plan {
             }
             if history.iter().any(|f| !f.enclosures.is_empty()) {
                 let sweep: Vec<_> = s.iter().flat_map(|r| r.hull.iter().cloned()).collect();
-                clear_enclosures(history, std::iter::once(sweep.as_slice()))?;
+                clear_except(history, std::iter::once(sweep.as_slice()), |arc, pad| {
+                    if !e
+                        .pins
+                        .iter()
+                        .flatten()
+                        .any(|k| points[k].arc == arc.entity_id)
+                    {
+                        return Ok(false);
+                    }
+                    if !joint::exclusive(s, arc, pad) {
+                        return Err("unproved crossing throughout the radial enclosure".into());
+                    }
+                    Ok(true)
+                })?;
             }
             if !apart(&s[0].hull, &s[1].hull) {
                 return Err("collapsed moving wall".into());
@@ -598,10 +615,7 @@ impl Plan {
             if owners != BTreeSet::from([r.line, r.arc]) {
                 return Err("unresolved one-sided vertex".into());
             }
-            let c = r.choose(loops, cap2)?;
-            if history.iter().any(|f| f.enclosures.contains_key(&c.arc)) {
-                return Err("moving an enclosed arc still requires a joint bound".into());
-            }
+            let c = self.place_contact(r, history, loops, cap2)?;
             let [lo, hi] = &self.windows[&k];
             if &c.arc_parameter <= lo || &c.arc_parameter >= hi {
                 return Err("arc trim leaves its isolating window".into());
@@ -689,12 +703,23 @@ pub(super) fn clear_enclosures<'a>(
     history: &[Feature],
     sweeps: impl Iterator<Item = &'a [P]>,
 ) -> Result<()> {
+    clear_except(history, sweeps, |_, _| Ok(false))
+}
+
+fn clear_except<'a>(
+    history: &[Feature],
+    sweeps: impl Iterator<Item = &'a [P]>,
+    incident: impl Fn(&Span, &Q) -> Result<bool>,
+) -> Result<()> {
     let sweeps: Vec<_> = sweeps.collect();
     for f in history.iter().filter(|f| !f.enclosures.is_empty()) {
         for s in f.loops.iter().flat_map(|l| &l.spans) {
             let Some(radius) = f.enclosures.get(&s.entity_id) else {
                 continue;
             };
+            if incident(s, radius)? {
+                continue;
+            }
             let cover = profile_hull(s, Some(radius));
             if !sweeps.iter().all(|hull| apart(hull, &cover)) {
                 return Err("unproved separation of a moved contact and enclosed arc".into());

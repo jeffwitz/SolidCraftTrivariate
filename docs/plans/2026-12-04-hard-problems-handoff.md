@@ -1,5 +1,12 @@
 # General edge path: resumption guide
 
+**31 December 2026 · Fitted arcs at a cut.** Run `joint_trim.py` for
+the finite line and both input circle bounds. The kernel receipt
+in `contact_guides.py` names the original sketch entities. A cut
+can remove their junction. Only surviving faces can carry loads.
+Use `cut_tangent.py` for the short residual arc with both the
+axial and in-plane checks enabled.
+
 **31 December 2026 · Finite line guides.** Read the verified support in
 `sketch-contacts.json` with the profile and movement reports. An empty
 endpoint ledger can coexist with a bounded change of a disk radius.

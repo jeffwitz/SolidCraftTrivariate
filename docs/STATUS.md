@@ -1,5 +1,13 @@
 # Project status
 
+**31 December 2026 · Capability · Transverse contact on a fitted arc.**
+[One line crossing a corrected support](capabilities/solidcraft-column-timeline.md#transverse-trim-through-a-radial-enclosure)
+now has an interval and movement budget for the full input enclosure.
+Surviving sketch tangents keep their directions. A removed joint
+remains in the source history. The tiler can keep short residual
+arcs whole when a forced midpoint would give a poor cell. Unresolved order, a second event or
+poor transversality still refuses. No owner decision is pending.
+
 **31 December 2026 · Capability · Tangent guide inside a finite line.**
 A [covered circular support](capabilities/solidcraft-column-timeline.md#circular-support-at-a-rounded-interior-contact)
 can take its orientation from a verified sketch guide. On a rounded
@@ -62,8 +70,8 @@ No owner decision is pending.
 [Separate profile and trim certificates](capabilities/solidcraft-column-timeline.md#independent-profile-and-trim-corrections)
 protect the declared end of a straight segment while its other end
 meets a cut. A corrected arc and a trim can coexist after swept-hull
-separation. Coupled movement on the same arc remains open. There is
-no change to the design, tolerances or qualification requirement.
+separation. See the later transverse trim entry for coupled movement
+on one arc. Design, tolerances and qualification requirements are unchanged.
 No owner decision is pending.
 
 **31 December 2026 · Capability · Tangent sketch outlines.**

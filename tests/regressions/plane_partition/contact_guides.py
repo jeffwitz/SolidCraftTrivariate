@@ -37,13 +37,23 @@ def profiles():
         )
 
 
+def construct(binary, folder):
+    source, replay = folder / "source.json", folder / "native"
+    reply = subprocess.run(
+        [binary, source, replay], check=True, text=True, stdout=subprocess.PIPE
+    )
+    print(reply.stdout, end="", flush=True)
+    assert read(source) == read(replay / "placed.timeline.json")
+    (replay / "overview.tsv").write_text(reply.stdout)
+    return replay, reply.stdout.strip().split("\t")[-1]
+
+
 def bounded_cut(binary, folder, tests, key):
     # A crossing with four smooth corners has many potential chart
     # factorizations. Use the actual guest with its published fuel limit.
     target = folder / key
     export(key, target, read(HERE / (key + ".json")))
-    replay = target / "native"
-    subprocess.run([binary, target / "source.json", replay], check=True)
+    replay, bound = construct(binary, target)
     records = (replay / "placed.contacts.txt").read_bytes()
     sizes = [
         (replay / f"placed.{suffix}").stat().st_size for suffix in ("body.json", "step")
@@ -58,25 +68,28 @@ def bounded_cut(binary, folder, tests, key):
     )
     path = tests / f"review-{key}.json"
     expected = read(path)
-    expected["expect"]["reply"]["result"]["sketch_contacts"] = proof
+    expected["expect"]["reply"]["result"].update(
+        sketch_contacts=proof, profile_bound_mm=None if bound == "-" else bound
+    )
     path.write_text(json.dumps(expected))
 
 
 def exercise(binary, wasm, folder):
     folder.mkdir()
     tests = install(folder, wasm)
-    for key in ("cross_0", "cross_17"):
+    for key in (
+        "cross_0",
+        "cross_17",
+        "cut_fitted_arc",
+        "cut_fitted_right",
+        "cut_short_arc",
+    ):
         bounded_cut(binary, folder, tests, key)
     for key, source_model, exact, joints in profiles():
         target = folder / key
         export(key, target, source_model)
         source = target / "source.json"
-        replay = target / "native"
-        reply = subprocess.run(
-            [binary, source, replay], check=True, text=True, stdout=subprocess.PIPE
-        )
-        print(reply.stdout, end="", flush=True)
-        bound = reply.stdout.strip().split("\t")[-1]
+        replay, bound = construct(binary, target)
         proof = read(replay / "sketch-contacts.json")
         declared = sketch_contacts(source)
         guides = [g for g in proof if "line" in g]

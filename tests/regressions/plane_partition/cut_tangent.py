@@ -52,7 +52,7 @@ def corners(data, body, joints, trimmed):
         arc, line = labels[x], labels[y]
         start, stop = p[line["a"]], p[line["b"]]
         (common,) = {start, stop}.intersection([p[arc["a"]], p[arc["b"]]])
-        # A secant entering the lower arc takes away one complete
+        # A secant entering an arc takes away one complete
         # joint. No support can be read from a removed source interval.
         if (x, common) not in ends:
             assert trimmed and (y, common) not in ends
@@ -81,14 +81,16 @@ def reference(length=74, width=46, rad=4, height=9, hole=4, notch=7, offset=2):
     return height * (length * width - (4 - pi) * rad**2 - pi * hole**2 - removed)
 
 
-def replay(exe, data, ref, bounded, trimmed=False):
+def replay(exe, data, ref, bounded, trimmed=False, check_move=None):
     with TemporaryDirectory() as work:
         source, out = Path(work) / "sketch.json", Path(work) / "body"
         source.write_text(json.dumps(data))
         result = subprocess.run([exe, source, out], capture_output=True, text=True)
         if ref is None:
             assert result.returncode and not out.exists(), result
-            assert "moving an enclosed arc" in result.stderr, result.stderr
+            assert (
+                "moving an enclosed arc exceeds its local joint budget" in result.stderr
+            ), result.stderr
             return
         assert result.returncode == 0, (ref, result.stderr)
         assert read(out / "placed.timeline.json") == data
@@ -100,6 +102,8 @@ def replay(exe, data, ref, bounded, trimmed=False):
         else:
             assert len(moves) == 2 and all("split_plane true" in v for v in moves)
         for v in moves:
+            if check_move:
+                check_move(data, v)
             tokens = v.split()
             assert (
                 0
@@ -173,7 +177,27 @@ def main(exe, extra):
             True,
             True,
         )
-        replay(exe, transform(read(HERE / "cut_fitted_arc.json"), *pose), None, True)
+        replay(
+            exe,
+            transform(read(HERE / "cut_fitted_arc.json"), *pose),
+            (exact + 9) * scale**3,
+            True,
+            True,
+        )
+    # The cut leaves only the last portion of a smooth arc.
+    # An artificial midpoint in this short portion prevented a grid
+    # satisfying the axial and in-plane conditions together.
+    cap = (16 * acos(1 / 4) - sqrt(15)) / 2
+    short = 9 * (74 * 46 - (4 - pi) * 16 - 30 - cap)
+    for pose in POSES:
+        scale = pose[-1] if len(pose) == 4 else 1
+        replay(
+            exe,
+            transform(read(HERE / "cut_short_arc.json"), *pose),
+            short * scale**3,
+            True,
+            True,
+        )
     if extra:
         rng = random.Random(20261231)
         for i in range(50):

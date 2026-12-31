@@ -1,5 +1,13 @@
 # Project status
 
+**31 December 2026 · Capability · Authored sketch contacts.**
+[Verified guides](capabilities/solidcraft-column-timeline.md#authored-tangent-guides)
+pair selected web lines with complete circular supports. Exact common
+tangents take precedence over bounded endpoint placement. Record
+orthogonality separately from point movement. Recheck partial walls at
+both ends. Tangencies inside arc profiles and extended singular rails
+need their own checks. No change to owner decisions.
+
 **31 December 2026 · Capability · Shared timeline construction.**
 [One command](capabilities/solidcraft-column-timeline.md#one-placement-command)
 selects an ordinary layout, bounded intersections or a height transition

@@ -3,7 +3,7 @@ use crate::exact::polynomial::{rational_sqrt, simplest_between};
 
 /// Only allow a phase change on a complete untrimmed circle. Its
 /// authored geometry, centre and radius stay fixed.
-fn disk(path: &Loop) -> Option<(P, Q)> {
+pub(super) fn disk(path: &Loop) -> Option<(P, Q)> {
     let circle = support(path.spans.first()?).ok()?;
     path.spans
         .iter()
@@ -84,7 +84,7 @@ struct Pivot {
     forward: bool,
 }
 
-fn neighbours(l: &Loop, j: usize) -> Option<[P; 3]> {
+pub(super) fn neighbours(l: &Loop, j: usize) -> Option<[P; 3]> {
     let left = &l.spans[j];
     let right = &l.spans[(j + 1) % l.spans.len()];
     if left.controls.len() != 2 || right.controls.len() != 2 {
@@ -94,7 +94,7 @@ fn neighbours(l: &Loop, j: usize) -> Option<[P; 3]> {
     Some([a, p, ends(right)[1].clone()])
 }
 
-fn detect(loops: &[Loop]) -> Result<BTreeMap<Corner, Pivot>> {
+fn detect(loops: &[Loop], targets: &guide::Targets) -> Result<BTreeMap<Corner, Pivot>> {
     let disks: Vec<_> = loops
         .iter()
         .filter_map(|m| disk(m).map(|d| (m, d)))
@@ -116,7 +116,15 @@ fn detect(loops: &[Loop]) -> Result<BTreeMap<Corner, Pivot>> {
                 if (&d2 - r2).pow(2) > Q::from_integer(9.into()) * &budget * r2 {
                     continue;
                 }
-                for far in [&prev, &next] {
+                for (far, index) in [(&prev, j), (&next, (j + 1) % l.spans.len())] {
+                    if let Some(t) = targets.get(&(i, j)) {
+                        if t.line != l.spans[index].entity_id
+                            || &t.center != c
+                            || t.radius.pow(2) != *r2
+                        {
+                            continue;
+                        }
+                    }
                     let u = planar::sub(far, &p);
                     let along = planar::dot(&u, &v);
                     if along.pow(2) > norm(&u) * r2 * &eps2 {
@@ -150,6 +158,7 @@ fn detect(loops: &[Loop]) -> Result<BTreeMap<Corner, Pivot>> {
 fn radial(
     loops: &mut [Loop],
     pivots: &BTreeMap<Corner, Pivot>,
+    targets: &guide::Targets,
 ) -> Result<BTreeMap<Corner, (P, Q)>> {
     let eps = relative();
     let mut keys = BTreeMap::new();
@@ -171,6 +180,10 @@ fn radial(
         } else {
             (j + 1) % n
         };
+        // Never rotate a second contact about the disk centre.
+        if targets.contains_key(&(i, a)) || pivots.contains_key(&(i, a)) {
+            continue;
+        }
         let Some([before, old, after]) = neighbours(l, a) else {
             continue;
         };
@@ -224,10 +237,29 @@ fn radial(
     Ok(paired)
 }
 
-pub(super) fn project(loops: &mut [Loop], frame: &Frame) -> Result<Vec<TipChange>> {
-    let mut tips = detect(loops)?;
-    let mut updates = radial(loops, &tips)?;
-    if updates.is_empty() && !tips.is_empty() {
+pub(super) fn project(
+    loops: &mut [Loop],
+    frame: &Frame,
+    targets: &guide::Targets,
+    spread: bool,
+) -> Result<Vec<TipChange>> {
+    let exact = guide::exact(loops, targets)?;
+    let mut changes = apply(loops, frame, exact)?;
+    // Select any alternate phase before projecting a rounded
+    // endpoint. A second projection could consume the budget twice.
+    if spread {
+        let turns = guide::rotations(targets);
+        for path in loops.iter_mut() {
+            if let Some((mid, _)) = disk(path) {
+                if let Some([x, y]) = turns.get(&mid) {
+                    turn(path, &mid, x, y)?;
+                }
+            }
+        }
+    }
+    let mut tips = detect(loops, targets)?;
+    let mut updates = radial(loops, &tips, targets)?;
+    if !spread && updates.is_empty() && !tips.is_empty() {
         // Avoid splits close to both ends of a quadrant. The rational
         // change of phase has no effect on a complete disk.
         let (c, s) = (Q::new(3.into(), 5.into()), Q::new(4.into(), 5.into()));
@@ -236,7 +268,7 @@ pub(super) fn project(loops: &mut [Loop], frame: &Frame) -> Result<Vec<TipChange
                 turn(path, &p, &c, &s)?;
             }
         }
-        let rotated = detect(loops)?;
+        let rotated = detect(loops, targets)?;
         if tips.keys().ne(rotated.keys()) {
             return Err("unstable tip identity".into());
         }
@@ -250,6 +282,23 @@ pub(super) fn project(loops: &mut [Loop], frame: &Frame) -> Result<Vec<TipChange
             return Err("unresolved neighbouring tangencies".into());
         }
     }
+    changes.extend(apply(loops, frame, updates)?);
+    // Both ends can have moved, so retest every supporting half-space.
+    for ((i, j), p) in tips {
+        let [a, b, c] = neighbours(&loops[i], j).ok_or("lost straight carriers")?;
+        let u = planar::sub(if p.forward { &c } else { &a }, &b);
+        if !planar::dot(&u, &planar::sub(&b, &p.center)).is_positive() {
+            return Err("adjusted line penetrates a disk".into());
+        }
+    }
+    Ok(changes)
+}
+
+fn apply(
+    loops: &mut [Loop],
+    frame: &Frame,
+    updates: BTreeMap<Corner, (P, Q)>,
+) -> Result<Vec<TipChange>> {
     let mut changes = vec![];
     let physical = |p: &P| [0, 1].map(|d| &p[d] * &frame.unit + &frame.origin[d]);
     for ((i, j), (q, local)) in updates {
@@ -271,14 +320,6 @@ pub(super) fn project(loops: &mut [Loop], frame: &Frame) -> Result<Vec<TipChange
             for d in 0..2 {
                 h[d] = &q[d] * &h[2];
             }
-        }
-    }
-    // Both ends can have moved, so retest every supporting half-space.
-    for ((i, j), p) in tips {
-        let [a, b, c] = neighbours(&loops[i], j).ok_or("lost straight carriers")?;
-        let u = planar::sub(if p.forward { &c } else { &a }, &b);
-        if !planar::dot(&u, &planar::sub(&b, &p.center)).is_positive() {
-            return Err("adjusted line penetrates a disk".into());
         }
     }
     Ok(changes)

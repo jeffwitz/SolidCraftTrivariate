@@ -242,8 +242,14 @@ fn geometry_summary(result: &serde_json::Value) -> [(&'static str, String); 6] {
         } else {
             ""
         };
+        let mut detail=format!("{topic} · {n}");
+        if let Some(items)=result["sketch_contacts"].as_array().filter(|v| !v.is_empty()) {
+            let count=items.iter().filter(|c| c["exact"]==true).count();
+            let kind=label("tangences exactes","exact tangencies");
+            detail.push_str(&format!(" · {kind} {count}/{}",items.len()));
+        }
         (
-            format!("{topic} · {n}"),
+            detail,
             format!("transition.* + TSV + TXT{archive}"),
         )
     } else if let Some(n) = result["displaced_contacts"].as_u64().filter(|n| *n > 0) {

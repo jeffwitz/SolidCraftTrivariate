@@ -517,4 +517,4 @@ fn prepare_loops(
 }
 
 mod tangent;
-pub use tangent::{tangent_review, TangentReview, TipChange};
+pub use tangent::{tangent_review, GuideContact, TangentReview, TipChange};

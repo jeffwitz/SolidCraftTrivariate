@@ -22,6 +22,24 @@ fn key(s: &Span) -> Result<join::Key> {
     Ok((s.entity_id.clone(), source.span_index, t))
 }
 
+fn open_wall(tip: &P, pole: &P, fixed: &P, other: &P) -> P {
+    use crate::{exact::section_bound::prism::angle_within, tolerance::SHARED_MAX_KAPPA};
+    let pole_at = |divisor: i32| {
+        let d = Q::from_integer(divisor.into());
+        [0, 1].map(|i| &pole[i] + (&fixed[i] - &pole[i]) / &d)
+    };
+    for trial in [8, 4].map(pole_at) {
+        let direction = planar::sub(&trial, tip);
+        let dot = planar::dot(other, &direction);
+        let area = planar::cross2(other, &direction).abs();
+        if !dot.is_positive() || (!area.is_zero() && angle_within(&(dot / area), SHARED_MAX_KAPPA))
+        {
+            return trial;
+        }
+    }
+    pole_at(2)
+}
+
 // Only an atom separating two different occupancy bands may be moved.
 // A true external zero-angle edge has no second occurrence and fails.
 fn candidate(side: &Span, next: &Span) -> Result<Option<(join::Key, Station)>> {
@@ -40,10 +58,11 @@ fn candidate(side: &Span, next: &Span) -> Result<Option<(join::Key, Station)>> {
     };
     support(arc)?;
     let pole = affine(&arc.controls[1]);
-    // This fraction affects only the internal proposal. Exposure is
-    // enforced exactly and admissibility is decided on the restored net.
-    let amount = Q::new(1.into(), 8.into());
-    let trial = [0, 1].map(|i| &pole[i] + &amount * (&fixed[i] - &pole[i]));
+    // A short final arc needs more of its chord to open the common
+    // internal wall. Keep the closing point itself fixed. The final
+    // determinant proof is on the restored net, including both caps.
+    let other = if side.controls.len() == 3 { &v } else { &u };
+    let trial = open_wall(&b, &pole, &fixed, other);
     Ok(Some((
         key(arc)?,
         Station {

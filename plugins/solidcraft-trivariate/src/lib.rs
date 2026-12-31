@@ -159,6 +159,8 @@ fn placed_candidate(raw: &str, review: bool) -> Result<Candidate, String> {
         }
         GeometryReview::Transition(trial) => {
             result["construction"] = json!("column_transition");
+            result["sketch_contacts"] = serde_json::from_str(&trial.sketch_contacts().to_string())
+                .map_err(|_| "invalid sketch contact evidence")?;
             result["displaced_contacts"] = json!(trial.changes.len());
             result["contact_bound_mm2"] =
                 json!(trial.maximum_movement_squared().map(|q| q.to_string()));

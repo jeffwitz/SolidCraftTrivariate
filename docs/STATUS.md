@@ -1,5 +1,13 @@
 # Project status
 
+**31 December 2026 · Capability · Tangent intervals at cuts.**
+[Separate profile and trim certificates](capabilities/solidcraft-column-timeline.md#independent-profile-and-trim-corrections)
+protect the declared end of a straight segment while its other end
+meets a cut. A corrected arc and a trim can coexist after swept-hull
+separation. Coupled movement on the same arc remains open. There is
+no change to the design, tolerances or qualification requirement.
+No owner decision is pending.
+
 **31 December 2026 · Capability · Tangent sketch outlines.**
 [Selected adjacent arc contacts](capabilities/solidcraft-column-timeline.md#closing-angles-in-saved-sketches)
 guide the fitted circle while preserving its two endpoints. The common

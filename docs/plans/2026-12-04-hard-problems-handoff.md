@@ -1,5 +1,11 @@
 # General edge path: resumption guide
 
+**31 December 2026 · Capability.** Preserve surviving sketch joints
+through the ordered Boolean overlay. Retain the source endpoints,
+check finite arcs and prove the two movement envelopes disjoint.
+The remaining work includes reducing wide intermediate weights and
+using resolved closing contacts before costly ordinary retries.
+
 **31 December 2026 · Capability · Adjacent sketch constraints.**
 The default companion and common replay use saved tangent pairs for
 closing angles. The independent sector and volume tests are in

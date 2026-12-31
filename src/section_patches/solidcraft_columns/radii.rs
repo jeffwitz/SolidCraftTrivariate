@@ -13,6 +13,7 @@ use num_traits::{One, Signed, Zero};
 #[derive(Default)]
 pub(super) struct Envelope {
     pub maximum: Option<Q>,
+    pub by_arc: super::BTreeMap<String, Q>,
 }
 
 struct Arc<'a> {
@@ -132,12 +133,19 @@ impl Arc<'_> {
 }
 
 impl Envelope {
-    pub(super) fn reconcile(&mut self, center: Point, a: &Point, b: &Point) -> Result<(Point, Q)> {
-        self.enclose(center, a, b, None)
+    pub(super) fn reconcile(
+        &mut self,
+        id: &str,
+        center: Point,
+        a: &Point,
+        b: &Point,
+    ) -> Result<(Point, Q)> {
+        self.enclose(id, center, a, b, None)
     }
 
     pub(super) fn tangent(
         &mut self,
+        id: &str,
         center: Point,
         a: &Point,
         b: &Point,
@@ -148,11 +156,15 @@ impl Envelope {
         if dot(&d, &d) == dot(&f, &f) {
             return Ok(None);
         }
-        Ok(self.enclose(center, a, b, Some(slope)).ok().map(|(c, _)| c))
+        Ok(self
+            .enclose(id, center, a, b, Some(slope))
+            .ok()
+            .map(|(c, _)| c))
     }
 
     fn enclose(
         &mut self,
+        id: &str,
         center: Point,
         a: &Point,
         b: &Point,
@@ -221,6 +233,7 @@ impl Envelope {
             .find_map(|s| arc.fit(&chord, s).map(|p| (p, s)))
             .ok_or("arc cannot certify the full sweep within the local profile tolerance")?;
         let maximum = fit.report(&small, &big, &eps)?;
+        self.by_arc.insert(id.to_owned(), maximum.clone());
         self.maximum = Some(self.maximum.take().unwrap_or_default().max(maximum));
         // For an even number of spans the last half-angle tangent has
         // denominator p+q, while the preceding spans use q for |s|=p/q.

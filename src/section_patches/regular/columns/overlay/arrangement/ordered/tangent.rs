@@ -137,16 +137,48 @@ fn independent(features: &[Feature], frame: &Frame, changes: &[TipChange]) -> Re
 
 /// The caller retains the original history and both correction ledgers.
 pub fn tangent_review(export: &Json) -> Result<TangentReview> {
+    reviewed(export, false)?.ok_or_else(|| "missing tangent proposal".into())
+}
+
+/// Adjacent closing joints and line guides resolved against active
+/// material are construction inputs. An ordinary smooth continuation
+/// or an unused construction curve does not request a new partition.
+pub(crate) fn sketch_transition(export: &Json) -> Result<Option<TangentReview>> {
+    reviewed(export, true)
+}
+
+fn reviewed(export: &Json, declared: bool) -> Result<Option<TangentReview>> {
     let (input, frame) = units::normalize(export)?;
     let (features, bound) = ordered_with_enclosure(&input)?;
+    let apex = features.iter().any(|f| f.joints.iter().any(|j| j.apex));
+    if declared && !apex && features.iter().all(|f| f.tangencies.is_empty()) {
+        return Ok(None);
+    }
     let original = prepare_loops(&features, false, false)?;
     let targets = guide::collect(&original.loops, &original.ids, &features)?;
+    if declared && !apex && targets.is_empty() {
+        return Ok(None);
+    }
     let propose = |input, spread| {
         let review = transition(&features, &frame, input, &targets, spread)?;
         if bound.is_some() {
             independent(&features, &frame, &review.changes)?;
         }
-        Ok(review)
+        // An inferred, unrelated proximity cannot pre-empt a layout
+        // without movement. Defer those changes to ordinary recovery.
+        if declared
+            && review.changes.iter().any(|tip| {
+                !targets.values().any(|t| {
+                    tip.previous == t.previous
+                        && tip.next == t.next
+                        && (0..2)
+                            .all(|d| tip.from[d] == &frame.origin[d] + &frame.unit * &t.before[d])
+                })
+            })
+        {
+            return Ok(None);
+        }
+        Ok(Some(review))
     };
     let first = propose(original, false);
     if first.is_ok() || targets.is_empty() {

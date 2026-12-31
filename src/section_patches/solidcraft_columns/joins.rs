@@ -143,10 +143,14 @@ impl Guides {
         let (apex, exact) = measure(&l.spans[j], &l.spans[k])?;
         let at = pos(&l.spans[k].controls[0]);
         if apex && !exact {
-            for (idx, head, d) in [
+            // Keep already exact arcs whenever the other side can
+            // take the correction within its existing enclosure.
+            let mut candidates = [
                 (j, false, jet(&l.spans[k], true)),
                 (k, true, jet(&l.spans[j], false)),
-            ] {
+            ];
+            candidates.sort_by_key(|(i, _, _)| !env.by_arc.contains_key(&l.spans[*i].entity_id));
+            for (idx, head, d) in candidates {
                 let s = &l.spans[idx];
                 let Some(center) = self.centres.get(&s.entity_id) else {
                     continue;

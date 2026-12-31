@@ -233,3 +233,45 @@ fn a_constraint_cannot_invent_a_missing_or_contradictory_contact() {
         assert_eq!(dto, untouched);
     }
 }
+
+#[test]
+fn a_saved_direction_can_be_rounded_independently_of_two_equal_radii() {
+    fn input(drift: &str) -> Json {
+        let mut dto = parse(include_str!(
+            "../regressions/plane_partition/guided/rail_0.json"
+        ))
+        .unwrap();
+        let far = &mut items(field(contour(&mut dto), "points"))[4];
+        items(field(far, "pos"))[1] = Json::Number(drift.into());
+        dto
+    }
+
+    for drift in ["0.000001", "-0.000001"] {
+        let dto = input(drift);
+        let saved = dto.clone();
+        rail_body(&dto, 1, true);
+        let result = Construction::plan(&dto)
+            .unwrap()
+            .analysis(|_, _, _, _| panic!("a closing contact must bypass ordinary host seams"))
+            .unwrap();
+        assert!(
+            matches!(result, GeometryReview::Transition(v) if v.changes.is_empty() && !v.rails.is_empty())
+        );
+        assert_eq!(dto, saved);
+
+        let mut silent = dto.clone();
+        items(field(contour(&mut silent), "constraints")).clear();
+        // Missing intent must not authorize any intervention on a circle
+        // consistent with both endpoints.
+        let plan = Construction::plan(&silent).unwrap();
+        assert!(plan.description().1.is_none());
+        assert!(plan.sketch_joints().unwrap().is_empty());
+    }
+    let contradictory = input("0.001");
+    let untouched = contradictory.clone();
+    assert!(Construction::plan(&contradictory)
+        .unwrap()
+        .review_geometry()
+        .is_err());
+    assert_eq!(untouched, contradictory);
+}

@@ -4,7 +4,10 @@ use super::*;
 use crate::{
     nurbs_body::WideNurbsBody,
     section_patches::{
-        columns::{placed_cells_wide, tangent_review, Contact, LayeredSection, TangentReview},
+        columns::{
+            placed_cells_wide, sketch_transition, tangent_review, Contact, LayeredSection,
+            TangentReview,
+        },
         floor_history::{FirstPass, FloorRound},
         SimpleVertex,
     },
@@ -393,16 +396,31 @@ impl Construction {
                 source,
                 finish,
             } => {
+                // Resolve authored joints before trying unrelated sweep clocks.
+                // No retry is possible after the host sees a placement.
+                let sharp = scope == Scope::Transitions && finish.is_none();
+                let transition = |mut review: TangentReview| {
+                    frame.restore(&mut review.body);
+                    GeometryReview::Transition(review)
+                };
+                let tried = if sharp {
+                    match sketch_transition(&source) {
+                        Ok(Some(review)) => return Ok(transition(review)),
+                        result => result.err(),
+                    }
+                } else {
+                    None
+                };
                 let (cell, contacts) = match placed_cells_wide(&source, None) {
                     Ok(ordinary) => ordinary,
-                    // A change of construction is allowed only on failure of
-                    // a sharp layout. It cannot repair an error in a finish,
-                    // contact audit, face mapping, STEP export or host check.
-                    Err(primary) if scope == Scope::Transitions && finish.is_none() => {
-                        let mut review = tangent_review(&source)
-                            .map_err(|e| format!("{primary}. Height review: {e}"))?;
-                        frame.restore(&mut review.body);
-                        return Ok(GeometryReview::Transition(review));
+                    Err(first) if sharp => {
+                        let review = match tried {
+                            Some(reason) => Err(reason),
+                            None => tangent_review(&source),
+                        };
+                        return review
+                            .map(transition)
+                            .map_err(|e| format!("{first}. Height review: {e}"));
                     }
                     Err(e) => return Err(e.to_string()),
                 };

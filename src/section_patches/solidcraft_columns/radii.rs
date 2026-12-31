@@ -151,11 +151,9 @@ impl Envelope {
         b: &Point,
         slope: &Q,
     ) -> Result<Option<Point>> {
-        let d = sub(a, &center);
-        let f = sub(b, &center);
-        if dot(&d, &d) == dot(&f, &f) {
-            return Ok(None);
-        }
+        // A saved tangent also constrains the adjacent support. Its
+        // direction can lose digits while both endpoint radii remain
+        // identical. Require the same radial certificate in either case.
         Ok(self
             .enclose(id, center, a, b, Some(slope))
             .ok()
@@ -176,7 +174,7 @@ impl Envelope {
         if a == b || x.is_zero() || y.is_zero() {
             return Err("arc needs distinct endpoints at positive radii");
         }
-        if x == y {
+        if x == y && required.is_none() {
             return Ok((center, Q::one()));
         }
         let (small, big) = if x < y { (x, y) } else { (y, x) };

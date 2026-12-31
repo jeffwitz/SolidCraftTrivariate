@@ -428,19 +428,41 @@ fn raised<C: Coefficient + Copy>(
     Ok(body)
 }
 
+// A strictly oriented temporary sector can still fail after its
+// incident arc is put back. Only that outcome enables another choice
+// of sector corners. Keep the ordinary grid retry independent.
+#[derive(Default, Clone, Copy)]
+pub(super) struct Attempts {
+    pub(super) used: bool,
+    pub(super) stations: bool,
+    pub(super) alternate: bool,
+}
+
 /// A valid planar witness may lack a dyadic P1 grid in its temporary
 /// shape. Only the transition builder can use that intermediate body.
 /// Mark it for a full retry if any restored span fails certification.
 pub(super) fn provisional<C: Coefficient + Copy>(
     sketch: &Sketch,
-    used: &mut bool,
+    trial: &mut Attempts,
 ) -> Result<TensorBody<C>, Failure> {
+    let layout = if trial.alternate {
+        super::Layout::LocalGauge
+    } else {
+        super::Layout::Stations
+    };
+    if let Some(body) =
+        super::spokes::plan::<C>(sketch, layout).and_then(|s| raised(sketch, s).ok())
+    {
+        trial.stations = true;
+        trial.used = true;
+        return Ok(body);
+    }
     let s = super::weighted_sketch::<C>(sketch.clone(), false, true).map_err(Failure::Section)?;
     let body = raised(sketch, s)?;
     match refine(body.clone(), sketch, &Q::one(), None) {
         Ok((_, certified)) => Ok(certified.body),
         Err(Failure::NoDyadicGrid) => {
-            *used = true;
+            trial.used = true;
             Ok(body)
         }
         Err(other) => Err(other),

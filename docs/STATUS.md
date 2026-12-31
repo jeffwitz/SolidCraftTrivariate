@@ -1,5 +1,12 @@
 # Project status
 
+**31 December 2026 · Capability · Openings between tangent supports.**
+[Visible connections](capabilities/solidcraft-column-timeline.md#through-opening-in-a-tangent-carrier)
+between existing contour stations avoid extra trim parameters on
+one compound opening in a temporary contact column. The final body
+still needs complete oriented walls and certified restored spans.
+No owner decision is pending.
+
 **31 December 2026 · Capability · Cost of mixed sketch contacts.**
 [Directed side clocks](capabilities/solidcraft-column-timeline.md#directed-side-clocks-during-layout)
 are local to one regular section face. Exact corner signs remove

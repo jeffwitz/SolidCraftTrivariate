@@ -1,5 +1,11 @@
 # General edge path: resumption guide
 
+**31 December 2026 · Capability · Compound openings.**
+Use the [station checks](../capabilities/solidcraft-column-timeline.md#through-opening-in-a-tangent-carrier)
+for a through opening between guided sides. Only a restored transition
+can consume this provisional section. A through cut outside a carrier
+retains the ordinary spatial grid checks.
+
 **31 December 2026 · Capability · Directed side clocks.**
 Keep exact regular-corner screening separate from singular-contact
 admission. Regression checks use both plugin requests on an

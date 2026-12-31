@@ -10,7 +10,7 @@ interiors outside the eyes. This check is independent of STEP Booleans.
 
 from collections import Counter
 from fractions import Fraction as F
-from math import comb
+from math import comb, isqrt
 
 
 def difference(a, b):
@@ -116,6 +116,42 @@ def on_circle(path, center, r2):
     return polar(v), polar(u), -1
 
 
+def rounded_corner(path, a, b, nominal):
+    """Recover a circle from its own end tangent and chord.
+
+    Verify the complete span on the recovered circle and bound the
+    distance from every nominal radius on all of its rays. Each bound
+    uses integer square root intervals and all Bernstein coefficients.
+    """
+    x, y = difference(xy(path[1]), xy(path[0]))
+    normal = (-y, x)
+    chord = difference(xy(path[-1]), xy(path[0]))
+    t = dot(chord, chord) / (2 * dot(chord, normal))
+    center = tuple(p + t * q for p, q in zip(xy(path[0]), normal))
+    radius2 = dot(normal, normal) * t**2
+    measured = on_circle(path, center, radius2)
+    assert measured[2] == -1
+    u, v = difference(a, center), difference(b, center)
+    assert dot(u, u) == dot(v, v) == radius2 and u[0] * v[1] > u[1] * v[0]
+    scale = 10**30
+    radii = [dot(p, p) for p in (difference(a, nominal), difference(b, nominal))]
+    low, high = [F(isqrt(r * scale**2 // 1), scale) for r in sorted(radii)]
+    allowance = low / 10**6
+    lower = (high + F(1, scale) - allowance) ** 2
+    upper = (low + allowance) ** 2
+    n = len(path) - 1
+    terms, weights = Counter(), Counter()
+    data = [(x - w * nominal[0], y - w * nominal[1], w) for x, y, _, w in path]
+    for i, p in enumerate(data):
+        for j, q in enumerate(data):
+            factor = comb(n, i) * comb(n, j)
+            terms[i + j] += factor * dot(p[:2], q[:2])
+            weights[i + j] += factor * p[2] * q[2]
+    for k in range(2 * n + 1):
+        assert lower <= terms[k] / weights[k] <= upper
+    return (center, polar(u), polar(v)), measured
+
+
 def compare_walls(features, changes, body):
     # The signed changes of multiplicity in (height, support coordinate)
     # identify the entire oriented lateral boundary in each open slab.
@@ -129,7 +165,7 @@ def compare_walls(features, changes, body):
                 delta[identity, height, 0] += direction
                 delta[identity, height, 4] -= direction
 
-    supports, lines = {}, {}
+    supports, lines, corners, observed = {}, {}, {}, {}
     points = {}
     for move in changes:
         x, y, X, Y = (F(move[t]) for t in ("x", "y", "X", "Y"))
@@ -153,6 +189,12 @@ def compare_walls(features, changes, body):
         return match
 
     sketches = {f["id"]: f for f in features if f["type"] == "sketch"}
+    layers = [
+        source["plane"].get("distance", "0")
+        for f in features
+        if f["type"] == "extrude" and f["operation"] == "join"
+        for source in [sketches[f["sketch"]]]
+    ]
     for f in features:
         if f["type"] != "extrude":
             continue
@@ -160,6 +202,18 @@ def compare_walls(features, changes, body):
         sk = source["sketch"]
         start = F(source["plane"].get("distance", "0"))
         z = start, start + F(f["extent"]["distance"])
+        hole = f["operation"] == "cut"
+        if hole:
+            # The window is wholly within the single connecting web.
+            (base,) = layers
+            (web,) = [
+                t
+                for t in features
+                if t["type"] == "extrude" and t["operation"] == "join"
+            ]
+            span = F(base), F(base) + F(web["extent"]["distance"])
+            assert z[0] <= span[0] < span[1] <= z[1]
+            z = span
         links = {}
         for edge in sk["curves"]:
             if edge.get("construction", False):
@@ -170,6 +224,14 @@ def compare_walls(features, changes, body):
                 for k in ("a", "b")
             ]
             a, b = points.get((key, a), a), points.get((key, b), b)
+            if hole:
+                if edge["type"] == "line":
+                    lines[key] = (b, a)
+                    arc(key, z, 0, 1, -1)
+                else:
+                    origin = tuple(F(str(v)) for v in sk["points"][edge["c"]]["pos"])
+                    corners[key] = a, b, origin, z
+                continue
             (left, u), (right, v) = [owner(a), owner(b)]
             if left != right:
                 lines[key] = (a, b)
@@ -177,6 +239,8 @@ def compare_walls(features, changes, body):
                 arc(key, z, 0, 1, -1)
                 links.setdefault(left, {})["out"] = polar(u)
                 links.setdefault(right, {})["in"] = polar(v)
+        if hole:
+            continue
         assert len(links) == 2
         for label, ends in links.items():
             arc(label, z, ends["out"], ends["in"], 1)
@@ -188,7 +252,15 @@ def compare_walls(features, changes, body):
         label = slab["lineage"]["operation_id"]
         key = slab["lineage"]["sketch_entity_id"]
         for contour, z in lateral(by_name[cut["parent"]], cut):
-            if label in supports:
+            if key in corners:
+                a, b, origin, expected = corners[key]
+                support, interval = rounded_corner(contour, a, b, origin)
+                if key not in observed:
+                    observed[key] = support
+                    arc(key, expected, *support[1:], 1)
+                assert support == observed[key]
+                arc(key, z, *interval)
+            elif label in supports:
                 arc(label, z, *on_circle(contour, *supports[label]))
             else:
                 a, b = lines[key]
@@ -200,4 +272,5 @@ def compare_walls(features, changes, body):
                     parameters.append(dot(t, v) / dot(v, v))
                 assert all(x < y for x, y in zip(parameters, parameters[1:]))
                 arc(key, z, parameters[0], parameters[-1], 1)
+    assert corners.keys() == observed.keys()
     assert not any(delta.values()), [(k, v) for k, v in delta.items() if v][:3]

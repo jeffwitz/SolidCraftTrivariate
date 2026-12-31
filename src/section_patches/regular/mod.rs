@@ -1,6 +1,8 @@
 //! Opt-in station sections. Float arrangement candidates must reconstruct
 //! the exact oriented boundary chain before they may enter the native body.
 mod chart;
+mod spokes;
+const MAX_CORNERS: usize = 16;
 pub(super) use chart::split_diagonal;
 pub mod columns;
 pub mod quality;
@@ -213,6 +215,7 @@ enum Layout {
     Column,
     Alternate,
     LocalGauge,
+    Stations,
 }
 
 fn plan_charts<C: Coefficient + Copy>(

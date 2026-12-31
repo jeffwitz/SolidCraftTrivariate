@@ -497,7 +497,7 @@ pub(super) fn with_weights<C: Coefficient + Copy>(
     let alternate = matches!(layout, super::Layout::Alternate | super::Layout::LocalGauge);
     let gauge = if align {
         Gauge::Aligned
-    } else if layout == super::Layout::LocalGauge {
+    } else if matches!(layout, super::Layout::LocalGauge | super::Layout::Stations) {
         Gauge::Local
     } else {
         Gauge::Original
@@ -522,12 +522,29 @@ pub(super) fn with_weights<C: Coefficient + Copy>(
     if n < 3 {
         return Err("fewer than three true corners");
     }
-    if n > 16 {
+    if n > super::MAX_CORNERS {
         return Err("section corner search budget");
     }
     let mut clocks = Clocks::new();
     let mut quad =
         |indices| timed_chart::<C>(&parts, indices, gauge, &mut clocks).map(|(q, m)| (q, vec![m]));
+    if layout == super::Layout::Stations && locked.is_none() {
+        // Prefer true corners incident to the outer support. Inner
+        // direction changes then remain internal knots on one side.
+        let outer = |i: usize| matches!(face.sides[i].1, Origin::Contour { contour: 0, .. });
+        let c = corners
+            .iter()
+            .copied()
+            .filter(|&i| outer(i) || outer((i + parts.len() - 1) % parts.len()))
+            .collect::<Vec<_>>();
+        let target = if c.len() == 4 { &c } else { &corners };
+        let indices: [usize; 4] = target
+            .as_slice()
+            .try_into()
+            .map_err(|_| "no four station corners")?;
+        let (q, m) = quad(indices)?;
+        return Ok((q, m, Quad(indices)));
+    }
     if let Some(f) = locked {
         let (q, maps) = match f {
             Quad(c)

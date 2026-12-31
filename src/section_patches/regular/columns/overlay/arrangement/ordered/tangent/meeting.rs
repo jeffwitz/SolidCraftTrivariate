@@ -87,7 +87,13 @@ fn score(a: &[Span], i: usize, b: &[Span], j: usize) -> Option<Q> {
             smallest = smallest.min(area.pow(2) / (norm(&u) * norm(&d)));
         }
     }
-    Some(smallest)
+    // Rank squared angular clearance per side of the larger child.
+    // The two arcs of the boundary are traversed in opposite directions.
+    // Count each copy of the connector as well. This only orders trials,
+    // with no angle or size threshold and no change to the certificates.
+    let first = i + (b.len() - j);
+    let second = (a.len() - i) + j;
+    Some(smallest / Q::from_integer((first.max(second) + 1).into()))
 }
 
 fn split<T>(

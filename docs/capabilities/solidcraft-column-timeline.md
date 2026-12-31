@@ -1246,3 +1246,14 @@ from the saved line, checks both physical vertices, compares complete
 oriented walls at all heights and integrates the material at two
 orders. The same cases with the two special rotations also run
 in the real guest through `contact_guides.py`.
+
+When two circuits meet at a covered guide, the trial order favours
+separators with angular clearance and balanced child lengths. It
+ranks the smallest squared sine at the proposed ends divided by
+the larger resulting side count, including the separator. There is
+no acceptance threshold on this score. The visibility, material,
+support and map tests apply unchanged. Removing only the tangent
+relation, with the construction circle still present, leaves both
+rational controls byte-identical to their guided reconstructions.
+The rounded control must either fail closed or retain its own
+independently justified contact, never a borrowed guide.

@@ -1,5 +1,6 @@
 """Verify a disk tangent inside a rounded base, including all exposed intervals."""
 
+from copy import deepcopy
 from fractions import Fraction as F
 import json
 from math import atan2, degrees, fsum, pi
@@ -112,6 +113,39 @@ def check(exe, data, ref, nominal_outline=False):
                 ref,
                 volume,
             )
+        return (out / "placed.body.json").read_bytes()
+
+
+def remove_only_relation(exe, item, expected):
+    # Keep even the construction circle and its point. A reader that just
+    # spots an almost tangent pair must not silently change its radius.
+    data = deepcopy(item)
+    sketch = features(data)[0]["sketch"]
+    link = sketch["constraints"].pop()
+    assert link["type"] == "tangent" and sketch["curves"][link["b"]]["construction"]
+    with TemporaryDirectory() as root:
+        path = Path(root) / "without.json"
+        out = Path(root) / "result"
+        path.write_text(json.dumps(data))
+        frozen = path.read_bytes()
+        p = subprocess.run([exe, path, out], text=True, capture_output=True)
+        assert path.read_bytes() == frozen
+        if p.returncode:
+            assert p.returncode == 1 and not out.exists() and expected is None, p
+            assert "planar net exceeds selected storage width" in p.stderr, p.stderr
+            assert "no line-circle height transition" in p.stderr, p.stderr
+            return
+        assert read(out / "placed.timeline.json") == data
+        records = read(out / "sketch-contacts.json")
+        assert len(records) == 8
+        assert not any("guide" in r or "radius_bound_mm" in r for r in records)
+        if expected is not None:
+            assert (out / "placed.body.json").read_bytes() == expected
+        else:
+            # Leave room for a future construction of the unassisted
+            # input. The original, independent disk radius must then hold.
+            r = F(features(data)[2]["radius"])
+            check_outline(data, read(out / "placed.body.json"), r * r)
 
 
 def example(shift, pose, data):
@@ -133,7 +167,11 @@ def main(exe):
             item = saved
         for pose in POSES:
             scale = pose[3] if len(pose) == 4 else 1
-            check(exe, transform(item, *pose), reference * scale**3, angle == 17)
+            packed = check(
+                exe, transform(item, *pose), reference * scale**3, angle == 17
+            )
+            if pose == (0,):
+                remove_only_relation(exe, item, None if angle == 17 else packed)
         print(f"Contact at {angle:g} degrees", flush=True)
     for sign in (-1, 1):
         for pose in POSES:

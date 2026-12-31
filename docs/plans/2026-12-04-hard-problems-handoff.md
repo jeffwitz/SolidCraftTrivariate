@@ -5,7 +5,8 @@
 endpoint ledger can coexist with a bounded change of a disk radius.
 The finite foot and its two physical vertices are checked by
 `tests/regressions/plane_partition/interior_guide.py`. Do not infer a
-constraint from proximity alone.
+constraint from proximity alone. The negative control removes
+just the relation, leaving the guide circle and all coordinates intact.
 
 **31 December 2026 · Capability · Compound openings.**
 Use the [station checks](../capabilities/solidcraft-column-timeline.md#through-opening-in-a-tangent-carrier)

@@ -83,6 +83,7 @@ pub mod rational_sweep;
 pub mod reparameterization;
 pub mod revision_transport;
 pub mod revolution;
+pub mod rounded_planar_section;
 pub mod row_bores;
 pub mod row_bores_audit;
 pub mod row_session;

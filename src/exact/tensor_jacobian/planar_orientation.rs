@@ -1,7 +1,10 @@
 //! Exact local orientation certificates for rational planar tensor patches.
 use super::planar::nets;
 use crate::exact::{polynomial::StrictPositivityCertificate, tensor_subdivision::IntegerNet};
-use num_traits::Zero;
+use num_bigint::BigInt;
+use num_integer::Integer;
+use num_rational::BigRational;
+use num_traits::{One, Signed, Zero};
 
 const MAX_PROOF_NODES: usize = 65_536;
 const MAX_PROOF_DEPTH: usize = 32;
@@ -42,6 +45,63 @@ pub(crate) fn certify_positive_orientation(
         .collect::<Vec<_>>();
     let [_, _, _, determinant, _] =
         nets(degrees, &planar_controls).map_err(|_| PlanarOrientationError::InvalidNet)?;
+    certify_determinant(&determinant, degrees, max_nodes, max_depth)
+}
+
+/// Prove strict orientation for a rational homogeneous planar net. One exact
+/// common denominator converts the net to arbitrary-precision integers before
+/// using the same determinant and subdivision certificate as the integer path.
+pub(crate) fn certify_positive_orientation_rational(
+    degrees: [usize; 2],
+    controls: &[[BigRational; 3]],
+    max_nodes: usize,
+    max_depth: usize,
+) -> Result<StrictPositivityCertificate, PlanarOrientationError> {
+    let width_u = degrees[0]
+        .checked_add(1)
+        .ok_or(PlanarOrientationError::InvalidNet)?;
+    let width_v = degrees[1]
+        .checked_add(1)
+        .ok_or(PlanarOrientationError::InvalidNet)?;
+    let expected = width_u
+        .checked_mul(width_v)
+        .ok_or(PlanarOrientationError::InvalidNet)?;
+    if degrees.contains(&0)
+        || controls.len() != expected
+        || controls.iter().any(|control| !control[2].is_positive())
+    {
+        return Err(PlanarOrientationError::InvalidNet);
+    }
+    let common_denominator = controls
+        .iter()
+        .flatten()
+        .fold(BigInt::one(), |lcm, value| lcm.lcm(value.denom()));
+    let integer_controls: Vec<[BigInt; 4]> = controls
+        .iter()
+        .map(|control| {
+            [
+                clear_denominator(&control[0], &common_denominator),
+                clear_denominator(&control[1], &common_denominator),
+                BigInt::zero(),
+                clear_denominator(&control[2], &common_denominator),
+            ]
+        })
+        .collect();
+    let [_, _, _, determinant, _] =
+        nets(degrees, &integer_controls).map_err(|_| PlanarOrientationError::InvalidNet)?;
+    certify_determinant(&determinant, degrees, max_nodes, max_depth)
+}
+
+fn clear_denominator(value: &BigRational, common_denominator: &BigInt) -> BigInt {
+    value.numer() * (common_denominator / value.denom())
+}
+
+fn certify_determinant(
+    determinant: &IntegerNet,
+    degrees: [usize; 2],
+    max_nodes: usize,
+    max_depth: usize,
+) -> Result<StrictPositivityCertificate, PlanarOrientationError> {
     if determinant.scale <= num_bigint::BigInt::zero() {
         return Err(PlanarOrientationError::InvalidNet);
     }
@@ -58,7 +118,7 @@ pub(crate) fn certify_positive_orientation(
     ];
     let mut progress = Progress::default();
     certify_subpatch(
-        &determinant,
+        determinant,
         full_degrees,
         0,
         Budget {
@@ -255,6 +315,62 @@ mod tests {
             let result = certify_positive_orientation([2, 2], &controls, 4_096, 12);
             assert!(result.is_ok(), "{history}: {result:?}");
         }
+    }
+
+    #[test]
+    fn rational_homogeneous_net_uses_the_same_exact_orientation_proof() {
+        let half = BigRational::new(1.into(), 2.into());
+        let positive = vec![
+            [
+                BigRational::from_integer(0.into()),
+                BigRational::from_integer(0.into()),
+                BigRational::from_integer(2.into()),
+            ],
+            [
+                BigRational::from_integer(0.into()),
+                BigRational::from_integer(2.into()),
+                BigRational::from_integer(2.into()),
+            ],
+            [
+                BigRational::from_integer(1.into()),
+                BigRational::from_integer(0.into()),
+                BigRational::from_integer(2.into()),
+            ],
+            [
+                half.clone(),
+                BigRational::from_integer(1.into()),
+                BigRational::from_integer(1.into()),
+            ],
+        ];
+        assert!(certify_positive_orientation_rational([1, 1], &positive, 4_096, 12).is_ok());
+
+        let negative = vec![
+            [
+                BigRational::from_integer(0.into()),
+                BigRational::from_integer(0.into()),
+                BigRational::from_integer(1.into()),
+            ],
+            [
+                BigRational::from_integer(0.into()),
+                BigRational::from_integer(1.into()),
+                BigRational::from_integer(1.into()),
+            ],
+            [
+                BigRational::from_integer(BigInt::from(-1)),
+                BigRational::from_integer(0.into()),
+                BigRational::from_integer(1.into()),
+            ],
+            [
+                BigRational::from_integer(BigInt::from(-1)),
+                BigRational::from_integer(1.into()),
+                BigRational::from_integer(1.into()),
+            ],
+        ];
+        assert!(matches!(
+            certify_positive_orientation_rational([1, 1], &negative, 4_096, 12),
+            Err(PlanarOrientationError::NonPositive)
+        ));
+        assert!(certify_positive_orientation_rational([1, 1], &positive[..3], 4_096, 12).is_err());
     }
 
     #[test]

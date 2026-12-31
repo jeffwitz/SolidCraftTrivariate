@@ -67,8 +67,9 @@ def swept_operand_bound(data, corners):
                 tuple(Fraction(str(v)) for v in sk["points"][edge[k]]["pos"])
                 for k in ("a", "b")
             ]
-            ap, bp = corners.get(a, a), corners.get(b, b)
-            used.update([a, b])
+            ka, kb = ((f["id"], edge[end]) for end in ("a", "b"))
+            ap, bp = corners.get(ka, a), corners.get(kb, b)
+            used.update([ka, kb])
             total += h * (triangle(a, b, ap) + triangle(ap, b, bp))
     if not set(corners) <= used:
         raise ValueError("unaccounted endpoint in the swept region")
@@ -79,20 +80,30 @@ def moved_operand(path, design, changes):
     """Apply the reported endpoints once to unique authored straight corners."""
     data = read(design / "source.json")
     vertices = {}
+    sketches = {}
     for step in data["script"]["commands"]:
         f = step["params"]["feature"]
-        if f["type"] != "sketch":
+        if f["type"] == "sketch":
+            sketches[f["id"]] = f["sketch"]
+        if f["type"] != "extrude":
             continue
-        sk = f["sketch"]
+        sk = sketches[f["sketch"]]
         active = [c for c in sk["curves"] if not c.get("construction", False)]
         if not active or not all(c["type"] == "line" for c in active):
             continue
+        # Co-located vertices of two independent webs are different DOFs.
+        # Require both incident curve identities as well as the old position.
+        prefix = f"feature-{f['id']}/sketch-{f['sketch']}/"
         for k in {e[j] for e in active for j in ("a", "b")}:
+            incident = frozenset(
+                prefix + e["id"] for e in active if k in (e["a"], e["b"])
+            )
             point = sk["points"][k]
             pos = tuple(Fraction(str(v)) for v in point["pos"])
-            if pos in vertices:
+            address = incident, pos
+            if len(incident) != 2 or address in vertices:
                 raise ValueError("ambiguous point in oracle sketch")
-            vertices[pos] = point, sk
+            vertices[address] = point, sk, (f["sketch"], k)
     corners = {}
     maximum = Fraction(0)
     for row in changes:
@@ -101,8 +112,11 @@ def moved_operand(path, design, changes):
         shift2 = (a - x) ** 2 + (b - y) ** 2
         if local2 <= 0 or shift2 * 10**12 > local2:
             raise ValueError("outside the sketch endpoint budget")
-        point, sketch = vertices.pop((x, y))
-        corners[x, y] = a, b
+        names = frozenset((row["previous"], row["next"]))
+        point, sketch, key = vertices.pop((names, (x, y)))
+        if key in corners:
+            raise ValueError("duplicate change of the same authored endpoint")
+        corners[key] = a, b
         # Never pass the moved point through another constraint solve.
         sketch["constraints"] = []
         point["pos"] = [float(a), float(b)]

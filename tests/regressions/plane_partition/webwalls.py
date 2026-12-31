@@ -1,0 +1,180 @@
+"""Independent lateral boundary oracle for the tangent web regression.
+
+In a section a valid web between two separate disks contributes two
+straight lines and two clockwise arcs. The latter cancel the covered
+parts of the complete disk boundaries. Compare oriented intervals on
+each support and each height interval in exact rational arithmetic.
+The fixture has disjoint eyes, interior bores and non-overlapping web
+interiors outside the eyes. This check is independent of STEP Booleans.
+"""
+
+from collections import Counter
+from fractions import Fraction as F
+from math import comb
+
+
+def difference(a, b):
+    return tuple(x - y for x, y in zip(a, b, strict=True))
+
+
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b, strict=True))
+
+
+def xy(p):
+    return (p[0] / p[3], p[1] / p[3])
+
+
+def polar(p):
+    # Continuous in each open quadrant and strictly increasing modulo four.
+    x, y = p
+    if y >= 0:
+        return 1 - x / (abs(x) + y)
+    return 3 + x / (abs(x) - y)
+
+
+def lateral(p, cut):
+    axis, side = cut["axis"], cut["upper"]
+    assert axis in (0, 1) and p["degrees"][2] == 1
+    along = 1 - axis
+    n = p["degrees"][along]
+    shape = p["shape"]
+    f = (shape[axis] - 1) if side else 0
+    face = []
+    for i in range(shape[along]):
+        j = i * shape[1] + f if axis else f * shape[1] + i
+        start = j * shape[2]
+        face.append([tuple(map(F, h)) for h in p["controls"][start : start + shape[2]]])
+    (a, b), (c, d) = [[F(*q) for q in t] for t in cut["domain"]]
+    U, W = ([F(*q) for q in p["knots"][k]] for k in (along, 2))
+    assert a in U and b in U and 0 <= c < d <= 1
+    assert all(U.count(u) == n for u in set(U) - {F(0), F(1)})
+    for k in range(n, len(face), n):
+        if not (a <= U[k] < U[k + 1] <= b):
+            continue
+        rows = face[k - n : k + 1]
+        if side == bool(axis):
+            rows.reverse()
+        for w in range(1, shape[2]):
+            u, v = max(c, W[w]), min(d, W[w + 1])
+            if u >= v:
+                continue
+            lo, hi = [rows[0][j][2] / rows[0][j][3] for j in (w - 1, w)]
+            assert lo < hi
+            # The entire surface is a product on this span.
+            for row in rows:
+                t, s = row[w - 1 : w + 1]
+                assert t[3] > 0 and t[:2] == s[:2] and t[3] == s[3]
+                assert t[2] == t[3] * lo and s[2] == s[3] * hi
+            slope = (hi - lo) / (W[w + 1] - W[w])
+            yield [r[w] for r in rows], tuple(lo + (r - W[w]) * slope for r in (u, v))
+
+
+def on_circle(path, center, r2):
+    # All coefficients of X^2 + Y^2 - R^2 W^2 must vanish.
+    n = len(path) - 1
+    translated = [(x - w * center[0], y - w * center[1], w) for x, y, _, w in path]
+    error = Counter()
+    for i, a in enumerate(translated):
+        for j, b in enumerate(translated):
+            error[i + j] += (
+                comb(n, i) * comb(n, j) * (dot(a[:2], b[:2]) - r2 * a[2] * b[2])
+            )
+    assert not any(error.values())
+    u, v = translated[0][:2], translated[-1][:2]
+    # The control polygon stays in an open semicircle and advances
+    # strictly in the chord direction. No extra turns are possible.
+    pole = tuple(x + y for x, y in zip(u, v))
+    assert all(dot(pole, a[:2]) > 0 for a in translated)
+    advance = [dot(difference(v, u), a[:2]) / a[2] for a in translated]
+    assert all(a < b for a, b in zip(advance, advance[1:]))
+    if u[0] * v[1] > u[1] * v[0]:
+        return polar(u), polar(v), 1
+    return polar(v), polar(u), -1
+
+
+def compare_walls(features, changes, body):
+    # The signed changes of multiplicity in (height, support coordinate)
+    # identify the entire oriented lateral boundary in each open slab.
+    delta = Counter()
+
+    def arc(identity, z, a, b, sign):
+        for height, direction in zip(z, (sign, -sign)):
+            delta[identity, height, a] += direction
+            delta[identity, height, b] -= direction
+            if a > b:
+                delta[identity, height, 0] += direction
+                delta[identity, height, 4] -= direction
+
+    supports, lines = {}, {}
+    points = {}
+    for move in changes:
+        x, y, X, Y = (F(move[t]) for t in ("x", "y", "X", "Y"))
+        for e in ("previous", "next"):
+            points[move[e], (x, y)] = X, Y
+    for f in features:
+        if f["type"] != "cylinder":
+            continue
+        label = f"feature-{f['id']}"
+        center = tuple(F(str(v)) for v in f["base"][:2])
+        supports[label] = center, F(f["radius"]) ** 2
+        z = F(str(f["base"][2]))
+        arc(label, (z, z + F(f["height"])), 0, 4, 1 if f["operation"] == "cut" else -1)
+
+    def owner(p):
+        (match,) = [
+            (i, difference(p, c))
+            for i, (c, r2) in supports.items()
+            if dot(difference(p, c), difference(p, c)) == r2
+        ]
+        return match
+
+    sketches = {f["id"]: f for f in features if f["type"] == "sketch"}
+    for f in features:
+        if f["type"] != "extrude":
+            continue
+        source = sketches[f["sketch"]]
+        sk = source["sketch"]
+        start = F(source["plane"].get("distance", "0"))
+        z = start, start + F(f["extent"]["distance"])
+        links = {}
+        for edge in sk["curves"]:
+            if edge.get("construction", False):
+                continue
+            key = f"feature-{f['id']}/sketch-{source['id']}/{edge['id']}"
+            a, b = [
+                tuple(F(str(v)) for v in sk["points"][edge[k]]["pos"])
+                for k in ("a", "b")
+            ]
+            a, b = points.get((key, a), a), points.get((key, b), b)
+            (left, u), (right, v) = [owner(a), owner(b)]
+            if left != right:
+                lines[key] = (a, b)
+                assert dot(u, difference(b, a)) >= 0 and dot(v, difference(a, b)) >= 0
+                arc(key, z, 0, 1, -1)
+                links.setdefault(left, {})["out"] = polar(u)
+                links.setdefault(right, {})["in"] = polar(v)
+        assert len(links) == 2
+        for label, ends in links.items():
+            arc(label, z, ends["out"], ends["in"], 1)
+    by_name = {p["id"]: p for p in body["parents"]}
+    for slab in body["boundary_regions"]:
+        cut = slab["region"]
+        if cut["axis"] == 2:
+            continue
+        label = slab["lineage"]["operation_id"]
+        key = slab["lineage"]["sketch_entity_id"]
+        for contour, z in lateral(by_name[cut["parent"]], cut):
+            if label in supports:
+                arc(label, z, *on_circle(contour, *supports[label]))
+            else:
+                a, b = lines[key]
+                v = difference(b, a)
+                parameters = []
+                for row in contour:
+                    t = difference(xy(row), a)
+                    assert t[0] * v[1] == t[1] * v[0]
+                    parameters.append(dot(t, v) / dot(v, v))
+                assert all(x < y for x, y in zip(parameters, parameters[1:]))
+                arc(key, z, parameters[0], parameters[-1], 1)
+    assert not any(delta.values()), [(k, v) for k, v in delta.items() if v][:3]

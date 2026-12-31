@@ -1,5 +1,12 @@
 # Project status
 
+**31 December 2026 · Capability · Restored contact walls.**
+[The physical determinant](capabilities/solidcraft-column-timeline.md#temporary-walls-and-restored-spans)
+is checked after restoring a wall. Temporary placement can use a strict
+unrefined section only where the wall is identified by its two owners.
+Unrelated columns keep their physical grid checks. An extruded cusp
+requires separate qualification. No owner decision is pending.
+
 **31 December 2026 · Capability · Authored sketch contacts.**
 [Verified guides](capabilities/solidcraft-column-timeline.md#authored-tangent-guides)
 pair selected web lines with complete circular supports. Exact common

@@ -387,6 +387,15 @@ pub(super) fn weighted<C: Coefficient + Copy>(
     complete(&sketch, section)
 }
 
+/// Strict planar witness for a transient, shared height wall.
+/// It is not a physical P1 refinement or a publishable result.
+pub(super) fn trial<C: Coefficient + Copy>(sketch: Sketch) -> Result<TensorBody<C>, String> {
+    let height = sketch.height.clone();
+    let mut body = super::weighted_sketch::<C>(sketch, false, true)?.witness;
+    lift(&mut body, &height).map_err(|e| format!("lift of temporary wall: {e:?}"))?;
+    Ok(body)
+}
+
 fn complete<C: Coefficient + Copy>(
     sketch: &Sketch,
     section: super::RegularSection<C>,

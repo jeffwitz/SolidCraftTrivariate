@@ -269,14 +269,26 @@ fn physical<C: Coefficient + Copy>(
             restore(p)
         }
     }
-    for parent in &mut a.body.parents {
+    restore_world(&mut a.body, frame)?;
+    let count = a.reports.iter().map(|r| r.after).sum();
+    quality::verify(&a.body, count, &Q::one()).map_err(|e| format!("physical assembly: {e:?}"))?;
+    Ok((a, contacts))
+}
+
+fn restore_world<C: Coefficient + Copy>(
+    body: &mut TensorBody<C>,
+    frame: &crate::section_patches::solidcraft_columns::units::Frame,
+) -> Result<()> {
+    let unit = &frame.unit;
+    let origin = &frame.origin;
+    for parent in &mut body.parents {
         let net = parent
             .controls
             .iter()
             .map(|h| {
                 let mut p = h.map(|x| Q::from_integer(x.into()));
                 for i in 0..3 {
-                    p[i] = &p[i] * &unit + &p[3] * &origin[i]
+                    p[i] = &p[i] * unit + &p[3] * &origin[i]
                 }
                 p
             })
@@ -285,9 +297,7 @@ fn physical<C: Coefficient + Copy>(
             .replace_controls_exact(&net)
             .map_err(|e| format!("physical storage: {e:?}"))?;
     }
-    let count = a.reports.iter().map(|r| r.after).sum();
-    quality::verify(&a.body, count, &Q::one()).map_err(|e| format!("physical assembly: {e:?}"))?;
-    Ok((a, contacts))
+    Ok(())
 }
 
 fn assemble_columns<C: Coefficient + Copy>(
@@ -298,31 +308,6 @@ fn assemble_columns<C: Coefficient + Copy>(
     ordered: bool,
     retry: bool,
 ) -> Result<LayeredSection<C>> {
-    assemble_recording(columns, shared, sources, align, ordered, retry, |_| Ok(()))
-}
-
-fn assemble_recording<C: Coefficient + Copy>(
-    columns: Vec<Column>,
-    shared: BTreeSet<String>,
-    sources: Sources,
-    align: bool,
-    ordered: bool,
-    retry: bool,
-    record: impl FnOnce(&join::Walls) -> Result<()>,
-) -> Result<LayeredSection<C>> {
-    let expected = join::domains(&columns, &shared, ordered)?;
-    let mut out = LayeredSection {
-        body: TensorBody {
-            parents: vec![],
-            interfaces: vec![],
-            boundary_regions: vec![],
-            embedded_edges: vec![],
-        },
-        reports: vec![],
-        shared_regions: 0,
-        reflected_clock: false,
-        profile_bound_mm: None,
-    };
     // Preflight every column before potentially expensive layout retries in
     // adjacent rings. The same hard condition is checked after assembly.
     if retry {
@@ -335,36 +320,75 @@ fn assemble_recording<C: Coefficient + Copy>(
             ));
         }
     }
+    let mut reports = vec![];
+    let (body, shared_regions) = join_planned(
+        columns,
+        shared,
+        sources,
+        ordered,
+        |i, sketch, _| {
+            let result = symmetry::plan::<C>(sketch, align, retry)
+                .map_err(|e| format!("column {i}: {e}"))?;
+            reports.push(result.report);
+            Ok(result.body)
+        },
+        |_| Ok(()),
+    )?;
+    let total = reports.iter().map(|r| r.after).sum();
+    quality::verify(&body, total, &Q::one()).map_err(|e| format!("column assembly: {e:?}"))?;
+    Ok(LayeredSection {
+        body,
+        reports,
+        shared_regions,
+        reflected_clock: false,
+        profile_bound_mm: None,
+    })
+}
+
+// A temporary transition scaffold and a published regular section use
+// exactly the same interval incidence, source names and wall assembly.
+// Only a regular section carries a P1 report.
+fn join_planned<C: Coefficient + Copy>(
+    columns: Vec<Column>,
+    shared: BTreeSet<String>,
+    sources: Sources,
+    ordered: bool,
+    mut plan: impl FnMut(usize, Sketch, &join::Domains) -> Result<TensorBody<C>>,
+    record: impl FnOnce(&join::Walls) -> Result<()>,
+) -> Result<(TensorBody<C>, usize)> {
+    let expected = join::domains(&columns, &shared, ordered)?;
+    let mut out = TensorBody {
+        parents: vec![],
+        interfaces: vec![],
+        boundary_regions: vec![],
+        embedded_edges: vec![],
+    };
     let mut walls = BTreeMap::new();
     for (i, column) in columns.into_iter().enumerate() {
+        let Column { sketch, z, caps } = column;
+        let section = plan(i, sketch, &expected)?;
         append(
-            &mut out, &mut walls, &shared, &expected, &sources, i, column, align, retry,
+            &mut out, &mut walls, &shared, &expected, &sources, i, z, caps, section,
         )?;
     }
     record(&walls)?;
-    out.shared_regions = join::connect(&mut out.body, walls, expected, ordered)?;
-    let total = out.reports.iter().map(|r| r.after).sum();
-    quality::verify(&out.body, total, &Q::one()).map_err(|e| format!("column assembly: {e:?}"))?;
-    Ok(out)
+    let regions = join::connect(&mut out, walls, expected, ordered)?;
+    Ok((out, regions))
 }
 
 fn append<C: Coefficient + Copy>(
-    out: &mut LayeredSection<C>,
+    out: &mut TensorBody<C>,
     walls: &mut join::Walls,
     shared: &BTreeSet<String>,
     expected: &join::Domains,
     sources: &Sources,
     i: usize,
-    column: Column,
-    align: bool,
-    retry: bool,
+    z: [Q; 2],
+    caps: [String; 2],
+    section: TensorBody<C>,
 ) -> Result<()> {
-    let Column { sketch, z, caps } = column;
-    let result =
-        symmetry::plan::<C>(sketch, align, retry).map_err(|e| format!("column {i}: {e}"))?;
-    out.reports.push(result.report);
     let name = |id: &str| format!("column{i}/{id}");
-    for mut parent in result.body.parents {
+    for mut parent in section.parents {
         parent.id = name(&parent.id);
         if !z[0].is_zero() {
             let net = parent
@@ -380,14 +404,14 @@ fn append<C: Coefficient + Copy>(
                 .replace_controls_exact(&net)
                 .map_err(|e| format!("column storage: {e:?}"))?;
         }
-        out.body.parents.push(parent);
+        out.parents.push(parent);
     }
-    for mut link in result.body.interfaces {
+    for mut link in section.interfaces {
         link.first.parent_id = name(&link.first.parent_id);
         link.second.parent_id = name(&link.second.parent_id);
-        out.body.interfaces.push(link);
+        out.interfaces.push(link);
     }
-    for mut wall in result.body.boundary_regions {
+    for mut wall in section.boundary_regions {
         wall.region.parent_id = name(&wall.region.parent_id);
         if wall.region.axis == 2 {
             let end = wall.region.upper;
@@ -408,7 +432,7 @@ fn append<C: Coefficient + Copy>(
                     ),
                     ("operation_ids", Json::Array(ids)),
                 ]);
-                out.body.boundary_regions.push(wall);
+                out.boundary_regions.push(wall);
                 continue;
             }
             let (id, role) = &sources.features[author];
@@ -437,7 +461,7 @@ fn append<C: Coefficient + Copy>(
                 continue;
             }
         }
-        out.body.boundary_regions.push(wall);
+        out.boundary_regions.push(wall);
     }
     Ok(())
 }

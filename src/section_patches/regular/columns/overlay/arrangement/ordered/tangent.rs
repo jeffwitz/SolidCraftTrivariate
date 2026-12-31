@@ -165,11 +165,23 @@ fn transition(
     for (band, edges) in regions {
         columns.extend(cells(&skeleton, band, edges)?);
     }
-    let joined = assemble_recording(columns, shared, sources, false, true, true, |walls| {
-        station::locate(&mut edits, walls, frame)
-    })?;
-    let (intermediate, _) = physical(joined, vec![], frame, None)?;
-    let mut body = intermediate.body;
+    let keys = edits.keys().cloned().collect::<BTreeSet<_>>();
+    let (mut body, _) = join_planned(
+        columns,
+        shared,
+        sources,
+        true,
+        |i, sketch, domains| {
+            let carrier = keys
+                .iter()
+                .any(|key| domains.get(key).is_some_and(|v| v.contains(&i)));
+            scaffold(i, sketch, carrier)
+        },
+        |walls| station::locate(&mut edits, walls, frame),
+    )?;
+    restore_world(&mut body, frame)?;
+    body.validate_structure()?;
+    body.validate_interface_orientation()?;
     restore::apply(&mut body, &edits)?;
     body.validate_structure()?;
     body.validate_interface_orientation()?;
@@ -192,4 +204,23 @@ fn transition(
         declarations,
         isolated,
     })
+}
+
+// Only a column incident to a verified closing wall can use a strict
+// unrefined witness. The final body always requires an exact determinant
+// certificate on all restored spans, independent of this proposal.
+fn scaffold(i: usize, sketch: Sketch, carrier: bool) -> Result<WideNurbsBody> {
+    if quality::resolvable_corners(&sketch) {
+        match symmetry::plan::<i128>(sketch.clone(), false, true) {
+            Ok(checked) => return Ok(checked.body),
+            Err(first) if !carrier => return Err(format!("column {i}: {first}")),
+            Err(_) => (),
+        }
+    }
+    if !carrier {
+        return Err(format!(
+            "column {i}: acute material corner outside a transition"
+        ));
+    }
+    quality::trial(sketch).map_err(|e| format!("transient column {i}: {e}"))
 }

@@ -29,6 +29,13 @@ pub const COLUMN_RELATIVE: RationalMeasure = RationalMeasure {
     denominator: 1_000_000,
 };
 
+/// Maximum certified displacement of a rounded planar control curve relative
+/// to the local section size.
+pub(crate) const ROUNDED_PLANAR_RELATIVE: RationalMeasure = RationalMeasure {
+    numerator: 1,
+    denominator: 1_000_000,
+};
+
 /// Default certified approximation envelope: one micrometer.
 pub const APPROX: RationalMeasure = RationalMeasure {
     numerator: 1,

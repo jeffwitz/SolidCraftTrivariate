@@ -16,6 +16,7 @@ mod cells;
 mod input;
 mod model;
 mod validity;
+pub(crate) use cells::orientation as loop_orientation;
 pub(crate) use validity::{hull, joint, separated};
 
 use crate::json::Json;

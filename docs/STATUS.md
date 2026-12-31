@@ -1,14 +1,14 @@
 # Project status
 
-**31 December 2026 · Capability · Exact local orientation certificate for rounded planar cells.**
-The new verifier reuses the shared integer planar determinant and exact
-Bernstein subdivision. Fifty seeded positive patches pass pose and scale
-variants, and six rational arc patches from public histories pass with their
-homogeneous weights; folded and singular counterexamples refuse. This
-certifies one patch only. It does not yet prove curve deviation, contour
-simplicity, containment or whole-body non-overlap, so no rounded body may be
-called certified. The floating-point proposer still uses absolute grids and
-is not scale invariant, so it is not suitable for production. See
+**31 December 2026 · Capability · Rounded planar orientation, relative rounding and contour boundaries.**
+PR 421 is merged. The local verifier proves strict Jacobian sign for one
+rounded rational patch. The follow-up now rounds rational controls on a
+power-of-two grid derived from local size, bounds parameterwise movement and
+circle residuals exactly, and reuses the curved-skeleton boundary proof for
+one oriented outer loop and disjoint holes. Seeded pose/scale variants and
+crossing, outside-hole, figure-eight and repeated-traversal refusals pass.
+These are component certificates only: no block-incidence or host route
+composes them into a complete body's non-overlap certificate yet. See
 [the capability contract](capabilities/rounded-planar-cell-certificate.md).
 
 **31 December 2026 · Capability · Mandatory turns in tangent layouts.**

@@ -1,62 +1,80 @@
-# Capability · Exact orientation certificate for rounded planar cells
+# Capability · Rounded planar orientation and boundary certificates
 
 ## Admitted class
 
-One rational tensor-product Bezier patch with positive homogeneous weights,
-integer homogeneous controls, and a planar image. The current kernel entry
-point accepts the section degrees and controls `[X, Y, W]`.
-The controls are the rounded candidate being certified, not the floating
-proposal and not the original ideal contour.
+The local map check admits one rational tensor-product Bezier patch with
+positive homogeneous weights, integer homogeneous controls, and a planar
+image. Its current entry point accepts `[X, Y, W]` controls.
 
-This capability verifies one patch. It does not construct a layout, round a
-control, or serialize a body.
+The rounding helper admits rational Bezier arcs of degree one through five.
+It preserves degree, parameterization and positive rational weights. A
+circular arc may additionally be checked against a positive rational radius
+and center. The region-boundary check admits one counterclockwise outer loop
+and zero or more clockwise holes, all represented as closed chains of
+positive-weight rational Bezier spans. Holes must be disjoint, strictly
+inside the outer loop, and not nested.
 
-## Inputs and result
+## Exact local orientation
 
-The verifier computes the exact planar Jacobian numerator from the shared
-integer planar-net operations. It uses exact midpoint subdivision of its
-Bernstein net. A successful result contains the number of positive leaves and
-the maximum subdivision depth. Its claim is only that the rational map has a
-strictly positive Jacobian on the full closed patch.
+The patch verifier computes the planar Jacobian numerator with the shared
+integer planar-net operations and certifies positivity by exact midpoint
+subdivision of its Bernstein net. It proves only that this rational map has a
+strictly positive Jacobian over the complete closed patch. The proof has fixed
+node and depth budgets; malformed nets, nonpositive corners and exhausted
+budgets never produce a certificate.
 
-The proof is budgeted. A malformed net is `InvalidNet`, a certified
-nonpositive corner is `NonPositive`, and exhausted node or depth budget is
-`BudgetExceeded`. The latter two never produce a certificate.
+## Relative rounding and curve deviation
 
-## Tolerance and exactness
+`relative_dyadic_grid` chooses a power-of-two step no greater than one eighth
+of `ROUNDED_PLANAR_RELATIVE * local_size`. The named tolerance is exactly
+`10^-6`. Each Euclidean control coordinate is rounded to the nearest grid
+point, with ties to even; positive homogeneous weights stay unchanged. Each
+control therefore moves by at most `step / sqrt(2)`. Because the rational
+Bernstein basis has nonnegative coefficients summing to one and the weights
+are preserved, the same parameter value on the rounded and source curves
+moves by less than `step`. The returned upper bound is exact and no greater
+than the approved local budget.
 
-The verifier has no geometric tolerance. It proves the rounded integer net
-exactly. A future proposer must separately prove the full deviation from the
-ideal section, including endpoint and tangency changes, against the owner
-limit of `10⁻⁶` times the affected section's local size. Sampling is not a
-deviation proof.
+For a candidate circular arc with homogeneous coordinates `(X,Y,W)`, the
+radial residual is
 
-## Proposer status
+`F = (X-cx*W)^2 + (Y-cy*W)^2 - r^2*W^2`.
 
-The Python prototype is not a production proposer. It uses an absolute
-`2⁻²⁴ mm` coordinate lattice and absolute point-merge bins. A rescaled replay
-at `10⁻⁶` of the original size failed with a NaN before certification, while
-the `10⁶` replay passed. The owner-held 80-part corpus remains reserved for
-independent review. Six public history-derived arc patches are kept as
-reproducible Rust test inputs. The Rust verifier is not connected to the
-floating-point proposer or to either CAD host.
+If `M` is the largest absolute Bernstein coefficient of `F` and `w_min` is
+the smallest positive Bernstein weight, then the radial deviation is bounded
+by `M / (r * w_min^2)`. This follows from the Bernstein convex-hull bound,
+`W(t) >= w_min`, and
+`|rho-r| = |rho^2-r^2|/(rho+r) <= |F|/(r*W^2)`. Both endpoint movements are
+also returned as exact squared distances and checked against the local
+budget. The parameterwise bound prevents a radial-only certificate from
+mistaking a different angular traversal for the intended arc.
 
-## Regularity and limits
+The helper rounds a control net and returns its certificate; it does not
+select a layout, serialize a body, or change SolidCraft/FieldCraft defaults.
 
-This is a local strict-Jacobian certificate, not a global injectivity proof.
-It does not prove that the patch boundary is simple, that two contours do not
-cross, that disjoint contours are not nested, or that different blocks do not
-overlap. It also says nothing about IGA field-space admissibility or solver
-accuracy. A complete body must keep these statuses separate and must not be
-labelled certified from this patch result alone.
+## Boundary simplicity and material nesting
+
+The region certificate reuses `curved_skeleton::certify_separation`, which
+subdivides only a proof copy of the input spans. Its exact positive-weight
+control-hull and endpoint-polygon homotopy checks establish that every loop is
+simple, the loops are pairwise disjoint, and each hole is inside the outer
+loop. Exact endpoint-polygon orientation is checked on the refined proof copy,
+so a valid two-span curved loop is not rejected because its original endpoint
+polygon has zero area. A crossing, self-crossing loop, outside hole, nested hole, repeated traversal,
+touching boundary or unresolved proof budget is refused.
+
+This establishes a planar boundary set. It does not check incidence between
+rounded patches and those loops, exact equality of shared block faces, or
+coverage of an assembled block complex. Do not claim a complete body's
+non-overlap from these component certificates alone. The block-degree or
+winding proof must be composed with shared-face incidence before a body can
+be called globally certified.
 
 ## Qualification
 
-The verifier has a seeded generator for 50 positive rational patches. Each
-case is exercised under translation, quarter-turn rotations, parameter-axis
-permutation with orientation-preserving coordinate permutation, and uniform
-integer rescaling. Six additional positive tests use rational arc-bearing
-patches extracted from public histories with their homogeneous weights. Near
-misses include an interior fold with positive outer corner Jacobians, a
-zero-Jacobian boundary point, reversed orientation, invalid weights, and an
-exhausted proof budget.
+The tests cover 50 generated rational rounded regions with zero to two holes,
+quarter-turns, translations and scale changes; exact circular arcs at scales
+`10^-6` and `10^6`; and crossing, outside-hole, figure-eight, repeated-loop,
+nonpositive-patch and close-clearance cases. Six rational arc patches from
+public histories remain in the local orientation verifier tests. Sampling is
+not used as a certificate.

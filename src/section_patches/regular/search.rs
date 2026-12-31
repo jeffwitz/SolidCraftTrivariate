@@ -8,7 +8,7 @@ mod incidence;
 mod normals;
 mod tiles;
 pub(super) use normals::normals;
-pub(super) use tiles::tiled;
+pub(super) use tiles::tilings;
 mod mobile;
 mod replay;
 use super::{

@@ -50,7 +50,7 @@ fn paired_and_unpaired_regions_cover_the_section() {
             let input = convex(a, b, h, scale, turn, shift);
             let (contours, rev) = super::super::super::sections(&input).unwrap();
             for biased in [false, true] {
-                let arrangement = tiled(&contours, &rev, biased).unwrap();
+                let arrangement = tiled(&contours, &rev, biased, Stations::BisectCurves).unwrap();
                 let dual = faces::arrangement(&arrangement.contours, &arrangement.cuts);
                 let regions = material(&dual, &rev).unwrap();
                 assert!(regions
@@ -105,8 +105,37 @@ fn outline_work_budget_refuses_without_editing_input() {
     let (a, _) = super::super::super::sections(&s).unwrap();
     let mut loops = vec![a[0].clone(); VERTEX_BUDGET];
     let original = loops.clone();
-    assert!(outline(&mut loops).is_err());
+    assert!(outline(&mut loops, Stations::BisectCurves).is_err());
     assert_eq!(original, loops);
     let mut empty = vec![];
-    assert!(outline(&mut empty).is_err());
+    assert!(outline(&mut empty, Stations::BisectCurves).is_err());
+}
+
+// The new proposal can omit a purely artificial station. It must not
+// trim a source interval, move a control or change the original trial.
+#[test]
+fn short_arcs_retain_their_clocks_without_losing_the_bisected_trial() {
+    for k in 0..50 {
+        for (size, turn, shift) in [(1, 0, [0, 0]), (2, 1, [-31, 18]), (3, 3, [22, -43])] {
+            let input = convex(5 + k % 5, 6 + k % 7, 3 + k % 3, size, turn, shift);
+            let (mut original, _) = super::super::super::sections(&input).unwrap();
+            let saved = original.clone();
+            assert!(outline(&mut original, Stations::KeepShort).is_err());
+            assert_eq!(saved, original);
+            // The first endpoint of the next opposite straight side
+            // defines a non-collinear interior control in every frame.
+            let middle = original[0].pieces[2].controls[0].clone();
+            original[0].pieces[0].controls.insert(1, middle);
+            let mut bisected = original.clone();
+            let mut kept = original.clone();
+            outline(&mut bisected, Stations::BisectCurves).unwrap();
+            outline(&mut kept, Stations::KeepShort).unwrap();
+            assert_eq!(kept, original);
+            assert_eq!(bisected[0].pieces.len(), original[0].pieces.len() + 1);
+            let (a, b) = (&bisected[0].pieces[0], &bisected[0].pieces[1]);
+            assert_eq!(a.controls.first(), original[0].pieces[0].controls.first());
+            assert_eq!(a.controls.last(), b.controls.first());
+            assert_eq!(b.controls.last(), original[0].pieces[0].controls.last());
+        }
+    }
 }

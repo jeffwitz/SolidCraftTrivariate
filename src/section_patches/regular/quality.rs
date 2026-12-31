@@ -495,9 +495,7 @@ pub(super) fn additional_cuts<C: Coefficient + Copy>(
     }
     let (cs, rev) = super::sections(sketch).ok()?;
     let normals = || super::search::normals(&cs);
-    let mesh = [true, false]
-        .into_iter()
-        .map(|rank| super::search::tiled(&cs, &rev, rank));
+    let mesh = super::search::tilings(&cs, &rev);
     for input in std::iter::once_with(normals).chain(mesh).flatten() {
         let Ok(section) =
             super::candidate::<C>(sketch, &rev, &input, align, super::Layout::Alternate)

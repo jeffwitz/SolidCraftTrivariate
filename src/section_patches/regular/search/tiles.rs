@@ -21,8 +21,17 @@ fn chord_length(piece: &Piece) -> f64 {
     )
 }
 
-// Keep all exact controls. Split long spans with their source parameters.
-fn outline(contours: &mut [Contour]) -> Result<(), &'static str> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Stations {
+    BisectCurves,
+    KeepShort,
+}
+
+// Keep the original clocks. A forced bisection of the short arc that
+// remains after clipping can create a sliver. Keep the two original
+// trials, then propose the same triangulation with only long spans
+// subdivided. No chord replaces a boundary span.
+fn outline(contours: &mut [Contour], policy: Stations) -> Result<(), &'static str> {
     let mut chords: Vec<_> = contours
         .iter()
         .flat_map(|x| &x.pieces)
@@ -36,12 +45,24 @@ fn outline(contours: &mut [Contour]) -> Result<(), &'static str> {
     if !pitch.is_normal() {
         return Err("indeterminate section pitch");
     }
+    if policy == Stations::KeepShort
+        && !contours
+            .iter()
+            .flat_map(|c| &c.pieces)
+            .any(|p| p.controls.len() > 2 && chord_length(p) <= pitch)
+    {
+        return Err("identical section stations");
+    }
     let mut total = chords.len();
     for path in contours {
         for k in (0..path.pieces.len()).rev() {
             let piece = &path.pieces[k];
             let length = chord_length(piece);
-            let min = if piece.controls.len() > 2 { 2 } else { 1 };
+            let min = if policy == Stations::BisectCurves && piece.controls.len() > 2 {
+                2
+            } else {
+                1
+            };
             let count = min.max((length / pitch).ceil() as usize);
             total = total.saturating_add(count - 1);
             if total > VERTEX_BUDGET {
@@ -263,13 +284,27 @@ fn pair(input: &mut ArrangementInput, reverse: &[bool]) -> Result<(), &'static s
     Ok(())
 }
 
-pub(in crate::section_patches::regular) fn tiled(
+pub(in crate::section_patches::regular) fn tilings<'a>(
+    original: &'a [Contour],
+    reverse: &'a [bool],
+) -> impl Iterator<Item = Result<ArrangementInput, &'static str>> + 'a {
+    [Stations::BisectCurves, Stations::KeepShort]
+        .into_iter()
+        .flat_map(move |policy| {
+            [true, false]
+                .into_iter()
+                .map(move |biased| tiled(original, reverse, biased, policy))
+        })
+}
+
+fn tiled(
     original: &[Contour],
     reverse: &[bool],
     biased: bool,
+    policy: Stations,
 ) -> Result<ArrangementInput, &'static str> {
     let mut contours = original.to_vec();
-    outline(&mut contours)?;
+    outline(&mut contours, policy)?;
     let cuts = triangulate(&contours, reverse, biased);
     let mut input = ArrangementInput {
         contours,

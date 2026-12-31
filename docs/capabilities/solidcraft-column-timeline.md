@@ -944,9 +944,9 @@ Prove the two operations independent in section coordinates. The full
 swept hull of each moving line must be strictly separated from each
 corrected source arc's positive-weight control hull expanded by its
 enclosure in both coordinates. Include the two incident segments for
-each displaced disk guide endpoint. A moving trim on a corrected arc
-requires a joint estimate and remains refused. There is no composition
-with an edge finish.
+each displaced disk guide endpoint. The only exception for an
+incident corrected arc needs the [joint bound](#transverse-trim-through-a-radial-enclosure).
+There is no composition with an edge finish.
 
 The supporting circle can cover more than the active arc. For fixed
 trims check the entire arc hull, allowing a single common fixed endpoint
@@ -961,8 +961,8 @@ coverage, trace, determinant and host checks still apply.
 
 The independent regression integrates the final parents and checks
 the whole exposed height of each surviving source joint using rational
-polar-form extraction of the boundary. It retains a refused example
-where the cut itself touches a corrected arc. Seed 20261231 supplies
+polar-form extraction of the boundary. A cut through a corrected
+arc now has its own near-miss controls. Seed 20261231 supplies
 50 further cross-cuts with two scales and axis turns in addition to
 the initial frame.
 
@@ -1257,3 +1257,89 @@ relation, with the construction circle still present, leaves both
 rational controls byte-identical to their guided reconstructions.
 The rounded control must either fail closed or retain its own
 independently justified contact, never a borrowed guide.
+
+## Transverse trim through a radial enclosure
+
+A finite line can remove one end of a previously reconciled circular
+arc. This is a joint bound for the section construction. It neither
+edits the design nor changes the regularity profile, storage or units.
+The history must identify one complete positive-weight quadratic
+arc with matching end stations and support. Require one interior
+event on the line and one on the arc. After clipping, each remaining
+declared tangent interval keeps its source direction. A tangent
+constraint at the removed end stays in the design history only.
+
+Let the fitted circle have centre `c` and radius `r`. The profile
+certificate places every possible source station within distance
+`d` of the fitted arc, including all radii between the endpoint
+observations on the saved rays. Intersect the complete radial shell
+`[r-d,r+d]` with the supporting line. With endpoints `a,b`, write
+`v=b-a`, `u=dot(c-a,v)/dot(v,v)` and `h` for the distance to the
+line. Use outward rational square roots to enclose
+
+~~~text
+u ± sqrt((s² - h²) / dot(v,v))    for r-d <= s <= r+d.
+~~~
+
+Require `h < r-d`. The projection of the enlarged control hull must
+identify one branch. Its entire interval must be strictly inside
+the finite segment and contain the isolator on the fitted circle.
+A sign test then proves that this is a crossing on the active arc.
+
+For each pair of extreme positions of the moving line endpoints
+require the same strict opposite signs at the two arc ends, with
+signed distance margin greater than `d`. Orientation is affine in
+either endpoint separately and segment length is convex. Hence
+the distance margins hold on the entire product of the two hulls.
+A circular arc with opposite endpoint signs crosses once. The
+positive-weight quadratic on the fitted support has the same
+property. Reject a second event, an ambiguous support, overlap,
+a collapsed wall or any unresolved separation from another adjusted
+arc. All unrelated moving walls keep their original separation check.
+
+Bound the largest displacement of the line root from its nominal
+isolator by `e`. Subtract `e` and the largest profile enclosure from
+the local length lower bound. Multiply by `COLUMN_RELATIVE`, apply
+any requested absolute cap, and reserve `e` from that single budget
+before selecting a rational trim. The squared distance to the trim
+is convex on the line interval. Verify both interval ends and report
+the combined bound in `bound_mm2`. Include the whole interval in
+the moving line hull. The separate profile and trim records are
+both required. No extra allowance is granted to the clipping point.
+
+A transverse cut can leave a short curved interval. Retain the
+existing two tiling proposals first. If subdivision would insert
+a midpoint only because the interval is curved, try the same
+two proposals while preserving those short intervals whole.
+The chord pitch still splits long intervals. The original boundary
+controls, clocks, trim and end stations remain unchanged. Candidate
+selection still requires the in-plane and axial certificates,
+including restoration of the contact vertices when present.
+Skip this additional search if all station lists would coincide.
+
+`cut_tangent.py` checks the short-arc example in three frames.
+The tiler tests vary the contour and check exact endpoints and
+controls in both trials. The bisection and conservative placement
+remain available to earlier drawings.
+
+`joint_trim.py` checks the two saved cuts, then 50 seeded variations
+of width, depth, side and height in three frames. It brackets both
+endpoint circles directly on the original segment, checks the active
+angular sector and the disclosed movement, verifies surviving joints
+on the entire height, and compares two volume integrals with a
+circular-segment formula. Near-tangent cuts and cuts too close to an
+end must fail the joint budget without writing a body.
+
+~~~sh
+cargo build --release --example replay_native_history
+REPLAY="$PWD/target/release/examples/replay_native_history"
+python3 tests/regressions/plane_partition/joint_trim.py "$REPLAY" --generated
+python3 tests/regressions/plane_partition/contact_guides.py "$REPLAY" "$COMPONENT" "$GUEST"
+~~~
+
+The last command needs the SolidCraft CLI and a new directory. It
+creates one editable design and one kernel receipt per control and
+runs the same drawings through the installed test host under normal
+limits. The FieldCraft check `scripts/check-sketch-guides.py` can
+read the receipts with `--from-guest`. A successful receipt alone
+does not qualify the study.

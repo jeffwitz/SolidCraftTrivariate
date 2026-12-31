@@ -12,7 +12,6 @@ use crate::{
         },
         ContactSpans, SimpleRail, SimpleVertex,
     },
-    tolerance::COLUMN_RELATIVE,
 };
 mod anchor;
 mod contact;
@@ -104,13 +103,6 @@ impl TangentReview {
             .map(|e| norm(&planar::sub(&e.to, &e.from)))
             .max()
     }
-}
-
-fn relative() -> Q {
-    Q::new(
-        COLUMN_RELATIVE.numerator.into(),
-        COLUMN_RELATIVE.denominator.into(),
-    )
 }
 
 // A profile correction and an endpoint correction may be reported

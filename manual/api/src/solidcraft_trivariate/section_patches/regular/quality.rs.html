@@ -498,22 +498,20 @@
 <a href=#495 id=495 data-nosnippet>495</a>    }
 <a href=#496 id=496 data-nosnippet>496</a>    <span class="kw">let </span>(cs, rev) = <span class="kw">super</span>::sections(sketch).ok()<span class="question-mark">?</span>;
 <a href=#497 id=497 data-nosnippet>497</a>    <span class="kw">let </span>normals = || <span class="kw">super</span>::search::normals(<span class="kw-2">&amp;</span>cs);
-<a href=#498 id=498 data-nosnippet>498</a>    <span class="kw">let </span>mesh = [<span class="bool-val">true</span>, <span class="bool-val">false</span>]
-<a href=#499 id=499 data-nosnippet>499</a>        .into_iter()
-<a href=#500 id=500 data-nosnippet>500</a>        .map(|rank| <span class="kw">super</span>::search::tiled(<span class="kw-2">&amp;</span>cs, <span class="kw-2">&amp;</span>rev, rank));
-<a href=#501 id=501 data-nosnippet>501</a>    <span class="kw">for </span>input <span class="kw">in </span>std::iter::once_with(normals).chain(mesh).flatten() {
-<a href=#502 id=502 data-nosnippet>502</a>        <span class="kw">let </span><span class="prelude-val">Ok</span>(section) =
-<a href=#503 id=503 data-nosnippet>503</a>            <span class="kw">super</span>::candidate::&lt;C&gt;(sketch, <span class="kw-2">&amp;</span>rev, <span class="kw-2">&amp;</span>input, align, <span class="kw">super</span>::Layout::Alternate)
-<a href=#504 id=504 data-nosnippet>504</a>        <span class="kw">else </span>{
-<a href=#505 id=505 data-nosnippet>505</a>            <span class="kw">continue</span>;
-<a href=#506 id=506 data-nosnippet>506</a>        };
-<a href=#507 id=507 data-nosnippet>507</a>        <span class="kw">if </span>!planar_angles(section.unit_prism()) {
-<a href=#508 id=508 data-nosnippet>508</a>            <span class="kw">continue</span>;
-<a href=#509 id=509 data-nosnippet>509</a>        }
-<a href=#510 id=510 data-nosnippet>510</a>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(certificate) = complete(sketch, section) {
-<a href=#511 id=511 data-nosnippet>511</a>            <span class="kw">return </span><span class="prelude-val">Some</span>(certificate);
-<a href=#512 id=512 data-nosnippet>512</a>        }
-<a href=#513 id=513 data-nosnippet>513</a>    }
-<a href=#514 id=514 data-nosnippet>514</a>    <span class="prelude-val">None
-<a href=#515 id=515 data-nosnippet>515</a></span>}
+<a href=#498 id=498 data-nosnippet>498</a>    <span class="kw">let </span>mesh = <span class="kw">super</span>::search::tilings(<span class="kw-2">&amp;</span>cs, <span class="kw-2">&amp;</span>rev);
+<a href=#499 id=499 data-nosnippet>499</a>    <span class="kw">for </span>input <span class="kw">in </span>std::iter::once_with(normals).chain(mesh).flatten() {
+<a href=#500 id=500 data-nosnippet>500</a>        <span class="kw">let </span><span class="prelude-val">Ok</span>(section) =
+<a href=#501 id=501 data-nosnippet>501</a>            <span class="kw">super</span>::candidate::&lt;C&gt;(sketch, <span class="kw-2">&amp;</span>rev, <span class="kw-2">&amp;</span>input, align, <span class="kw">super</span>::Layout::Alternate)
+<a href=#502 id=502 data-nosnippet>502</a>        <span class="kw">else </span>{
+<a href=#503 id=503 data-nosnippet>503</a>            <span class="kw">continue</span>;
+<a href=#504 id=504 data-nosnippet>504</a>        };
+<a href=#505 id=505 data-nosnippet>505</a>        <span class="kw">if </span>!planar_angles(section.unit_prism()) {
+<a href=#506 id=506 data-nosnippet>506</a>            <span class="kw">continue</span>;
+<a href=#507 id=507 data-nosnippet>507</a>        }
+<a href=#508 id=508 data-nosnippet>508</a>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(certificate) = complete(sketch, section) {
+<a href=#509 id=509 data-nosnippet>509</a>            <span class="kw">return </span><span class="prelude-val">Some</span>(certificate);
+<a href=#510 id=510 data-nosnippet>510</a>        }
+<a href=#511 id=511 data-nosnippet>511</a>    }
+<a href=#512 id=512 data-nosnippet>512</a>    <span class="prelude-val">None
+<a href=#513 id=513 data-nosnippet>513</a></span>}
 </code></pre></div></section></main></body></html>

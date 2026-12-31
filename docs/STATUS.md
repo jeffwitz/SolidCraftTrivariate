@@ -1,5 +1,14 @@
 # Project status
 
+**31 December 2026 · Capability · Tangent sketch outlines.**
+[Selected adjacent arc contacts](capabilities/solidcraft-column-timeline.md#closing-angles-in-saved-sketches)
+guide the fitted circle while preserving its two endpoints. The common
+construction accepts a closing exterior angle only after the restored
+spans pass the exact contact certificate. The companion displays rail
+intervals and distinguishes endpoint motion from an enclosed profile.
+Combination with moved intersections requires a separate check.
+No owner decision is pending.
+
 **31 December 2026 · Capability · Simple tangent rails.**
 [The native analysis](capabilities/parent-spline-analysis.md#simple-exterior-tangent-rails)
 separates simple extruded zero sets from isolated corners. Check every

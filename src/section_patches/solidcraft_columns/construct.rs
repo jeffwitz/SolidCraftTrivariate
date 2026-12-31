@@ -171,6 +171,17 @@ enum Scope {
 }
 
 impl GeometryReview {
+    /// Add verified finite-segment contacts with a construction guide.
+    /// These require the final wall placement, unlike adjacent curves.
+    pub fn contact_evidence(&self, mut joints: Vec<Json>) -> Json {
+        if let Self::Transition(review) = self {
+            if let Json::Array(rows) = review.sketch_contacts() {
+                joints.extend(rows);
+            }
+        }
+        Json::Array(joints)
+    }
+
     fn primary(self) -> std::result::Result<(Placement, Vec<Contact>), String> {
         match self {
             Self::Primary(body, evidence) => Ok((body, evidence)),
@@ -265,6 +276,30 @@ impl Construction {
                 SpatialMethod::Separated => ("separated_sweeps", None),
             },
         }
+    }
+
+    /// Adjacencies of the selected source profile, before overlay.
+    /// These are sketch entity ids, never host face identities. Do not
+    /// turn an erased profile edge into a selectable analysis boundary.
+    pub fn sketch_joints(&self) -> std::result::Result<Vec<Json>, String> {
+        let Self::Columns { source, .. } = self else {
+            return Ok(vec![]);
+        };
+        let (input, _) = units::normalize(source)?;
+        let (history, _) = ordered_with_enclosure(&input)?;
+        Ok(history
+            .into_iter()
+            .flat_map(|f| f.joints)
+            .map(|j| {
+                let [a, b] = j.curves;
+                object([
+                    ("first", string(a)),
+                    ("second", string(b)),
+                    ("closing", Json::Bool(j.apex)),
+                    ("exact", Json::Bool(j.exact)),
+                ])
+            })
+            .collect())
     }
 
     /// The same strict host contract as the placed timeline export.

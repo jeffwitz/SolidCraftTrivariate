@@ -134,6 +134,7 @@ fn placed_candidate(raw: &str, review: bool) -> Result<Candidate, String> {
     let export = parse(raw)?;
     let plan = Construction::plan(&export)?;
     let (route, bound) = plan.description();
+    let joints = plan.sketch_joints()?;
     let plane = match &plan {
         Construction::Columns { frame, .. } => Some(frame.local(["X", "Y", "Z"])),
         Construction::Spatial(_) => None,
@@ -144,6 +145,15 @@ fn placed_candidate(raw: &str, review: bool) -> Result<Candidate, String> {
         GeometryReview::Primary(plan.place()?, Vec::new())
     };
     let mut result = json!({"construction":route, "profile_bound_mm":bound});
+    let ratio = |a: solidcraft_trivariate::constraint_system::Ratio| {
+        format!("{}/{}", a.numerator(), a.denominator())
+    };
+    let mut rails = vec![];
+    let contacts = review.contact_evidence(joints);
+    if !contacts.items()?.is_empty() || matches!(review, GeometryReview::Transition(_)) {
+        result["sketch_contacts"] = serde_json::from_str(&contacts.to_string())
+            .map_err(|_| "invalid sketch contact evidence")?;
+    }
     let (candidate, finish, isolated, evidence) = match review {
         GeometryReview::Primary(placed, records) => {
             let evidence = if let Some(maximum) = records.iter().map(|r| &r.bound_mm2).max() {
@@ -159,14 +169,19 @@ fn placed_candidate(raw: &str, review: bool) -> Result<Candidate, String> {
         }
         GeometryReview::Transition(trial) => {
             result["construction"] = json!("column_transition");
-            result["sketch_contacts"] = serde_json::from_str(&trial.sketch_contacts().to_string())
-                .map_err(|_| "invalid sketch contact evidence")?;
+            for line in &trial.rails {
+                rails.push(json!({"parent":line.parent,"axis":line.axis,"ends":line.ends.map(|v| v.map(ratio)),"domain":line.domain.map(|r| r.map(ratio))}));
+            }
             result["displaced_contacts"] = json!(trial.changes.len());
             result["contact_bound_mm2"] =
                 json!(trial.maximum_movement_squared().map(|q| q.to_string()));
             let files = Evidence::Transition {
                 changes: trial.change_record(),
-                vertices: format!("{:?}", trial.isolated),
+                vertices: if rails.is_empty() {
+                    format!("{:?}", trial.isolated)
+                } else {
+                    format!("{:?}\nContact rails\n{:?}", trial.isolated, trial.rails)
+                },
             };
             (
                 trial.body,
@@ -183,12 +198,10 @@ fn placed_candidate(raw: &str, review: bool) -> Result<Candidate, String> {
     let step = candidate.export_step_wide()?;
     let contacts = isolated.as_deref();
     let regularity = match contacts {
+        _ if !rails.is_empty() => "simple_contact_rails",
         Some([]) => "strict",
         Some(_) => "isolated_simple_vertices",
         None => "constructor_specific",
-    };
-    let ratio = |a: solidcraft_trivariate::constraint_system::Ratio| {
-        format!("{}/{}", a.numerator(), a.denominator())
     };
     let vertices = contacts.map(|items| items.iter().map(|v| {
         json!({"parent":v.parent, "point":v.point.map(ratio), "domain":v.domain.map(|r| r.map(ratio))})
@@ -202,6 +215,9 @@ fn placed_candidate(raw: &str, review: bool) -> Result<Candidate, String> {
     result["cad_operand_updated"] = json!(false);
     result["map_regularity"] = json!(regularity);
     result["singular_span_vertices"] = json!(vertices);
+    if !rails.is_empty() {
+        result["singular_span_rails"] = json!(rails);
+    }
     result["host_verified"] = json!(false);
     result["analysis_admitted"] = json!(false);
     Ok(Candidate {

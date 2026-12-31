@@ -127,3 +127,109 @@ fn an_unresolved_temporary_grid_still_requires_exact_restored_spans() {
     v.body.validate_structure().unwrap();
     v.body.validate_interface_orientation().unwrap();
 }
+
+fn contour(input: &mut Json) -> &mut Json {
+    let v = &mut items(field(field(input, "script"), "commands"))[0];
+    field(field(field(v, "params"), "feature"), "sketch")
+}
+
+fn rail_body(raw: &Json, count: usize, bounded: bool) -> Json {
+    use solidcraft_trivariate::section_patches::certify_contact_spans;
+    let plan = Construction::plan(raw).unwrap();
+    assert_eq!(plan.description().1.is_some(), bounded);
+    let sketch = plan.sketch_joints().unwrap();
+    let review = plan.review_geometry().unwrap();
+    let evidence = review.contact_evidence(sketch);
+    assert_eq!(evidence.items().unwrap().len(), count);
+    for row in evidence.items().unwrap() {
+        assert_eq!(row.field("closing").unwrap(), &Json::Bool(true));
+        assert_eq!(row.field("exact").unwrap(), &Json::Bool(true));
+    }
+    let GeometryReview::Transition(v) = review else {
+        panic!("missing closed interval evidence")
+    };
+    assert!(v.changes.is_empty() && v.isolated.is_empty());
+    assert!(!v.rails.is_empty());
+    assert_eq!(
+        certify_contact_spans(&v.body).unwrap().rails.len(),
+        v.rails.len()
+    );
+    v.body.validate_structure().unwrap();
+    v.body.validate_interface_orientation().unwrap();
+    v.body.to_json()
+}
+
+#[test]
+fn closing_jets_retain_the_original_sketch_stations() {
+    for (n, raw) in [
+        (
+            1,
+            include_str!("../regressions/plane_partition/guided/rail_17.json"),
+        ),
+        (
+            1,
+            include_str!("../regressions/plane_partition/guided/biarc_17.json"),
+        ),
+        (
+            2,
+            include_str!("../regressions/plane_partition/guided/twins_17.json"),
+        ),
+    ] {
+        let mut dto = parse(raw).unwrap();
+        let initial = rail_body(&dto, n, true);
+        let s = contour(&mut dto);
+        items(field(s, "curves")).insert(
+            0,
+            parse(r#"{"type":"line","a":1,"b":2,"id":"helper","construction":true}"#).unwrap(),
+        );
+        for c in items(field(s, "constraints")) {
+            let a = c.field("a").unwrap().number::<usize>().unwrap();
+            let b = c.field("b").unwrap().number::<usize>().unwrap();
+            *field(c, "a") = Json::Number((b + 1).to_string());
+            *field(c, "b") = Json::Number((a + 1).to_string());
+        }
+        items(field(s, "constraints")).reverse();
+        assert_eq!(initial, rail_body(&dto, n, true));
+    }
+}
+
+#[test]
+fn exact_geometry_can_establish_a_tangent_without_a_saved_constraint() {
+    let mut raw = parse(include_str!(
+        "../regressions/plane_partition/guided/rail_0.json"
+    ))
+    .unwrap();
+    let expected = rail_body(&raw, 1, false);
+    items(field(contour(&mut raw), "constraints")).clear();
+    assert_eq!(expected, rail_body(&raw, 0, false));
+}
+
+#[test]
+fn a_constraint_cannot_invent_a_missing_or_contradictory_contact() {
+    for n in 0..4 {
+        let mut dto = parse(include_str!(
+            "../regressions/plane_partition/guided/rail_17.json"
+        ))
+        .unwrap();
+        let sketch = contour(&mut dto);
+        match n {
+            0 => items(field(sketch, "constraints")).clear(),
+            1 => {
+                *field(&mut items(field(sketch, "constraints"))[0], "b") =
+                    Json::Number("999".into())
+            }
+            2 => {
+                let x = &mut items(field(&mut items(field(sketch, "points"))[4], "pos"))[1];
+                *x = Json::Number("15".into());
+            }
+            _ => {
+                let v = items(field(sketch, "curves"));
+                *field(&mut v[1], "id") = Json::String("l1".into());
+            }
+        }
+        let untouched = dto.clone();
+        let result = Construction::plan(&dto).unwrap().review_geometry();
+        assert!(result.is_err(), "invalid sketch {n} admitted");
+        assert_eq!(dto, untouched);
+    }
+}

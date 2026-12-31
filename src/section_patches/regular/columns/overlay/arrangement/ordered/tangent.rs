@@ -5,12 +5,12 @@ use super::*;
 use crate::{
     nurbs_body::WideNurbsBody,
     section_patches::{
-        certify_vertex_spans,
+        certify_contact_spans,
         solidcraft_columns::{
             ordered_with_enclosure,
             units::{self, Frame},
         },
-        SimpleVertex,
+        SimpleRail, SimpleVertex,
     },
     tolerance::COLUMN_RELATIVE,
 };
@@ -49,6 +49,7 @@ pub struct TangentReview {
     pub changes: Vec<TipChange>,
     pub declarations: Vec<GuideContact>,
     pub isolated: Vec<SimpleVertex>,
+    pub rails: Vec<SimpleRail>,
 }
 
 impl TangentReview {
@@ -106,12 +107,16 @@ fn relative() -> Q {
 pub fn tangent_review(export: &Json) -> Result<TangentReview> {
     let (input, frame) = units::normalize(export)?;
     let (features, bound) = ordered_with_enclosure(&input)?;
-    if bound.is_some() {
-        return Err("cannot combine a profile repair with a tangency adjustment".into());
-    }
+    let residual = bound.is_some();
     let input = prepare_loops(&features, false, false)?;
     let targets = guide::collect(&input.loops, &input.ids, &features)?;
     let first = transition(&features, &frame, input, &targets, false);
+    if residual {
+        if first.as_ref().is_ok_and(|r| !r.changes.is_empty()) {
+            return Err("unqualified joint movement".into());
+        }
+        return first;
+    }
     if first.is_ok() || targets.is_empty() {
         return first;
     }
@@ -146,6 +151,9 @@ fn transition(
     } = input;
     let changes = contact::project(&mut loops, frame, targets, spread)?;
     let declarations = guide::witnesses(&loops, targets)?;
+    for item in features.iter().flat_map(|f| &f.joints) {
+        item.check(&loops)?;
+    }
     // Revalidate simple loops and their orientation on the changed input.
     for path in &loops {
         if !orientation(&skeleton, path)? {
@@ -166,11 +174,17 @@ fn transition(
         columns.extend(cells(&skeleton, band, edges)?);
     }
     let keys = edits.keys().cloned().collect::<BTreeSet<_>>();
+    let tracked = edits
+        .iter()
+        .filter(|(_, s)| s.exterior)
+        .map(|(k, _)| k.0.clone())
+        .collect();
     let (mut body, _) = join_planned(
         columns,
         shared,
         sources,
         true,
+        tracked,
         |i, sketch, domains| {
             let carrier = keys
                 .iter()
@@ -185,7 +199,7 @@ fn transition(
     restore::apply(&mut body, &edits)?;
     body.validate_structure()?;
     body.validate_interface_orientation()?;
-    let isolated = match certify_vertex_spans(&body) {
+    let singular = match certify_contact_spans(&body) {
         Ok(v) => v,
         Err(first) => {
             if !curvature::balance(&mut body, &edits)? {
@@ -193,7 +207,7 @@ fn transition(
             }
             body.validate_structure()?;
             body.validate_interface_orientation()?;
-            certify_vertex_spans(&body).map_err(|e| {
+            certify_contact_spans(&body).map_err(|e| {
                 format!("transition determinant: {first}, after mixed derivative: {e}")
             })?
         }
@@ -202,7 +216,8 @@ fn transition(
         body,
         changes,
         declarations,
-        isolated,
+        isolated: singular.vertices,
+        rails: singular.rails,
     })
 }
 

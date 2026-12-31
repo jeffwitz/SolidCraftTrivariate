@@ -14,7 +14,7 @@ fn reverse(s: &mut Span) {
 }
 
 fn orientation(input: &Sketch, outline: &Loop) -> Result<bool> {
-    let proof = curved_skeleton::disjoint_boundaries(Sketch {
+    let proof = curved_skeleton::simple_outline(Sketch {
         outer: outline.clone(),
         operations: vec![],
         ..input.clone()

@@ -57,9 +57,10 @@ pub(super) fn read(
     operation: &Json,
     prefix: &str,
     sketches: &BTreeMap<u64, &Json>,
-) -> Result<Vec<Tangency>> {
+) -> Result<(Vec<Tangency>, super::joins::Guides)> {
+    let mut profile = super::joins::Guides::default();
     if operation.field("type")?.text()? != "extrude" {
-        return Ok(vec![]);
+        return Ok((vec![], profile));
     }
     let source = operation.field("sketch")?.number::<u64>()?;
     let data = sketches
@@ -67,7 +68,7 @@ pub(super) fn read(
         .ok_or("missing active sketch")?
         .field("sketch")?;
     let Ok(items) = data.field("constraints") else {
-        return Ok(vec![]);
+        return Ok((vec![], profile));
     };
     let curves = data.field("curves")?.items()?;
     let identity = |item: &Json| -> Result<String> {
@@ -98,7 +99,21 @@ pub(super) fn read(
         if std::ptr::eq(a, b) {
             return Err("self tangent constraint");
         }
-        let (line, circle) = match (a.field("type")?.text()?, b.field("type")?.text()?) {
+        let kind = (a.field("type")?.text()?, b.field("type")?.text()?);
+        if matches!(kind, ("arc", "line" | "arc") | ("line", "arc")) {
+            if !a.field("construction")?.bool()? && !b.field("construction")?.bool()? {
+                let mut keys = [identity(a)?, identity(b)?];
+                for (id, curve) in keys.iter().zip([a, b]) {
+                    if curve.field("type")?.text()? == "arc" {
+                        profile.centres.insert(id.clone(), point(data, curve, "c")?);
+                    }
+                }
+                keys.sort();
+                profile.pairs.insert(keys);
+            }
+            continue;
+        }
+        let (line, circle) = match kind {
             ("line", "circle") => (a, b),
             ("circle", "line") => (b, a),
             _ => continue,
@@ -119,5 +134,5 @@ pub(super) fn read(
             });
         }
     }
-    Ok(hints)
+    Ok((hints, profile))
 }

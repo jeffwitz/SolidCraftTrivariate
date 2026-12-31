@@ -1,5 +1,5 @@
 //! Ordered Boolean labels on both sides of each open support atom.
-//! The timeline adapter supplies straight edges and canonical circular quadrants.
+//! The timeline adapter supplies straight edges and rational minor circular arcs.
 use super::*;
 use crate::section_patches::solidcraft_columns::Feature;
 
@@ -17,19 +17,23 @@ fn norm(v: &P) -> Q {
 }
 fn support(s: &Span) -> Result<(P, Q)> {
     let [a, b, c] = s.controls.as_slice() else {
-        return Err("expected circular quadrant".into());
+        return Err("expected a rational quadratic arc".into());
     };
     let (p, r, q) = (affine(a), affine(b), affine(c));
     let u = planar::sub(&p, &r);
     let v = planar::sub(&q, &r);
-    // Equal tangent lengths and the half-angle identity certify a circular
-    // conic over at most a quadrant. The centre lies on the angle bisector.
+    // Equal tangent lengths and the half-angle identity certify a circle.
+    // The squared middle weight divided by the end weights equals
+    // (len-dot)/(2*len). Positive weights and -len < dot < len select
+    // the minor arc and strictly positive angular speed. A fitted
+    // tangent can cross 90 degrees without changing this certificate.
+    // Intersection tests use finite parameter intervals, never quadrants.
     let len = norm(&u);
     let dot = planar::dot(&u, &v);
     if len.is_zero()
         || len != norm(&v)
-        || dot.is_positive()
-        || &len + &dot <= Q::zero()
+        || dot.abs() >= len
+        || s.controls.iter().any(|h| !h[2].is_positive())
         || &b[2] * &b[2] * Q::from_integer(2.into()) * &len != &a[2] * &c[2] * (&len - &dot)
     {
         return Err("unsupported circular clock".into());

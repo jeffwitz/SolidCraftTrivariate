@@ -1,6 +1,7 @@
 //! Explicit, checked intake for the optional layered-section operator.
 mod construct;
 mod frame;
+mod joins;
 mod radii;
 mod tangencies;
 pub use construct::{Construction, FinishRoute, GeometryReview, Placement, Spatial};
@@ -508,6 +509,7 @@ pub(crate) struct Feature {
     pub loops: Vec<crate::curved_skeleton::Loop>,
     pub selected: Vec<bool>,
     pub tangencies: Vec<Tangency>,
+    pub joints: Vec<joins::Joint>,
 }
 #[derive(Default)]
 struct Timeline<'a> {
@@ -569,7 +571,7 @@ impl<'a> Timeline<'a> {
                 (false, "cut") => false,
                 _ => return Err("expected one initial stock, then joins or cuts"),
             };
-            let loops = curves
+            let mut loops = curves
                 .into_iter()
                 .enumerate()
                 .map(|(i, entities)| {
@@ -580,8 +582,11 @@ impl<'a> Timeline<'a> {
                     crate::curved_skeleton::profile_loop(&contour)
                 })
                 .collect::<Result<Vec<_>>>()?;
+            let (tangencies, profile) = tangencies::read(&source, &id, &self.sketches)?;
+            let joints = profile.restore(&mut loops, &selected, &mut self.envelope)?;
             history.push(Feature {
-                tangencies: tangencies::read(&source, &id, &self.sketches)?,
+                tangencies,
+                joints,
                 id,
                 add,
                 z: [lo, hi],

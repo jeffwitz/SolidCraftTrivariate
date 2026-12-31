@@ -38,6 +38,7 @@ fn coverage(mut ranges: Vec<[Q; 2]>) -> Result<Vec<[Q; 2]>> {
 pub(super) fn domains(
     columns: &[Column],
     shared: &BTreeSet<String>,
+    tracked: &BTreeSet<String>,
     ordered: bool,
 ) -> Result<Domains> {
     let mut domains = Domains::new();
@@ -47,7 +48,7 @@ pub(super) fn domains(
             std::iter::once(&sketch.outer).chain(sketch.operations.iter().map(|o| &o.contour))
         {
             for s in &outline.spans {
-                if !shared.contains(&s.entity_id) {
+                if !shared.contains(&s.entity_id) && !tracked.contains(&s.entity_id) {
                     continue;
                 }
                 let src = s.source.as_ref().ok_or("column without source")?;

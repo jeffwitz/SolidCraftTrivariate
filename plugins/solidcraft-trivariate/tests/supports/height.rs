@@ -129,3 +129,32 @@ fn transition_evidence_stays_out_of_strict_exports() {
     assert_ne!(CLOSE, invalid);
     assert!(placed_candidate(&invalid, true).is_err());
 }
+
+#[test]
+fn the_default_companion_describes_verified_tangent_rails() {
+    for raw in [
+        include_str!("../../../../tests/regressions/plane_partition/guided/rail_0.json"),
+        include_str!("../../../../tests/regressions/plane_partition/guided/twins_17.json"),
+        include_str!("../../../../tests/regressions/plane_partition/guided/biarc_17.json"),
+    ] {
+        let candidate =
+            placed_candidate(raw, super::review_requested(&json!({})).unwrap()).unwrap();
+        let v = &candidate.info;
+        assert_eq!(v["map_regularity"], "simple_contact_rails");
+        assert!(v["singular_span_vertices"].as_array().unwrap().is_empty());
+        assert!(!v["singular_span_rails"].as_array().unwrap().is_empty());
+        let pairs = v["sketch_contacts"].as_array().unwrap();
+        assert!(
+            !pairs.is_empty()
+                && pairs
+                    .iter()
+                    .all(|c| c["closing"] == true && c["exact"] == true)
+        );
+        assert_eq!(v["displaced_contacts"], 0);
+        assert_eq!(v["analysis_admitted"], false);
+        let Some(Evidence::Transition { vertices, .. }) = candidate.evidence.as_ref() else {
+            panic!("missing singular segment")
+        };
+        assert!(vertices.contains("SimpleRail {"));
+    }
+}

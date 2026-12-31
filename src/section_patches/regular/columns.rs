@@ -326,6 +326,7 @@ fn assemble_columns<C: Coefficient + Copy>(
         shared,
         sources,
         ordered,
+        BTreeSet::new(),
         |i, sketch, _| {
             let result = symmetry::plan::<C>(sketch, align, retry)
                 .map_err(|e| format!("column {i}: {e}"))?;
@@ -353,10 +354,13 @@ fn join_planned<C: Coefficient + Copy>(
     shared: BTreeSet<String>,
     sources: Sources,
     ordered: bool,
+    tracked: BTreeSet<String>,
     mut plan: impl FnMut(usize, Sketch, &join::Domains) -> Result<TensorBody<C>>,
     record: impl FnOnce(&join::Walls) -> Result<()>,
 ) -> Result<(TensorBody<C>, usize)> {
-    let expected = join::domains(&columns, &shared, ordered)?;
+    let expected = join::domains(&columns, &shared, &tracked, ordered)?;
+    let mut shared = shared;
+    shared.extend(tracked);
     let mut out = TensorBody {
         parents: vec![],
         interfaces: vec![],

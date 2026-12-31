@@ -390,57 +390,66 @@
 <a href=#387 id=387 data-nosnippet>387</a>    complete(<span class="kw-2">&amp;</span>sketch, section)
 <a href=#388 id=388 data-nosnippet>388</a>}
 <a href=#389 id=389 data-nosnippet>389</a>
-<a href=#390 id=390 data-nosnippet>390</a><span class="kw">fn </span>complete&lt;C: Coefficient + Copy&gt;(
-<a href=#391 id=391 data-nosnippet>391</a>    sketch: <span class="kw-2">&amp;</span>Sketch,
-<a href=#392 id=392 data-nosnippet>392</a>    section: <span class="kw">super</span>::RegularSection&lt;C&gt;,
-<a href=#393 id=393 data-nosnippet>393</a>) -&gt; <span class="prelude-ty">Result</span>&lt;RefinedSection&lt;C&gt;, Failure&gt; {
-<a href=#394 id=394 data-nosnippet>394</a>    <span class="kw">let </span><span class="kw-2">mut </span>body = section.witness;
-<a href=#395 id=395 data-nosnippet>395</a>    lift(<span class="kw-2">&amp;mut </span>body, <span class="kw-2">&amp;</span>sketch.height)<span class="question-mark">?</span>;
-<a href=#396 id=396 data-nosnippet>396</a>    refine(body, sketch, <span class="kw-2">&amp;</span>Q::one(), <span class="prelude-val">None</span>).map(|(<span class="kw">_</span>, certified)| certified)
+<a href=#390 id=390 data-nosnippet>390</a><span class="doccomment">/// Strict planar witness for a transient, shared height wall.
+<a href=#391 id=391 data-nosnippet>391</a>/// It is not a physical P1 refinement or a publishable result.
+<a href=#392 id=392 data-nosnippet>392</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>trial&lt;C: Coefficient + Copy&gt;(sketch: Sketch) -&gt; <span class="prelude-ty">Result</span>&lt;TensorBody&lt;C&gt;, String&gt; {
+<a href=#393 id=393 data-nosnippet>393</a>    <span class="kw">let </span>height = sketch.height.clone();
+<a href=#394 id=394 data-nosnippet>394</a>    <span class="kw">let </span><span class="kw-2">mut </span>body = <span class="kw">super</span>::weighted_sketch::&lt;C&gt;(sketch, <span class="bool-val">false</span>, <span class="bool-val">true</span>)<span class="question-mark">?</span>.witness;
+<a href=#395 id=395 data-nosnippet>395</a>    lift(<span class="kw-2">&amp;mut </span>body, <span class="kw-2">&amp;</span>height).map_err(|e| <span class="macro">format!</span>(<span class="string">"lift of temporary wall: {e:?}"</span>))<span class="question-mark">?</span>;
+<a href=#396 id=396 data-nosnippet>396</a>    <span class="prelude-val">Ok</span>(body)
 <a href=#397 id=397 data-nosnippet>397</a>}
 <a href=#398 id=398 data-nosnippet>398</a>
-<a href=#399 id=399 data-nosnippet>399</a><span class="comment">// A strict quadrilateral incident to an acute material corner has
-<a href=#400 id=400 data-nosnippet>400</a>// opening at most that of the corner. Even optimal axial scaling cannot
-<a href=#401 id=401 data-nosnippet>401</a>// improve its minimum condition number beyond the angular bound in assess.
-<a href=#402 id=402 data-nosnippet>402</a>// Use the same oriented endpoint tangents. Ignore zero determinants here:
-<a href=#403 id=403 data-nosnippet>403</a>// collinear control rays alone do not distinguish zero from a full turn.
-<a href=#404 id=404 data-nosnippet>404</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>resolvable_corners(sketch: <span class="kw-2">&amp;</span>Sketch) -&gt; bool {
-<a href=#405 id=405 data-nosnippet>405</a>    authored(sketch).is_ok_and(|corners| corners.values().all(|s| angle_within(s, LIMIT)))
+<a href=#399 id=399 data-nosnippet>399</a><span class="kw">fn </span>complete&lt;C: Coefficient + Copy&gt;(
+<a href=#400 id=400 data-nosnippet>400</a>    sketch: <span class="kw-2">&amp;</span>Sketch,
+<a href=#401 id=401 data-nosnippet>401</a>    section: <span class="kw">super</span>::RegularSection&lt;C&gt;,
+<a href=#402 id=402 data-nosnippet>402</a>) -&gt; <span class="prelude-ty">Result</span>&lt;RefinedSection&lt;C&gt;, Failure&gt; {
+<a href=#403 id=403 data-nosnippet>403</a>    <span class="kw">let </span><span class="kw-2">mut </span>body = section.witness;
+<a href=#404 id=404 data-nosnippet>404</a>    lift(<span class="kw-2">&amp;mut </span>body, <span class="kw-2">&amp;</span>sketch.height)<span class="question-mark">?</span>;
+<a href=#405 id=405 data-nosnippet>405</a>    refine(body, sketch, <span class="kw-2">&amp;</span>Q::one(), <span class="prelude-val">None</span>).map(|(<span class="kw">_</span>, certified)| certified)
 <a href=#406 id=406 data-nosnippet>406</a>}
 <a href=#407 id=407 data-nosnippet>407</a>
-<a href=#408 id=408 data-nosnippet>408</a><span class="comment">// Fallback proposals for a section rejected by the normal planner.
-<a href=#409 id=409 data-nosnippet>409</a>// Keep the original refusal if no full certificate can be produced.
-<a href=#410 id=410 data-nosnippet>410</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>additional_cuts&lt;C: Coefficient + Copy&gt;(
-<a href=#411 id=411 data-nosnippet>411</a>    sketch: <span class="kw-2">&amp;</span>Sketch,
-<a href=#412 id=412 data-nosnippet>412</a>    align: bool,
-<a href=#413 id=413 data-nosnippet>413</a>) -&gt; <span class="prelude-ty">Option</span>&lt;RefinedSection&lt;C&gt;&gt; {
-<a href=#414 id=414 data-nosnippet>414</a>    <span class="comment">// A compact fan can restore an otherwise unrepresentable chart.
-<a href=#415 id=415 data-nosnippet>415</a>    // Retry an intact, simply connected section before tiling it.
-<a href=#416 id=416 data-nosnippet>416</a>    </span><span class="kw">if </span>sketch.operations.is_empty() {
-<a href=#417 id=417 data-nosnippet>417</a>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(s) = <span class="kw">super</span>::propose::&lt;C&gt;(sketch.clone(), align, <span class="kw">super</span>::Layout::Alternate) {
-<a href=#418 id=418 data-nosnippet>418</a>            <span class="kw">if let </span><span class="prelude-val">Ok</span>(certificate) = complete(sketch, s) {
-<a href=#419 id=419 data-nosnippet>419</a>                <span class="kw">return </span><span class="prelude-val">Some</span>(certificate);
-<a href=#420 id=420 data-nosnippet>420</a>            }
-<a href=#421 id=421 data-nosnippet>421</a>        }
-<a href=#422 id=422 data-nosnippet>422</a>    }
-<a href=#423 id=423 data-nosnippet>423</a>    <span class="kw">let </span>(cs, rev) = <span class="kw">super</span>::sections(sketch).ok()<span class="question-mark">?</span>;
-<a href=#424 id=424 data-nosnippet>424</a>    <span class="kw">let </span>normals = || <span class="kw">super</span>::search::normals(<span class="kw-2">&amp;</span>cs);
-<a href=#425 id=425 data-nosnippet>425</a>    <span class="kw">let </span>mesh = [<span class="bool-val">true</span>, <span class="bool-val">false</span>]
-<a href=#426 id=426 data-nosnippet>426</a>        .into_iter()
-<a href=#427 id=427 data-nosnippet>427</a>        .map(|rank| <span class="kw">super</span>::search::tiled(<span class="kw-2">&amp;</span>cs, <span class="kw-2">&amp;</span>rev, rank));
-<a href=#428 id=428 data-nosnippet>428</a>    <span class="kw">for </span>input <span class="kw">in </span>std::iter::once_with(normals).chain(mesh).flatten() {
-<a href=#429 id=429 data-nosnippet>429</a>        <span class="kw">let </span><span class="prelude-val">Ok</span>(section) =
-<a href=#430 id=430 data-nosnippet>430</a>            <span class="kw">super</span>::candidate::&lt;C&gt;(sketch, <span class="kw-2">&amp;</span>rev, <span class="kw-2">&amp;</span>input, align, <span class="kw">super</span>::Layout::Alternate)
-<a href=#431 id=431 data-nosnippet>431</a>        <span class="kw">else </span>{
-<a href=#432 id=432 data-nosnippet>432</a>            <span class="kw">continue</span>;
-<a href=#433 id=433 data-nosnippet>433</a>        };
-<a href=#434 id=434 data-nosnippet>434</a>        <span class="kw">if </span>!planar_angles(section.unit_prism()) {
-<a href=#435 id=435 data-nosnippet>435</a>            <span class="kw">continue</span>;
-<a href=#436 id=436 data-nosnippet>436</a>        }
-<a href=#437 id=437 data-nosnippet>437</a>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(certificate) = complete(sketch, section) {
-<a href=#438 id=438 data-nosnippet>438</a>            <span class="kw">return </span><span class="prelude-val">Some</span>(certificate);
-<a href=#439 id=439 data-nosnippet>439</a>        }
-<a href=#440 id=440 data-nosnippet>440</a>    }
-<a href=#441 id=441 data-nosnippet>441</a>    <span class="prelude-val">None
-<a href=#442 id=442 data-nosnippet>442</a></span>}
+<a href=#408 id=408 data-nosnippet>408</a><span class="comment">// A strict quadrilateral incident to an acute material corner has
+<a href=#409 id=409 data-nosnippet>409</a>// opening at most that of the corner. Even optimal axial scaling cannot
+<a href=#410 id=410 data-nosnippet>410</a>// improve its minimum condition number beyond the angular bound in assess.
+<a href=#411 id=411 data-nosnippet>411</a>// Use the same oriented endpoint tangents. Ignore zero determinants here:
+<a href=#412 id=412 data-nosnippet>412</a>// collinear control rays alone do not distinguish zero from a full turn.
+<a href=#413 id=413 data-nosnippet>413</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>resolvable_corners(sketch: <span class="kw-2">&amp;</span>Sketch) -&gt; bool {
+<a href=#414 id=414 data-nosnippet>414</a>    authored(sketch).is_ok_and(|corners| corners.values().all(|s| angle_within(s, LIMIT)))
+<a href=#415 id=415 data-nosnippet>415</a>}
+<a href=#416 id=416 data-nosnippet>416</a>
+<a href=#417 id=417 data-nosnippet>417</a><span class="comment">// Fallback proposals for a section rejected by the normal planner.
+<a href=#418 id=418 data-nosnippet>418</a>// Keep the original refusal if no full certificate can be produced.
+<a href=#419 id=419 data-nosnippet>419</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>additional_cuts&lt;C: Coefficient + Copy&gt;(
+<a href=#420 id=420 data-nosnippet>420</a>    sketch: <span class="kw-2">&amp;</span>Sketch,
+<a href=#421 id=421 data-nosnippet>421</a>    align: bool,
+<a href=#422 id=422 data-nosnippet>422</a>) -&gt; <span class="prelude-ty">Option</span>&lt;RefinedSection&lt;C&gt;&gt; {
+<a href=#423 id=423 data-nosnippet>423</a>    <span class="comment">// A compact fan can restore an otherwise unrepresentable chart.
+<a href=#424 id=424 data-nosnippet>424</a>    // Retry an intact, simply connected section before tiling it.
+<a href=#425 id=425 data-nosnippet>425</a>    </span><span class="kw">if </span>sketch.operations.is_empty() {
+<a href=#426 id=426 data-nosnippet>426</a>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(s) = <span class="kw">super</span>::propose::&lt;C&gt;(sketch.clone(), align, <span class="kw">super</span>::Layout::Alternate) {
+<a href=#427 id=427 data-nosnippet>427</a>            <span class="kw">if let </span><span class="prelude-val">Ok</span>(certificate) = complete(sketch, s) {
+<a href=#428 id=428 data-nosnippet>428</a>                <span class="kw">return </span><span class="prelude-val">Some</span>(certificate);
+<a href=#429 id=429 data-nosnippet>429</a>            }
+<a href=#430 id=430 data-nosnippet>430</a>        }
+<a href=#431 id=431 data-nosnippet>431</a>    }
+<a href=#432 id=432 data-nosnippet>432</a>    <span class="kw">let </span>(cs, rev) = <span class="kw">super</span>::sections(sketch).ok()<span class="question-mark">?</span>;
+<a href=#433 id=433 data-nosnippet>433</a>    <span class="kw">let </span>normals = || <span class="kw">super</span>::search::normals(<span class="kw-2">&amp;</span>cs);
+<a href=#434 id=434 data-nosnippet>434</a>    <span class="kw">let </span>mesh = [<span class="bool-val">true</span>, <span class="bool-val">false</span>]
+<a href=#435 id=435 data-nosnippet>435</a>        .into_iter()
+<a href=#436 id=436 data-nosnippet>436</a>        .map(|rank| <span class="kw">super</span>::search::tiled(<span class="kw-2">&amp;</span>cs, <span class="kw-2">&amp;</span>rev, rank));
+<a href=#437 id=437 data-nosnippet>437</a>    <span class="kw">for </span>input <span class="kw">in </span>std::iter::once_with(normals).chain(mesh).flatten() {
+<a href=#438 id=438 data-nosnippet>438</a>        <span class="kw">let </span><span class="prelude-val">Ok</span>(section) =
+<a href=#439 id=439 data-nosnippet>439</a>            <span class="kw">super</span>::candidate::&lt;C&gt;(sketch, <span class="kw-2">&amp;</span>rev, <span class="kw-2">&amp;</span>input, align, <span class="kw">super</span>::Layout::Alternate)
+<a href=#440 id=440 data-nosnippet>440</a>        <span class="kw">else </span>{
+<a href=#441 id=441 data-nosnippet>441</a>            <span class="kw">continue</span>;
+<a href=#442 id=442 data-nosnippet>442</a>        };
+<a href=#443 id=443 data-nosnippet>443</a>        <span class="kw">if </span>!planar_angles(section.unit_prism()) {
+<a href=#444 id=444 data-nosnippet>444</a>            <span class="kw">continue</span>;
+<a href=#445 id=445 data-nosnippet>445</a>        }
+<a href=#446 id=446 data-nosnippet>446</a>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(certificate) = complete(sketch, section) {
+<a href=#447 id=447 data-nosnippet>447</a>            <span class="kw">return </span><span class="prelude-val">Some</span>(certificate);
+<a href=#448 id=448 data-nosnippet>448</a>        }
+<a href=#449 id=449 data-nosnippet>449</a>    }
+<a href=#450 id=450 data-nosnippet>450</a>    <span class="prelude-val">None
+<a href=#451 id=451 data-nosnippet>451</a></span>}
 </code></pre></div></section></main></body></html>

@@ -32,15 +32,16 @@ struct Progress {
 /// boundary simplicity, containment, or intersections with other patches.
 pub(crate) fn certify_positive_orientation(
     degrees: [usize; 2],
-    controls: &[[i64; 4]],
+    controls: &[[i64; 3]],
     max_nodes: usize,
     max_depth: usize,
 ) -> Result<StrictPositivityCertificate, PlanarOrientationError> {
-    if controls.iter().any(|control| control[2] != 0) {
-        return Err(PlanarOrientationError::InvalidNet);
-    }
+    let planar_controls = controls
+        .iter()
+        .map(|[x, y, weight]| [*x, *y, 0, *weight])
+        .collect::<Vec<_>>();
     let [_, _, _, determinant, _] =
-        nets(degrees, controls).map_err(|_| PlanarOrientationError::InvalidNet)?;
+        nets(degrees, &planar_controls).map_err(|_| PlanarOrientationError::InvalidNet)?;
     if determinant.scale <= num_bigint::BigInt::zero() {
         return Err(PlanarOrientationError::InvalidNet);
     }
@@ -119,6 +120,92 @@ mod tests {
     use super::*;
 
     const WEIGHT: i64 = 1_000;
+    const ARC_CASES: [(&str, [[i64; 3]; 9]); 6] = [
+        (
+            "flange_eight_holes",
+            [
+                [593_164_159, -509_278_079, 16_777_216],
+                [686_354_271, -284_297_248, 16_777_216],
+                [779_544_384, -59_316_416, 16_777_216],
+                [580_114_039, -470_511_594, 15_500_126],
+                [661_509_274, -274_006_114, 15_500_126],
+                [742_904_511, -77_500_632, 15_500_126],
+                [652_480_575, -533_847_743, 16_777_216],
+                [745_670_687, -308_866_912, 16_777_216],
+                [838_860_800, -83_886_080, 16_777_216],
+            ],
+        ),
+        (
+            "lever_tangent_top",
+            [
+                [-213_539_098, 1_723_488_538, 16_777_216],
+                [-160_154_324, 1_670_103_763, 16_777_216],
+                [-106_769_549, 1_616_718_989, 16_777_216],
+                [-279_002_277, 1_510_577_910, 15_500_126],
+                [-209_251_708, 1_481_686_278, 15_500_126],
+                [-139_501_138, 1_452_794_646, 15_500_126],
+                [-301_989_888, 1_509_949_440, 16_777_216],
+                [-226_492_416, 1_509_949_440, 16_777_216],
+                [-150_994_944, 1_509_949_440, 16_777_216],
+            ],
+        ),
+        (
+            "rod_tangent",
+            [
+                [3_415_841_178, -600_952_289, 16_777_216],
+                [3_419_200_810, -545_733_694, 15_802_112],
+                [3_782_521_395, -427_078_195, 16_777_216],
+                [3_431_779_533, -759_536_921, 16_777_216],
+                [3_487_489_577, -689_746_752, 15_802_112],
+                [3_895_222_585, -539_779_386, 16_777_216],
+                [3_447_717_888, -918_121_553, 16_777_216],
+                [3_555_778_344, -833_759_810, 15_802_112],
+                [4_007_923_776, -652_480_576, 16_777_216],
+            ],
+        ),
+        (
+            "rod_three_eyes",
+            [
+                [-1_258_291_200, 0, 16_777_216],
+                [-1_128_267_776, 0, 16_777_216],
+                [-998_244_352, 0, 16_777_216],
+                [-1_234_113_487, -245_480_435, 16_454_846],
+                [-1_088_406_878, -214_608_249, 16_616_031],
+                [-942_700_270, -183_736_063, 16_777_216],
+                [-1_162_509_486, -481_527_195, 16_777_216],
+                [-1_024_832_837, -424_499_660, 16_777_216],
+                [-887_156_188, -367_472_125, 16_777_216],
+            ],
+        ),
+        (
+            "rod_web_from_minus_10",
+            [
+                [4_007_923_776, -652_480_576, 16_777_216],
+                [3_951_573_181, -596_129_981, 16_777_216],
+                [3_895_222_586, -539_779_386, 16_777_216],
+                [4_058_205_290, -512_650_699, 16_454_846],
+                [4_011_372_480, -461_522_220, 16_616_031],
+                [3_964_539_671, -410_393_741, 16_777_216],
+                [4_207_950_156, -353_119_943, 16_777_216],
+                [4_120_903_456, -317_064_020, 16_777_216],
+                [4_033_856_756, -281_008_096, 16_777_216],
+            ],
+        ),
+        (
+            "tube_on_plate",
+            [
+                [-614_662_336, -134_217_728, 16_777_216],
+                [-628_757_854, 22_084_991, 16_255_255],
+                [-603_730_402, 177_013_524, 16_777_216],
+                [-563_440_475, -123_032_918, 16_777_216],
+                [-560_506_303, 17_699_345, 16_516_236],
+                [-538_010_645, 157_744_516, 16_777_216],
+                [-512_218_613, -111_848_107, 16_777_216],
+                [-492_254_751, 13_313_700, 16_777_216],
+                [-472_290_888, 138_475_508, 16_777_216],
+            ],
+        ),
+    ];
 
     #[test]
     fn fifty_seeded_positive_nets_survive_pose_and_scale_changes() {
@@ -163,6 +250,14 @@ mod tests {
     }
 
     #[test]
+    fn rational_arc_patches_from_six_public_histories_are_certified() {
+        for (history, controls) in ARC_CASES {
+            let result = certify_positive_orientation([2, 2], &controls, 4_096, 12);
+            assert!(result.is_ok(), "{history}: {result:?}");
+        }
+    }
+
+    #[test]
     fn exact_subdivision_rejects_an_interior_fold_with_positive_outer_corners() {
         let folded = folded_net(4);
         assert!(matches!(
@@ -191,7 +286,7 @@ mod tests {
     #[test]
     fn reversed_orientation_is_rejected() {
         let controls = (0..=2)
-            .flat_map(|u| (0..=2).map(move |v| [2 - u, v, 0, 2]))
+            .flat_map(|u| (0..=2).map(move |v| [2 - u, v, 2]))
             .collect::<Vec<_>>();
         assert!(matches!(
             certify_positive_orientation([2, 2], &controls, 128, 8),
@@ -202,7 +297,7 @@ mod tests {
     #[test]
     fn invalid_weight_and_net_shape_are_refused() {
         let mut controls = seeded_net(1);
-        controls[4][3] = 0;
+        controls[4][2] = 0;
         assert!(matches!(
             certify_positive_orientation([2, 2], &controls, 128, 8),
             Err(PlanarOrientationError::InvalidNet)
@@ -211,25 +306,20 @@ mod tests {
             certify_positive_orientation([2, 2], &controls[..8], 128, 8),
             Err(PlanarOrientationError::InvalidNet)
         ));
-        controls[4][2] = 1;
-        assert!(matches!(
-            certify_positive_orientation([2, 2], &controls, 128, 8),
-            Err(PlanarOrientationError::InvalidNet)
-        ));
     }
 
-    fn folded_net(center_lift: i64) -> Vec<[i64; 4]> {
+    fn folded_net(center_lift: i64) -> Vec<[i64; 3]> {
         (0..=2)
             .flat_map(|u| {
                 (0..=2).map(move |v| {
                     let center = i64::from(u == 1 && v == 1);
-                    [u, v + center * center_lift, 0, 2]
+                    [u, v + center * center_lift, 2]
                 })
             })
             .collect()
     }
 
-    fn seeded_net(seed: u64) -> Vec<[i64; 4]> {
+    fn seeded_net(seed: u64) -> Vec<[i64; 3]> {
         let mut state = seed + 1;
         let mut next = || {
             state = state
@@ -249,7 +339,6 @@ mod tests {
                     [
                         tx * WEIGHT + scale * i64::from(u) * WEIGHT / 2 + middle * scale * dx,
                         ty * WEIGHT + scale * i64::from(v) * WEIGHT / 2 + middle * scale * dy,
-                        0,
                         WEIGHT,
                     ]
                 })
@@ -258,18 +347,18 @@ mod tests {
     }
 
     fn transform(
-        controls: &[[i64; 4]],
+        controls: &[[i64; 3]],
         scale: i64,
         tx: i64,
         ty: i64,
         rotation: usize,
         swap_axes: bool,
-    ) -> Vec<[i64; 4]> {
+    ) -> Vec<[i64; 3]> {
         (0..=2)
             .flat_map(|u| {
                 (0..=2).map(move |v| {
                     let source = if swap_axes { v * 3 + u } else { u * 3 + v };
-                    let [mut x, mut y, _, weight] = controls[source];
+                    let [mut x, mut y, weight] = controls[source];
                     if swap_axes {
                         std::mem::swap(&mut x, &mut y);
                     }
@@ -279,7 +368,7 @@ mod tests {
                         2 => (-x, -y),
                         _ => (y, -x),
                     };
-                    [scale * x + tx * weight, scale * y + ty * weight, 0, weight]
+                    [scale * x + tx * weight, scale * y + ty * weight, weight]
                 })
             })
             .collect()

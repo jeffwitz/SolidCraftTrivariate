@@ -4,7 +4,7 @@
 
 One rational tensor-product Bezier patch with positive homogeneous weights,
 integer homogeneous controls, and a planar image. The current kernel entry
-point accepts the section degrees and controls `[X, Y, Z, W]`; `Z` is zero.
+point accepts the section degrees and controls `[X, Y, W]`.
 The controls are the rounded candidate being certified, not the floating
 proposal and not the original ideal contour.
 
@@ -33,12 +33,13 @@ deviation proof.
 
 ## Proposer status
 
-The Python prototype in the supplied archive is not a production proposer.
-It uses an absolute `2⁻²⁴ mm` coordinate lattice and absolute point-merge
-bins. A rescaled replay at `10⁻⁶` of the original size failed with a NaN
-before certification, while the `10⁶` replay passed. Its reported 80-part
-result is not reproducible from this archive: only six histories are included.
-The Rust verifier is not connected to that prototype or to either CAD host.
+The Python prototype is not a production proposer. It uses an absolute
+`2⁻²⁴ mm` coordinate lattice and absolute point-merge bins. A rescaled replay
+at `10⁻⁶` of the original size failed with a NaN before certification, while
+the `10⁶` replay passed. The owner-held 80-part corpus remains reserved for
+independent review. Six public history-derived arc patches are kept as
+reproducible Rust test inputs. The Rust verifier is not connected to the
+floating-point proposer or to either CAD host.
 
 ## Regularity and limits
 
@@ -54,10 +55,8 @@ labelled certified from this patch result alone.
 The verifier has a seeded generator for 50 positive rational patches. Each
 case is exercised under translation, quarter-turn rotations, parameter-axis
 permutation with orientation-preserving coordinate permutation, and uniform
-integer rescaling. Near misses include an interior fold with positive outer
-corner Jacobians, a zero-Jacobian boundary point, reversed orientation,
-invalid weights, and an exhausted proof budget.
-
-The supplied `Arrondir_puis_certifier.zip` has six public SolidCraft
-histories. It does not contain the 80 histories referenced by its README, so
-the external 80-part claim cannot be replayed from this package.
+integer rescaling. Six additional positive tests use rational arc-bearing
+patches extracted from public histories with their homogeneous weights. Near
+misses include an interior fold with positive outer corner Jacobians, a
+zero-Jacobian boundary point, reversed orientation, invalid weights, and an
+exhausted proof budget.

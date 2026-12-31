@@ -328,6 +328,7 @@ fn boundary(
     ids: &[usize],
     coalesce: bool,
     contacts: Option<(Option<&Q>, &mut Vec<Contact>)>,
+    mut forks: Option<&mut BTreeMap<Band, Span>>,
 ) -> Result<(Groups, BTreeSet<String>)> {
     let levels: Vec<_> = history
         .iter()
@@ -397,13 +398,17 @@ fn boundary(
         for (a, b) in [(&left, &right), (&right, &left)] {
             for band in a.iter().filter(|v| !b.contains(v)) {
                 let at = affine(&span.controls[0]);
-                if groups
+                if let Some(other) = groups
                     .entry(band.clone())
                     .or_default()
                     .insert(at, span.clone())
-                    .is_some()
                 {
-                    return Err("nonmanifold material continuation".into());
+                    let extra = forks
+                        .as_deref_mut()
+                        .ok_or("nonmanifold material continuation")?;
+                    if extra.insert(band.clone(), other).is_some() {
+                        return Err("multiple repeated stations in a material band".into());
+                    }
                 }
             }
             reverse(&mut span)
@@ -427,7 +432,7 @@ pub(in crate::section_patches::regular::columns) fn build<C: Coefficient + Copy>
         certs,
     } = prepare_loops(&history, bounded_events, reverse_clock)?;
     let retry = contacts.is_some();
-    let (regions, shared) = boundary(&history, &loops, &ids, coalesce, contacts)?;
+    let (regions, shared) = boundary(&history, &loops, &ids, coalesce, contacts, None)?;
     let mut columns = vec![];
     for (band, edges) in regions {
         columns.extend(cells(&skeleton, band, edges)?)

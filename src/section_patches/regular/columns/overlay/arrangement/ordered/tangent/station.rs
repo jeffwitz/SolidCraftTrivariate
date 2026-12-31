@@ -95,9 +95,9 @@ fn candidate(side: &Span, next: &Span) -> Result<Option<(join::Key, Station)>> {
     )))
 }
 
-pub(super) fn identify(regions: &mut Groups) -> Result<Edits> {
+pub(super) fn identify(regions: &mut [meeting::Region]) -> Result<Edits> {
     let mut edits = Edits::new();
-    for cycle in regions.values() {
+    for (_, cycle) in regions.iter() {
         for side in cycle.values() {
             let next = cycle.get(&ends(side)[1]).ok_or("open tip contour")?;
             if let Some((id, s)) = candidate(side, next)? {
@@ -111,7 +111,7 @@ pub(super) fn identify(regions: &mut Groups) -> Result<Edits> {
         return Err("no line-circle height transition".into());
     }
     let mut counts = BTreeMap::new();
-    for cycle in regions.values_mut() {
+    for (_, cycle) in regions.iter_mut() {
         for s in cycle.values_mut() {
             let id = key(s)?;
             let Some(edit) = edits.get(&id) else {

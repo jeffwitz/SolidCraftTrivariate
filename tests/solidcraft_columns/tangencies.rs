@@ -275,3 +275,49 @@ fn a_saved_direction_can_be_rounded_independently_of_two_equal_radii() {
         .is_err());
     assert_eq!(untouched, contradictory);
 }
+
+#[test]
+fn an_interior_guide_preserves_both_sides_of_the_height_step() {
+    // The contact is in the middle of a finite line. Neither endpoint
+    // should be selected, even when the guide precedes the line.
+    let mut draw = parse(include_str!(
+        "../regressions/plane_partition/guided/covered_station.json"
+    ))
+    .unwrap();
+    let GeometryReview::Transition(v) = Construction::plan(&draw)
+        .unwrap()
+        .review_geometry()
+        .unwrap()
+    else {
+        panic!("missing exact fallback")
+    };
+    assert!(v.declarations.is_empty() && v.changes.is_empty());
+    assert_eq!(v.isolated.len(), 2);
+    let no_hint = v.body.to_json();
+    let sketch = contour(&mut draw);
+    items(field(sketch, "points"))
+        .push(parse(r#"{"fixed":false,"id":"padCenter","pos":[25,31]}"#).unwrap());
+    items(field(sketch, "curves")).insert(
+        0,
+        parse(r#"{"id":"padGuide","type":"circle","construction":true,"c":13,"r":8}"#).unwrap(),
+    );
+    for pair in items(field(sketch, "constraints")) {
+        for k in ["a", "b"] {
+            let i = field(pair, k).number::<usize>().unwrap();
+            *field(pair, k) = Json::Number((i + 1).to_string());
+        }
+    }
+    items(field(sketch, "constraints"))
+        .push(parse(r#"{"id":"joint","type":"tangent","a":0,"b":5}"#).unwrap());
+    assert_eq!(contact_body(&draw, 1), no_hint);
+    let s = contour(&mut draw);
+    *field(&mut items(field(s, "curves"))[0], "r") = Json::Number("7".into());
+    let saved = draw.clone();
+    let reason = Construction::plan(&draw)
+        .unwrap()
+        .review_geometry()
+        .err()
+        .expect("stale interior tangent guide");
+    assert!(reason.contains("declared tangency disagrees"), "{reason}");
+    assert_eq!(draw, saved);
+}

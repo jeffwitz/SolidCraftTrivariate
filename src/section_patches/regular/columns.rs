@@ -33,7 +33,9 @@ struct Column {
     caps: [String; 2],
 }
 
+#[derive(Clone)]
 struct Sources {
+    separators: BTreeSet<String>,
     owners: BTreeMap<String, String>,
     // Original loop name and design role of each operation.
     features: BTreeMap<String, (String, &'static str)>,
@@ -79,7 +81,11 @@ fn prepare(sketch: &mut Sketch) -> Result<Sources> {
             });
         }
     }
-    Ok(Sources { owners, features })
+    Ok(Sources {
+        owners,
+        features,
+        separators: BTreeSet::new(),
+    })
 }
 
 /// Build a single regular native body. Adds may extend above the stock
@@ -376,6 +382,18 @@ fn join_planned<C: Coefficient + Copy>(
             &mut out, &mut walls, &shared, &expected, &sources, i, z, caps, section,
         )?;
     }
+    // A planning separator must be swallowed entirely by the two incident
+    // columns. Stack verifies coverage on the full parameter interval.
+    for name in &sources.separators {
+        let sides = walls
+            .get(&(name.clone(), 0, unit()))
+            .ok_or("missing internal separator")?;
+        let mut it = sides.values().flatten();
+        let first = it.next().ok_or("empty internal separator")?;
+        if sides.len() != 2 || it.any(|w| w.z != first.z) {
+            return Err("unpaired internal separator".into());
+        }
+    }
     record(&walls)?;
     let regions = join::connect(&mut out, walls, expected, ordered)?;
     Ok((out, regions))
@@ -453,6 +471,10 @@ fn append<C: Coefficient + Copy>(
             wall.lineage = native::lineage(author, label, None);
         } else {
             let entity = wall.lineage.field("sketch_entity_id")?.text()?.to_string();
+            if sources.separators.contains(&entity) {
+                join::add(walls, expected, wall, i, &z)?;
+                continue;
+            }
             let owner = sources.owners.get(&entity).ok_or("column source missing")?;
             let (id, role) = &sources.features[owner];
             wall.lineage = native::lineage(owner, role, Some(&entity));

@@ -10,7 +10,7 @@ use crate::{
             ordered_with_enclosure,
             units::{self, Frame},
         },
-        SimpleRail, SimpleVertex,
+        ContactSpans, SimpleRail, SimpleVertex,
     },
     tolerance::COLUMN_RELATIVE,
 };
@@ -18,6 +18,7 @@ mod anchor;
 mod contact;
 mod curvature;
 mod guide;
+mod meeting;
 mod restore;
 mod station;
 
@@ -156,7 +157,7 @@ fn reviewed(export: &Json, declared: bool) -> Result<Option<TangentReview>> {
     }
     let original = prepare_loops(&features, false, false)?;
     let targets = guide::collect(&original.loops, &original.ids, &features)?;
-    if declared && !apex && targets.is_empty() {
+    if declared && !apex && targets.endpoints.is_empty() && targets.interior.is_empty() {
         return Ok(None);
     }
     let review = proposals(&features, &frame, original, &targets)?;
@@ -167,7 +168,7 @@ fn reviewed(export: &Json, declared: bool) -> Result<Option<TangentReview>> {
     // without movement. Defer those changes to ordinary recovery.
     if declared
         && review.changes.iter().any(|tip| {
-            !targets.values().any(|t| {
+            !targets.endpoints.values().any(|t| {
                 tip.previous == t.previous
                     && tip.next == t.next
                     && (0..2).all(|d| tip.from[d] == &frame.origin[d] + &frame.unit * &t.before[d])
@@ -186,14 +187,14 @@ fn proposals(
     features: &[Feature],
     frame: &Frame,
     original: Prepared,
-    targets: &guide::Targets,
+    targets: &guide::Guides,
 ) -> Result<TangentReview> {
     let mut input = Some(original);
     let mut failures = [String::new(), String::new()];
     let mut deferred = [false; 2];
     for full in [false, true] {
         for (i, spread) in [false, true].into_iter().enumerate() {
-            if (spread && targets.is_empty()) || (full && !deferred[i]) {
+            if (spread && targets.endpoints.is_empty()) || (full && !deferred[i]) {
                 continue;
             }
             let prepared = match input.take() {
@@ -219,7 +220,7 @@ fn transition(
     features: &[Feature],
     frame: &Frame,
     input: Prepared,
-    targets: &guide::Targets,
+    targets: &guide::Guides,
     spread: bool,
     mut provisional: Option<&mut bool>,
 ) -> Result<TangentReview> {
@@ -230,8 +231,8 @@ fn transition(
         sources,
         ..
     } = input;
-    let changes = contact::project(&mut loops, frame, targets, spread)?;
-    let declarations = guide::witnesses(&loops, targets)?;
+    let changes = contact::project(features, &mut loops, frame, &targets.endpoints, spread)?;
+    let mut declarations = guide::witnesses(&loops, &targets.endpoints)?;
     for item in features.iter().flat_map(|f| &f.joints) {
         item.check(&loops)?;
     }
@@ -241,19 +242,61 @@ fn transition(
             return Err("tip placement changed the loop orientation".into());
         }
     }
-    let mut placed = vec![];
-    let (mut regions, shared) = boundary(features, &loops, &ids, true, Some((None, &mut placed)))?;
-    if !placed.is_empty() {
-        return Err("tip review requires exact remaining intersections".into());
-    }
-    let mut edits = station::identify(&mut regions)?;
-    if edits.is_empty() && changes.is_empty() {
-        return Err("no closing angle on a shared wall".into());
-    }
-    let mut columns = vec![];
-    for (band, edges) in regions {
-        columns.extend(cells(&skeleton, band, edges)?);
-    }
+    let rebuild = |mut regions: Vec<meeting::Region>,
+                   shared: BTreeSet<String>,
+                   sources: Sources,
+                   joint: Option<&meeting::Joint>| {
+        let mut edits = station::identify(&mut regions)?;
+        if edits.is_empty() && changes.is_empty() {
+            return Err("no closing angle on a shared wall".into());
+        }
+        let mut columns = vec![];
+        for (band, edges) in regions {
+            columns.extend(cells(&skeleton, band, edges)?);
+        }
+        let (body, singular) = restore_columns(
+            columns,
+            shared,
+            sources,
+            frame,
+            &mut edits,
+            provisional.as_deref_mut(),
+        )?;
+        if let Some(joint) = joint {
+            joint.check(frame, &body, &singular)?;
+        }
+        let witnesses = joint
+            .map(|j| j.witnesses(&targets.interior))
+            .unwrap_or_default();
+        Ok((body, singular, witnesses))
+    };
+    let (body, singular, witnesses) = meeting::assemble(
+        features,
+        &skeleton,
+        &loops,
+        &ids,
+        sources,
+        targets.endpoints.is_empty() && changes.is_empty(),
+        rebuild,
+    )?;
+    declarations.extend(witnesses);
+    Ok(TangentReview {
+        body,
+        changes,
+        declarations,
+        isolated: singular.vertices,
+        rails: singular.rails,
+    })
+}
+
+fn restore_columns(
+    columns: Vec<Column>,
+    shared: BTreeSet<String>,
+    sources: Sources,
+    frame: &Frame,
+    edits: &mut station::Edits,
+    mut provisional: Option<&mut bool>,
+) -> Result<(WideNurbsBody, ContactSpans)> {
     let keys = edits.keys().cloned().collect::<BTreeSet<_>>();
     let tracked = edits
         .iter()
@@ -272,18 +315,18 @@ fn transition(
                 .any(|key| domains.get(key).is_some_and(|v| v.contains(&i)));
             scaffold(i, sketch, carrier, provisional.as_deref_mut())
         },
-        |walls| station::locate(&mut edits, walls, frame),
+        |walls| station::locate(edits, walls, frame),
     )?;
     restore_world(&mut body, frame)?;
     body.validate_structure()?;
     body.validate_interface_orientation()?;
-    restore::apply(&mut body, &edits)?;
+    restore::apply(&mut body, edits)?;
     body.validate_structure()?;
     body.validate_interface_orientation()?;
     let singular = match certify_contact_spans(&body) {
         Ok(v) => v,
         Err(first) => {
-            if !curvature::balance(&mut body, &edits)? {
+            if !curvature::balance(&mut body, edits)? {
                 return Err(format!("transition determinant: {first}"));
             }
             body.validate_structure()?;
@@ -293,13 +336,7 @@ fn transition(
             })?
         }
     };
-    Ok(TangentReview {
-        body,
-        changes,
-        declarations,
-        isolated: singular.vertices,
-        rails: singular.rails,
-    })
+    Ok((body, singular))
 }
 
 // Only a column incident to a verified closing wall can use a strict

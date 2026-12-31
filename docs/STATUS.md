@@ -1,5 +1,14 @@
 # Project status
 
+**31 December 2026 · Capability · Interior sketch contact at a height step.**
+A [covered boundary](capabilities/solidcraft-column-timeline.md#interior-tangent-on-a-covered-boundary)
+can keep both tangent circuits at one shared station. The disk must
+fill the whole adjacent height and continue beyond it. An explicit
+guide identifies the exact foot inside the segment. Two verified
+vertices at each exposed end carry the map singularity. Blind and
+through holes without this covering neighbour remain refused.
+No owner decision is pending.
+
 **31 December 2026 · Capability · Cost of sketch-guided placement.**
 A [temporary wall](capabilities/solidcraft-column-timeline.md#temporary-walls-and-restored-spans)
 can retain the first strictly certified carrier if only its temporary

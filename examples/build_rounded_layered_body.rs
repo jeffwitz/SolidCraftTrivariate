@@ -19,8 +19,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let body_json = built.body.to_json().to_string();
     fs::write(format!("{output_prefix}.body.json"), body_json)?;
     println!(
-        "BODY_ASSEMBLED cells={} interfaces={} boundary_regions={} section_blocks={} loops={} holes={}",
-        built.active_cells,
+        "BODY_ASSEMBLED parents={} interfaces={} boundary_regions={} section_blocks={} loops={} holes={}",
+        built.parent_runs,
         built.body.interfaces.len(),
         built.body.boundary_regions.len(),
         built.section.block_count,

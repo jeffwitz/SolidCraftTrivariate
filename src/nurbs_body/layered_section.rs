@@ -31,12 +31,12 @@ pub struct LayeredSectionInput {
     pub material: Vec<Vec<bool>>,
 }
 
-/// Result of lifting every occupied block-height pair to one NURBS parent.
+/// Result of lifting each maximal occupied block-height run to one NURBS parent.
 #[derive(Debug)]
 pub struct LayeredSectionBody {
     pub body: NurbsBody,
     pub section: RoundedPlanarSectionCertificate,
-    pub active_cells: usize,
+    pub parent_runs: usize,
 }
 
 impl LayeredSectionInput {
@@ -119,7 +119,8 @@ fn parse_scalar(value: &Json) -> Result<Q> {
 #[derive(Clone, Copy)]
 struct CellOrigin {
     block: usize,
-    interval: usize,
+    interval_start: usize,
+    interval_end_exclusive: usize,
 }
 
 /// Build an exact extrusion complex from already rounded rational section
@@ -131,18 +132,22 @@ pub fn build(input: &LayeredSectionInput) -> Result<LayeredSectionBody> {
     let mut parents = Vec::new();
     let mut origins = BTreeMap::new();
     for (block_index, block) in input.blocks.iter().enumerate() {
-        for interval in 0..input.heights.len() - 1 {
-            if !input.material[block_index][interval] {
-                continue;
-            }
-            let id = format!("section-cell-{block_index}-{interval}");
-            let parent = lift_block(block, &input.heights[interval..=interval + 1], id.clone())?;
+        for (interval_start, interval_end_exclusive) in occupied_runs(&input.material[block_index])
+        {
+            let id =
+                format!("section-cell-{block_index}-{interval_start}-{interval_end_exclusive}");
+            let parent = lift_block(
+                block,
+                &input.heights[interval_start..=interval_end_exclusive],
+                id.clone(),
+            )?;
             if origins
                 .insert(
                     id,
                     CellOrigin {
                         block: block_index,
-                        interval,
+                        interval_start,
+                        interval_end_exclusive,
                     },
                 )
                 .is_some()
@@ -163,18 +168,24 @@ pub fn build(input: &LayeredSectionInput) -> Result<LayeredSectionBody> {
         .flatten()
         .collect::<Vec<_>>();
     let interfaces = assembly::incidence(&parents, &faces)?;
-    let mut covered = BTreeSet::new();
+    let mut covered: Vec<&crate::nurbs_interface::BoundaryRegion> = Vec::new();
     for interface in &interfaces {
         for region in [&interface.first, &interface.second] {
-            if !whole_face(region) || !covered.insert(face_key(region)) {
+            if !faces.iter().any(|face| same_region(&face.region, region))
+                || covered.iter().any(|seen| same_region(seen, region))
+            {
                 return Err("layered section produced a partial or repeated interface");
             }
+            covered.push(region);
         }
     }
     certify_face_connected(&parents, &interfaces)?;
     let mut boundary_regions = Vec::new();
     for face in &faces {
-        if covered.contains(&face_key(&face.region)) {
+        if covered
+            .iter()
+            .any(|region| same_region(region, &face.region))
+        {
             continue;
         }
         let origin = origins
@@ -187,8 +198,12 @@ pub fn build(input: &LayeredSectionInput) -> Result<LayeredSectionBody> {
                 ("kind", Json::String("rounded_planar_layer_cell".into())),
                 ("block_index", Json::Number(origin.block.to_string())),
                 (
-                    "height_interval_index",
-                    Json::Number(origin.interval.to_string()),
+                    "height_interval_start",
+                    Json::Number(origin.interval_start.to_string()),
+                ),
+                (
+                    "height_interval_end_exclusive",
+                    Json::Number(origin.interval_end_exclusive.to_string()),
                 ),
             ]),
             metadata: object([
@@ -206,7 +221,7 @@ pub fn build(input: &LayeredSectionInput) -> Result<LayeredSectionBody> {
     body.validate_interface_orientation()?;
     body.validate_structure()?;
     Ok(LayeredSectionBody {
-        active_cells: body.parents.len(),
+        parent_runs: body.parents.len(),
         body,
         section,
     })
@@ -269,17 +284,36 @@ fn validate_layers(input: &LayeredSectionInput) -> Result<()> {
     Ok(())
 }
 
+fn occupied_runs(row: &[bool]) -> Vec<(usize, usize)> {
+    let mut runs = Vec::new();
+    let mut start = None;
+    for (interval, occupied) in row.iter().copied().enumerate() {
+        match (start, occupied) {
+            (None, true) => start = Some(interval),
+            (Some(first), false) => {
+                runs.push((first, interval));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    if let Some(first) = start {
+        runs.push((first, row.len()));
+    }
+    runs
+}
+
 fn lift_block(block: &RoundedPlanarBlock, z: &[Q], id: String) -> Result<NurbsVolume> {
     let [degree_u, degree_v] = block.degrees;
     let expected = degree_u
         .checked_add(1)
         .and_then(|u| degree_v.checked_add(1).and_then(|v| u.checked_mul(v)))
         .ok_or("section control count overflow")?;
-    if z.len() != 2 || block.controls.len() != expected {
-        return Err("invalid planar block or height interval");
+    if z.len() < 2 || block.controls.len() != expected {
+        return Err("invalid planar block or occupied height run");
     }
     let capacity = expected
-        .checked_mul(2)
+        .checked_mul(z.len())
         .ok_or("lifted cell control count overflow")?;
     let mut controls = Vec::with_capacity(capacity);
     for i in 0..=degree_u {
@@ -291,27 +325,43 @@ fn lift_block(block: &RoundedPlanarBlock, z: &[Q], id: String) -> Result<NurbsVo
         }
     }
     let degrees = [degree_u, degree_v, 1];
-    let knots = degrees.map(|degree| {
+    let planar_knots = |degree: usize| {
         [
             vec![Ratio::zero(); degree + 1],
             vec![Ratio::one(); degree + 1],
         ]
         .concat()
-    });
+    };
+    let mut axial_knots = Vec::with_capacity(z.len() + 2);
+    let first = crate::exact::store_ratio(&z[0])
+        .map_err(|_| "height run exceeds the exact NURBS knot storage contract")?;
+    let last = crate::exact::store_ratio(z.last().unwrap())
+        .map_err(|_| "height run exceeds the exact NURBS knot storage contract")?;
+    axial_knots.extend([first.clone(), first]);
+    for height in &z[1..z.len() - 1] {
+        axial_knots.push(
+            crate::exact::store_ratio(height)
+                .map_err(|_| "height run exceeds the exact NURBS knot storage contract")?,
+        );
+    }
+    axial_knots.extend([last.clone(), last]);
+    let knots = [planar_knots(degree_u), planar_knots(degree_v), axial_knots];
     NurbsVolume::from_exact(
         id,
         degrees,
         knots,
-        [degree_u + 1, degree_v + 1, 2],
+        [degree_u + 1, degree_v + 1, z.len()],
         &controls,
     )
     .map_err(|_| "lifted cell exceeds the current exact NURBS storage contract")
 }
 
-fn whole_face(region: &crate::nurbs_interface::BoundaryRegion) -> bool {
-    region.domain == [[Ratio::zero(), Ratio::one()]; 2]
-}
-
-fn face_key(region: &crate::nurbs_interface::BoundaryRegion) -> (String, usize, bool) {
-    (region.parent_id.clone(), region.axis, region.upper)
+fn same_region(
+    first: &crate::nurbs_interface::BoundaryRegion,
+    second: &crate::nurbs_interface::BoundaryRegion,
+) -> bool {
+    first.parent_id == second.parent_id
+        && first.axis == second.axis
+        && first.upper == second.upper
+        && first.domain == second.domain
 }

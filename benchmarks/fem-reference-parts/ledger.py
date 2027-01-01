@@ -28,6 +28,8 @@ def case_files(names):
 
 
 def levels(case):
+    if case.get("tet_uniform_only", False):
+        return [(False, float(z)) for z in case["tet"]]
     return [
         (g, round(z * (1.8 if g else 1), 4)) for g in (False, True) for z in case["tet"]
     ]

@@ -1,0 +1,61 @@
+{
+  "name": "rod_tangent",
+  "young": 210000.0,
+  "poisson": 0.3,
+  "source_history": "tests/fixtures/rounded_planar_layered_body/histories/rod_tangent.json",
+  "source_history_sha256": "7882a0c3fdc414729823cef92bb98a7df68ec2060c0ea103e3ee2a4b370768a3",
+  "step_path": "benchmarks/fem-reference-parts/rounded-planar/rod_tangent/rod_tangent.named.step",
+  "step_sha256": "b74c400366bfe653b0ecd32062e0bf8751623ddfb42b13c2cdf66e0d010f447e",
+  "host_volume_mm3": 1850842.4149,
+  "sets": {
+    "FIXED": [
+      "F8:side:l1"
+    ],
+    "LOAD": [
+      "F10:side:l1"
+    ]
+  },
+  "source_selections": {
+    "FIXED": "F8:side",
+    "LOAD": "F10:side"
+  },
+  "steps": [
+    {
+      "name": "LOAD",
+      "supports": [
+        {
+          "set": "FIXED",
+          "values": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "loads": [
+        {
+          "set": "LOAD",
+          "force": [
+            1000,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "points": [
+    [
+      236,
+      0,
+      47
+    ]
+  ],
+  "probe_set": "LOAD",
+  "tet": [
+    26.748641042306563,
+    17.021862481467814,
+    11.014146311537997
+  ],
+  "tet_uniform_only": true
+}

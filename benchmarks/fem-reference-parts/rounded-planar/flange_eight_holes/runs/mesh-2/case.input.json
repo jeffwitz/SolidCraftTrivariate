@@ -1,0 +1,68 @@
+{
+  "name": "flange_eight_holes",
+  "young": 210000.0,
+  "poisson": 0.3,
+  "source_history": "tests/fixtures/rounded_planar_layered_body/histories/flange_eight_holes.json",
+  "source_history_sha256": "b8be5bdb90badd74543296bbe2cf319bb81b6c48ba051fb29a4ef11665caaf3f",
+  "step_path": "benchmarks/fem-reference-parts/rounded-planar/flange_eight_holes/flange_eight_holes.protocol.step",
+  "step_sha256": "3fee95419058b6afe9f5e1217cd8b1681be7c3a8c222b9359c2840ad47ec4136",
+  "host_volume_mm3": 241117.23616301664,
+  "sets": {
+    "FIXED": [
+      "F6:side:l1",
+      "F6:side:l2",
+      "F6:side:l3",
+      "F6:side:l4",
+      "F6:side:l5",
+      "F6:side:l6",
+      "F6:side:l7",
+      "F6:side:l8"
+    ],
+    "LOAD": [
+      "F10:start"
+    ]
+  },
+  "source_selections": {
+    "FIXED": "F6:side",
+    "LOAD": "F10:bottom"
+  },
+  "steps": [
+    {
+      "name": "LOAD",
+      "supports": [
+        {
+          "set": "FIXED",
+          "values": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "loads": [
+        {
+          "set": "LOAD",
+          "force": [
+            0,
+            0,
+            -1000
+          ]
+        }
+      ]
+    }
+  ],
+  "points": [
+    [
+      15,
+      0,
+      20
+    ]
+  ],
+  "probe_set": "LOAD",
+  "tet": [
+    12.453997004486355,
+    7.925270821036772,
+    5.1281164136120285
+  ],
+  "tet_uniform_only": true
+}

@@ -1,0 +1,33 @@
+import json
+from code_aster.Commands import *
+from code_aster import CA
+CA.init()
+case = json.load(open('/home/jeff/Code/SolidCraftTrivariate/build/worktrees/rounded-planar-fem-replay/benchmarks/fem-reference-parts/rounded-planar/lever_tangent_top/case.json')); area = json.load(open('/tmp/round-planar-code-aster-work/tet-724hsm7j/area.json'))
+MA = LIRE_MAILLAGE(FORMAT='ASTER', UNITE=20)
+MA = MODI_MAILLAGE(reuse=MA, MAILLAGE=MA, ORIE_PEAU=_F(GROUP_MA_PEAU=tuple(case['sets'])))
+MO = AFFE_MODELE(MAILLAGE=MA, AFFE=_F(GROUP_MA=('PART',) + tuple(case['sets']), PHENOMENE='MECANIQUE', MODELISATION='3D'))
+ST = DEFI_MATERIAU(ELAS=_F(E=case['young'], NU=case['poisson']))
+CM = AFFE_MATERIAU(MAILLAGE=MA, AFFE=_F(TOUT='OUI', MATER=ST))
+out = []
+for step in case['steps']:
+    fix = [_F(GROUP_MA=s['set'], **{k: float(v) for k, v in zip(('DX', 'DY', 'DZ'), s['values']) if v is not None}) for s in step['supports']]
+    args = dict(MODELE=MO, DDL_IMPO=fix)
+    p = [_F(GROUP_MA=l['set'], PRES=l['pressure']) for l in step['loads'] if 'pressure' in l]
+    f = [_F(GROUP_MA=l['set'], FX=l['force'][0]/area[l['set']], FY=l['force'][1]/area[l['set']], FZ=l['force'][2]/area[l['set']]) for l in step['loads'] if 'force' in l]
+    if p: args['PRES_REP'] = p
+    if f: args['FORCE_FACE'] = f
+    CH = AFFE_CHAR_MECA(**args)
+    RE = MECA_STATIQUE(MODELE=MO, CHAM_MATER=CM, EXCIT=_F(CHARGE=CH), SOLVEUR=_F(METHODE='MUMPS', GESTION_MEMOIRE='AUTO'))
+    RE = CALC_CHAMP(reuse=RE, RESULTAT=RE, CONTRAINTE=('SIEF_ELGA', 'SIGM_NOEU'), CRITERES='SIEQ_NOEU')
+    EN = POST_ELEM(RESULTAT=RE, ENER_POT=_F(TOUT='OUI'))
+    pts = []
+    for i in range(len(case['points'])):
+        row = {'at':case['points'][i]}
+        for name, cham, cmp in (('displacement', 'DEPL', ('DX', 'DY', 'DZ')), ('stress', 'SIGM_NOEU', ('SIXX', 'SIYY', 'SIZZ', 'SIXY', 'SIXZ', 'SIYZ'))):
+            T = POST_RELEVE_T(ACTION=_F(OPERATION='EXTRACTION', INTITULE='P', RESULTAT=RE, NOM_CHAM=cham, GROUP_NO='P%d' % i, NOM_CMP=cmp)).EXTR_TABLE().values()
+            row[name] = [T[c][0] for c in cmp]
+        pts.append(row)
+    U = RE.getField('DEPL', 1).toSimpleFieldOnNodes().getValues()[0]
+    out.append(dict(step=step['name'], energy=EN.EXTR_TABLE().values()['TOTALE'][0], umax=float((U[:, :3]**2).sum(axis=1).max()**.5), points=pts))
+json.dump(out, open('/tmp/round-planar-code-aster-work/tet-724hsm7j/out.json', 'w'))
+CA.close()

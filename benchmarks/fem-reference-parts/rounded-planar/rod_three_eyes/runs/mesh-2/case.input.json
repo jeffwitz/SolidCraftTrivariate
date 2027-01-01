@@ -1,0 +1,61 @@
+{
+  "name": "rod_three_eyes",
+  "young": 210000.0,
+  "poisson": 0.3,
+  "source_history": "tests/fixtures/rounded_planar_layered_body/histories/rod_three_eyes.json",
+  "source_history_sha256": "778b7a8b5450cc030130cfc6b1b9b29110ac841cbafbec017d754ae9c03890f8",
+  "step_path": "benchmarks/fem-reference-parts/rounded-planar/rod_three_eyes/rod_three_eyes.protocol.step",
+  "step_sha256": "11d3c4ac1b795401a02383c95cf68a9b0f3caa84f0cde7f9d76b8dd8f4f91ed7",
+  "host_volume_mm3": 2209298.38692691,
+  "sets": {
+    "FIXED": [
+      "F8:side"
+    ],
+    "LOAD": [
+      "F10:side"
+    ]
+  },
+  "source_selections": {
+    "FIXED": "F8:side",
+    "LOAD": "F10:side"
+  },
+  "steps": [
+    {
+      "name": "LOAD",
+      "supports": [
+        {
+          "set": "FIXED",
+          "values": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "loads": [
+        {
+          "set": "LOAD",
+          "force": [
+            972.117888171622,
+            -234.49266832194456,
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "points": [
+    [
+      360.25812198708917,
+      -86.900868029795,
+      47
+    ]
+  ],
+  "probe_set": "LOAD",
+  "tet": [
+    35.96646399257883,
+    22.88774981345926,
+    14.809720467532461
+  ],
+  "tet_uniform_only": true
+}

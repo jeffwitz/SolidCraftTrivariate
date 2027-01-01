@@ -1,0 +1,23 @@
+{
+  "name": "rod_tangent",
+  "young": 210000.0,
+  "poisson": 0.3,
+  "sets": {
+    "FIXED": ["F8:side:l1"],
+    "LOAD": ["F10:side:l1"]
+  },
+  "source_selections": {
+    "FIXED": "F8:side",
+    "LOAD": "F10:side"
+  },
+  "steps": [
+    {
+      "name": "LOAD",
+      "supports": [{"set": "FIXED", "values": [0, 0, 0]}],
+      "loads": [{"set": "LOAD", "force": [1000, 0, 0]}]
+    }
+  ],
+  "points": [[236, 0, 47]],
+  "tet": [26.748641042306563, 17.021862481467814, 11.014146311537997],
+  "tet_uniform_only": true
+}

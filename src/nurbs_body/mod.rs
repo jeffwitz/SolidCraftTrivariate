@@ -7,6 +7,7 @@ pub(crate) mod assembly;
 pub(crate) mod axial_columns;
 pub mod codec;
 pub(crate) mod geometry;
+pub mod layered_section;
 mod lineage;
 pub mod map_class;
 mod planar_links;

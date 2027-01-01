@@ -7,6 +7,7 @@
 //! parent at that parameter. This lets callers share one canonical
 //! homogeneous point between neighbouring spans.
 
+use num_bigint::BigInt;
 use num_rational::BigRational;
 use num_traits::{One, Zero};
 
@@ -121,6 +122,30 @@ pub fn evaluate_tensor<const N: usize>(
         derivatives[axis] = tensor_value(d, &net, parameter);
     }
     Ok((value, derivatives))
+}
+
+/// Integer homogeneous value of a tensor net at `parameter / denominator`, up
+/// to one common positive factor. The same triangle as the rational value.
+pub(crate) fn integer_tensor_value<const N: usize>(
+    degrees: [usize; 3],
+    controls: &[[BigInt; N]],
+    parameter: [u32; 3],
+    denominator: u32,
+) -> [BigInt; N] {
+    let mut values = controls.to_vec();
+    for axis in (0..3).rev() {
+        let t = parameter[axis];
+        values = values
+            .chunks_exact(degrees[axis] + 1)
+            .map(|line| {
+                let (left, _) = split_by(line, |a, b| {
+                    std::array::from_fn(|i| &a[i] * (denominator - t) + &b[i] * t)
+                });
+                left[left.len() - 1].clone()
+            })
+            .collect();
+    }
+    values.swap_remove(0)
 }
 
 pub(crate) fn tensor_value<const N: usize>(

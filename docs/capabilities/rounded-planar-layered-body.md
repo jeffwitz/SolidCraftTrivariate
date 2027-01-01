@@ -64,11 +64,8 @@ the six public rounded-section fixtures and compare each resulting body volume
 to the independent SolidCore values in the fixture README. Keep this as an
 engineering regression; it is not a scientific convergence claim.
 
-## Open continuation
+## Continuation
 
-The next capability must bind the generated body boundary regions and every
-material cell to SolidCraft history. It must prove both directions of curve
-coverage and cell occupancy, enforce the relative `APPROX` budget, and refuse
-wrong histories, omitted holes, displaced holes and missing interior cells.
-Until that exists, the current result is an assembled native body from a
-supplied section, not a reconstruction certificate for the design.
+This constructor still says nothing of a history. Use
+[`build_from_history`](section-history-certificate.md) for a body that must
+match one.

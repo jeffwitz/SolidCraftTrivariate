@@ -1,5 +1,11 @@
 # Layered body source-history correspondence
 
+**Closed on 1 January 2027** by the
+[section/history certificate](../capabilities/section-history-certificate.md).
+It compares the section with the history itself. The sampled 0.0996 mm gap on
+`lever_tangent_top` does not come from the blocks: that section is certified.
+The STEP export stays unqualified.
+
 **Stopped at the section-to-body boundary on 1 January 2027.** The library can
 assemble and certify a body from a rounded planar block complex and ordered
 material intervals. It cannot yet prove those inputs are the shape described

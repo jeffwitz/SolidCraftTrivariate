@@ -20,7 +20,10 @@ Axes may not be oblique in this version.
 physical heights and the occupancy matrix. It reuses the whole-section proof
 and merges consecutive occupied intervals within each planar block. The
 resulting degree-one height spline retains every input height break as an
-internal knot, so the geometry and all material transitions remain exact.
+internal knot, so the geometry and all material transitions remain exact. The
+axial knots are the exact affine normalization of each run's physical heights
+to `[0, 1]`; the control points retain the physical z coordinates. This changes
+the parameter scale, not the represented body.
 Different blocks may have runs with different height ranges. Incidence is
 derived from the extracted span faces: each shared patch must match exactly,
 and unmatched span patches remain explicit boundary regions. The occupied-run
@@ -58,11 +61,14 @@ is still open and must not be reported as passed.
 No geometric tolerance or repair is used. Section coordinates and heights are
 exact rationals. Each occupied run has positive height and inherits the
 section block's strict planar Jacobian proof, giving a strict positive
-trivariate Jacobian on every closed span. The assembled body proves exact
-trace agreement on each shared span patch and structural side coverage. No
+trivariate Jacobian on every closed span. Every parent uses `[0, 1]` parameter
+domains; its physical z coordinates remain exact in the controls and are
+affine in the normalized axial knots. The assembled body proves exact trace
+agreement on each shared span patch and structural side coverage. No
 source-history correspondence, host B-rep agreement or solver admission is
-implied. The current standalone column solver rejects physical axial knot
-domains before analysis; see
+implied. The current standalone column solver rejects exact partial-height
+interface traces that do not cover the full common interval of their parent
+pair; see
 [`parent-run analysis admission`](../blockers/2027-01-01-parent-run-analysis-admission.md).
 
 ## Qualification

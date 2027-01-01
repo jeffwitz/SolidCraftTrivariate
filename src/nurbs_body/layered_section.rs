@@ -332,19 +332,25 @@ fn lift_block(block: &RoundedPlanarBlock, z: &[Q], id: String) -> Result<NurbsVo
         ]
         .concat()
     };
+    let first = z.first().ok_or("empty occupied height run")?;
+    let last = z.last().ok_or("empty occupied height run")?;
+    let physical_height = last - first;
+    if physical_height <= Q::from_integer(BigInt::from(0)) {
+        return Err("occupied height run must have positive physical height");
+    }
+    // Keep the physical z values in the controls, but use a unit parameter
+    // interval. This is an exact affine reparameterization of the same volume
+    // and lets analysis adapters rely on a stable [0, 1] parametric domain.
     let mut axial_knots = Vec::with_capacity(z.len() + 2);
-    let first = crate::exact::store_ratio(&z[0])
-        .map_err(|_| "height run exceeds the exact NURBS knot storage contract")?;
-    let last = crate::exact::store_ratio(z.last().unwrap())
-        .map_err(|_| "height run exceeds the exact NURBS knot storage contract")?;
-    axial_knots.extend([first.clone(), first]);
+    axial_knots.extend([Ratio::zero(); 2]);
     for height in &z[1..z.len() - 1] {
+        let parameter = (height - first) / &physical_height;
         axial_knots.push(
-            crate::exact::store_ratio(height)
+            crate::exact::store_ratio(&parameter)
                 .map_err(|_| "height run exceeds the exact NURBS knot storage contract")?,
         );
     }
-    axial_knots.extend([last.clone(), last]);
+    axial_knots.extend([Ratio::one(); 2]);
     let knots = [planar_knots(degree_u), planar_knots(degree_v), axial_knots];
     NurbsVolume::from_exact(
         id,

@@ -91,6 +91,44 @@ fn six_public_layered_sections_lift_to_valid_native_bodies() {
 }
 
 #[test]
+fn lifted_parents_use_unit_axial_parameters_and_linear_physical_height() {
+    for name in [
+        "rod_tangent",
+        "flange_eight_holes",
+        "lever_tangent_top",
+        "tube_on_plate",
+        "rod_web_from_minus_10",
+        "rod_three_eyes",
+    ] {
+        let built = build(&input(name).unwrap()).unwrap();
+        for parent in &built.body.parents {
+            assert_eq!(parent.degrees[2], 1, "{name}: {}", parent.id);
+            assert_eq!(
+                parent.knots[2][parent.degrees[2]],
+                Ratio::new(0, 1).unwrap()
+            );
+            assert_eq!(parent.knots[2][parent.shape[2]], Ratio::new(1, 1).unwrap());
+            let rows = parent.controls.chunks_exact(parent.shape[2]);
+            for row in rows {
+                let low = Q::new(row[0][2].into(), row[0][3].into());
+                let high = Q::new(row[row.len() - 1][2].into(), row[row.len() - 1][3].into());
+                for (index, control) in row.iter().enumerate() {
+                    let knot = parent.knots[2][index + parent.degrees[2]];
+                    let parameter = Q::new(knot.numerator().into(), knot.denominator().into());
+                    let expected = &low + (&high - &low) * parameter;
+                    assert_eq!(
+                        Q::new(control[2].into(), control[3].into()),
+                        expected,
+                        "{name}: {} control {index}",
+                        parent.id
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn every_public_fixture_is_translation_rotation_and_scale_invariant() {
     let scales = [
         Q::new(1.into(), 1_000_000.into()),
@@ -221,8 +259,8 @@ fn separate_occupied_runs_share_only_their_exact_height_patches() {
         .map(|region| region.domain[1])
         .collect::<Vec<_>>();
     assert_eq!(interface_heights.len(), 2);
-    assert!(interface_heights.contains(&[Ratio::new(0, 1).unwrap(), Ratio::new(1, 1).unwrap()]));
-    assert!(interface_heights.contains(&[Ratio::new(2, 1).unwrap(), Ratio::new(3, 1).unwrap()]));
+    assert!(interface_heights.contains(&[Ratio::new(0, 1).unwrap(), Ratio::new(1, 3).unwrap()]));
+    assert!(interface_heights.contains(&[Ratio::new(2, 3).unwrap(), Ratio::new(1, 1).unwrap()]));
 
     let exposed_height = built
         .body
@@ -233,7 +271,7 @@ fn separate_occupied_runs_share_only_their_exact_height_patches() {
         .collect::<Vec<_>>();
     assert_eq!(
         exposed_height,
-        vec![[Ratio::new(1, 1).unwrap(), Ratio::new(2, 1).unwrap()]]
+        vec![[Ratio::new(1, 3).unwrap(), Ratio::new(2, 3).unwrap()]]
     );
 }
 

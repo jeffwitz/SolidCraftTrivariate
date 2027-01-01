@@ -75,6 +75,7 @@ pub mod movable_bore_audit;
 pub mod overlap_bore;
 pub mod overlap_bore_audit;
 pub mod planar;
+pub mod plane_history;
 pub mod pocket_depth;
 pub mod pocket_depth_audit;
 pub mod pocket_session;

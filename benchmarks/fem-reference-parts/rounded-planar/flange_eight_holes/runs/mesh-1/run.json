@@ -1,0 +1,43 @@
+{
+  "command": [
+    "bash",
+    "-ec",
+    ". \"$1\"; exec \"$2\" c.comm --memory=5500 --tpmax=1500",
+    "-",
+    "/home/jeff/Code/SolidCraftTrivariate/build/aster-pixi-home/envs/code-aster-18.2.1/share/aster/profile.sh",
+    "/home/jeff/Code/SolidCraftTrivariate/build/aster-pixi-home/envs/code-aster-18.2.1/bin/python3.11"
+  ],
+  "code_aster_version": "18.2.1",
+  "version_report": "WARNING: can not create user preferences file: [Errno 30] Read-only file system: '/home/jeff/.config/aster'\ncode_aster 18.2.1 (n/a)",
+  "gmsh_version": "4.15.2",
+  "profile": "/home/jeff/Code/SolidCraftTrivariate/build/aster-pixi-home/envs/code-aster-18.2.1/share/aster/profile.sh",
+  "python": "/home/jeff/Code/SolidCraftTrivariate/build/aster-pixi-home/envs/code-aster-18.2.1/bin/python3.11",
+  "case_sha256": "1cdda74041a32c47a963308a4f2cb4908078688ee268f9a82e8d3cb088f4ffc6",
+  "step_sha256": "3fee95419058b6afe9f5e1217cd8b1681be7c3a8c222b9359c2840ad47ec4136",
+  "surface_receipt_sha256": "1e8de83bc94000f89aff7f87b537bcbfe443c72d1e2e291ef83d1665ae34ec90",
+  "target_size_mm": 7.925270821036772,
+  "algorithm_3d": "Delaunay",
+  "element": "TETRA10",
+  "mesh_settings": {
+    "MeshSizeMin_mm": 0.6604392350863977,
+    "MeshSizeMax_mm": 7.925270821036772,
+    "MeshSizeFromCurvature": 16,
+    "ElementOrder": 2,
+    "HighOrderOptimize": 1
+  },
+  "threads": {
+    "MPI": 1,
+    "OpenMP": 1
+  },
+  "mesh_nodes": 37928,
+  "elements": 22579,
+  "displacement_dofs": 113784,
+  "volume_mm3": 241117.23616301644,
+  "group_area_mm2": {
+    "FIXED": 5026.548245743669,
+    "LOAD": 471.23889803846873
+  },
+  "elapsed_seconds": 23.865227650036104,
+  "solver_log_file": "solver.log.gz",
+  "solver_log_sha256": "4dcd04e32663b50e22adbfa97f29f07f87ae450f5bbf6b5074b7fbe4f2846119"
+}

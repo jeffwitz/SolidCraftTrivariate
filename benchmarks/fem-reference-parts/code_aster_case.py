@@ -3,9 +3,12 @@
 usage: python code_aster_case.py CASE.json PART.step WORKDIR --receipt surfaces.json (Python of an environment with code-aster and gmsh)
 """
 
+import gzip
+import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,7 +16,7 @@ import time
 from pathlib import Path
 import gmsh
 from ledger import guard, levels, TET, LIMIT, read, sha
-from step_check import agrees, signatures
+from step_check import agrees, parse_aster_version, signatures, surface_groups
 
 PROFILE = Path(sys.prefix) / "share/aster/profile.sh"
 COMM = """import json
@@ -107,21 +110,22 @@ def mesh(case, step, size, mail, graded, receipt):
     g.occ.synchronize()
     label = names(step)
     faces = g.getEntities(2)
+    group_specs, face_owner = surface_groups(case, label)
     if (
         len(g.getEntities(3)) != 1
         or len(faces) != len(label)
-        or set(case["sets"]) - set(label)
     ):
         raise ValueError(
             f"{len(faces)} surfaces, STEP labels {label}, groups {case['sets']}"
         )
-    owner = {t: label[i] for i, (_, t) in enumerate(faces)}
+    identity = {t: label[i] for i, (_, t) in enumerate(faces)}
+    owner = {t: face_owner.get(identity[t]) for t in identity}
     original = signatures(g)
     if sha(step) != receipt["sha256"] or len(original) != len(receipt["faces"]):
         raise ValueError("STEP changed since the OCCT transfer")
     for item in receipt["faces"]:
         t = item["tag"]
-        if item["name"] != owner[t] or not agrees(
+        if item["name"] != identity[t] or item.get("group") != owner[t] or not agrees(
             item["signature"], original[t], receipt["span"]
         ):
             raise ValueError(f"unverified named surface {t}")
@@ -139,6 +143,7 @@ def mesh(case, step, size, mail, graded, receipt):
     gmsh.option.setNumber("Mesh.MeshSizeMax", size)
     gmsh.option.setNumber("Mesh.MeshSizeMin", size / 12)
     gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", 16)
+    gmsh.option.setNumber("Mesh.Algorithm3D", 1)
     gmsh.option.setNumber("Mesh.ElementOrder", 2)
     gmsh.option.setNumber("Mesh.HighOrderOptimize", 1)
     if graded:
@@ -157,7 +162,7 @@ def mesh(case, step, size, mail, graded, receipt):
     g.mesh.generate(3)
     n, x, _ = g.mesh.getNodes()
     x = x.reshape(-1, 3)
-    area = {s: 0.0 for s in case["sets"]}
+    area = {s: 0.0 for s in group_specs}
     with open(mail, "w") as f:
         used = set()
         T = g.mesh.getElementsByType(11)[1].reshape(-1, 10)
@@ -180,22 +185,22 @@ def mesh(case, step, size, mail, graded, receipt):
                 + "\n"
             )
         f.write("FINSF\nTRIA6\n")
-        groups = {}
+        element_groups = {}
         k = 0
-        for s in case["sets"]:
-            for t, label_value in owner.items():
-                if label_value != s:
+        for s in group_specs:
+            for t, group_value in owner.items():
+                if group_value != s:
                     continue
                 area[s] += g.occ.getMass(2, t)
                 for e in g.mesh.getElementsByType(9, t)[1].reshape(-1, 6):
                     f.write(f"S{k} " + " ".join(f"N{a}" for a in e) + "\n")
-                    groups.setdefault(s, []).append(f"S{k}")
+                    element_groups.setdefault(s, []).append(f"S{k}")
                     k += 1
         f.write("FINSF\n")
-        if set(groups) != set(case["sets"]) or not all(a > 0 for a in area.values()):
+        if set(element_groups) != set(area) or not all(a > 0 for a in area.values()):
             raise ValueError("lost a named boundary")
-        groups["PART"] = [f"V{i}" for i in range(len(T))]
-        for s, labels in groups.items():
+        element_groups["PART"] = [f"V{i}" for i in range(len(T))]
+        for s, labels in element_groups.items():
             f.write(f"GROUP_MA\n{s}\n")
             f.writelines(
                 " ".join(labels[i : i + 7]) + "\n" for i in range(0, len(labels), 7)
@@ -209,11 +214,27 @@ def mesh(case, step, size, mail, graded, receipt):
         f.write("FIN\n")
     vol = sum(g.occ.getMass(3, t) for _, t in g.getEntities(3))
     gmsh.finalize()
-    return len(used) * 3, vol, area
+    return len(used) * 3, vol, area, len(used), len(T)
 
 
-def solve_grid(source, case, step, tmp, graded, size, receipt):
-    dof, vol, area = mesh(case, str(step), size, tmp / "fort.20", graded, receipt)
+def solve_grid(
+    source,
+    case,
+    step,
+    tmp,
+    graded,
+    size,
+    receipt,
+    profile,
+    aster_python,
+    aster_version,
+    version_report,
+    receipt_sha256,
+    archive,
+):
+    dof, vol, area, nodes, elements = mesh(
+        case, str(step), size, tmp / "fort.20", graded, receipt
+    )
     shared = dict(
         case=case["name"],
         method=TET,
@@ -222,6 +243,8 @@ def solve_grid(source, case, step, tmp, graded, size, receipt):
         unknowns=dof,
         volume=vol,
         area=area,
+        mesh_nodes=nodes,
+        tetra10_elements=elements,
     )
     if dof > LIMIT:
         return [dict(**shared, step=s["name"], skipped="memory") for s in case["steps"]]
@@ -240,16 +263,19 @@ def solve_grid(source, case, step, tmp, graded, size, receipt):
     )
     env.pop("ASTER_PROFILE_LOADED", None)
     env.pop("RUNASTER_ROOT", None)
+    env.pop("PYTHONPATH", None)
+    env.pop("LD_LIBRARY_PATH", None)
+    command = [
+        "bash",
+        "-ec",
+        '. "$1"; exec "$2" c.comm --memory=5500 --tpmax=1500',
+        "-",
+        str(profile),
+        str(aster_python),
+    ]
     with (tmp / "solver.log").open("w") as log:
         proc = subprocess.run(
-            [
-                "bash",
-                "-ec",
-                '. "$1"; exec "$2" c.comm --memory=5500 --tpmax=1500',
-                "-",
-                str(PROFILE),
-                sys.executable,
-            ],
+            command,
             cwd=tmp,
             env=env,
             stdout=log,
@@ -257,11 +283,60 @@ def solve_grid(source, case, step, tmp, graded, size, receipt):
             timeout=2400,
         )
     duration = time.monotonic() - start
+    archived = None
+    if archive is not None:
+        archive.mkdir(parents=True, exist_ok=False)
+        log_bytes = (tmp / "solver.log").read_bytes()
+        (archive / "solver.log.gz").write_bytes(
+            gzip.compress(log_bytes, compresslevel=9, mtime=0)
+        )
+        for name in ("c.comm", "area.json", "out.json"):
+            file = tmp / name
+            if file.is_file():
+                shutil.copyfile(file, archive / name)
+        (archive / "run.json").write_text(
+            json.dumps(
+                dict(
+                    command=command,
+                    code_aster_version=aster_version,
+                    version_report=version_report,
+                    solver_log_file="solver.log.gz",
+                    solver_log_sha256=hashlib.sha256(log_bytes).hexdigest(),
+                    gmsh_version=gmsh.__version__,
+                    profile=str(profile),
+                    python=str(aster_python),
+                    case_sha256=sha(source),
+                    step_sha256=sha(step),
+                    surface_receipt_sha256=receipt_sha256,
+                    target_size_mm=size,
+                    algorithm_3d="Delaunay",
+                    element="TETRA10",
+                    mesh_settings={
+                        "MeshSizeMin_mm": size / 12,
+                        "MeshSizeMax_mm": size,
+                        "MeshSizeFromCurvature": 16,
+                        "ElementOrder": 2,
+                        "HighOrderOptimize": 1,
+                    },
+                    threads={"MPI": 1, "OpenMP": 1},
+                    mesh_nodes=nodes,
+                    elements=elements,
+                    displacement_dofs=dof,
+                    volume_mm3=vol,
+                    group_area_mm2=area,
+                    elapsed_seconds=duration,
+                ),
+                indent=2,
+            )
+            + "\n"
+        )
+        archived = archive
     if proc.returncode or not output.is_file():
         with (tmp / "solver.log").open("rb") as log:
             log.seek(max(0, (tmp / "solver.log").stat().st_size - 4000))
             raise RuntimeError(
-                f"Code_Aster exited {proc.returncode}: {log.read().decode(errors='replace')}"
+                f"Code_Aster exited {proc.returncode} (archive {archived}): "
+                f"{log.read().decode(errors='replace')}"
             )
     return [
         dict(**shared, seconds=duration, **row)
@@ -279,11 +354,34 @@ def main():
     parser.add_argument("--reserve-gib", type=float, default=100)
     parser.add_argument("--level", type=int)
     parser.add_argument("--receipt", type=Path, required=True)
+    parser.add_argument("--aster-profile", type=Path, default=PROFILE)
+    parser.add_argument("--aster-python", type=Path, default=Path(sys.executable))
+    parser.add_argument(
+        "--aster-runner", type=Path, default=Path(shutil.which("run_aster") or "")
+    )
+    parser.add_argument("--archive", type=Path)
     args = parser.parse_args()
-    if not PROFILE.is_file():
-        raise FileNotFoundError(
-            f"Run under the Code_Aster environment, missing {PROFILE}"
-        )
+    if not args.aster_profile.is_file():
+        raise FileNotFoundError(f"missing Code_Aster profile {args.aster_profile}")
+    if not args.aster_python.is_file():
+        raise FileNotFoundError(f"missing Code_Aster Python {args.aster_python}")
+    if not args.aster_runner.is_file():
+        raise FileNotFoundError(f"missing Code_Aster runner {args.aster_runner}")
+    version_process = subprocess.run(
+        [str(args.aster_runner), "--version"],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    version_report = "\n".join(
+        value.strip()
+        for value in (version_process.stdout, version_process.stderr)
+        if value.strip()
+    )
+    version = parse_aster_version(version_report)
+    if version != "18.2.1":
+        raise RuntimeError(f"expected Code_Aster 18.2.1, got {version_report}")
     source = args.case.resolve()
     case = json.loads(source.read_text())
     work = args.work.resolve()
@@ -293,8 +391,14 @@ def main():
         if not 0 <= args.level < len(plan):
             raise ValueError("bad grid index")
         plan = [plan[args.level]]
-    for graded, size in plan:
+    for index, (graded, size) in enumerate(plan):
         guard(work, args.reserve_gib)
+        archive = None
+        if args.archive is not None:
+            key = args.level if args.level is not None else index
+            archive = args.archive.resolve() / f"mesh-{key}"
+            if archive.exists():
+                raise FileExistsError(f"refusing to overwrite archived mesh {archive}")
         with tempfile.TemporaryDirectory(dir=work, prefix="tet-") as private:
             try:
                 for result in solve_grid(
@@ -305,6 +409,12 @@ def main():
                     graded,
                     size,
                     read(args.receipt),
+                    args.aster_profile.resolve(),
+                    args.aster_python.resolve(),
+                    version,
+                    version_report,
+                    sha(args.receipt),
+                    archive,
                 ):
                     print(json.dumps(result, allow_nan=False), flush=True)
             finally:

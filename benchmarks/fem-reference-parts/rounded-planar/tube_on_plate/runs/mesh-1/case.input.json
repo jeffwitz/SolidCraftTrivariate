@@ -1,0 +1,61 @@
+{
+  "name": "tube_on_plate",
+  "young": 210000.0,
+  "poisson": 0.3,
+  "source_history": "tests/fixtures/rounded_planar_layered_body/histories/tube_on_plate.json",
+  "source_history_sha256": "4dba745b6fb1939c296faa401084a37efa9fba47db54eb90ad364bba66471e41",
+  "step_path": "benchmarks/fem-reference-parts/rounded-planar/tube_on_plate/tube_on_plate.protocol.step",
+  "step_sha256": "fd43d358363bd05969f20b58355800fd588005cb2b215c512d4632038a041612",
+  "host_volume_mm3": 267193.5458325565,
+  "sets": {
+    "FIXED": [
+      "F1:-z"
+    ],
+    "LOAD": [
+      "F2:top"
+    ]
+  },
+  "source_selections": {
+    "FIXED": "F1:bottom",
+    "LOAD": "F2:top"
+  },
+  "steps": [
+    {
+      "name": "LOAD",
+      "supports": [
+        {
+          "set": "FIXED",
+          "values": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "loads": [
+        {
+          "set": "LOAD",
+          "force": [
+            0,
+            0,
+            -1000
+          ]
+        }
+      ]
+    }
+  ],
+  "points": [
+    [
+      31.25,
+      0,
+      63
+    ]
+  ],
+  "probe_set": "LOAD",
+  "tet": [
+    13.185344779337399,
+    8.390673950487436,
+    5.429259615021282
+  ],
+  "tet_uniform_only": true
+}

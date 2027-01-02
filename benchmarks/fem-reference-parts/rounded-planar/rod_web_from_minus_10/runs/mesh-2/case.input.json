@@ -1,0 +1,61 @@
+{
+  "name": "rod_web_from_minus_10",
+  "young": 210000.0,
+  "poisson": 0.3,
+  "source_history": "tests/fixtures/rounded_planar_layered_body/histories/rod_web_from_minus_10.json",
+  "source_history_sha256": "d74b603889daf8b6d1bd3ecdca3f73ca5eb2f6a71aff092377a543532b613c8e",
+  "step_path": "benchmarks/fem-reference-parts/rounded-planar/rod_web_from_minus_10/rod_web_from_minus_10.protocol.step",
+  "step_sha256": "ef96ee4a7e951db7ec0ec22a4ff6c50e06f0d6cbcf59c868ca341944106c529b",
+  "host_volume_mm3": 1770042.7185253163,
+  "sets": {
+    "FIXED": [
+      "F4:side"
+    ],
+    "LOAD": [
+      "F5:side"
+    ]
+  },
+  "source_selections": {
+    "FIXED": "F4:side",
+    "LOAD": "F5:side"
+  },
+  "steps": [
+    {
+      "name": "LOAD",
+      "supports": [
+        {
+          "set": "FIXED",
+          "values": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "loads": [
+        {
+          "set": "LOAD",
+          "force": [
+            1000,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "points": [
+    [
+      236,
+      0,
+      47
+    ]
+  ],
+  "probe_set": "LOAD",
+  "tet": [
+    26.74864103257951,
+    17.02186247527787,
+    11.014146307532739
+  ],
+  "tet_uniform_only": true
+}

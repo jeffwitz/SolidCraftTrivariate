@@ -1,0 +1,61 @@
+{
+  "name": "lever_tangent_top",
+  "young": 210000.0,
+  "poisson": 0.3,
+  "source_history": "tests/fixtures/rounded_planar_layered_body/histories/lever_tangent_top.json",
+  "source_history_sha256": "579ec537756ed9cd203e3a0d91c7be07c46748cf005308c4ba412acd4e18bd42",
+  "step_path": "benchmarks/fem-reference-parts/rounded-planar/lever_tangent_top/lever_tangent_top.protocol.step",
+  "step_sha256": "a84118bb91fb5cd61dd25de6be3b96968ece6ab3c6c1e2c4687421d88a844b3c",
+  "host_volume_mm3": 120510.79283004986,
+  "sets": {
+    "FIXED": [
+      "F4:side"
+    ],
+    "LOAD": [
+      "F5:side"
+    ]
+  },
+  "source_selections": {
+    "FIXED": "F4:side",
+    "LOAD": "F5:side"
+  },
+  "steps": [
+    {
+      "name": "LOAD",
+      "supports": [
+        {
+          "set": "FIXED",
+          "values": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "loads": [
+        {
+          "set": "LOAD",
+          "force": [
+            1000,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "points": [
+    [
+      9,
+      90,
+      18
+    ]
+  ],
+  "probe_set": "LOAD",
+  "tet": [
+    10.636863148158534,
+    6.768912912464521,
+    4.379884825712337
+  ],
+  "tet_uniform_only": true
+}

@@ -13,14 +13,51 @@ solids and point or edge hinges. Use millimetres and a positive target spacing.
 * Parents have unit domains, positive weights, degree one through three in
   the plane and degree one in height. Every axial control row must be an
   upright affine extrusion with constant homogeneous planar controls.
-* Only lateral interfaces are admitted, with full physical height overlap.
-  Partial planar ranges and reversed planar coordinates are allowed.
-  Refuse swapped axes, height reversal, embedded edges, an inconsistent
-  orientation cycle, a missing cover or a nonpositive sampled determinant.
+* Only lateral interfaces are admitted. Their exact interface records must
+  cover the complete physical height overlap; a record may cover only one
+  tile of that overlap. Partial planar ranges and reversed planar coordinates
+  are allowed. Refuse swapped axes, unsupported parameter reversals, embedded
+  edges, an inconsistent orientation cycle, a missing cover or a nonpositive
+  sampled determinant.
 * Geometry stays immutable. Exact native validation checks stored incidences
   and coverage. The tool relies on the constructor for geometric validity
   and regularity. Sampled determinants diagnose a failure and cannot prove
   regularity. Singular analysis, general solids and host admission are open.
+
+## Exact trace coverage split into height spans
+
+**Kind · Capability.** A lateral parent-to-parent interface may be represented
+by several exact interface records when their physical height spans partition
+the complete common height of the two parents. The records must describe the
+same exact planar side relation, including its endpoint correspondence and
+orientation. The solver groups those records by that relation, proves that
+the sorted spans cover the common height exactly once, then creates one strong
+trace relation for the complete overlap. The field remains conforming: no
+mortar, Nitsche, penalty or multiplier is introduced.
+
+Admission uses exact rational comparisons. A gap, overlap, duplicate span,
+inconsistent common height, absent side, nonvertical contact, swapped axes,
+unsupported second-side reversal, or conflicting endpoint map is refused
+before assembly. A first-side reversal is normalized by the existing
+orientation map.
+No tolerance is used to bridge a gap. Geometry is not modified. This contract
+does not certify body/history correspondence, a strict positive Jacobian, or
+stress accuracy near singular rails; those remain separate checks.
+
+Qualification for this extension consists of 50 seeded two-parent cases with
+two through six exact height tiles, plane-axis quarter turns, translations,
+and uniform scales from 1e-6 to 1e6; gap and duplicate near-misses; and native
+solves of `rod_tangent` and `lever_tangent_top` at 20 mm. Require one shared
+trace for each generated case, native structure validation for the public
+bodies, relative residual below 1e-8 and sampled trace jump below 1e-8. These
+are operator and solve regressions, not a general mechanics or host
+qualification.
+
+Reproduce the focused coverage checks from the repository root with
+
+```sh
+cargo test --locked --offline --manifest-path tools/column-elasticity/Cargo.toml --lib partial_height -- --nocapture
+```
 
 ## Field and numerical checks
 

@@ -92,6 +92,7 @@ mod ruled_json;
 pub mod ruled_sweep;
 pub mod ruled_sweep_audit;
 pub mod section_audit;
+pub mod section_history;
 pub mod sections;
 pub mod sketch_intersections;
 pub mod solver_package;

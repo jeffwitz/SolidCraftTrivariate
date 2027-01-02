@@ -1,81 +1,93 @@
 # Capability · Certify a layered section against a SolidCraft history
 
-**Status: blocked.** No production entry point is admitted. See
-[`2027-01-01-exact-section-history-certificate.md`](../blockers/2027-01-01-exact-section-history-certificate.md)
-for the counterexample and the unresolved global-coverage proof.
+Kind: Capability. Code: `src/section_history/`. Command:
+`examples/certify_section_history.rs`. Tests: `tests/section_history_certificate.rs`.
 
 ## Admitted class
 
-The operator accepts a rounded planar block complex, ordered material
-intervals, and a SolidCraft `timeline.add` history. The history contains one
-initial `new_body`, then `join` and `cut` operations. Its source regions are
-formed from axis-aligned boxes, positive-Z cylinders, or positive-Z extrusions
-of XY sketches. A sketch profile is a union of closed simple line polygons and
-full circles. Every operation height is an exact layer limit. Unsupported
-commands, oblique axes, partial sketch arcs, free NURBS curves, ambiguous
-profiles, and unproved source-loop topology are refused.
+- Blocks of degree one or two in each direction, which pass
+  `certify_rounded_planar_section`, with one material flag for each layer.
+- A history that [`PlaneHistory`](plane-history.md) reads.
 
-The operation does not choose or rebuild the block partition. Recipe readers
-are input builders; the certificate acts on the supplied block complex.
+## Result
 
-## Contract
+`certify_section_history` certifies the section itself before anything else:
+no caller has to do it first. `build_from_history` also builds the body, and is
+the only path that may say that a body matches a history.
 
-One entry point accepts the block, layer, and history documents, certifies
-their material correspondence, then builds a `native_nurbs_body_v1` body with
-`nurbs_body::layered_section::build`. It returns one of:
+The answer is a certificate with the largest deviation, a refusal with a layer
+and a place, or `Undecided` at the budget. A profile whose proof was not
+completed is reported as not certified, not as a profile that crosses. There
+is no body in the last three cases.
 
-- `certified`, with the maximum proven source-curve deviation bound;
-- `refused`, with the first contradictory feature, layer, or region;
-- `indeterminate`, when exact subdivision or root isolation reaches its
-  declared budget.
+## Argument
 
-No body is returned on refusal or indeterminate status. The checker performs
-no STEP conversion, Boolean comparison, floating-point sampling, or geometry
-repair.
+All decisions are signs of integers.
 
-## Proof obligations
+1. **Heights.** Every height of the history is a layer limit. In one layer the
+   history is then an ordered list of additions and removals of plane loops.
+2. **Blocks.** Take a piece of a block and a loop. If every curve of the loop
+   leaves the piece on one side, within its tolerance, one point that is clear
+   of the loop decides which side. Else the membership is unknown. The list is read in three-valued logic,
+   because an unknown loop often does not matter. A known material is compared
+   with the flag. An unknown one cuts the piece in four.
+3. **Outline.** A side used by one block only is free. Just across it, the
+   history must be empty in every layer. A curve that runs along the side is
+   stepped over; the others are treated as in step 2. This step finds a block
+   that is missing, and a stock wider than the section.
+4. **Rest of the history.** A part of the history outside the section, and
+   away from its outline by step 3, has a boundary made of source curves. So
+   each piece of each source curve must bound no material, or lie in the
+   section, or lie on its outline within the tolerance. This step finds a
+   separate part, whatever the share of its loop that bounds material.
 
-1. Parse the supported timeline and prove every operation start/end equals a
-   supplied layer limit. Evaluate ordered add/cut semantics in exact rational
-   three-valued logic.
-2. For every block-height cell, use homogeneous Bernstein bounds to prove that
-   no source boundary enters its interior beyond the source curve's relative
-   allowance. Classify a point only after that proof. Subdivide unknown cells;
-   an exhausted budget is indeterminate.
-3. Derive the free sides of every occupied layer from block incidence. Prove
-   the history contains no material just outside them, while allowing only the
-   same certified source-curve boundary envelope.
-4. Prove that every source material component is represented by the section;
-   a whole source component outside the block complex is a refusal. A single
-   sample per source loop is not a coverage proof.
-5. Build the body only after all layer and coverage obligations pass, then
-   retain its existing exact interface and structural checks.
+The tolerance has one condition. It may let a piece pass a curve only between
+the two ends of that curve. Before the start and past the end, the test is
+exact. Without this condition a strip thinner than the tolerance could cross
+the contour at the joint of two tangent curves: each curve alone would end
+within the tolerance of the strip, and the whole strip would be taken for one
+side. `a_thin_strip_across_a_tangent_joint_is_not_taken_whole` keeps this case.
 
-## Tolerance and regularity
+Steps 2 to 4 leave a piece undecided only when all of it is that near a source
+curve: it is smaller than the tolerance of the curves it meets, or it lies
+whole within the tolerance of one. A certificate therefore says: the two
+materials differ only within `maximum_deviation_mm` of a source curve.
 
-The source boundary allowance is the existing owner-approved rounded-planar
-relative limit, `ROUNDED_PLANAR_RELATIVE = 10^-6`, applied separately to each
-line length or circle radius. Predicates compare squared quantities or exact
-Bernstein coefficient bounds; no floating-point tolerance is used. Report the
-largest conservative millimetre bound and its source curve.
+Steps 2 and 3 do not imply step 4, and one witness for each source loop does
+not replace it: a later cut can remove the material at the witness only.
 
-This certificate does not promote geometric approximation to exact input
-geometry. The output is exact for its rational block controls and heights;
-its relation to the quantized SolidCraft history is bounded by the reported
-curve allowance. Block Jacobian, section topology, body interface, and material
-coverage certificates remain distinct and visible.
+## Choices that matter for the run time
 
-## Refusals and qualification
+- Breadth first. Depth first follows a curve down to the tolerance before it
+  reads the large piece that shows a difference.
+- The test of a curve against a piece has one tolerance on one side only. A
+  block side that follows a curve is then decided at once, without a cut.
+- In step 4 the free side is cut together with the source piece. Its control
+  triangle would otherwise hide a piece that is near it and does not touch it.
+- No fraction is reduced in the sign tests.
 
-Refuse malformed/open loops, unsupported history features, height mismatch,
-material disagreement, missing holes or blocks, displaced source curves above
-the allowance, and source material outside the section. Return indeterminate
-for unresolved exact predicates or exhausted proof budgets.
+## Limits
 
-Qualification includes all six public histories and their named section
-documents, at least 50 seeded admitted instances, translated/rotated/rescaled
-copies, and near-miss damaged inputs: a removed block, inverted layer,
-omitted/moved hole, omitted operation, missing separate additive component,
-and malformed/open source loops. Every refusal must leave the input and any
-previous body byte-identical. These are engineering capability tests, not a
-scientific claim or a host-face lineage qualification.
+- The limits of the reader: nested or touching profiles, other axes, tapers,
+  revolutions, fillets and chamfers.
+- The certificate compares material. It does not name host faces.
+
+## Qualification
+
+The full seeded qualification set contains 72 admitted histories by default:
+24 seeds each for straight grids, circular tubes and mixed half-rings. Run it
+with `SOLIDCRAFT_FULL_CAPABILITY_QUALIFICATION=1 cargo test --offline --locked
+--profile iter --test section_history_certificate -- --nocapture`. Every named
+public fixture is checked under translation, all four in-plane quarter-turns
+(including the planar axis permutation), and uniform scales of `10^-6`, `1`
+and `10^6`. The generated cases span those poses and scales with fixed seeds.
+Near-miss refusals include removed operations, enlarged history dimensions and
+widened sections; dedicated cases cover missing material, inverted layers,
+separated material, invalid section topology and a source curve-size ratio of
+`10^6`.
+
+Routine T0–T2 runs use six seeded admitted histories and two mathematically
+diverse fixtures under the full transform set. They are fast discriminating
+checks, not a qualification claim. Full T3 qualification remains a separate
+milestone and must include the complete 72-history set and every fixture
+variant; a fixture-only run does not qualify this capability.

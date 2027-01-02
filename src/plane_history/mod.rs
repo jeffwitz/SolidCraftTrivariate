@@ -108,6 +108,20 @@ impl PlaneHistory {
         resolve(&self.program(height), &member)
     }
 
+    pub(crate) fn relative(&self) -> &Q {
+        &self.relative
+    }
+
+    pub(crate) fn loops(&self) -> Range<usize> {
+        0..self.loops.len()
+    }
+
+    /// Loop of every curve, in the order of the loops.
+    pub(crate) fn owners(&self) -> impl Iterator<Item = usize> + '_ {
+        self.loops()
+            .flat_map(|l| self.loops[l].clone().map(move |_| l))
+    }
+
     pub(crate) fn curves(&self, l: usize) -> &[Curve] {
         &self.curves[self.loops[l].clone()]
     }

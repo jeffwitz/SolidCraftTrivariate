@@ -32,6 +32,13 @@ pub fn read(path: &str) -> Json {
     json::parse(&fs::read_to_string(path).unwrap()).unwrap()
 }
 
+pub fn read_counterexample(path: &str) -> Json {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/counterexamples")
+        .join(path);
+    json::parse(&fs::read_to_string(path).unwrap()).unwrap()
+}
+
 pub fn input(directory: &str, prefix: &str) -> LayeredSectionInput {
     LayeredSectionInput::from_documents(
         &read(&format!("{directory}/{prefix}blocks.json")),
@@ -437,20 +444,24 @@ pub fn tube(draw: &mut Draw) -> Part {
     let middle = &inner + q(1 + draw.below(9));
     let outer = &middle + q(1 + draw.below(20));
     let (low, top) = (1 + draw.below(5), 7 + draw.below(5));
+    tube_with_radii(inner, middle, outer, q(low), q(top))
+}
+
+pub fn tube_with_radii(inner: Q, middle: Q, outer: Q, low: Q, top: Q) -> Part {
     let start = [Q::new(20.into(), 29.into()), Q::new(21.into(), 29.into())];
     let mut blocks = ring([&inner, &middle], start.clone(), 4);
     blocks.extend(ring([&middle, &outer], start, 4));
     let material = (0..8).map(|k| vec![true, k < 4]).collect();
-    let solid = |op: &str, r: &Q, z: i64, h: i64| cylinder(op, [0, 0, z].map(q), r, &q(h));
+    let solid = |op: &str, r: &Q, z: &Q, h: &Q| cylinder(op, [q(0), q(0), z.clone()], r, h);
     let steps = vec![
-        solid("new_body", &outer, 0, low),
-        solid("join", &middle, 0, top),
-        solid("cut", &inner, 0, top),
+        solid("new_body", &outer, &q(0), &low),
+        solid("join", &middle, &q(0), &top),
+        solid("cut", &inner, &q(0), &top),
     ];
     (
         LayeredSectionInput {
             blocks,
-            heights: [0, low, top].map(q).to_vec(),
+            heights: [q(0), low, top].to_vec(),
             material,
         },
         steps,

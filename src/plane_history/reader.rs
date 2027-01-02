@@ -109,7 +109,9 @@ fn arc(a: &Point, b: Option<&Point>, c: &Point, relative: &Q) -> Text<Vec<Curve>
             }
             to = end.clone();
         }
-        out.push(Curve::arc(&from, &to, c, relative).ok_or(degenerate)?);
+        let mut piece = Curve::arc(&from, &to, c, relative).ok_or(degenerate)?;
+        piece.continued = [b.is_none() || k > 1, b.is_none() || k < count];
+        out.push(piece);
         from = to;
     }
     Ok(out)

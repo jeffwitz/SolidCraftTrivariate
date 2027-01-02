@@ -54,6 +54,11 @@ impl Circle {
             .sign()
             .cmp(&num_bigint::Sign::NoSign)
     }
+
+    pub(crate) fn centre(&self) -> Point {
+        let half: BigInt = &self.0[0] * -2;
+        [1, 2].map(|i| Q::new(self.0[i].clone(), half.clone()))
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -72,7 +77,14 @@ pub(crate) struct Curve {
     /// Signed advance from the start and past the end, counterclockwise.
     pub(crate) start: Offset,
     pub(crate) end: Offset,
+    /// The previous and the next curve counterclockwise are pieces of the
+    /// same drawn arc.
+    pub(crate) continued: [bool; 2],
     pub(crate) support: Support,
+}
+
+pub(crate) fn point(c: &Control) -> Point {
+    [0, 1].map(|i| Q::new(c[i].clone(), c[2].clone()))
 }
 
 /// Controls of a curve from points and weights, with one common scale.
@@ -106,6 +118,7 @@ impl Curve {
             net: segment(a, b),
             start: Offset::new(&u, a, &tolerance),
             end: Offset::new(&u, b, &tolerance),
+            continued: [false; 2],
             support: Support::Line(Offset::new(&normal(&u), a, &tolerance)),
             size2,
         })
@@ -142,6 +155,7 @@ impl Curve {
             net: net([(a, Q::one()), (&apex, Q::one()), (b, &k + &k)]),
             start: Offset::new(&normal(&p), a, &tolerance),
             end: Offset::new(&normal(&q), b, &tolerance),
+            continued: [false; 2],
             support: Support::Circle(Circle(circle.into_iter().next()?)),
             size2,
         })

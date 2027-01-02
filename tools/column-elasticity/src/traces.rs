@@ -7,8 +7,6 @@ type Line = (usize, usize, Q);
 type Piece = (Line, Interval);
 type Links = BTreeMap<Line, Vec<(Interval, Line, Interval)>>;
 type Marks = BTreeMap<Line, BTreeSet<Q>>;
-type Relation = (Line, Interval, Line, Interval);
-type ContactSpans = BTreeMap<Relation, (Interval, Vec<Interval>)>;
 pub struct Segment {
     pub domain: Interval,
     pub range: [f64; 2],
@@ -27,118 +25,6 @@ pub struct Traces {
 fn line(c: &Cell, s: usize) -> Line {
     (c.parent, s / 2, c.uv[s / 2][s % 2].clone())
 }
-fn relation(l: Line, a: Interval, r: Line, b: Interval) -> Relation {
-    let mut sorted_b = b.clone();
-    let reversed = sorted_b[0] > sorted_b[1];
-    if reversed {
-        sorted_b.reverse();
-    }
-    if (l.clone(), a.clone()) <= (r.clone(), sorted_b.clone()) {
-        (l, a, r, b)
-    } else {
-        let mut target = a;
-        if reversed {
-            target.reverse();
-        }
-        (r, sorted_b, l, target)
-    }
-}
-fn add_relation(key: Relation, marks: &mut Marks, links: &mut Links) -> Result<()> {
-    let (l, a, r, b) = key;
-    for (from_line, from, to_line, to) in [(&l, &a, &r, &b), (&r, &b, &l, &a)] {
-        let mut from = from.clone();
-        let mut to = to.clone();
-        if from[0] > from[1] {
-            from.reverse();
-            to.reverse();
-        }
-        marks
-            .get_mut(from_line)
-            .ok_or("missing interface trace")?
-            .extend(from.clone());
-        links
-            .entry(from_line.clone())
-            .or_default()
-            .push((from, to_line.clone(), to));
-    }
-    Ok(())
-}
-fn face(
-    body: &WideNurbsBody,
-    heights: &BTreeMap<usize, &Interval>,
-    region: &BoundaryRegion,
-) -> Result<(Line, Interval, Interval, Interval)> {
-    if region.axis > 1 {
-        return Err("horizontal contact".into());
-    }
-    let parent = body
-        .parents
-        .iter()
-        .position(|v| v.id == region.parent_id)
-        .ok_or("missing column")?;
-    let z = heights[&parent];
-    Ok((
-        (parent, region.axis, int(region.upper as i128)),
-        region.domain[0].map(q),
-        region.domain[1].map(|t| mix(z, &q(t))),
-        z.clone(),
-    ))
-}
-fn collect_contacts(
-    body: &WideNurbsBody,
-    heights: &BTreeMap<usize, &Interval>,
-) -> Result<ContactSpans> {
-    let mut contacts = ContactSpans::new();
-    for link in &body.interfaces {
-        let (l, a, z, x) = face(body, heights, &link.first)?;
-        let (r, mut b, w, y) = face(body, heights, &link.second)?;
-        let common = [
-            x[0].clone().max(y[0].clone()),
-            x[1].clone().min(y[1].clone()),
-        ];
-        if link.orientation.swap
-            || link.orientation.flip_second
-            || z != w
-            || common[0] >= common[1]
-            || z[0] < common[0]
-            || z[1] > common[1]
-        {
-            return Err("invalid vertical interface span".into());
-        }
-        if link.orientation.flip_first {
-            b.reverse()
-        }
-        let contact = contacts
-            .entry(relation(l, a, r, b))
-            .or_insert_with(|| (common.clone(), Vec::new()));
-        if contact.0 != common {
-            return Err("inconsistent shared height interval".into());
-        }
-        contact.1.push(z);
-    }
-    Ok(contacts)
-}
-fn connect_covered_contacts(
-    contacts: ContactSpans,
-    marks: &mut Marks,
-    links: &mut Links,
-) -> Result<()> {
-    for (key, (common, mut spans)) in contacts {
-        spans.sort();
-        let mut next = common[0].clone();
-        for span in spans {
-            if span[0] != next || span[1] <= span[0] {
-                return Err("incomplete or overlapping vertical trace coverage".into());
-            }
-            next = span[1].clone();
-        }
-        if next != common[1] {
-            return Err("incomplete vertical trace coverage".into());
-        }
-        add_relation(key, marks, links)?;
-    }
-    Ok(())
-}
 fn graph(body: &WideNurbsBody, cells: &[Cell]) -> Result<(Links, Marks)> {
     let mut marks = Marks::new();
     let mut links = Links::new();
@@ -152,16 +38,60 @@ fn graph(body: &WideNurbsBody, cells: &[Cell]) -> Result<(Links, Marks)> {
                 .extend(c.uv[1 - s / 2].clone())
         }
     }
+    let face = |r: &BoundaryRegion| -> Result<(Line, Interval, Interval, Interval)> {
+        if r.axis > 1 {
+            return Err("horizontal contact".into());
+        }
+        let i = body
+            .parents
+            .iter()
+            .position(|v| v.id == r.parent_id)
+            .ok_or("missing column")?;
+        let z = heights[&i];
+        Ok((
+            (i, r.axis, int(r.upper as i128)),
+            r.domain[0].map(q),
+            r.domain[1].map(|t| mix(z, &q(t))),
+            z.clone(),
+        ))
+    };
     // Wall selections may terminate inside a native span. Carry their
     // endpoints through the same oriented closure as volume interfaces.
     for wall in &body.boundary_regions {
         if wall.region.axis < 2 {
-            let (line, range, _, _) = face(body, &heights, &wall.region)?;
+            let (line, range, _, _) = face(&wall.region)?;
             marks.get_mut(&line).ok_or("lost wall trace")?.extend(range);
         }
     }
-    let contacts = collect_contacts(body, &heights)?;
-    connect_covered_contacts(contacts, &mut marks, &mut links)?;
+    for link in &body.interfaces {
+        let (l, a, z, x) = face(&link.first)?;
+        let (r, mut b, w, y) = face(&link.second)?;
+        let [x0, x1] = x;
+        let [y0, y1] = y;
+        if link.orientation.swap
+            || link.orientation.flip_second
+            || z != w
+            || z != [x0.max(y0), x1.min(y1)]
+        {
+            return Err("expected full vertical overlap".into());
+        }
+        if link.orientation.flip_first {
+            b.reverse()
+        }
+        for (k, i, m, j) in [(&l, &a, &r, &b), (&r, &b, &l, &a)] {
+            let mut from = i.clone();
+            let mut to = j.clone();
+            if from[0] > from[1] {
+                from.reverse();
+                to.reverse()
+            }
+            marks.get_mut(k).ok_or("missing wall")?.extend(from.clone());
+            links
+                .entry(k.clone())
+                .or_default()
+                .push((from, m.clone(), to))
+        }
+    }
     let mut todo: VecDeque<_> = marks.keys().cloned().collect();
     let mut budget = 100000;
     while let Some(k) = todo.pop_front() {

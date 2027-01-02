@@ -1,19 +1,19 @@
 # Project status
 
+**1 January 2027 · Capability · Section/history correspondence is blocked.**
+PR #424 provides the section-to-body assembler only. A prototype local
+classifier was shown to miss the whole-stock containment counterexample; the
+single-fixture optimized test was interrupted after several minutes and has no
+runtime verdict. No production certificate or host route is present. The
+required contract remains
+[section-history-certificate.md](capabilities/section-history-certificate.md);
+the reproducible obstruction and next proof options are in
+[the blocker note](blockers/2027-01-01-exact-section-history-certificate.md).
+
 **1 January 2027 · Capability · Rounded planar cells lifted to a native body.**
-PR #423 merged as `50110de2c`. `nurbs_body::layered_section::build` lifts a
-certified rational section and ordered material intervals into exact NURBS
-parents, derives complete-face interfaces and refuses face-disconnected
-material. Six public sections (52–307 cells) match the published SolidCore
-volumes within 1e-6; 50 seeded one/two-block pose-and-scale cases pass, and
-all six fixtures pass translation, quarter-turn and 1e-6/1e6 scale variants.
-JSON round-trips preserve each body. The audit example emits native body JSON;
-it withholds STEP output because host import is not qualified for every fixture.
-This does **not** certify correspondence to the source SolidCraft history or
-map output faces to persistent host faces. A SolidCraft CLI replay found an
-indeterminate local boundary comparison and two unimportable body STEP exports.
-See the [capability contract](capabilities/rounded-planar-layered-body.md) and
-[history/host correspondence blocker](blockers/2027-01-01-layered-history-correspondence.md).
+PR #424 merged as `b4727085d`. The section-to-body assembler is in
+`nurbs_body::layered_section::build`; it does not certify correspondence to
+the SolidCraft history.
 
 **31 December 2026 · Capability · Rounded planar orientation, relative rounding and contour boundaries.**
 PRs 421 and 422 are merged as `a1726f45`. The local verifier proves

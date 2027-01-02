@@ -1,30 +1,9 @@
 # Project status
 
-**2 January 2027 · Capability · Exact strong traces over height-tiled vertical interfaces.**
-Work branch `capability/column-elasticity-partial-height-traces`, stacked on
-PR #428, now groups exact interface records by planar side relation and checks
-that their height spans cover the complete common interval once. Fifty seeded
-cases pass across translations, planar quarter-turns, and uniform scales from
-1e-6 to 1e6; gap and duplicate spans refuse. `rod_tangent` and
-`lever_tangent_top` solve with relative residual and sampled trace jump below
-1e-8. Focused offline checks pass. No FieldCraft integration, T2, T3 or host
-qualification has run. See the
-[column-elasticity contract](capabilities/column-elasticity.md#exact-trace-coverage-split-into-height-spans).
+**2 January 2027 · Capability · SolidCraft planar history lifts to a certified body and strong partial-height traces.**
+PRs #425, #429, and #428 are merged. The admitted SolidCraft planar history reader and exact section/history certificate now build native layered NURBS bodies; contiguous occupied height runs normalize into shared parents while preserving the original height knots. PR #430 adds strong traces over exact partial-height vertical interfaces, with no weak coupling. The two public bodies solve in the column-elasticity tool with relative residual and sampled trace jump below 1e-8.
+The T3 qualification wiring is still pending: it must enable the full 24-seed section/history run through `T3_CHECKED_PROFILE=1` and include the column-elasticity library suite. FieldCraft host selection and persistent face lineage remain open.
 
-**1 January 2027 · Capability · Rounded planar cells lifted to a native body.**
-PR #423 merged as `50110de2c`. `nurbs_body::layered_section::build` lifts a
-certified rational section and ordered material intervals into exact NURBS
-parents, derives complete-face interfaces and refuses face-disconnected
-material. Six public sections (52–307 cells) match the published SolidCore
-volumes within 1e-6; 50 seeded one/two-block pose-and-scale cases pass, and
-all six fixtures pass translation, quarter-turn and 1e-6/1e6 scale variants.
-JSON round-trips preserve each body. The audit example emits native body JSON;
-it withholds STEP output because host import is not qualified for every fixture.
-This does **not** certify correspondence to the source SolidCraft history or
-map output faces to persistent host faces. A SolidCraft CLI replay found an
-indeterminate local boundary comparison and two unimportable body STEP exports.
-See the [capability contract](capabilities/rounded-planar-layered-body.md) and
-[history/host correspondence blocker](blockers/2027-01-01-layered-history-correspondence.md).
 
 **31 December 2026 · Capability · Rounded planar orientation, relative rounding and contour boundaries.**
 PRs 421 and 422 are merged as `a1726f45`. The local verifier proves
@@ -1005,7 +984,7 @@ stress remain open. No owner decision is needed for this isolated work.
 | FieldCraft adapter | [Native parent procedure](capabilities/parent-spline-analysis.md) · [step method decision](decisions/2026-12-27-fieldcraft-step.md) · [fork build and use](https://github.com/jeffwitz/fieldcraft/blob/main/docs/iga.md) | Explicit native IGA for one supported body, axis-plane symmetry and frictionless supports, active face inspection, pressures, distributed loads and gravity. The earlier column method remains available. |
 | Installed study | [Saved design to FieldCraft](capabilities/column-study.md) · Six installed replays, including three edits | Optional desktop companion. No automatic live update or stress admission. |
 | Private review | [Local count and eight saved-design slots](capabilities/private-column-replay.md) | Six public checks and two transverse refusals only. Custodian retains held-out inputs. |
-| Column mechanics | [Rust strong field](capabilities/column-elasticity.md) on vertical columns through cubic planar degree; local branch extends exact assembly across height-tiled lateral interfaces | Offline. 50 generated layouts and the named rod/lever solves pass on the work branch. No T2/T3 or host qualification; no default migration. |
+| Column mechanics | [Rust strong field](capabilities/column-elasticity.md) on vertical columns through cubic planar degree | Offline distributed support and load. Horizontal cap groups and saved FieldCraft review available separately. No default migration. |
 | Field | [Optional cubic column solve](capabilities/column-elasticity.md#optional-smooth-cubic-field) and [Strong trace study](results/native-column-traces/README.md) on stored extrusions | Offline enriched field and [local refinement](capabilities/column-elasticity.md#optional-stress-refinement). Direct rational Q2 identification fails. No default solver change. |
 | P1–P3 | [Refine](capabilities/section-refinement.md) and [search](capabilities/section-search.md) using one closure | Opt-in only. Keep [corner supports](capabilities/planner-corner-supports.md); no held-out claim. |
 | P4 | [Locked height edits](capabilities/section-replay.md) and opt-in immutable revisions | Experimental; no format freeze, host undo or independent hole moves. |

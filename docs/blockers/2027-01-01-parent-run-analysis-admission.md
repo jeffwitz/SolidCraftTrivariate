@@ -1,12 +1,14 @@
-# Parent-run bodies are not admitted by `column-elasticity`
+# Parent-run bodies and partial-height trace admission
 
-**Stopped on 1 January 2027.** Contiguous occupied height intervals lift to
-one exact NURBS parent per maximal run, with internal degree-one height knots.
-The original parameter-domain rejection has been resolved by exact affine
-reparameterization. A second solver admission check still blocks the requested
-mechanical calculations.
+**Resolved by PR #430 on 2 January 2027.** The column-elasticity solver now
+assembles exact strong partial-height traces for normalized parent-run bodies.
+The original `rod_tangent` and `lever_tangent_top` cases solve with relative
+residual and sampled trace jump below `1e-8`; no weak coupling is used. Their
+parent counts are 20 and 21. The original 1 January refusal and reproduction
+are preserved below as history.
 
-## Reproduction
+## Original reproduction (before PR #430)
+
 
 Build the two public bodies and run the standalone solver at 20 mm:
 
@@ -38,19 +40,14 @@ Error: "expected full vertical overlap"
 
 No residual, energy or displacement was produced. No solver code was changed.
 
-## Cause and next step
+## Cause of the original refusal
 
-`column-elasticity::traces` maps each interface trace to physical z and
-requires that trace to cover the full common height interval of the two
-parents. Some exact shared faces in the parent-run body are represented by
-separate internal height-span patches, so an individual interface trace is a
-proper subinterval even though both parent volumes overlap across a larger
-interval. The geometry and structural interface checks pass; the solver does
-not admit this partial vertical interface layout.
+At the time, the generic options were to teach the solver to assemble exact
+partial-height traces, or to split parent runs at shared-interface transition
+heights so every link covers its full overlap. PR #430 implemented the first
+option; the second was not needed for these public bodies.
 
-The generic options are to teach the solver to assemble exact partial-height
-traces, or to split parent runs at shared-interface transition heights so
-every link covers its full overlap. The second may increase parent count and
-needs its own generated and transformed qualification. This workstream stops
-here and does not change the solver. No residual, energy or displacement was
-produced; do not report the mechanical gate as passed.
+## Resolution
+
+The complete T3 run on the merged solver passed all 19 suites, including all
+62 `column-elasticity` library tests. See [run 53279928935](https://github.com/jeffwitz/SolidCraftTrivariate/actions/runs/53279928935).

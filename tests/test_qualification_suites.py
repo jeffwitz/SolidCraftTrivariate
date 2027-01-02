@@ -50,6 +50,11 @@ class QualificationSuites(unittest.TestCase):
                 self.assertEqual(replay, 'OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 '
                                  'tests/references/verify_crossing_replay.py target/release/examples/mixed_moments')
                 lines.append(discover)
+            elif name == 'check-column-elasticity':
+                commands = out.splitlines()
+                self.assertEqual(len(commands), 1)
+                self.assertIn('--manifest-path tools/column-elasticity/Cargo.toml --lib', commands[0])
+                self.assertIn('--locked --offline --release', commands[0])
             elif name == 'check-published-geometry':
                 # Require the additional positive column builder and retain
                 # every pre-existing replay command in the frozen signature.

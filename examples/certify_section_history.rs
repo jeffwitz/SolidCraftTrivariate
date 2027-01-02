@@ -22,8 +22,8 @@ fn main() -> Result<(), Box<dyn Error>> {
                 fs::write(path, built.body.to_json().to_string())?;
             }
             println!(
-                "CERTIFIED cells={} maximum_deviation_mm={:.3e} pieces={:?} at_tolerance={:?}",
-                built.active_cells, c.maximum_deviation_mm, c.pieces, c.at_tolerance
+                "CERTIFIED parents={} maximum_deviation_mm={:.3e} pieces={:?} at_tolerance={:?}",
+                built.parent_runs, c.maximum_deviation_mm, c.pieces, c.at_tolerance
             );
             Ok(())
         }

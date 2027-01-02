@@ -366,3 +366,7 @@ unchanged. Reject cap cuts, unknown regions, end or out-of-domain cuts,
 and any unresolved trace. The adapter verifies geometric agreement with
 the host after numerical inversion. No new design tolerance or change of
 regularity. Exercise 50 seeded cuts with frame and scale changes.
+
+## Qualification in integration and T3
+
+`make check-integration` runs the planar history, section/history certificate, and layered-body integration tests with `T3_CHECKED_PROFILE=1`, so the certificate test exercises all 24 seeds per generated family. The same target runs the complete `tools/column-elasticity` library suite. The T3 driver includes that nested library suite as a named serial check; the ordinary root Rust T3 suite reads `T3_CHECKED_PROFILE=1` to enable the full section/history profile.

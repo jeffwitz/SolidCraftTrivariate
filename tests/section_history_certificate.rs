@@ -25,7 +25,9 @@ fn check(
 }
 
 fn full_capability_qualification() -> bool {
-    std::env::var("SOLIDCRAFT_FULL_CAPABILITY_QUALIFICATION").is_ok_and(|value| value == "1")
+    ["T3_CHECKED_PROFILE", "SOLIDCRAFT_FULL_CAPABILITY_QUALIFICATION"]
+        .into_iter()
+        .any(|name| std::env::var(name).is_ok_and(|value| value == "1"))
 }
 
 #[test]

@@ -18,12 +18,12 @@ sys.path.pop(0)
 
 class QualificationSuites(unittest.TestCase):
     def test_expanded_gate(self):
-        # Snapshot of 931df713's 89 leaf commands, in order. Never drop one
-        # to get a pass. Review additions against the previous plan explicitly.
+        # Preserve PR 308's 89 leaf commands and review the added nested
+        # column-elasticity suite explicitly. Never drop a command to pass.
         order = (
             't3-vertical', 't3-spline', 't3-generality', 't3-rational', 't3-synchronized',
             'check-edge-generality', 't3-rust', 't3-python', 'demo', 'check-design-brep',
-            'check-embedded-edges', 'check-published-geometry', 't3-cylinder',
+            'check-embedded-edges', 'check-column-elasticity', 'check-published-geometry', 't3-cylinder',
             'check-crossed-bending', 'check-inherited-corpus', 'check-local-thb',
             'check-continuity-followup', 'check-curved-pocket-fields',
         )

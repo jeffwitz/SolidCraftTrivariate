@@ -51,45 +51,6 @@ use num_bigint::BigInt;
 use num_integer::Integer;
 use num_traits::One;
 
-/// Both halves of one Bernstein row, times two to the degree: the integer
-/// triangle needs no division.
-fn integer_halves<T: Clone>(
-    row: &[T],
-    add: impl Fn(&T, &T) -> T,
-    shift: impl Fn(&T, usize) -> T,
-) -> (Vec<T>, Vec<T>) {
-    let n = row.len() - 1;
-    let mut work = row.to_vec();
-    let mut left = Vec::with_capacity(n + 1);
-    let mut right = Vec::with_capacity(n + 1);
-    for k in (0..=n).rev() {
-        left.push(shift(&work[0], k));
-        right.push(shift(&work[k], k));
-        for j in 0..k {
-            work[j] = add(&work[j], &work[j + 1]);
-        }
-    }
-    right.reverse();
-    (left, right)
-}
-
-/// Halves of an integer homogeneous net. They gain one common positive
-/// factor, which a homogeneous point ignores.
-pub(crate) fn halve_controls<const N: usize>(
-    degrees: [usize; 3],
-    controls: &[[BigInt; N]],
-    axis: usize,
-) -> Result<[Vec<[BigInt; N]>; 2], &'static str> {
-    let (l, r) = split(degrees, controls, axis, |row| {
-        Ok(integer_halves(
-            row,
-            |a, b| std::array::from_fn(|i| &a[i] + &b[i]),
-            |a, k| std::array::from_fn(|i| &a[i] << k),
-        ))
-    })?;
-    Ok([l, r])
-}
-
 /// Exact dyadic subdivisions with one denominator per net. This avoids
 /// reducing every intermediate value of every de Casteljau triangle.
 pub(crate) struct IntegerNet {
@@ -141,7 +102,19 @@ impl IntegerNet {
 
     pub fn half(&self, axis: usize) -> Result<(Self, Self), &'static str> {
         let (l, r) = split(self.degrees, &self.coeff, axis, |row| {
-            Ok(integer_halves(row, |a, b| a + b, |a, k| a << k))
+            let n = row.len() - 1;
+            let mut work = row.to_vec();
+            let mut left = Vec::with_capacity(n + 1);
+            let mut right = Vec::with_capacity(n + 1);
+            for k in (0..=n).rev() {
+                left.push(&work[0] << k);
+                right.push(&work[k] << k);
+                for j in 0..k {
+                    work[j] = &work[j] + &work[j + 1];
+                }
+            }
+            right.reverse();
+            Ok((left, right))
         })?;
         let wrap = |coeff| Self {
             degrees: self.degrees,

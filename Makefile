@@ -56,6 +56,10 @@ check-design-brep:
 check-embedded-edges:
 	cargo test --locked --offline --release --lib --test nurbs_volume --test nurbs_parent_interfaces --test native_nurbs_body_views --test embedded_edge_templates --test nurbs_fold_edit --test embedded_edge_preparation --test embedded_edge_multilayer --test embedded_edge_operations
 
+.PHONY: check-column-elasticity
+check-column-elasticity:
+	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-column-elasticity -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest-path tools/column-elasticity/Cargo.toml --lib
+
 # The replay is explicit. The fast checks need neither Code_Aster nor a GUI.
 .PHONY: check-fem-reference-parts replay-fem-reference-parts
 check-fem-reference-parts:
@@ -83,7 +87,7 @@ check-fast: check-dev
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-fast-native-plugin-boundary -- cargo test --locked --offline --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest-path plugins/solidcraft-trivariate/Cargo.toml commands::tests
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-fast-rust-subset -- python3 scripts/run_test_subset.py --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest tests/validation/fast-rust.json
 
-check-integration: check-fast check-fem-reference-parts
+check-integration: check-fast check-fem-reference-parts check-column-elasticity
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-sketch-contacts -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test solidcraft_columns tangencies::
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-tool-intake -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test tool_intake --test spatial_tools public_
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-vertical-edge-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations vertical_edge_operation_sweep_t2 -- --exact
@@ -95,6 +99,7 @@ check-integration: check-fast check-fem-reference-parts
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-spline-stock-edge-sweep -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test spline_stock_edge_sweep spline_stock_edge_sweep_t2 -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-replacement -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations asymmetric_chamfer_uses_the_requested_face_order -- --exact
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-atomicity -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test embedded_edge_operations altered_parent_controls_knots_history_and_invalid_requests_refuse_atomically -- --exact
+	T3_CHECKED_PROFILE=1 $(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-section-history -- cargo test --locked --offline --release --target-dir "$(CARGO_DEV_TARGET_DIR)" --test plane_history --test section_history_certificate --test rounded_planar_layered_body
 ifeq ($(CHECK_PLUGIN),1)
 	$(VALIDATION_RECEIPT) $(VALIDATION_FLAGS) --label check-integration-plugin -- cargo test --locked --offline --target-dir "$(CARGO_DEV_TARGET_DIR)" --manifest-path plugins/solidcraft-trivariate/Cargo.toml
 endif

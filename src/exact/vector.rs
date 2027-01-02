@@ -108,12 +108,6 @@ pub(crate) fn dot3_borrowed(a: [&Q; 3], b: [&Q; 3]) -> Q {
         .unwrap_or_else(Q::zero)
 }
 
-/// Integer determinant of three rows, such as three homogeneous plane points.
-pub(crate) fn determinant3([a, b, c]: [&[num_bigint::BigInt; 3]; 3]) -> num_bigint::BigInt {
-    &a[0] * (&b[1] * &c[2] - &b[2] * &c[1]) - &a[1] * (&b[0] * &c[2] - &b[2] * &c[0])
-        + &a[2] * (&b[0] * &c[1] - &b[1] * &c[0])
-}
-
 /// Exact vector product of rational three-vectors.
 pub fn cross3_q(
     a: &[num_rational::BigRational; 3],

@@ -257,8 +257,7 @@ pub(crate) fn canonical_curve(
     Ok((0..=target).map(|i| face[i * (target + 1)]).collect())
 }
 
-/// Clear the denominators of a homogeneous net with one positive factor.
-pub(crate) fn integer_controls<const D: usize>(controls: &[[Q; D]]) -> Vec<[BigInt; D]> {
+fn integer_controls<const D: usize>(controls: &[[Q; D]]) -> Vec<[BigInt; D]> {
     let denominator = controls
         .iter()
         .flatten()

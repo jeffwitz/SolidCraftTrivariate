@@ -2,7 +2,7 @@
 
 **2 January 2027 · Capability · SolidCraft planar history lifts to a certified body and strong partial-height traces.**
 PRs #425, #429, and #428 are merged. The admitted SolidCraft planar history reader and exact section/history certificate now build native layered NURBS bodies; contiguous occupied height runs normalize into shared parents while preserving the original height knots. PR #430 adds strong traces over exact partial-height vertical interfaces, with no weak coupling. The two public bodies solve in the column-elasticity tool with relative residual and sampled trace jump below 1e-8.
-The T3 qualification wiring is still pending: it must enable the full 24-seed section/history run through `T3_CHECKED_PROFILE=1` and include the column-elasticity library suite. FieldCraft host selection and persistent face lineage remain open.
+The integration wiring in this change enables the full 24-seed section/history run through `T3_CHECKED_PROFILE=1` and includes all column-elasticity library tests in T2 and T3. T3 remains pending. FieldCraft host selection and persistent face lineage remain open.
 
 
 **31 December 2026 · Capability · Rounded planar orientation, relative rounding and contour boundaries.**

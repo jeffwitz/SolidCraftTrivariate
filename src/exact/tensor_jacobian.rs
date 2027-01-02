@@ -288,32 +288,6 @@ fn binomial_rows(d: [usize; 3]) -> [Vec<BigInt>; 3] {
     d.map(|n| (0..=n).map(|k| binomial(n, k)).collect())
 }
 
-/// Product of two Bernstein tensors of the same degrees. Each coefficient
-/// keeps its positive tensor binomial, which does not change its sign.
-pub(crate) fn weighted_product(
-    degrees: [usize; 3],
-    left: &[BigInt],
-    right: &[BigInt],
-) -> Result<Vec<BigInt>, &'static str> {
-    let count = coefficient_count(degrees)?;
-    if left.len() != count || right.len() != count {
-        return Err("invalid Bernstein product");
-    }
-    let weights = binomial_rows(degrees);
-    let terms = |values: &[BigInt]| {
-        let mut terms = IntegerTerms::new();
-        for_each_index(degrees, |[i, j, k]| {
-            let weight = &weights[0][i] * &weights[1][j] * &weights[2][k];
-            terms.push(([i, j, k], weight * &values[terms.len()]));
-        });
-        terms
-    };
-    let out = degrees.map(|n| 2 * n);
-    let mut product = vec![BigInt::zero(); coefficient_count(out)?];
-    accumulate_product(&mut product, out, &terms(left), &terms(right), true);
-    Ok(product)
-}
-
 /// Check X² + Y² + Z² = W² identically on a homogeneous tensor net.
 /// Apply the same binomial scaling and exact power products as for
 /// the determinant. All components must use a common homogeneous scale.

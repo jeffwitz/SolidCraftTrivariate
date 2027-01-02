@@ -245,12 +245,13 @@ rows retain their existing audit and admission rules.
 ## Independent T3 verdicts
 
 Locally run `make check-full VALIDATION_NO_CACHE=1` from a clean checkout.
-The [driver](../scripts/qualification_suites.py) runs 18 serial suites,
+The [driver](../scripts/qualification_suites.py) runs 19 serial suites,
 starting with generality, ordinary Rust and Python tests. It retains the
-89 leaf commands of PR 308, except for the explicit checked profile and
-`--no-fail-fast` on broad Rust discovery. A regression checks the entire
-expanded list against its original signature after those changes and the
-documented reordering. Both local and hosted `t3-python` add the same
+89 leaf commands of PR 308 and adds the nested column-elasticity library suite,
+for 90 leaf commands in total. The checked Rust profile activates the full
+24-seed section/history qualification through `T3_CHECKED_PROFILE=1`. A
+regression checks the entire expanded list against its original signature and
+the documented reordering. Both local and hosted `t3-python` add the same
 one-time preparation step (`make t3-python-tools`): build the CLI and five
 native helpers in the private worktree before unittest discovers them.
 Otherwise a clean checkout silently skips their tests. The plan regression

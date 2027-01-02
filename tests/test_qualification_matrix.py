@@ -69,7 +69,7 @@ class Matrix(unittest.TestCase):
         report = self.collect()
         self.assertEqual(report['status'], 'pass')
         self.assertEqual(tuple(report['results']), driver.SUITES)
-        self.assertEqual(len(report['results']), 18)
+        self.assertEqual(len(report['results']), 19)
         shards = report['results']['t3-rust']['shards']
         self.assertEqual(set(shards), set(rust.SHARDS))
         self.assertEqual(sum(r['tests'] for r in shards.values()), 5)

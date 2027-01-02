@@ -18,12 +18,12 @@ sys.path.pop(0)
 
 class QualificationSuites(unittest.TestCase):
     def test_expanded_gate(self):
-        # Snapshot of 931df713's 89 leaf commands, in order. Never drop one
-        # to get a pass. Review additions against the previous plan explicitly.
+        # Preserve PR 308's 89 leaf commands and review the added nested
+        # column-elasticity suite explicitly. Never drop a command to pass.
         order = (
             't3-vertical', 't3-spline', 't3-generality', 't3-rational', 't3-synchronized',
             'check-edge-generality', 't3-rust', 't3-python', 'demo', 'check-design-brep',
-            'check-embedded-edges', 'check-published-geometry', 't3-cylinder',
+            'check-embedded-edges', 'check-column-elasticity', 'check-published-geometry', 't3-cylinder',
             'check-crossed-bending', 'check-inherited-corpus', 'check-local-thb',
             'check-continuity-followup', 'check-curved-pocket-fields',
         )
@@ -50,6 +50,11 @@ class QualificationSuites(unittest.TestCase):
                 self.assertEqual(replay, 'OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 '
                                  'tests/references/verify_crossing_replay.py target/release/examples/mixed_moments')
                 lines.append(discover)
+            elif name == 'check-column-elasticity':
+                commands = out.splitlines()
+                self.assertEqual(len(commands), 1)
+                self.assertIn('--manifest-path tools/column-elasticity/Cargo.toml --lib', commands[0])
+                self.assertIn('--locked --offline --release', commands[0])
             elif name == 'check-published-geometry':
                 # Require the additional positive column builder and retain
                 # every pre-existing replay command in the frozen signature.

@@ -17,7 +17,7 @@ SUITES = (
     'check-edge-generality', 't3-rust', 't3-python',
     't3-vertical', 't3-spline', 't3-generality', 't3-rational', 't3-synchronized',
     'demo', 'check-design-brep',
-    'check-embedded-edges', 'check-published-geometry', 't3-cylinder',
+    'check-embedded-edges', 'check-column-elasticity', 'check-published-geometry', 't3-cylinder',
     'check-crossed-bending', 'check-inherited-corpus', 'check-local-thb',
     'check-continuity-followup', 'check-curved-pocket-fields',
 )

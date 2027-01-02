@@ -1,19 +1,9 @@
 # Project status
 
-**1 January 2027 · Capability · Section/history correspondence is blocked.**
-PR #424 provides the section-to-body assembler only. A prototype local
-classifier was shown to miss the whole-stock containment counterexample; the
-single-fixture optimized test was interrupted after several minutes and has no
-runtime verdict. No production certificate or host route is present. The
-required contract remains
-[section-history-certificate.md](capabilities/section-history-certificate.md);
-the reproducible obstruction and next proof options are in
-[the blocker note](blockers/2027-01-01-exact-section-history-certificate.md).
+**2 January 2027 · Capability · SolidCraft planar history lifts to a certified body and strong partial-height traces.**
+PRs #425, #429, and #428 are merged. The admitted SolidCraft planar history reader and exact section/history certificate now build native layered NURBS bodies; contiguous occupied height runs normalize into shared parents while preserving the original height knots. PR #430 adds strong traces over exact partial-height vertical interfaces, with no weak coupling. The two public bodies solve in the column-elasticity tool with relative residual and sampled trace jump below 1e-8.
+The integration wiring in this change enables the full 24-seed section/history run through `T3_CHECKED_PROFILE=1` and includes all column-elasticity library tests in T2 and T3. T3 remains pending. FieldCraft host selection and persistent face lineage remain open.
 
-**1 January 2027 · Capability · Rounded planar cells lifted to a native body.**
-PR #424 merged as `b4727085d`. The section-to-body assembler is in
-`nurbs_body::layered_section::build`; it does not certify correspondence to
-the SolidCraft history.
 
 **31 December 2026 · Capability · Rounded planar orientation, relative rounding and contour boundaries.**
 PRs 421 and 422 are merged as `a1726f45`. The local verifier proves

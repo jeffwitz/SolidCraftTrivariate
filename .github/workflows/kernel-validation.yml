@@ -66,6 +66,7 @@ jobs:
           rustup toolchain install 1.99.1 --profile minimal --component rustfmt
           rustup override set 1.99.1
           cargo fetch --locked
+          cargo fetch --locked --manifest-path tools/column-elasticity/Cargo.toml
           cargo fetch --locked --manifest-path plugins/solidcraft-trivariate/Cargo.toml
       - name: T2 including the host adapter when changed
         if: steps.scope.outputs.scope != 'prose'
@@ -145,6 +146,7 @@ jobs:
           rustup toolchain install 1.99.1 --profile minimal
           rustup override set 1.99.1
           cargo fetch --locked
+          cargo fetch --locked --manifest-path tools/column-elasticity/Cargo.toml
           rustc --version
       - name: Install scientific oracles
         if: contains(fromJSON('["geometry","inherited","fields","python"]'), matrix.group)
@@ -190,7 +192,7 @@ jobs:
         run: |
           rustup toolchain install 1.99.1 --profile minimal
           rustup override set 1.99.1
-      - name: Require 18 successes and complete logs including all four Rust shards
+      - name: Require 19 successes and complete logs including all four Rust shards
         env:
           EDGE_GENERALITY_BASE: ${{ needs.plan.outputs.base }}
         run: python3 scripts/qualification_matrix.py collect

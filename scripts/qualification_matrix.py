@@ -21,6 +21,7 @@ GROUPS = {
     'rust-d': (rust.SHARDS[3],),
     'python': ('t3-python', 'check-design-brep'),
     'edges': ('check-embedded-edges',),
+    'columns': ('check-column-elasticity',),
     'vertical': ('t3-vertical', 't3-spline'),
     'generality': ('t3-generality',),
     'rational': ('t3-rational', 't3-synchronized'),

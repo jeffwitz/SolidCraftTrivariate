@@ -1,6 +1,8 @@
 # Project status
 
 **2 January 2027 · Capability · SolidCraft planar history lifts to a certified body and strong partial-height traces.**
+
+**2 January 2027 · Claim · Code_Aster TETRA10 reference gate for six rounded-planar bodies.** PR #427 completed all 18 frozen solves, but none of the six cases passed the pre-registered convergence gate: both energy and probe displacement changed by more than 0.1% between the final `D/22` and `D/34` meshes. These are finite reference data, not a converged FEM set or an IGA accuracy claim. See the [result](results/rounded-planar-layered-body-fem.md) and [frozen protocol](results/rounded-planar-layered-body-fem-protocol.md).
 PRs #425, #428, #429, #430, and #431 are merged. The admitted SolidCraft planar history reader and exact section/history certificate build native layered NURBS bodies; contiguous occupied height runs normalize into shared parents while preserving the original height knots. PR #430 adds strong traces over exact partial-height vertical interfaces, with no weak coupling. PR #431 keeps the history-certification example aligned with normalized parent runs. The two public bodies solve in the column-elasticity tool with relative residual and sampled trace jump below 1e-8.
 The combined T3 validation passed on commit `9ef0d981ff39a98c3d86278b75c51078517e426b` (run 53279928935): all 19 suites passed, including the full 24-seed-per-family section/history qualification and all 62 `tools/column-elasticity` library tests. FieldCraft host selection and persistent face lineage remain open.
 

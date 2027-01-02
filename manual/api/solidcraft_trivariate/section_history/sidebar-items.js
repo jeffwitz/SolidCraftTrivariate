@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DEFAULT_PIECE_BUDGET"],"enum":["SectionHistoryError"],"fn":["build_from_history","certify_section_history"],"struct":["SectionHistoryCertificate"]};
